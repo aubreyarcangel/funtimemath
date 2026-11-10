@@ -45,8 +45,6 @@ interface Current {
   readonly collectionCanSave: boolean;
 }
 
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
 export function createApp(deps: AppDeps): void {
   const { doc, root, speaker, now, rng } = deps;
   const adapter = createKeyValueAdapter(deps.storage);
@@ -54,7 +52,44 @@ export function createApp(deps: AppDeps): void {
   let token = 0; // bumped on every screen change, so async steps of the old screen stop
   let current: Current | null = null;
   let onVisible: (() => void) | null = null;
+  let onHidden: (() => void) | null = null;
   let unlocked = false;
+
+  // Timers and frames of the current screen's effects. All are cleared on every
+  // phase change, when the page is hidden, and on every screen change; each run
+  // of effects gets a fresh number, so a stale one can never act.
+  let effectRun = 0;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const frames = new Set<number>();
+  const cancelEffects = () => {
+    effectRun++;
+    for (const t of timers) clearTimeout(t);
+    timers.clear();
+    for (const f of frames) cancelAnimationFrame(f);
+    frames.clear();
+  };
+  const later = (ms: number, fn: () => void) => {
+    const id = setTimeout(() => {
+      timers.delete(id);
+      fn();
+    }, ms);
+    timers.add(id);
+  };
+  /** Resolves after `ms`, unless the effects are cancelled first (then never). */
+  const wait = (ms: number) => new Promise<void>((resolve) => later(ms, resolve));
+  /** Run `fn` once what was just rendered has been painted (two animation frames). */
+  const afterPaint = (fn: () => void) => {
+    if (typeof requestAnimationFrame !== 'function') return later(32, fn);
+    const a = requestAnimationFrame(() => {
+      frames.delete(a);
+      const b = requestAnimationFrame(() => {
+        frames.delete(b);
+        fn();
+      });
+      frames.add(b);
+    });
+    frames.add(a);
+  };
 
   const say = (u: Utterance) => speaker.say(u);
   const button = (cls: string, label: string, content: string | Element, onTap: () => void) => {
@@ -71,6 +106,8 @@ export function createApp(deps: AppDeps): void {
   const screen = (cls: string, ...children: (Element | null)[]) => {
     token++;
     onVisible = null;
+    onHidden = null;
+    cancelEffects();
     root.replaceChildren(h(doc, 'section', { class: `screen ${cls}` }, ...children));
     return token;
   };
@@ -85,7 +122,10 @@ export function createApp(deps: AppDeps): void {
   };
   for (const type of ['pointerdown', 'pointerup', 'touchend', 'click']) doc.addEventListener(type, unlock, { capture: true });
   doc.addEventListener('visibilitychange', () => {
-    if (doc.hidden) return speaker.stop();
+    if (doc.hidden) {
+      onHidden?.();
+      return speaker.stop();
+    }
     speaker.resume();
     onVisible?.();
   });
@@ -190,7 +230,7 @@ export function createApp(deps: AppDeps): void {
       main,
     );
     const live = () => my === token;
-    const still = (key: string) => live() && lastKey === key;
+    const still = (run: number) => live() && run === effectRun;
     // The voice gate: only a genuine failure mutes the question; a line we cut off ourselves says nothing.
     const heardOrNot = (r: SpeakResult) => {
       const phase = play.runner.phase.kind;
@@ -225,7 +265,7 @@ export function createApp(deps: AppDeps): void {
       main.replaceChildren(h(doc, 'div', { class: 'play-break' }, ...floaters, go));
     };
 
-    const update = () => {
+    const update = (force = false) => {
       if (!live()) return;
       if (play.finished) return showRest(play);
       const phase = play.runner.phase;
@@ -237,23 +277,24 @@ export function createApp(deps: AppDeps): void {
         main.replaceChildren(mod.render(doc, play.runner, { critter: critters[index % critters.length] ?? theme.avatar }));
       }
       const key = `${play.runner.index}:${JSON.stringify(phase)}`;
-      if (key !== lastKey) {
+      if (key !== lastKey || force) {
         lastKey = key;
-        void runEffects(key);
+        cancelEffects();
+        void runEffects(effectRun);
       }
     };
 
-    const runEffects = async (key: string) => {
+    const runEffects = async (run: number) => {
       const runner = play.runner;
       const phase = runner.phase;
       const prompt = promptNow();
       const next = () => {
-        if (still(key)) dispatch({ type: 'next', now: now() });
+        if (still(run)) dispatch({ type: 'next', now: now() });
       };
       switch (phase.kind) {
         case 'ready': {
           const r: SpeakResult = prompt ? await say(prompt) : { outcome: 'heard' };
-          if (!still(key)) return;
+          if (!still(run)) return;
           heardOrNot(r);
           dispatch({ type: 'show' });
           return;
@@ -262,27 +303,30 @@ export function createApp(deps: AppDeps): void {
           // The display time comes only from the engine (QuestionSpec.flashMs).
           const ms = runner.step?.type === 'question' ? runner.step.question.flashMs : null;
           if (ms === null) return;
-          setTimeout(() => {
-            if (still(key)) dispatch({ type: 'flashEnded', now: now() });
-          }, ms);
+          // Start timing once the counters are on screen, so 500 ms means 500 ms seen.
+          afterPaint(() =>
+            later(ms, () => {
+              if (still(run)) dispatch({ type: 'flashEnded', now: now() });
+            }),
+          );
           return;
         }
         case 'answer': {
           if (!prompt) return;
           const r = await say(prompt);
-          if (still(key)) heardOrNot(r);
+          if (still(run)) heardOrNot(r);
           return;
         }
         case 'showAnswer':
           if (prompt) await say(prompt);
-          await sleep(SHOW_ANSWER_MS);
+          await wait(SHOW_ANSWER_MS);
           return next();
         case 'celebrate':
-          await Promise.all([prompt ? say(prompt) : null, sleep(CELEBRATION_MS)]);
+          await Promise.all([prompt ? say(prompt) : null, wait(CELEBRATION_MS)]);
           return next();
         case 'moveOn':
           if (prompt) await say(prompt);
-          await sleep(MOVE_ON_MS);
+          await wait(MOVE_ON_MS);
           return next();
         case 'playBreak':
           if (prompt) void say(prompt);
@@ -297,11 +341,12 @@ export function createApp(deps: AppDeps): void {
       if (b?.dataset.value !== undefined) dispatch({ type: 'tap', value: Number(b.dataset.value), now: now() });
     });
     // Back from the background: a flash may not have been seen, so present it again.
+    onHidden = cancelEffects;
     onVisible = () => {
       if (!live()) return;
-      dispatch({ type: 'interrupted' });
-      lastKey = '';
-      update();
+      const before = play.runner;
+      dispatch({ type: 'interrupted' }); // a flash not yet answered goes back to ready, with fresh effects
+      if (play.runner === before) update(true); // otherwise run the current state's effects again, once
     };
     update();
   }
@@ -334,7 +379,7 @@ export function createApp(deps: AppDeps): void {
     const my = screen('rest', h(doc, 'div', { class: 'hatch' }, egg, name), friends, offRow, actions);
     const live = () => my === token;
 
-    await Promise.all([say(LINES.eggHatching()), sleep(HATCH_MS)]);
+    await Promise.all([say(LINES.eggHatching()), wait(HATCH_MS)]);
     if (!live()) return;
     if (hatchling) {
       egg.replaceWith(art(hatchling.art, 'art hatched'));

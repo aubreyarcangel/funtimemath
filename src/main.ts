@@ -1,5 +1,20 @@
-// Placeholder entry point. The games are not built yet; the skill model lives in src/engine/.
-const app = document.querySelector<HTMLDivElement>('#app');
-if (app) {
-  app.textContent = 'funtimemath';
+// Entry point: mounts the app. Progress stays on this device; nothing is sent anywhere.
+import './app/styles.css';
+import { createApp } from './app/app';
+import { createDeviceSpeaker } from './voice';
+
+const root = document.querySelector<HTMLDivElement>('#app');
+if (root) {
+  createApp({
+    doc: document,
+    root,
+    storage: () => window.localStorage,
+    speaker: createDeviceSpeaker(),
+    now: () => Date.now(),
+    rng: Math.random,
+  });
 }
+
+// No double-tap or pinch zoom on the iPad.
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });

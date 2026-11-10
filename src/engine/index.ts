@@ -1,0 +1,59 @@
+/**
+ * The shared skill model and mastery engine. Pure functions over a
+ * serialisable ChildState; the clock (`now`, epoch ms) and randomness (`rng`)
+ * are always passed in. See docs/engine.md.
+ */
+export { DEFAULTS, type Defaults } from './config';
+export { seededRng, type Rng } from './rng';
+export { dayNumber, dayToIsoDate } from './calendar';
+export {
+  GAMES,
+  SKILLS,
+  STAGES,
+  getSkill,
+  skillsForGrade,
+  type FrameKind,
+  type GameId,
+  type Grade,
+  type SkillDef,
+  type SkillId,
+  type Stage,
+} from './skills';
+export {
+  factsForSkill,
+  type AnswerKind,
+  type Fact,
+  type MakeTenSplit,
+  type QuestionSpec,
+  type SubtractMethod,
+} from './items';
+export {
+  CURRENT_VERSION,
+  PROFILES,
+  createChildState,
+  isStageOffered,
+  setGrade,
+  type ChildState,
+  type ItemDrop,
+  type PlacementRecord,
+  type Profile,
+  type ProfileId,
+  type SkillRecord,
+  type StageRecord,
+  type StageStatus,
+} from './state';
+export { recordAnswer, finishSession, type Answer, type EngineEvent, type RecordResult } from './record';
+export { dueChecks, type DueCheck } from './checks';
+export { flashDurationMs } from './flash';
+export { planSession, unlockedGames, suggestedGame, type PlanStep, type SessionPlan } from './plan';
+export { adultSummary, type SkillRating, type SkillSummary, type StageSummary } from './summary';
+export {
+  MIGRATIONS,
+  createLocalStorageAdapter,
+  createMemoryAdapter,
+  deserialize,
+  migrate,
+  serialize,
+  type KeyValueStorage,
+  type StorageAdapter,
+} from './persistence';

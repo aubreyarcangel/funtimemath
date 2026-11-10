@@ -1,0 +1,85 @@
+/**
+ * The adult view's picture of a profile: each skill as untouched, shaky or
+ * solid, plus the true stage and check state.
+ *
+ * solid: every stage of the skill is mastered (all three delayed checks passed).
+ * untouched: no answer has been scored on any stage and no placement answer given.
+ * shaky: anything else: in practice, slipped, awaiting checks, or placed and awaiting checks.
+ */
+import { dayNumber, dayToIsoDate } from './calendar';
+import { checkAnswersToday, isCheckDue, nextCheckDay } from './checks';
+import { flashDurationMs, stageFlashes } from './flash';
+import { skillsForGrade, type SkillId, type Stage } from './skills';
+import type { ChildState, PlacementRecord, StageStatus } from './state';
+
+export type SkillRating = 'untouched' | 'shaky' | 'solid';
+
+export interface StageSummary {
+  readonly stage: Stage;
+  readonly status: StageStatus;
+  readonly windowCorrect: number;
+  readonly windowLength: number;
+  readonly gatePassedDate: string | null;
+  readonly checksPassed: number;
+  readonly nextCheckDate: string | null;
+  readonly checkDueNow: boolean;
+  readonly checkAnswersToday: number;
+  readonly masteredDate: string | null;
+  readonly slips: number;
+  readonly lastSlipDate: string | null;
+  readonly flashMs: number | null;
+  readonly scoredAnswers: number;
+}
+
+export interface SkillSummary {
+  readonly skill: SkillId;
+  readonly title: string;
+  readonly rating: SkillRating;
+  readonly placement: PlacementRecord['status'] | null;
+  readonly masteryAwarded: boolean;
+  readonly stages: readonly StageSummary[];
+}
+
+const iso = (day: number | null): string | null => (day === null ? null : dayToIsoDate(day));
+
+export function adultSummary(state: ChildState, now: number): SkillSummary[] {
+  const today = dayNumber(now);
+  return skillsForGrade(state.grade).map((def) => {
+    const rec = state.skills[def.id];
+    const stages: StageSummary[] = def.stages.flatMap((stage) => {
+      const s = rec?.stages[stage];
+      if (!s) return [];
+      return [
+        {
+          stage,
+          status: s.status,
+          windowCorrect: s.window.filter(Boolean).length,
+          windowLength: s.window.length,
+          gatePassedDate: iso(s.gatePassedDay),
+          checksPassed: s.checksPassed,
+          nextCheckDate: iso(nextCheckDay(s)),
+          checkDueNow: isCheckDue(s, today),
+          checkAnswersToday: checkAnswersToday(s, today).length,
+          masteredDate: iso(s.masteredDay),
+          slips: s.slips,
+          lastSlipDate: iso(s.lastSlipDay),
+          flashMs: stageFlashes(def.id, stage) ? flashDurationMs(state, def.id, stage) : null,
+          scoredAnswers: s.scoredAnswers,
+        },
+      ];
+    });
+    const placement = rec?.placement ?? null;
+    const solid = stages.length === def.stages.length && stages.every((s) => s.status === 'mastered');
+    const touched =
+      stages.some((s) => s.scoredAnswers > 0 || s.gatePassedDate !== null || s.status === 'mastered') ||
+      (placement !== null && placement.results.length > 0);
+    return {
+      skill: def.id,
+      title: def.title,
+      rating: solid ? 'solid' : touched ? 'shaky' : 'untouched',
+      placement: placement?.status ?? null,
+      masteryAwarded: rec?.masteryAwarded ?? false,
+      stages,
+    };
+  });
+}

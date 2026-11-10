@@ -29,8 +29,11 @@ export const DEFAULTS = {
   flashStepDown: { correct: 5, of: 5 },
   /** Step back to a longer flash after this many misses in the last `of` at the current duration. */
   flashStepUp: { misses: 2, of: 3 },
-  /** Most delayed checks woven into one session, so practice still happens. */
-  maxChecksPerSession: 2,
+  /**
+   * Most delayed checks woven into one session. One 6-question check fills
+   * about the first half of a 12-15 question session, which is where checks go.
+   */
+  maxChecksPerSession: 1,
   /** In the practice part of a session, every Nth question is review. */
   reviewEvery: 3,
   /** A prerequisite skill counts as met once this stage has passed its accuracy gate. */

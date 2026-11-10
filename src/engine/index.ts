@@ -45,7 +45,15 @@ export {
 export { recordAnswer, finishSession, type Answer, type EngineEvent, type RecordResult } from './record';
 export { dueChecks, type DueCheck } from './checks';
 export { flashDurationMs } from './flash';
-export { planSession, unlockedGames, suggestedGame, type PlanStep, type SessionPlan } from './plan';
+export {
+  planSession,
+  unlockedGames,
+  suggestedGame,
+  type PlanStep,
+  type QuestionMeta,
+  type QuestionStep,
+  type SessionPlan,
+} from './plan';
 export { adultSummary, type SkillRating, type SkillSummary, type StageSummary } from './summary';
 export {
   MIGRATIONS,

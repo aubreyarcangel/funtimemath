@@ -45,10 +45,15 @@ export interface MakeTenSplit {
   readonly rest: number;
 }
 
+/**
+ * What the child sees and answers. Everything here may be rendered. It never
+ * says whether the question is practice, a delayed check or placement; that
+ * lives in the plan step's `meta`, which the UI must not use to change how a
+ * question looks.
+ */
 export interface QuestionSpec {
   readonly skill: SkillId;
   readonly stage: Stage;
-  readonly kind: AnswerKind;
   /** Names the maths, independent of stage. */
   readonly itemKey: string;
   readonly fact: Fact;
@@ -64,11 +69,7 @@ export interface QuestionSpec {
   readonly expected: readonly number[];
   /** The child must hear the prompt to answer (voice gate applies). */
   readonly needsHearing: boolean;
-  /** Reveal-and-fix help is allowed. False for delayed checks and placement. */
-  readonly hints: boolean;
   readonly makeTen: MakeTenSplit | null;
-  /** Set when this item is shown one stage lower after a second miss. */
-  readonly droppedFrom: Stage | null;
 }
 
 function range(from: number, to: number): number[] {
@@ -191,11 +192,9 @@ function makeTenFor(f: Fact): MakeTenSplit | null {
 export interface BuildArgs {
   readonly skill: SkillId;
   readonly stage: Stage;
-  readonly kind: AnswerKind;
   readonly fact: Fact;
   /** The skill stage's current flash duration; used only where the picture flashes. */
   readonly flashMs: number;
-  readonly droppedFrom?: Stage | null;
 }
 
 export function buildQuestion(args: BuildArgs): QuestionSpec {
@@ -206,7 +205,6 @@ export function buildQuestion(args: BuildArgs): QuestionSpec {
   return {
     skill: args.skill,
     stage,
-    kind: args.kind,
     itemKey: factKey(fact),
     fact,
     frame: withFrame ? def.frame : null,
@@ -215,9 +213,7 @@ export function buildQuestion(args: BuildArgs): QuestionSpec {
     equation: stage === 'missing' ? 'missing-part' : stage === 'numerals' ? 'numerals' : 'none',
     expected: expectedFor(fact, stage),
     needsHearing: needsHearing(stage),
-    hints: args.kind === 'practice',
     makeTen: makeTenFor(fact),
-    droppedFrom: args.droppedFrom ?? null,
   };
 }
 
@@ -225,14 +221,7 @@ export function buildQuestion(args: BuildArgs): QuestionSpec {
  * Generate one question for a skill stage. Pass `fact` to pin the maths
  * (used to re-show a dropped item); otherwise it is drawn with `rng`.
  */
-export function generateQuestion(
-  skill: SkillId,
-  stage: Stage,
-  kind: AnswerKind,
-  rng: Rng,
-  flashMs: number,
-  fact?: Fact,
-): QuestionSpec {
+export function generateQuestion(skill: SkillId, stage: Stage, rng: Rng, flashMs: number, fact?: Fact): QuestionSpec {
   const chosen = fact ?? pick(rng, factsForSkill(skill));
-  return buildQuestion({ skill, stage, kind, fact: chosen, flashMs });
+  return buildQuestion({ skill, stage, fact: chosen, flashMs });
 }

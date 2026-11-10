@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { dueChecks } from './checks';
 import { DEFAULTS } from './config';
-import type { QuestionSpec } from './items';
-import { planSession, suggestedGame, unlockedGames, type SessionPlan } from './plan';
+import { flashDurationMs } from './flash';
+import { generateQuestion, type QuestionSpec } from './items';
+import { planSession, suggestedGame, unlockedGames, type QuestionStep, type SessionPlan } from './plan';
 import { recordAnswer } from './record';
 import { seededRng } from './rng';
 import { getSkill, skillsForGrade } from './skills';
-import { createChildState } from './state';
-import { answer, at, passAllGates, passGate } from './test-helpers';
+import { createChildState, type ChildState } from './state';
+import { answer, at, ok, passAllGates, passGate, play } from './test-helpers';
 
 const DAY0 = at(2026, 11, 2);
-const questions = (p: SessionPlan): QuestionSpec[] =>
-  p.steps.flatMap((s) => (s.type === 'question' ? [s.question] : []));
+const qsteps = (p: SessionPlan): QuestionStep[] => p.steps.flatMap((s) => (s.type === 'question' ? [s] : []));
+const questions = (p: SessionPlan): QuestionSpec[] => qsteps(p).map((s) => s.question);
 
 describe('session shape', () => {
   const rex = createChildState('rex');
@@ -48,8 +49,10 @@ describe('session shape', () => {
 describe('what goes into a session', () => {
   it('a fresh kindergarten profile practises the counters stage only', () => {
     for (let seed = 0; seed < 50; seed++) {
-      const qs = questions(planSession(createChildState('rex'), 'flash-frame', DAY0, seededRng(seed)));
-      expect(qs.every((q) => q.skill === 'k-see-to-5' && q.stage === 'counters' && q.kind === 'practice')).toBe(true);
+      const steps = qsteps(planSession(createChildState('rex'), 'flash-frame', DAY0, seededRng(seed)));
+      expect(
+        steps.every((s) => s.question.skill === 'k-see-to-5' && s.question.stage === 'counters' && s.meta.kind === 'practice'),
+      ).toBe(true);
     }
   });
 
@@ -58,11 +61,11 @@ describe('what goes into a session', () => {
     const rng = seededRng(9);
     for (let session = 0; session < 40; session++) {
       const now = DAY0 + session * 86_400_000;
-      for (const q of questions(planSession(s, 'flash-frame', now, rng))) {
+      for (const { question: q, meta } of qsteps(planSession(s, 'flash-frame', now, rng))) {
         if (q.stage === 'numerals' || q.stage === 'missing' || q.stage === 'fast') {
           expect(s.skills[q.skill]!.stages.counters!.gatePassedEver).toBe(true);
         }
-        s = recordAnswer(s, { ...answer(q.skill, q.stage, rng() < 0.85), itemKey: q.itemKey, kind: q.kind }, now).state;
+        s = recordAnswer(s, { ...answer(q.skill, q.stage, rng() < 0.85), itemKey: q.itemKey, kind: meta.kind }, now).state;
       }
     }
   });
@@ -88,63 +91,93 @@ describe('what goes into a session', () => {
     // Review is interleaved, not bunched at the end.
     expect(qs.slice(0, 3).some((q) => !isFocus(q))).toBe(true);
   });
+});
 
-  it('opens with due delayed checks, unhelped and flagged as checks', () => {
-    let s = createChildState('rex');
-    s = passAllGates(s, 'k-see-to-5', ['counters', 'blank'], DAY0);
-    const next = at(2026, 11, 3);
-    const due = dueChecks(s, next);
-    expect(due).toHaveLength(2);
-    const plan = planSession(s, 'flash-frame', next, seededRng(1));
-    const qs = questions(plan);
-    const expected = due.flatMap((d) => Array.from({ length: d.remaining }, () => d.stage));
-    expect(qs.slice(0, expected.length).map((q) => q.stage)).toEqual(expected);
-    expect(qs.slice(0, expected.length).every((q) => q.kind === 'check' && !q.hints)).toBe(true);
-    expect(qs.slice(expected.length).every((q) => q.kind === 'practice')).toBe(true);
+describe('delayed checks in a session', () => {
+  const twoDue = passAllGates(createChildState('rex'), 'k-see-to-5', ['counters', 'blank'], DAY0);
+  const next = at(2026, 11, 3);
+
+  it('puts the due check’s questions in the first half, flagged only in meta', () => {
+    expect(dueChecks(twoDue, next)).toHaveLength(2);
+    for (let seed = 0; seed < 50; seed++) {
+      const steps = qsteps(planSession(twoDue, 'flash-frame', next, seededRng(seed)));
+      const half = Math.floor(steps.length / 2);
+      const checkAt = steps.flatMap((s, i) => (s.meta.kind === 'check' ? [i] : []));
+      expect(checkAt).toHaveLength(DEFAULTS.maxChecksPerSession * DEFAULTS.checkLength);
+      expect(Math.max(...checkAt)).toBeLessThan(half);
+      expect(steps.filter((s) => s.meta.kind === 'check').every((s) => !s.meta.hints && s.meta.scored)).toBe(true);
+      // The most overdue check (counters, by stage order) comes first.
+      expect(steps[checkAt[0]!]!.question.stage).toBe('counters');
+    }
+  });
+
+  it('interleaves check questions with practice when there is room', () => {
+    // Half a check done earlier today leaves 3 questions to weave in.
+    const s = play(twoDue, 'k-see-to-5', 'counters', ok(3), next, 'check').state;
+    const steps = qsteps(planSession(s, 'flash-frame', next, seededRng(4)));
+    const checkAt = steps.flatMap((st, i) => (st.meta.kind === 'check' ? [i] : []));
+    expect(checkAt).toHaveLength(3);
+    expect(checkAt[2]! - checkAt[0]!).toBeGreaterThan(2);
+    expect(Math.max(...checkAt)).toBeLessThan(Math.floor(steps.length / 2));
+  });
+
+  it('renders a check question exactly as a practice question of the same stage and fact', () => {
+    const steps = qsteps(planSession(twoDue, 'flash-frame', next, seededRng(7)));
+    for (const { question: q, meta } of steps.filter((s) => s.meta.kind === 'check')) {
+      const practice = generateQuestion(q.skill, q.stage, () => 0, flashDurationMs(twoDue, q.skill, q.stage), q.fact);
+      expect(q).toEqual(practice);
+      expect(meta).toMatchObject({ kind: 'check', hints: false });
+    }
+    for (const { question } of steps) {
+      expect(question).not.toHaveProperty('kind');
+      expect(question).not.toHaveProperty('hints');
+    }
   });
 
   it('weaves at most DEFAULTS.maxChecksPerSession checks into one session', () => {
-    let s = createChildState('rex');
-    s = passAllGates(s, 'k-see-to-5', getSkill('k-see-to-5').stages, DAY0);
-    const next = at(2026, 11, 3);
+    const s = passAllGates(createChildState('rex'), 'k-see-to-5', getSkill('k-see-to-5').stages, DAY0);
     expect(dueChecks(s, next).length).toBe(5);
-    const checks = questions(planSession(s, 'flash-frame', next, seededRng(1))).filter((q) => q.kind === 'check');
+    const checks = qsteps(planSession(s, 'flash-frame', next, seededRng(1))).filter((st) => st.meta.kind === 'check');
     expect(checks).toHaveLength(DEFAULTS.maxChecksPerSession * DEFAULTS.checkLength);
   });
 
   it('checks the speed stage at the shortest flash', () => {
-    let s = createChildState('rex');
-    s = passAllGates(s, 'k-see-to-5', getSkill('k-see-to-5').stages, DAY0);
+    let s: ChildState = passAllGates(createChildState('rex'), 'k-see-to-5', getSkill('k-see-to-5').stages, DAY0);
     // Finish the first four stages' checks for day +1 so the fast check comes up.
-    const next = at(2026, 11, 3);
     for (const d of dueChecks(s, next).slice(0, 4)) {
       for (let i = 0; i < DEFAULTS.checkLength; i++) {
         s = recordAnswer(s, answer(d.skill, d.stage, true, { kind: 'check' }), next).state;
       }
     }
-    const fast = questions(planSession(s, 'flash-frame', next, seededRng(1))).filter((q) => q.kind === 'check');
+    const fast = qsteps(planSession(s, 'flash-frame', next, seededRng(1))).filter((st) => st.meta.kind === 'check');
     expect(fast.length).toBe(DEFAULTS.checkLength);
-    expect(fast.every((q) => q.stage === 'fast' && q.flashMs === 500)).toBe(true);
+    expect(fast.every((st) => st.question.stage === 'fast' && st.question.flashMs === 500)).toBe(true);
   });
+});
 
+describe('placement and dropped items', () => {
   it('starts a grade 1 profile with placement sets for the game’s kindergarten skills', () => {
-    const plan = planSession(createChildState('sparkle'), 'bond-builder', DAY0, seededRng(3));
-    const qs = questions(plan);
-    expect(qs.every((q) => q.kind === 'placement' && q.stage === 'counters' && !q.hints)).toBe(true);
-    expect(qs.map((q) => q.skill)).toEqual([...Array(4).fill('k-split-to-5'), ...Array(4).fill('k-split-to-10')]);
+    const steps = qsteps(planSession(createChildState('sparkle'), 'bond-builder', DAY0, seededRng(3)));
+    const placement = steps.filter((s) => s.meta.kind === 'placement');
+    expect(placement.every((s) => s.question.stage === 'counters' && !s.meta.hints && s.meta.scored)).toBe(true);
+    expect(placement.map((s) => s.question.skill)).toEqual([
+      ...Array(4).fill('k-split-to-5'),
+      ...Array(4).fill('k-split-to-10'),
+    ]);
   });
 
-  it('re-shows a dropped item one stage lower, marked as dropped', () => {
+  it('re-shows a dropped item one stage lower, marked as dropped in meta', () => {
     let s = passAllGates(createChildState('rex'), 'k-see-to-5', ['counters'], DAY0);
     s = recordAnswer(
       s,
       answer('k-see-to-5', 'blank', false, { itemKey: 'see:3/5', secondTryCorrect: false }),
       DAY0,
     ).state;
-    const qs = questions(planSession(s, 'flash-frame', DAY0, seededRng(2)));
-    const dropped = qs.filter((q) => q.droppedFrom !== null);
+    const steps = qsteps(planSession(s, 'flash-frame', DAY0, seededRng(2)));
+    const dropped = steps.filter((st) => st.meta.droppedFrom !== null);
     expect(dropped).toHaveLength(1);
-    expect(dropped[0]).toMatchObject({ itemKey: 'see:3/5', stage: 'counters', droppedFrom: 'blank' });
+    expect(dropped[0]!.question).toMatchObject({ itemKey: 'see:3/5', stage: 'counters' });
+    expect(dropped[0]!.meta.droppedFrom).toBe('blank');
   });
 });
 

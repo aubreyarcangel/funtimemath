@@ -56,7 +56,7 @@ describe('grade caps', () => {
         for (const stage of def.stages) {
           for (let seed = 1; seed <= 300; seed++) {
             const rng = seededRng(seed * 7919 + def.stages.indexOf(stage));
-            const q = generateQuestion(def.id, stage, 'practice', rng, 3000);
+            const q = generateQuestion(def.id, stage, rng, 3000);
             expect(violatesCap(q, grade), `${def.id}/${stage} ${q.itemKey}`).toBeNull();
             checked++;
           }
@@ -70,7 +70,7 @@ describe('grade caps', () => {
     for (const def of SKILLS) {
       for (const fact of factsForSkill(def.id)) {
         for (const stage of def.stages) {
-          const q = generateQuestion(def.id, stage, 'practice', () => 0, 3000, fact);
+          const q = generateQuestion(def.id, stage, () => 0, 3000, fact);
           expect(violatesCap(q, def.grade), `${def.id} ${q.itemKey}`).toBeNull();
         }
       }
@@ -81,7 +81,7 @@ describe('grade caps', () => {
     for (const def of skillsForGrade('K')) {
       for (const fact of factsForSkill(def.id)) {
         if (fact.kind === 'teen') continue;
-        const q = generateQuestion(def.id, 'counters', 'practice', () => 0, 3000, fact);
+        const q = generateQuestion(def.id, 'counters', () => 0, 3000, fact);
         expect(Math.max(...numbersIn(q))).toBeLessThanOrEqual(10);
       }
     }
@@ -92,7 +92,7 @@ describe('item generators', () => {
   it('make-ten items split the second addend first', () => {
     for (const skill of ['g1-add-across-10', 'g1-add-across-next-ten'] as const) {
       for (const fact of factsForSkill(skill)) {
-        const q = generateQuestion(skill, 'counters', 'practice', () => 0, 3000, fact);
+        const q = generateQuestion(skill, 'counters', () => 0, 3000, fact);
         if (fact.kind !== 'add' && fact.kind !== 'add-across') throw new Error('wrong fact kind');
         expect(q.makeTen?.split).toBe('second');
         const toTen = 10 - (fact.a % 10);
@@ -105,31 +105,31 @@ describe('item generators', () => {
 
   it('only the blank stage needs the prompt heard', () => {
     const rng = seededRng(1);
-    expect(generateQuestion('k-see-to-5', 'blank', 'practice', rng, 3000).needsHearing).toBe(true);
+    expect(generateQuestion('k-see-to-5', 'blank', rng, 3000).needsHearing).toBe(true);
     for (const stage of ['counters', 'numerals', 'missing', 'fast'] as const) {
-      expect(generateQuestion('k-see-to-5', stage, 'practice', rng, 3000).needsHearing).toBe(false);
+      expect(generateQuestion('k-see-to-5', stage, rng, 3000).needsHearing).toBe(false);
     }
   });
 
   it('shows quantities at counters, a blank frame at blank, and no frame at numeral stages', () => {
     const rng = seededRng(2);
-    const c = generateQuestion('k-see-6-to-10', 'counters', 'practice', rng, 2000);
+    const c = generateQuestion('k-see-6-to-10', 'counters', rng, 2000);
     expect(c.frame).toBe('ten-frame');
     expect(c.showCounters).toBe(true);
     expect(c.flashMs).toBe(2000);
-    const b = generateQuestion('k-see-6-to-10', 'blank', 'practice', rng, 2000);
+    const b = generateQuestion('k-see-6-to-10', 'blank', rng, 2000);
     expect(b.frame).toBe('ten-frame');
     expect(b.showCounters).toBe(false);
     expect(b.flashMs).toBeNull();
-    const n = generateQuestion('k-see-6-to-10', 'numerals', 'practice', rng, 2000);
+    const n = generateQuestion('k-see-6-to-10', 'numerals', rng, 2000);
     expect(n.frame).toBeNull();
     expect(n.equation).toBe('numerals');
-    const m = generateQuestion('k-see-6-to-10', 'missing', 'practice', rng, 2000);
+    const m = generateQuestion('k-see-6-to-10', 'missing', rng, 2000);
     expect(m.equation).toBe('missing-part');
   });
 
   it('the flash frame asks how many, then how many more make the target', () => {
-    const q = generateQuestion('k-see-6-to-10', 'counters', 'practice', () => 0, 3000, {
+    const q = generateQuestion('k-see-6-to-10', 'counters', () => 0, 3000, {
       kind: 'see',
       count: 7,
       target: 10,
@@ -137,17 +137,15 @@ describe('item generators', () => {
     expect(q.expected).toEqual([7, 3]);
   });
 
-  it('checks and placements carry no hints; practice does', () => {
-    const rng = seededRng(3);
-    expect(generateQuestion('k-see-to-5', 'counters', 'practice', rng, 3000).hints).toBe(true);
-    expect(generateQuestion('k-see-to-5', 'counters', 'check', rng, 3000).hints).toBe(false);
-    expect(generateQuestion('k-see-to-5', 'counters', 'placement', rng, 3000).hints).toBe(false);
+  it('a question spec carries nothing that tells a check from practice', () => {
+    const q = generateQuestion('k-see-to-5', 'counters', seededRng(3), 3000);
+    for (const key of ['kind', 'hints', 'droppedFrom', 'scored']) expect(q).not.toHaveProperty(key);
   });
 
   it('item keys name the maths, not the stage', () => {
     const fact = { kind: 'bond', total: 7, part: 3 } as const;
-    const a = generateQuestion('k-split-to-10', 'counters', 'practice', () => 0, 3000, fact);
-    const b = generateQuestion('k-split-to-10', 'missing', 'practice', () => 0, 3000, fact);
+    const a = generateQuestion('k-split-to-10', 'counters', () => 0, 3000, fact);
+    const b = generateQuestion('k-split-to-10', 'missing', () => 0, 3000, fact);
     expect(a.itemKey).toBe(b.itemKey);
   });
 });

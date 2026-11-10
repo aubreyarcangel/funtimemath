@@ -1,21 +1,51 @@
 /**
  * Session planning: what one sitting of one game asks, in order.
  *
- * Order: due delayed checks (at most DEFAULTS.maxChecksPerSession), then any
- * pending grade 1 placement sets, then practice. Practice is mostly the
- * current stage of the furthest-unlocked skill for the game, with every
- * DEFAULTS.reviewEvery-th question drawn from the game's other open stages.
- * A play break sits at the midpoint.
+ * - Due delayed checks (at most DEFAULTS.maxChecksPerSession) are spread
+ *   through the first half of the session, among the other questions.
+ * - Pending grade 1 placement sets come next.
+ * - Practice is mostly the current stage of the furthest-unlocked skill for
+ *   the game, with every DEFAULTS.reviewEvery-th question drawn from the
+ *   game's other open stages.
+ * - A play break sits at the midpoint.
+ *
+ * Each question step carries the child-facing `question` and a separate
+ * `meta`. The UI renders only `question`; see QuestionMeta for what it may
+ * read from `meta`.
  */
 import { dueChecks } from './checks';
 import { DEFAULTS } from './config';
 import { SHORTEST_FLASH_INDEX, flashDurationMs } from './flash';
-import { buildQuestion, generateQuestion, type QuestionSpec } from './items';
+import { buildQuestion, generateQuestion, type AnswerKind, type QuestionSpec } from './items';
 import { pick, randomInt, type Rng } from './rng';
 import { GAMES, skillsForGrade, type GameId, type SkillDef, type SkillId, type Stage } from './skills';
 import { isStageOffered, stageRecord, type ChildState } from './state';
 
-export type PlanStep = { readonly type: 'question'; readonly question: QuestionSpec } | { readonly type: 'playBreak' };
+/**
+ * Bookkeeping for one question. Never rendered, and never used to change how a
+ * question looks before it is answered. The UI may read it only to:
+ * - send `kind` back with the answer (recordAnswer needs it);
+ * - decide, after a wrong first try, whether to reveal and let the child fix
+ *   it (`hints`); a delayed check or placement question gets no reveal;
+ * - skip scoring entirely when `scored` is false.
+ */
+export interface QuestionMeta {
+  readonly kind: AnswerKind;
+  /** Reveal-and-fix help is allowed after a wrong first try. False for checks and placement. */
+  readonly hints: boolean;
+  /** Whether the answer can count. */
+  readonly scored: boolean;
+  /** Set when this item is shown one stage lower after a second miss. */
+  readonly droppedFrom: Stage | null;
+}
+
+export interface QuestionStep {
+  readonly type: 'question';
+  readonly question: QuestionSpec;
+  readonly meta: QuestionMeta;
+}
+
+export type PlanStep = QuestionStep | { readonly type: 'playBreak' };
 
 export interface SessionPlan {
   readonly game: GameId;
@@ -25,6 +55,10 @@ export interface SessionPlan {
 interface SkillStage {
   readonly skill: SkillId;
   readonly stage: Stage;
+}
+
+function step(question: QuestionSpec, kind: AnswerKind, droppedFrom: Stage | null = null): QuestionStep {
+  return { type: 'question', question, meta: { kind, hints: kind === 'practice', scored: true, droppedFrom } };
 }
 
 function gameSkills(state: ChildState, game: GameId): readonly SkillDef[] {
@@ -59,83 +93,105 @@ function reviewPool(state: ChildState, skills: readonly SkillDef[], focus: Skill
   return out;
 }
 
+/**
+ * Positions for `k` check questions in a session of `n`: spread evenly over
+ * the first half when they fit, otherwise packed from the start.
+ */
+export function checkPositions(k: number, n: number): number[] {
+  const half = Math.floor(n / 2);
+  if (k === 0) return [];
+  if (k > half) return Array.from({ length: k }, (_, i) => i);
+  if (k === 1) return [0];
+  return Array.from({ length: k }, (_, i) => Math.round((i * (half - 1)) / (k - 1)));
+}
+
 export function planSession(state: ChildState, game: GameId, now: number, rng: Rng): SessionPlan {
   const length = randomInt(rng, DEFAULTS.sessionLength.min, DEFAULTS.sessionLength.max);
   const skills = gameSkills(state, game);
   const inGame = new Set(skills.map((d) => d.id));
-  const fixed: QuestionSpec[] = [];
 
-  // 1. Due delayed checks: ordinary-looking, unhelped, flagged as checks.
-  const checks = dueChecks(state, now)
+  // 1. Due delayed checks: rendered like practice, flagged only in meta.
+  const checks: QuestionStep[] = [];
+  for (const due of dueChecks(state, now)
     .filter((d) => inGame.has(d.skill))
-    .slice(0, DEFAULTS.maxChecksPerSession);
-  for (const due of checks) {
+    .slice(0, DEFAULTS.maxChecksPerSession)) {
     const flashMs =
       due.stage === 'fast'
         ? (DEFAULTS.flashDurationsMs[SHORTEST_FLASH_INDEX] as number)
         : flashDurationMs(state, due.skill, due.stage);
     for (let i = 0; i < due.remaining; i++) {
-      fixed.push(generateQuestion(due.skill, due.stage, 'check', rng, flashMs));
+      checks.push(step(generateQuestion(due.skill, due.stage, rng, flashMs), 'check'));
     }
   }
 
   // 2. Grade 1 placement of kindergarten skills, at the counters stage.
+  const others: QuestionStep[] = [];
   for (const def of skills) {
     const placement = state.skills[def.id]?.placement;
     if (!placement || placement.status !== 'pending') continue;
     const first = def.stages[0] as Stage;
     for (let i = placement.results.length; i < DEFAULTS.placementLength; i++) {
-      fixed.push(generateQuestion(def.id, first, 'placement', rng, flashDurationMs(state, def.id, first)));
+      others.push(step(generateQuestion(def.id, first, rng, flashDurationMs(state, def.id, first)), 'placement'));
     }
   }
 
   // 3. Practice: focus stage, with review every Nth question.
-  const qs = fixed.slice(0, length);
   const focus = focusStage(state, skills);
   const pool = reviewPool(state, skills, focus);
   const usedDrops = new Set<string>();
-  for (let i = 0; qs.length < length; i++) {
+  const fixedCount = Math.min(checks.length, length);
+  for (let i = 0; fixedCount + others.length < length; i++) {
     const wantReview = pool.length > 0 && (focus === null || i % DEFAULTS.reviewEvery === DEFAULTS.reviewEvery - 1);
     const target = wantReview ? pick(rng, pool) : focus;
     if (!target) break;
-    qs.push(practiceQuestion(state, target, rng, usedDrops, qs[qs.length - 1]));
+    others.push(practiceStep(state, target, rng, usedDrops, others[others.length - 1]?.question));
   }
 
-  const half = Math.floor(qs.length / 2);
-  const steps: PlanStep[] = qs.map((question) => ({ type: 'question', question }));
-  if (qs.length >= 2) steps.splice(half, 0, { type: 'playBreak' });
+  // Weave the check questions into the first half.
+  const total = Math.min(length, checks.length + others.length);
+  const ordered: QuestionStep[] = [];
+  const positions = new Set(checkPositions(fixedCount, total));
+  let c = 0;
+  let o = 0;
+  for (let i = 0; i < total; i++) {
+    if (positions.has(i) && c < fixedCount) ordered.push(checks[c++]!);
+    else if (o < others.length) ordered.push(others[o++]!);
+    else ordered.push(checks[c++]!);
+  }
+
+  const steps: PlanStep[] = [...ordered];
+  if (ordered.length >= 2) steps.splice(Math.floor(ordered.length / 2), 0, { type: 'playBreak' });
   return { game, steps };
 }
 
-function practiceQuestion(
+function practiceStep(
   state: ChildState,
   { skill, stage }: SkillStage,
   rng: Rng,
   usedDrops: Set<string>,
   previous: QuestionSpec | undefined,
-): QuestionSpec {
+): QuestionStep {
   // A dropped item comes back first, one stage lower.
   const drop = state.itemDrops.find(
     (d) => d.skill === skill && d.homeStage === stage && !usedDrops.has(`${d.skill}|${d.itemKey}|${d.homeStage}`),
   );
   if (drop && isStageOffered(state, skill, drop.shownAt)) {
     usedDrops.add(`${drop.skill}|${drop.itemKey}|${drop.homeStage}`);
-    return buildQuestion({
+    const question = buildQuestion({
       skill,
       stage: drop.shownAt,
-      kind: 'practice',
       fact: drop.fact,
       flashMs: flashDurationMs(state, skill, drop.shownAt),
-      droppedFrom: drop.homeStage,
     });
+    return step(question, 'practice', drop.homeStage);
   }
   const flashMs = flashDurationMs(state, skill, stage);
-  let q = generateQuestion(skill, stage, 'practice', rng, flashMs);
+  let q = generateQuestion(skill, stage, rng, flashMs);
   // Avoid showing the same item twice in a row.
   for (let tries = 0; tries < 5 && previous && q.itemKey === previous.itemKey; tries++) {
-    q = generateQuestion(skill, stage, 'practice', rng, flashMs);
+    q = generateQuestion(skill, stage, rng, flashMs);
   }
-  return q;
+  return step(q, 'practice');
 }
 
 /** Games with anything to play: an open skill stage or a pending placement. */

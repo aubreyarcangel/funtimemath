@@ -75,11 +75,23 @@ export interface StageRecord {
   readonly recentResponseMs: readonly number[];
 }
 
+/**
+ * The delayed-check track of a passed placement. A placed skill is checked on
+ * its `missing` stage only: checks = in progress, mastered = all three passed
+ * (every support stage mastered), slipped = a check failed (skill restarted at counters).
+ */
+export type PlacementTrack = 'checks' | 'mastered' | 'slipped';
+
 export interface PlacementRecord {
   readonly status: 'pending' | 'passed' | 'failed';
   readonly results: readonly boolean[];
   readonly day: number | null;
+  /** Null unless the placement passed. */
+  readonly track: PlacementTrack | null;
 }
+
+/** The stage a placed skill's delayed checks run on. */
+export const PLACEMENT_TRACK_STAGE = 'missing' satisfies Stage;
 
 export interface SkillRecord {
   readonly stages: Readonly<Partial<Record<Stage, StageRecord>>>;
@@ -134,7 +146,7 @@ function newSkillRecord(def: SkillDef, placement: boolean): SkillRecord {
   for (const stage of def.stages) stages[stage] = newStageRecord('locked');
   return {
     stages,
-    placement: placement ? { status: 'pending', results: [], day: null } : null,
+    placement: placement ? { status: 'pending', results: [], day: null, track: null } : null,
     masteryAwarded: false,
   };
 }
@@ -163,7 +175,7 @@ export function ensureSkills(state: ChildState): ChildState {
       if (wantsPlacement && rec.placement === null && isUntouched(rec)) {
         const locked: Partial<Record<Stage, StageRecord>> = {};
         for (const stage of def.stages) locked[stage] = newStageRecord('locked');
-        rec = { ...rec, stages: locked, placement: { status: 'pending', results: [], day: null } };
+        rec = { ...rec, stages: locked, placement: { status: 'pending', results: [], day: null, track: null } };
       }
       skills[def.id] = rec;
     }

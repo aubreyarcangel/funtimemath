@@ -61,6 +61,6 @@ describe('adult summary', () => {
     expect(rating(s, 'k-see-to-5').placement).toBe('pending');
     expect(rating(s, 'k-see-to-5').rating).toBe('untouched');
     const placed = play(s, 'k-see-to-5', 'counters', ok(4), DAY0, 'placement').state;
-    expect(rating(placed, 'k-see-to-5')).toMatchObject({ placement: 'passed', rating: 'shaky' });
+    expect(rating(placed, 'k-see-to-5')).toMatchObject({ placement: 'passed', placementTrack: 'checks', rating: 'shaky' });
   });
 });

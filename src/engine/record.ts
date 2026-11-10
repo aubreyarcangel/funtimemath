@@ -13,7 +13,9 @@ import { SHORTEST_FLASH_INDEX, stageFlashes, stepFlash } from './flash';
 import { factKey, factsForSkill, type AnswerKind } from './items';
 import { getSkill, needsHearing, stageAbove, stageBelow, type GameId, type SkillId, type Stage } from './skills';
 import {
+  PLACEMENT_TRACK_STAGE,
   isStageOffered,
+  newStageRecord,
   refreshUnlocks,
   stageRecord,
   withSkill,
@@ -175,6 +177,9 @@ function recordCheck(state: ChildState, answer: Answer, rec0: StageRecord, today
       slips: rec.slips + 1,
       lastSlipDay: today,
     };
+    if (onPlacementTrack(state, skill, stage)) {
+      return { state: slipPlacedSkill(state, skill, today, rec), events: [], scored: true };
+    }
     return { state: withStage(state, skill, stage, slipped), events: [], scored: true };
   }
   const checksPassed = rec.checksPassed + 1;
@@ -188,6 +193,7 @@ function recordCheck(state: ChildState, answer: Answer, rec0: StageRecord, today
     masteredDay: mastered ? today : rec.masteredDay,
   };
   let next = withStage(state, skill, stage, updated);
+  if (mastered && onPlacementTrack(state, skill, stage)) next = masterPlacedSkill(next, skill, today);
   const events: EngineEvent[] = [];
   const skillRec = next.skills[skill]!;
   const allMastered = getSkill(skill).stages.every((s) => skillRec.stages[s]?.status === 'mastered');
@@ -204,13 +210,22 @@ function recordPlacement(state: ChildState, answer: Answer, today: number): Chil
   const skillRec = state.skills[skill]!;
   const results = [...skillRec.placement!.results, answer.firstTryCorrect];
   if (results.length < DEFAULTS.placementLength) {
-    return withSkill(state, skill, { ...skillRec, placement: { status: 'pending', results, day: today } });
+    return withSkill(state, skill, { ...skillRec, placement: { status: 'pending', results, day: today, track: null } });
   }
   const passed = results.filter(Boolean).length >= DEFAULTS.placementPassCount;
   const stages: Partial<Record<Stage, StageRecord>> = { ...skillRec.stages };
   if (passed) {
-    // Treated as gate-passed at every stage; delayed checks still apply.
-    for (const stage of def.stages) stages[stage] = gatePassedRecord(stages[stage]!, today);
+    // Every support stage counts as through the gate. Only the missing stage
+    // carries delayed checks (one track per placed skill); the others follow it.
+    for (const stage of def.stages) {
+      if (stage === 'fast') {
+        stages.fast = { ...stages.fast!, status: 'practice' };
+      } else if (stage === PLACEMENT_TRACK_STAGE) {
+        stages[stage] = gatePassedRecord(stages[stage]!, today);
+      } else {
+        stages[stage] = { ...gatePassedRecord(stages[stage]!, today), gatePassedDay: null };
+      }
+    }
   } else {
     const first = def.stages[0] as Stage;
     stages[first] = { ...stages[first]!, status: 'practice' };
@@ -218,9 +233,45 @@ function recordPlacement(state: ChildState, answer: Answer, today: number): Chil
   const next = withSkill(state, skill, {
     ...skillRec,
     stages,
-    placement: { status: passed ? 'passed' : 'failed', results, day: today },
+    placement: { status: passed ? 'passed' : 'failed', results, day: today, track: passed ? 'checks' : null },
   });
   return refreshUnlocks(next);
+}
+
+function onPlacementTrack(state: ChildState, skill: SkillId, stage: Stage): boolean {
+  return stage === PLACEMENT_TRACK_STAGE && state.skills[skill]?.placement?.track === 'checks';
+}
+
+/** The placement track's three checks passed: every support stage is mastered. */
+function masterPlacedSkill(state: ChildState, skill: SkillId, today: number): ChildState {
+  const skillRec = state.skills[skill]!;
+  const stages: Partial<Record<Stage, StageRecord>> = { ...skillRec.stages };
+  for (const stage of getSkill(skill).stages) {
+    if (stage === 'fast') continue;
+    const rec = stages[stage]!;
+    if (rec.status !== 'mastered') stages[stage] = { ...rec, status: 'mastered', masteredDay: today };
+  }
+  return withSkill(state, skill, { ...skillRec, stages, placement: { ...skillRec.placement!, track: 'mastered' } });
+}
+
+/**
+ * A placement-track check failed: the skill goes back to practice at the
+ * counters stage, as if the placement had not passed. Skills it opened stay
+ * open; nothing earned is touched. The slip is counted on the counters stage.
+ */
+function slipPlacedSkill(state: ChildState, skill: SkillId, today: number, checked: StageRecord): ChildState {
+  const skillRec = state.skills[skill]!;
+  const def = getSkill(skill);
+  const stages: Partial<Record<Stage, StageRecord>> = {};
+  for (const stage of def.stages) stages[stage] = newStageRecord('locked');
+  const first = def.stages[0] as Stage;
+  stages[first] = {
+    ...newStageRecord('practice'),
+    slips: checked.slips + 1,
+    lastSlipDay: today,
+    scoredAnswers: checked.scoredAnswers,
+  };
+  return withSkill(state, skill, { ...skillRec, stages, placement: { ...skillRec.placement!, track: 'slipped' } });
 }
 
 /** End a session. Always emits sessionFinished (an egg, whatever the score). */

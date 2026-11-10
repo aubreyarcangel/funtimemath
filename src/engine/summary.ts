@@ -36,6 +36,8 @@ export interface SkillSummary {
   readonly title: string;
   readonly rating: SkillRating;
   readonly placement: PlacementRecord['status'] | null;
+  /** For a passed placement: the state of its single check track on the missing stage. */
+  readonly placementTrack: PlacementRecord['track'];
   readonly masteryAwarded: boolean;
   readonly stages: readonly StageSummary[];
 }
@@ -78,6 +80,7 @@ export function adultSummary(state: ChildState, now: number): SkillSummary[] {
       title: def.title,
       rating: solid ? 'solid' : touched ? 'shaky' : 'untouched',
       placement: placement?.status ?? null,
+      placementTrack: placement?.track ?? null,
       masteryAwarded: rec?.masteryAwarded ?? false,
       stages,
     };

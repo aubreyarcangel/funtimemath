@@ -26,7 +26,18 @@ import {
 import type { RunnerEvent } from '../session';
 import { findCreature, type Art } from '../theme';
 import { h } from '../ui/dom';
-import { LINES, nickname, themed, type Line, type OffScreenKind, type SpeakResult, type Speaker, type Utterance } from '../voice';
+import {
+  LINES,
+  nickname,
+  themed,
+  utteranceText,
+  type Line,
+  type OffScreenKind,
+  type SpeakResult,
+  type Speaker,
+  type Utterance,
+} from '../voice';
+import { voiceGateEvent } from './voice-gate';
 import { hubGames } from './hub';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
 import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles';
@@ -107,10 +118,10 @@ export function createApp(deps: AppDeps): void {
     b.addEventListener('click', onTap);
     return b;
   };
-  const repeatButton = (what: () => Utterance | null, onResult?: (r: SpeakResult) => void) =>
+  const repeatButton = (what: () => Utterance | null) =>
     button('icon-btn repeat', 'Say it again', '🔊', () => {
       const u = what();
-      if (u) void say(u).then((r) => onResult?.(r));
+      if (u) void say(u);
     });
   // A new screen's first line cuts off the old screen's speech; nothing else stops it.
   const screen = (cls: string, ...children: (Element | null)[]) => {
@@ -250,18 +261,46 @@ export function createApp(deps: AppDeps): void {
         button('icon-btn', 'Back to the games', '🏠', () => showHub()),
         h(doc, 'span', { class: 'who' }, theme.avatar),
         h(doc, 'span', { class: 'spacer' }),
-        repeatButton(promptNow, (r) => heardOrNot(r)),
+        button('icon-btn repeat', 'Say it again', '🔊', () => {
+          const u = promptNow();
+          if (u) void sayPrompt(u);
+        }),
       ),
       main,
     );
     const live = () => my === token;
     const still = (run: number) => live() && run === effectRun;
-    // The voice gate: only a genuine failure mutes the question; a line we cut off ourselves says nothing.
-    const heardOrNot = (r: SpeakResult) => {
-      const phase = play.runner.phase.kind;
-      if (phase !== 'ready' && phase !== 'answer') return;
-      if (r.outcome === 'unheard') dispatch({ type: 'speechFailed' });
-      if (r.outcome === 'heard') dispatch({ type: 'speechHeard' });
+    // Every prompt, automatic or repeated, is said through here. Each result is
+    // tied to the question and prompt it was said for and judged by the voice gate.
+    let heardIndex: number | null = null;
+    let latestPrompt: Promise<SpeakResult> | null = null;
+    const sayPrompt = (u: Utterance): Promise<SpeakResult> => {
+      const spokenFor = { index: play.runner.index, text: utteranceText(u) };
+      const p = say(u).then((r) => {
+        if (!live()) return r;
+        const current = promptNow();
+        const event = voiceGateEvent(r.outcome, spokenFor, {
+          index: play.runner.index,
+          phase: play.runner.phase.kind,
+          promptText: current ? utteranceText(current) : null,
+          heardIndex,
+        });
+        if (event === 'speechHeard') heardIndex = spokenFor.index;
+        if (event) dispatch({ type: event });
+        return r;
+      });
+      latestPrompt = p;
+      return p;
+    };
+    /** Wait until the latest prompt line has finished (a repeat replaces the one it cut off). */
+    const promptFinished = async (first: Promise<SpeakResult>): Promise<SpeakResult> => {
+      let p = first;
+      let r = await p;
+      while (r.outcome === 'cancelled' && latestPrompt !== null && latestPrompt !== p) {
+        p = latestPrompt;
+        r = await p;
+      }
+      return r;
     };
 
     const dispatch = (e: RunnerEvent) => {
@@ -318,9 +357,9 @@ export function createApp(deps: AppDeps): void {
       };
       switch (phase.kind) {
         case 'ready': {
-          const r: SpeakResult = prompt ? await say(prompt) : { outcome: 'heard' };
+          // The picture never appears over a prompt still being said.
+          if (prompt) await promptFinished(sayPrompt(prompt));
           if (!still(run)) return;
-          heardOrNot(r);
           dispatch({ type: 'show' });
           return;
         }
@@ -337,9 +376,7 @@ export function createApp(deps: AppDeps): void {
           return;
         }
         case 'answer': {
-          if (!prompt) return;
-          const r = await say(prompt);
-          if (still(run)) heardOrNot(r);
+          if (prompt) void sayPrompt(prompt);
           return;
         }
         case 'showAnswer':

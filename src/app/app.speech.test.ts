@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, deserialize, serialize } from '../engine';
-import { blankQuestion, click, mountApp, padButton, passCounters, planOf, qstep, setHidden } from './test-support';
+import { blankQuestion, click, countersVisible, mountApp, padButton, passCounters, planOf, qstep, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
@@ -81,5 +81,37 @@ describe('speech and the voice gate in the app', () => {
     click(padButton(root, 3));
     await vi.advanceTimersByTimeAsync(100);
     expect(blankScored(storage)).toBe(0);
+  });
+
+  it('a repeat tapped during "Look!" delays the flash until the repeated "Look!" has finished', async () => {
+    const { root, speech } = mountApp({ lineMs: 1000, plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: 3000 }))) });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(2000);
+    click(root.querySelector('.tile'));
+    await vi.advanceTimersByTimeAsync(300);
+    click(root.querySelector('.repeat'));
+    for (let t = 0; t < 900; t += 20) {
+      await vi.advanceTimersByTimeAsync(20);
+      expect(countersVisible(root), `${t} ms after the repeat`).toBe(false);
+    }
+    await vi.advanceTimersByTimeAsync(300);
+    expect(countersVisible(root)).toBe(true);
+    expect(speech.log.filter((l) => l.text === 'Look!').map((l) => l.outcome)).toEqual(['cancelled', 'ended']);
+  });
+
+  it('a repeat that fails after the prompt was heard does not mute the question', async () => {
+    const storage = rexWithBlank();
+    const { root, speech } = mountApp({ storage, lineMs: 500, plan: () => planOf(qstep(blankQuestion(2))) });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(2000);
+    click(root.querySelector('.tile'));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(speech.log.at(-1)).toMatchObject({ text: 'Picture 2 counters. How many more make 5?', outcome: 'ended' });
+    speech.setFailing(true);
+    click(root.querySelector('.repeat'));
+    await vi.advanceTimersByTimeAsync(100);
+    click(padButton(root, 3));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(blankScored(storage)).toBe(1);
   });
 });

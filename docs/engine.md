@@ -207,7 +207,7 @@ A grade 1 profile places each kindergarten skill the child has never answered:
 - **Pass** (3 or more right): the support stages (counters, blank, numerals, missing) count as through the accuracy gate. Delayed checks run on one track per placed skill, on its `missing` stage, at +1, +3 and +7 days.
   - When the track's three checks pass, every support stage becomes mastered.
   - When a track check fails, the skill restarts at the counters stage, as if the placement had failed, and the slip is counted on the counters stage. Skills it already opened stay open.
-  - The speed stage, where it applies, opens for practice and is earned normally.
+  - The speed stage, where it applies, opens for practice and is earned normally. When a placed skill slips, the speed stage keeps all its progress (status, window, checks and flash duration). It is just not offered, and its own due check is not asked, until counters passes its gate again.
 - **Fail**: the skill opens for practice at the counters stage.
 
 Placing all six kindergarten skills brings six checks, not one per stage. Grade 1 skills open once their prerequisites are met. The adult summary shows the track (`placementTrack`).

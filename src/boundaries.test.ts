@@ -1,0 +1,93 @@
+/**
+ * Lint-style checks over the source tree:
+ * - the UI reaches the engine only through its barrel (src/engine/index.ts);
+ * - only src/app (and src/theme itself) imports a concrete theme; the engine,
+ *   pictures and session runner import no theme at all;
+ * - product code and text never use the earlier project's words, and never
+ *   name the source the design credits (docs/adr/0005).
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const SRC = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(SRC, '..');
+
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? files(p) : /\.(ts|css)$/.test(name) ? [p] : [];
+  });
+}
+
+const ALL = files(SRC);
+const rel = (p: string) => relative(SRC, p).split('\\').join('/');
+const area = (p: string) => rel(p).split('/')[0]!;
+
+/** Every import specifier resolved to a path relative to src/. */
+function imports(file: string): string[] {
+  const text = readFileSync(file, 'utf8');
+  const specs = [...text.matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1] ?? m[2]!);
+  return specs.filter((s) => s.startsWith('.')).map((s) => rel(resolve(dirname(file), s)));
+}
+
+describe('module boundaries', () => {
+  it('outside src/engine, the engine is imported only through its barrel', () => {
+    const bad = ALL.filter((f) => area(f) !== 'engine').flatMap((f) =>
+      imports(f)
+        .filter((i) => i.startsWith('engine/') && i !== 'engine/index')
+        .map((i) => `${rel(f)} -> ${i}`),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it('only src/app imports a concrete theme', () => {
+    const concrete = new Set(['theme/themes', 'theme/dinosaurs', 'theme/unicorns']);
+    const bad = ALL.filter((f) => area(f) !== 'app' && area(f) !== 'theme').flatMap((f) =>
+      imports(f)
+        .filter((i) => concrete.has(i))
+        .map((i) => `${rel(f)} -> ${i}`),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it('the engine, pictures, session runner and rewards import no theme at all', () => {
+    const pure = new Set(['engine', 'pictures', 'session', 'rewards']);
+    const bad = ALL.filter((f) => pure.has(area(f)) && !f.endsWith('.test.ts')).flatMap((f) =>
+      imports(f)
+        .filter((i) => i.startsWith('theme/') || i === 'theme')
+        .map((i) => `${rel(f)} -> ${i}`),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it('the engine imports nothing outside itself', () => {
+    const bad = ALL.filter((f) => area(f) === 'engine').flatMap((f) =>
+      imports(f)
+        .filter((i) => !i.startsWith('engine/'))
+        .map((i) => `${rel(f)} -> ${i}`),
+    );
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('product words', () => {
+  // Built from parts so this file does not trip its own check.
+  const avoided = new RegExp(`\\b(${['lev' + 'el', 'ru' + 'ng', 'lad' + 'der', 'stre' + 'ak'].join('|')})s?\\b`, 'i');
+  const credited = new RegExp(`\\b${'Ta' + 'ng'}\\b`, 'i');
+  const product = [
+    ...ALL.filter((f) => area(f) !== 'engine' && !f.endsWith('boundaries.test.ts')),
+    join(ROOT, 'index.html'),
+  ];
+
+  it('never uses the earlier project’s words', () => {
+    const bad = product.filter((f) => avoided.test(readFileSync(f, 'utf8'))).map((f) => relative(ROOT, f));
+    expect(bad).toEqual([]);
+  });
+
+  it('never names the credited source', () => {
+    const bad = [...product, ...ALL].filter((f) => !f.endsWith('boundaries.test.ts') && credited.test(readFileSync(f, 'utf8')));
+    expect(bad.map((f) => relative(ROOT, f))).toEqual([]);
+  });
+});

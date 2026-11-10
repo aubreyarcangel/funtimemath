@@ -189,6 +189,27 @@ describe('every session is full length', () => {
     expect(r.state).toEqual(s);
   });
 
+  it('a check-only session cannot occur: a due check is asked only on an offered stage, which is also review', () => {
+    // After a placed-skill slip the speed stage keeps its progress and its due
+    // check, but counters must pass again before the speed stage is offered.
+    let s = play(createChildState('sparkle'), 'k-see-to-5', 'counters', ok(4), DAY0, 'placement').state;
+    s = passGate(s, 'k-see-to-5', 'fast', DAY0);
+    s = play(s, 'k-see-to-5', 'missing', ok(DEFAULTS.checkLength), at(2026, 11, 3), 'check').state;
+    s = play(s, 'k-see-to-5', 'missing', [false, false, false, false, false, false], at(2026, 11, 5), 'check').state;
+    const day = at(2026, 11, 5, 18);
+    expect(dueChecks(s, day).map((d) => d.stage)).toEqual(['fast']);
+    for (let seed = 0; seed < 30; seed++) {
+      const steps = qsteps(planSession(s, 'flash-frame', day, seededRng(seed)));
+      expect(steps.some((st) => st.meta.kind === 'check')).toBe(false);
+      expect(inRange(steps.length)).toBe(true);
+    }
+    // Once counters passes again, the speed stage is offered and its check is asked.
+    const back = passGate(s, 'k-see-to-5', 'counters', day);
+    const steps = qsteps(planSession(back, 'flash-frame', day, seededRng(1)));
+    expect(steps.filter((st) => st.meta.kind === 'check').every((st) => st.question.stage === 'fast')).toBe(true);
+    expect(steps.some((st) => st.meta.kind === 'check')).toBe(true);
+  });
+
   it('every plan for every unlocked game has 12 to 15 questions, fresh and mid-progress', () => {
     for (const profile of ['rex', 'sparkle'] as const) {
       let s = createChildState(profile);

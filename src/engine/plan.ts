@@ -94,6 +94,17 @@ function reviewPool(state: ChildState, skills: readonly SkillDef[], focus: Skill
   return out;
 }
 
+/**
+ * Due checks that can be asked now: only on stages that are offered, so the
+ * numerals-after-counters order holds for checks too. (After a placed-skill
+ * slip, a speed stage's check waits until counters passes again.) Because an
+ * offered stage is always in the review pool, a session with a check always
+ * has practice around it.
+ */
+function askableChecks(state: ChildState, now: number) {
+  return dueChecks(state, now).filter((d) => isStageOffered(state, d.skill, d.stage));
+}
+
 export function planSession(state: ChildState, game: GameId, now: number, rng: Rng): SessionPlan {
   const length = randomInt(rng, DEFAULTS.sessionLength.min, DEFAULTS.sessionLength.max);
   const skills = gameSkills(state, game);
@@ -101,7 +112,7 @@ export function planSession(state: ChildState, game: GameId, now: number, rng: R
 
   // 1. Due delayed checks: rendered like practice, flagged only in meta.
   const checks: QuestionStep[] = [];
-  for (const due of dueChecks(state, now)
+  for (const due of askableChecks(state, now)
     .filter((d) => inGame.has(d.skill))
     .slice(0, DEFAULTS.maxChecksPerSession)) {
     const flashMs =
@@ -210,7 +221,7 @@ export function unlockedGames(state: ChildState): GameId[] {
 export function suggestedGame(state: ChildState, now: number): GameId | null {
   const games = unlockedGames(state);
   if (games.length === 0) return null;
-  const due = dueChecks(state, now);
+  const due = askableChecks(state, now);
   const withChecks = games.find((g) =>
     gameSkills(state, g).some((def) => placementPending(state, def.id) || due.some((d) => d.skill === def.id)),
   );

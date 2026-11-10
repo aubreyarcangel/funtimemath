@@ -227,7 +227,8 @@ Pictures flash at the counters stage of Flash frame skills, and at the `fast` st
 `planSession(state, game, now, rng)` returns `{ game, steps }`.
 
 1. Length: a uniform draw from 12 to 15 questions.
-2. Due delayed checks for this game's skills: at most 1 check, the most overdue first, with its remaining questions. A fast-stage check flashes at 500 ms; other checks use the stage's current duration.
+2. Due delayed checks for this game's skills: at most 1 check, the most overdue first, with its remaining questions. Only checks on stages that are offered now are asked, so the numerals-after-counters order holds for checks too. A fast-stage check flashes at 500 ms; other checks use the stage's current duration.
+   - Because an offered stage is always in the review pool, a session with a check always has practice to fill it. A check-only session cannot occur (tested).
 3. Pending placement sets for this game's skills.
 4. Practice. The focus is the lowest open practice stage of the furthest-unlocked skill (in teaching order) for this game. Every 3rd practice question is review, drawn uniformly from the game's other open stages: earlier passed stages, slipped stages, and other stages still in practice. If no focus exists, every practice question is review. The same item is not shown twice in a row (best effort).
 5. If nothing is open to practise (the game has only placement), the session is filled to full length with **warm-ups**. These are counters-stage questions on the skills being placed, round-robin, helped and unscored (`meta.kind: 'warmup'`, `meta.scored: false`).
@@ -328,7 +329,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 11. **A second miss is within one presentation.** It means the first try was wrong and the fix (with the model in view) was also wrong. The game signals it with `secondTryCorrect: false`. Drops do not apply to checks, placement or warm-ups.
 12. **Placement uses counters-stage questions.** This respects the numerals-after-counters order rule. A placement set is 4 unhelped questions, passing at 3 (its own DEFAULTS).
 13. **Which kindergarten skills are placed.** A grade 1 profile places only the kindergarten skills the child has never answered. A new Sparkle places all of them; a promoted Rex places only untouched ones. Placement sets are not limited by `maxChecksPerSession`.
-14. **Placement check track (owner decision).** A passed placement is checked on one track, the `missing` stage. A failed track check restarts the whole skill at counters, as a failed placement would; the slip is counted on counters.
+14. **Placement check track (owner decision).** A passed placement is checked on one track, the `missing` stage. A failed track check restarts the four support stages at counters, as a failed placement would; the slip is counted on counters. The speed stage keeps all its progress, but it is not offered, and its own due check is not asked, until counters passes again.
 15. **`setGrade('K')` on a grade 1 profile** keeps the grade 1 records and hides them.
 16. **The speed stage counts only at 500 ms.** Its accuracy window takes only first tries given at the shortest flash. Kindergarten skills keep their kindergarten speed rule inside a grade 1 profile.
 17. **The flash rule:** 5 of 5 to step shorter, 2 misses in the last 3 to step longer, and the record clears on each step. It is kept per skill stage and moved only by practice answers. Fast-stage checks flash at 500 ms; other checks and placement use the current duration.
@@ -346,7 +347,8 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 26. **`finishSession` always emits `sessionFinished`,** even for a session with no answers.
 27. **Answers for a locked or not-offered stage are not scored.**
 28. **Clock safety.** Future stored days are read as today when planning, and written back as today by `settleClock`, `recordAnswer` and `finishSession`. Reading them as today alone is not enough: the due day would move to tomorrow every day. The engine cannot write during `planSession` or `dueChecks`, which are pure queries, so the app should call `settleClock` when a profile opens.
-29. **Load normalises rather than rejects** wherever a field can take its new-record default. Only a save with no usable version, profile, grade or skills is rejected.
+29. **Load normalises rather than rejects** wherever a field can take its new-record default. A save is rejected when it has no usable version, profile, grade or skills, or when a stage has an unknown status.
+30. **Due checks on stages that are not offered wait.** `dueChecks` still lists them, so the adult view shows them, but `planSession` and `suggestedGame` ignore them until the stage is offered.
 
 ## Known limits
 

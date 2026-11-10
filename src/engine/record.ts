@@ -87,6 +87,9 @@ export function recordAnswer(state: ChildState, answer: Answer, now: number): Re
     case 'placement':
       if (skillRec.placement?.status !== 'pending') return unscored(state);
       return { state: recordPlacement(state, answer, today), events: [], scored: true };
+    case 'warmup':
+      // Padding while placement is pending; never scored.
+      return unscored(state);
   }
 }
 

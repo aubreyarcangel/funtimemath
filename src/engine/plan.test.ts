@@ -155,6 +155,48 @@ describe('delayed checks in a session', () => {
   });
 });
 
+describe('every session is full length', () => {
+  const inRange = (n: number) => n >= DEFAULTS.sessionLength.min && n <= DEFAULTS.sessionLength.max;
+
+  it('pads a placement-only session with unscored counters warm-ups on the skills being placed', () => {
+    const steps = qsteps(planSession(createChildState('sparkle'), 'bond-builder', DAY0, seededRng(3)));
+    expect(inRange(steps.length)).toBe(true);
+    const warmups = steps.filter((s) => s.meta.kind === 'warmup');
+    expect(warmups.length).toBe(steps.length - 8);
+    for (const w of warmups) {
+      expect(w.meta.scored).toBe(false);
+      expect(w.question.stage).toBe('counters');
+      expect(['k-split-to-5', 'k-split-to-10']).toContain(w.question.skill);
+    }
+  });
+
+  it('a warm-up answer is not scored', () => {
+    const s = createChildState('sparkle');
+    const r = recordAnswer(s, answer('k-split-to-5', 'counters', true, { kind: 'warmup' }), DAY0);
+    expect(r.scored).toBe(false);
+    expect(r.state).toEqual(s);
+  });
+
+  it('every plan for every unlocked game has 12 to 15 questions, fresh and mid-progress', () => {
+    for (const profile of ['rex', 'sparkle'] as const) {
+      let s = createChildState(profile);
+      const rng = seededRng(profile === 'rex' ? 11 : 12);
+      for (let session = 0; session < 60; session++) {
+        const now = DAY0 + session * 43_200_000; // two sessions a day
+        for (const game of unlockedGames(s)) {
+          const n = qsteps(planSession(s, game, now, seededRng(session))).length;
+          expect(inRange(n), `${profile} session ${session} ${game}: ${n}`).toBe(true);
+        }
+        const game = suggestedGame(s, now)!;
+        for (const { question: q, meta } of qsteps(planSession(s, game, now, rng))) {
+          if (!meta.scored) continue;
+          s = recordAnswer(s, { ...answer(q.skill, q.stage, rng() < 0.85), itemKey: q.itemKey, kind: meta.kind }, now).state;
+        }
+      }
+    }
+  });
+});
+
 describe('placement and dropped items', () => {
   it('starts a grade 1 profile with placement sets for the game’s kindergarten skills', () => {
     const steps = qsteps(planSession(createChildState('sparkle'), 'bond-builder', DAY0, seededRng(3)));

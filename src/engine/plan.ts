@@ -58,7 +58,8 @@ interface SkillStage {
 }
 
 function step(question: QuestionSpec, kind: AnswerKind, droppedFrom: Stage | null = null): QuestionStep {
-  return { type: 'question', question, meta: { kind, hints: kind === 'practice', scored: true, droppedFrom } };
+  const helped = kind === 'practice' || kind === 'warmup';
+  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom } };
 }
 
 function gameSkills(state: ChildState, game: GameId): readonly SkillDef[] {
@@ -145,6 +146,15 @@ export function planSession(state: ChildState, game: GameId, now: number, rng: R
     const target = wantReview ? pick(rng, pool) : focus;
     if (!target) break;
     others.push(practiceStep(state, target, rng, usedDrops, others[others.length - 1]?.question));
+  }
+
+  // 4. Nothing open to practise yet (only placement): pad with unscored
+  //    counters warm-ups on the skills being placed, so the session is full length.
+  const placing = skills.filter((d) => placementPending(state, d.id));
+  for (let i = 0; placing.length > 0 && fixedCount + others.length < length; i++) {
+    const def = placing[i % placing.length]!;
+    const first = def.stages[0] as Stage;
+    others.push(step(generateQuestion(def.id, first, rng, flashDurationMs(state, def.id, first)), 'warmup'));
   }
 
   // Weave the check questions into the first half.

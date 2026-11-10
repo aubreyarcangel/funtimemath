@@ -11,7 +11,11 @@
 import { pick, type Rng } from './rng';
 import { getSkill, needsHearing, type FrameKind, type SkillId, type Stage } from './skills';
 
-export type AnswerKind = 'practice' | 'check' | 'placement';
+/**
+ * practice: counts toward the accuracy gate. check: a delayed check.
+ * placement: a grade 1 placement set. warmup: unscored padding while placement is pending.
+ */
+export type AnswerKind = 'practice' | 'check' | 'placement' | 'warmup';
 
 export type SubtractMethod = 'take-to-ten' | 'take-from-ten' | 'missing-part';
 

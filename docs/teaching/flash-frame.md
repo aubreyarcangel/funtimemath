@@ -31,7 +31,7 @@ Throughout:
 - Counters sit in rows, fives first, and appear and hide as one group, never one at a time. A full ten shown with more ones is drawn in the tens colour; ones are in the ones colour, the same in every game.
 - Every prompt is spoken, with a tap-to-repeat button. Answers are taps on a big number pad. The answer is never timed; only the picture's display time shrinks, by the engine's rule.
 - After a wrong first try on a helped question there is no buzzer and no "wrong": the model (the frame with its counters) appears and stays, and the child fixes the answer with it in view. This is the "predict, then check" step. A second miss shows the answer with the model, calmly, and moves on.
-- A right answer gets a short celebration (under 2 seconds) between questions that restates the maths: "7 and 3 make 10."
+- A right answer gets a short celebration between questions that restates the maths: "7 and 3 make 10." The design asks for under 2 seconds; how the app meets that is an open question for the owner ([app.md](../app.md), "Celebration").
 - **Delayed checks** and placement look exactly like practice up to the answer. After a wrong first try they move on without the reveal.
 - The session ends with one **off-screen prompt**: show it on your fingers, build it with real cubes, or tell a grown-up.
 

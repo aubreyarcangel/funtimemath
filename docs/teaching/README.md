@@ -1,6 +1,6 @@
 # How the games teach
 
-Shared notes for every game. Each game gets its own page in this folder. No per-game pages exist yet.
+Shared notes for every game. Each game gets its own page in this folder: [Flash frame](flash-frame.md).
 
 ## Pedagogy
 

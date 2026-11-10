@@ -205,6 +205,7 @@ export function unheardWhenHiddenSpeaker(lineMs = 300) {
       unlocks++;
     },
     resume() {},
+    hasStarted: () => said.length > 0,
   };
   return { speaker, said, unlocks: () => unlocks };
 }

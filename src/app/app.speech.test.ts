@@ -165,4 +165,22 @@ describe('speech and the voice gate in the app', () => {
     expect(rest).toEqual(['You finished:cancelled', 'You finished:ended', expect.stringMatching(/:ended$/), expect.stringMatching(/:ended$/)]);
     expect(root.querySelector('.rest-actions.hidden')).toBeNull();
   });
+
+  it('keeps trying to unlock on each tap until speech has actually started, then stops', async () => {
+    const { root, speech } = mountApp({ lineMs: 300 });
+    const unlocks = () => speech.log.filter((l) => l.text === '').length;
+    speech.setFailing(true); // nothing starts yet, as before iOS lets speech through
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(1000);
+    click(root.querySelector('.repeat'));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(unlocks()).toBe(2);
+    speech.setFailing(false);
+    click(root.querySelector('.repeat'));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(unlocks()).toBe(3);
+    click(root.querySelector('.repeat'));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(unlocks()).toBe(3);
+  });
 });

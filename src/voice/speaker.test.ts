@@ -83,6 +83,17 @@ describe('device speaker', () => {
     await expect(line).resolves.toEqual({ outcome: 'cancelled' });
   });
 
+  it('knows whether speech has ever actually started', async () => {
+    const f = fakeSynth();
+    const speaker = createDeviceSpeaker({ synth: f.synth, makeUtterance: f.make });
+    speaker.unlock();
+    expect(speaker.hasStarted()).toBe(false);
+    void speaker.say([LINES.look()]);
+    expect(speaker.hasStarted()).toBe(false);
+    f.spoken.at(-1)!.onstart?.();
+    expect(speaker.hasStarted()).toBe(true);
+  });
+
   it('with no speech engine at all, is unavailable and never heard', async () => {
     const speaker = createDeviceSpeaker({ synth: null, makeUtterance: null });
     expect(speaker.available).toBe(false);

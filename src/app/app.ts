@@ -76,7 +76,6 @@ export function createApp(deps: AppDeps): void {
   let current: Current | null = null;
   let onVisible: (() => void) | null = null;
   let onHidden: (() => void) | null = null;
-  let unlocked = false;
 
   // Timers and frames of the current screen's effects. All are cleared on every
   // phase change, when the page is hidden, and on every screen change; each run
@@ -184,10 +183,9 @@ export function createApp(deps: AppDeps): void {
 
   // iOS allows speech only after a user activation. pointerdown does not count as
   // one there, so unlock on the first activating event: pointerup, touchend or click.
+  // Keep trying on each activating tap until a line has actually started once.
   const unlock = () => {
-    if (unlocked) return;
-    unlocked = true;
-    speaker.unlock();
+    if (!speaker.hasStarted()) speaker.unlock();
   };
   for (const type of ['pointerup', 'touchend', 'click']) doc.addEventListener(type, unlock, { capture: true });
   let pageHidden = false;

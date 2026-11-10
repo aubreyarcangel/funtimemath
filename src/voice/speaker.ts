@@ -19,8 +19,10 @@ export interface Speaker {
   say(utterance: Utterance): Promise<SpeakResult>;
   /** Stop anything speaking now. */
   stop(): void;
-  /** Call inside the first user tap: iOS only allows speech after a touch. */
+  /** Call inside a user tap: iOS only allows speech after one. Safe to call again until hasStarted(). */
   unlock(): void;
+  /** Whether any line has actually started playing, so speech is unlocked for good. */
+  hasStarted(): boolean;
   /** Un-park speech after the page comes back (iOS parks it in the background). Never cuts a line off. */
   resume(): void;
 }
@@ -65,6 +67,7 @@ export function browserSpeechDeps(): DeviceSpeakerDeps {
 export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps()): Speaker {
   const { synth, makeUtterance } = deps;
   let voice: unknown = null;
+  let everStarted = false;
   const pickVoice = () => {
     if (!synth) return;
     const vs = synth.getVoices();
@@ -109,6 +112,7 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
           u.pitch = 1.05;
           u.onstart = () => {
             started = true;
+            everStarted = true;
           };
           u.onend = () => finish(true);
           u.onerror = () => finish(false);
@@ -125,11 +129,15 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
       });
     },
     stop,
+    hasStarted: () => everStarted,
     unlock() {
       if (!synth || !makeUtterance) return;
       try {
         pickVoice();
         const u = makeUtterance('');
+        u.onstart = () => {
+          everStarted = true;
+        };
         synth.speak(u);
       } catch {
         // Nothing to do: speech stays unavailable and prompts are marked muted.
@@ -155,6 +163,7 @@ export function createSilentSpeaker(): Speaker {
     say: async () => ({ outcome: 'unheard' as const }),
     stop: () => {},
     unlock: () => {},
+    hasStarted: () => false,
     resume: () => {},
   };
 }

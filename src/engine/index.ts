@@ -57,8 +57,12 @@ export {
 export { adultSummary, type SkillRating, type SkillSummary, type StageSummary } from './summary';
 export {
   MIGRATIONS,
+  SaveLoadError,
+  createKeyValueAdapter,
   createLocalStorageAdapter,
   createMemoryAdapter,
+  createMemoryStorage,
+  type SaveErrorReason,
   deserialize,
   migrate,
   serialize,

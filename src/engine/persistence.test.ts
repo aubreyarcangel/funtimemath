@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  SaveLoadError,
   createLocalStorageAdapter,
   createMemoryAdapter,
+  createMemoryStorage,
   deserialize,
   migrate,
   runMigrations,
   serialize,
   type KeyValueStorage,
+  type StorageAdapter,
 } from './persistence';
-import { createChildState, CURRENT_VERSION } from './state';
+import { createChildState, CURRENT_VERSION, newStageRecord, type ChildState } from './state';
 import { at, ok, passGate, play } from './test-helpers';
 
 function fakeStorage(): KeyValueStorage & { data: Map<string, string> } {
@@ -22,15 +25,26 @@ function fakeStorage(): KeyValueStorage & { data: Map<string, string> } {
 }
 
 const NOW = at(2026, 11, 10);
-const played = () => {
+const played = (): ChildState => {
   let s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', NOW);
   s = play(s, 'k-see-to-5', 'blank', [true, false, true], NOW).state;
-  return s;
+  return play(s, 'k-see-to-5', 'blank', [false], NOW, 'practice', { secondTryCorrect: false }).state;
 };
+const rawSave = () => JSON.parse(serialize(played()));
+
+function reasonOf(fn: () => unknown): string | null {
+  try {
+    fn();
+    return null;
+  } catch (e) {
+    return e instanceof SaveLoadError ? e.reason : `not a SaveLoadError: ${String(e)}`;
+  }
+}
 
 describe('save and load', () => {
   it('round-trips through JSON unchanged', () => {
     const s = played();
+    expect(s.itemDrops).toHaveLength(1);
     expect(deserialize(serialize(s))).toEqual(s);
   });
 
@@ -38,31 +52,71 @@ describe('save and load', () => {
     expect(JSON.parse(serialize(played())).version).toBe(CURRENT_VERSION);
   });
 
-  it('the localStorage adapter keys saves per profile', () => {
-    const storage = fakeStorage();
-    const adapter = createLocalStorageAdapter(storage);
-    const rex = played();
-    const sparkle = play(createChildState('sparkle'), 'k-see-to-5', 'counters', ok(2), NOW, 'placement').state;
-    adapter.save(rex);
-    adapter.save(sparkle);
-    expect([...storage.data.keys()].sort()).toEqual(['funtimemath:profile:rex', 'funtimemath:profile:sparkle']);
-    expect(adapter.load('rex')).toEqual(rex);
-    expect(adapter.load('sparkle')).toEqual(sparkle);
-  });
-
   it('returns null for a profile with no save', () => {
     expect(createLocalStorageAdapter(fakeStorage()).load('rex')).toBeNull();
     expect(createMemoryAdapter().load('sparkle')).toBeNull();
   });
-
-  it('refuses to load a save under the wrong profile key', () => {
-    const storage = fakeStorage();
-    storage.setItem('funtimemath:profile:sparkle', serialize(played()));
-    expect(() => createLocalStorageAdapter(storage).load('sparkle')).toThrow(/profile/);
-  });
 });
 
-describe('migration', () => {
+describe('adapters', () => {
+  const adapters: [string, () => { adapter: StorageAdapter; storage: KeyValueStorage }][] = [
+    [
+      'localStorage',
+      () => {
+        const storage = fakeStorage();
+        return { adapter: createLocalStorageAdapter(storage), storage };
+      },
+    ],
+    [
+      'memory',
+      () => {
+        const storage = createMemoryStorage();
+        return { adapter: createMemoryAdapter(storage), storage };
+      },
+    ],
+  ];
+
+  for (const [name, make] of adapters) {
+    describe(name, () => {
+      it('keys saves per profile', () => {
+        const { adapter, storage } = make();
+        const rex = played();
+        const sparkle = play(createChildState('sparkle'), 'k-see-to-5', 'counters', ok(2), NOW, 'placement').state;
+        adapter.save(rex);
+        adapter.save(sparkle);
+        expect(storage.getItem('funtimemath:profile:rex')).not.toBeNull();
+        expect(storage.getItem('funtimemath:profile:sparkle')).not.toBeNull();
+        expect(adapter.load('rex')).toEqual(rex);
+        expect(adapter.load('sparkle')).toEqual(sparkle);
+      });
+
+      it('refuses a save stored under another profile’s key', () => {
+        const { adapter, storage } = make();
+        storage.setItem('funtimemath:profile:sparkle', serialize(played()));
+        expect(reasonOf(() => adapter.load('sparkle'))).toBe('wrong-profile');
+      });
+
+      it('throws a typed error for an unusable save, and quarantine keeps the raw string', () => {
+        const { adapter, storage } = make();
+        storage.setItem('funtimemath:profile:rex', '{broken');
+        let err: unknown;
+        try {
+          adapter.load('rex');
+        } catch (e) {
+          err = e;
+        }
+        expect(err).toBeInstanceOf(SaveLoadError);
+        expect((err as SaveLoadError).reason).toBe('unreadable');
+        expect((err as SaveLoadError).raw).toBe('{broken');
+        adapter.quarantine('rex');
+        expect(storage.getItem('funtimemath:profile:rex.corrupt')).toBe('{broken');
+        expect(adapter.load('rex')).toBeNull();
+      });
+    });
+  }
+});
+
+describe('migration and validation', () => {
   it('applies each migration in turn up to the target version', () => {
     const migrations = {
       1: (s: Record<string, unknown>) => ({ ...s, version: 2, added: 'x' }),
@@ -71,29 +125,78 @@ describe('migration', () => {
     expect(runMigrations({ version: 1, a: 1 }, migrations, 3)).toEqual({ version: 3, a: 1, added: 'xy' });
   });
 
-  it('rejects a save from a newer version', () => {
-    expect(() => migrate({ ...JSON.parse(serialize(played())), version: CURRENT_VERSION + 1 })).toThrow(/newer/);
+  it('rejects a save from a newer version with its own reason', () => {
+    expect(reasonOf(() => migrate({ ...rawSave(), version: CURRENT_VERSION + 1 }))).toBe('newer-version');
   });
 
-  it('rejects a save with no version, or that is not an object', () => {
-    expect(() => migrate({ profileId: 'rex' })).toThrow(/version/);
-    expect(() => migrate('nope')).toThrow();
-    expect(() => deserialize('{broken')).toThrow();
+  it('rejects garbage JSON as unreadable, keeping the raw text on the error', () => {
+    expect(reasonOf(() => deserialize('{broken'))).toBe('unreadable');
+    expect(reasonOf(() => deserialize('null'))).toBe('corrupt');
+    expect(reasonOf(() => deserialize('[1,2]'))).toBe('corrupt');
   });
 
-  it('rejects an unknown profile', () => {
-    expect(() => migrate({ ...JSON.parse(serialize(played())), profileId: 'someone' })).toThrow(/profile/);
+  it('rejects a save with no version, unknown profile or grade, or no skills', () => {
+    expect(reasonOf(() => migrate({ profileId: 'rex' }))).toBe('corrupt');
+    expect(reasonOf(() => migrate('nope'))).toBe('corrupt');
+    expect(reasonOf(() => migrate({ ...rawSave(), profileId: 'someone' }))).toBe('corrupt');
+    expect(reasonOf(() => migrate({ ...rawSave(), grade: '5' }))).toBe('corrupt');
+    expect(reasonOf(() => migrate({ ...rawSave(), skills: 'x' }))).toBe('corrupt');
+  });
+
+  it('fills a partial stage record from the shape of a new record, keeping valid fields', () => {
+    const raw = rawSave();
+    const blank = raw.skills['k-see-to-5'].stages.blank;
+    delete blank.flashIndex;
+    delete blank.recentResponseMs;
+    blank.window = 'not a list';
+    blank.slips = -3;
+    blank.status = 'levelled-up';
+    const loaded = migrate(raw).skills['k-see-to-5']!.stages.blank!;
+    const fresh = newStageRecord('locked');
+    expect(loaded.flashIndex).toBe(fresh.flashIndex);
+    expect(loaded.recentResponseMs).toEqual([]);
+    expect(loaded.window).toEqual([]);
+    expect(loaded.slips).toBe(0);
+    expect(loaded.status).toBe('locked');
+    expect(loaded.scoredAnswers).toBe(4);
+    expect(Object.keys(loaded).sort()).toEqual(Object.keys(fresh).sort());
+  });
+
+  it('replaces a stage record that is not an object, and drops unknown fields', () => {
+    const raw = rawSave();
+    raw.skills['k-see-to-5'].stages.numerals = 7;
+    raw.skills['k-see-to-5'].stages.counters.extra = 'junk';
+    const loaded = migrate(raw).skills['k-see-to-5']!;
+    expect(loaded.stages.numerals).toEqual(newStageRecord('locked'));
+    expect(loaded.stages.counters).not.toHaveProperty('extra');
+    expect(loaded.stages.counters!.status).toBe('awaitingChecks');
+  });
+
+  it('drops corrupt itemDrops entries and keeps valid ones', () => {
+    const raw = rawSave();
+    const good = raw.itemDrops[0];
+    raw.itemDrops = [
+      good,
+      'junk',
+      { ...good, skill: 'no-such-skill' },
+      { ...good, itemKey: 'see:99/5' },
+      { ...good, shownAt: 'missing' },
+      { ...good, fact: { kind: 'see', count: 500, target: 5 } },
+    ];
+    const drops = migrate(raw).itemDrops;
+    // The last entry keeps its valid key, so its fact is rebuilt from the key; it duplicates `good`.
+    expect(drops).toEqual([good]);
+    expect(migrate({ ...rawSave(), itemDrops: 'nope' }).itemDrops).toEqual([]);
   });
 
   it('fills in skills added to the skill map since the save was written', () => {
-    const raw = JSON.parse(serialize(played()));
+    const raw = rawSave();
     delete raw.skills['k-teens'];
-    const loaded = migrate(raw);
-    expect(loaded.skills['k-teens']).toEqual(createChildState('rex').skills['k-teens']);
+    expect(migrate(raw).skills['k-teens']).toEqual(createChildState('rex').skills['k-teens']);
   });
 
   it('drops unknown skill ids rather than failing', () => {
-    const raw = JSON.parse(serialize(played()));
+    const raw = rawSave();
     raw.skills['retired-skill'] = raw.skills['k-teens'];
     expect(migrate(raw).skills).not.toHaveProperty('retired-skill');
   });

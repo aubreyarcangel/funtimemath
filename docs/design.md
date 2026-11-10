@@ -74,7 +74,7 @@ There is one **skill model** per child across all games; games are views onto th
 4. Add across 10 by making ten (8 + 6 becomes 10 + 4), splitting the second number first. "Split either number" is a later, deeper stage.
 5. Subtract across 10 three ways: take to ten, take from ten, find the missing part.
 6. How many more to the next ten within 100 (65 needs 5).
-7. Add a single digit across the next ten within 100 (97 + 7, 65 + 8).
+7. Add a single digit across the next ten within 100 (87 + 7, 65 + 8).
 
 ## 3. What the child experiences
 

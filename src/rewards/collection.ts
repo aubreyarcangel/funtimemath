@@ -24,6 +24,12 @@ export interface MasteryReward {
   readonly skill: SkillId;
   readonly creatureId: string;
   readonly day: number;
+  /**
+   * The creature has been shown on a rest card. It is earned (and saved) the
+   * moment the engine says so; if the child leaves before a rest card, it waits
+   * here and appears on the profile's next rest card.
+   */
+  readonly shown: boolean;
 }
 
 export interface Collection {
@@ -66,12 +72,22 @@ export function applyEvents(
       hatchlings.push(h);
       earned.hatchlings.push(h);
     } else if (e.type === 'skillMastered' && !mastery.some((m) => m.skill === e.skill)) {
-      const m: MasteryReward = { skill: e.skill, creatureId: pickInOrder(roster.mastery, mastery.length), day: e.day };
+      const m: MasteryReward = { skill: e.skill, creatureId: pickInOrder(roster.mastery, mastery.length), day: e.day, shown: false };
       mastery.push(m);
       earned.mastery.push(m);
     }
   }
   return { collection: { ...collection, hatchlings, mastery }, earned };
+}
+
+/** Mastery creatures earned but not yet shown on a rest card, oldest first. */
+export function unshownMastery(collection: Collection): readonly MasteryReward[] {
+  return collection.mastery.filter((m) => !m.shown);
+}
+
+/** Record that these skills' mastery creatures have been shown. Nothing is removed. */
+export function markMasteryShown(collection: Collection, skills: readonly SkillId[]): Collection {
+  return { ...collection, mastery: collection.mastery.map((m) => (skills.includes(m.skill) ? { ...m, shown: true } : m)) };
 }
 
 // ---- Saves
@@ -119,14 +135,18 @@ export function parseCollection(json: string, profileId: ProfileId): Collection 
     throw new CollectionLoadError('corrupt', 'collection has a malformed hatchling');
   });
   const mastery = list(raw.mastery, 'mastery').map((m) => {
-    if (isObject(m) && typeof m.creatureId === 'string' && isDay(m.day) && typeof m.skill === 'string') return m as unknown as MasteryReward;
+    const shownOk = !isObject(m) || m.shown === undefined || typeof m.shown === 'boolean';
+    if (isObject(m) && typeof m.creatureId === 'string' && isDay(m.day) && typeof m.skill === 'string' && shownOk) {
+      return m as unknown as MasteryReward;
+    }
     throw new CollectionLoadError('corrupt', 'collection has a malformed mastery creature');
   });
   return {
     version: COLLECTION_VERSION,
     profileId,
     hatchlings: hatchlings.map(({ creatureId, day, game }) => ({ creatureId, day, game })),
-    mastery: mastery.map(({ skill, creatureId, day }) => ({ skill, creatureId, day })),
+    // A save from before `shown` existed was shown at the time.
+    mastery: mastery.map(({ skill, creatureId, day, shown }) => ({ skill, creatureId, day, shown: shown ?? true })),
   };
 }
 

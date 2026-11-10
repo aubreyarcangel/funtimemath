@@ -6,6 +6,8 @@ export {
   collectionKey,
   createCollectionStore,
   emptyCollection,
+  markMasteryShown,
+  unshownMastery,
   parseCollection,
   serializeCollection,
   type Collection,

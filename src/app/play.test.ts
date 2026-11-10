@@ -52,6 +52,19 @@ describe('playing a session', () => {
     expect(play.events.filter((e) => e.type === 'sessionFinished')).toHaveLength(1);
   });
 
+  it('hands reward events over the moment the engine returns them', () => {
+    const handed: string[] = [];
+    const deps = { save: () => {}, reward: (events: readonly { type: string }[]) => void handed.push(...events.map((e) => e.type)) };
+    const rng = seededRng(5);
+    let play = beginPlay(createChildState('rex'), 'flash-frame', DAY0, rng, deps);
+    for (let i = 0; i < 500 && !play.finished; i++) {
+      play = advancePlay(play, childEvent(play, rng, DAY0, 0.9, 0.7), DAY0, deps);
+      // Nothing is held back until the end of the session.
+      expect(handed).toEqual(play.events.map((e) => e.type));
+    }
+    expect(handed).toEqual(['sessionFinished']);
+  });
+
   it('keeps playing when saving throws', () => {
     const deps = {
       save: () => {

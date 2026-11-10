@@ -30,12 +30,18 @@ export interface Play {
 export interface PlayDeps {
   /** Save the skill model. A throw is swallowed: play carries on from memory. */
   readonly save: (state: ChildState) => void;
+  /**
+   * Engine events, handed over the moment recordAnswer or finishSession returns
+   * them, so rewards are kept even if the child leaves before the rest card.
+   */
+  readonly reward?: (events: readonly EngineEvent[]) => void;
 }
 
 function finishIfDone(play: Play, now: number, deps: PlayDeps): Play {
   if (play.finished || play.runner.phase.kind !== 'finished') return play;
   const r = finishSession(play.child, play.game, now);
   saveQuietly(() => deps.save(r.state));
+  deps.reward?.(r.events);
   return { ...play, child: r.state, events: [...play.events, ...r.events], finished: true };
 }
 
@@ -55,6 +61,7 @@ export function advancePlay(play: Play, event: RunnerEvent, now: number, deps: P
   if (r.answer) {
     const rec = recordAnswer(next.child, r.answer, now);
     saveQuietly(() => deps.save(rec.state));
+    if (rec.events.length > 0) deps.reward?.(rec.events);
     next = { ...next, child: rec.state, events: [...next.events, ...rec.events], answers: next.answers + 1 };
   }
   return finishIfDone(next, now, deps);

@@ -7,6 +7,7 @@
 import {
   createKeyValueAdapter,
   type ChildState,
+  type EngineEvent,
   type Fact,
   type GameId,
   type KeyValueStorage,
@@ -14,9 +15,16 @@ import {
   type Rng,
 } from '../engine';
 import { BUILT_GAMES, gameModule } from '../games/registry';
-import { applyEvents, createCollectionStore, type Collection } from '../rewards';
+import {
+  applyEvents,
+  createCollectionStore,
+  markMasteryShown,
+  unshownMastery,
+  type Collection,
+  type Hatched,
+} from '../rewards';
 import type { RunnerEvent } from '../session';
-import { findCreature, type Art, type Creature } from '../theme';
+import { findCreature, type Art } from '../theme';
 import { h } from '../ui/dom';
 import { LINES, nickname, themed, type Line, type OffScreenKind, type SpeakResult, type Speaker, type Utterance } from '../voice';
 import { hubGames } from './hub';
@@ -43,6 +51,8 @@ interface Current {
   readonly canSave: boolean;
   collection: Collection;
   readonly collectionCanSave: boolean;
+  /** The hatchling the last finished session earned, for its rest card. */
+  justHatched: Hatched | null;
 }
 
 export function createApp(deps: AppDeps): void {
@@ -156,7 +166,14 @@ export function createApp(deps: AppDeps): void {
     const opened = openProfile(id, adapter, now());
     if (opened.kind === 'newer-version') return showAskGrownUp(profile, hello);
     const col = openCollection(id, collections);
-    current = { profile, child: opened.state, canSave: opened.canSave, collection: col.collection, collectionCanSave: col.canSave };
+    current = {
+      profile,
+      child: opened.state,
+      canSave: opened.canSave,
+      collection: col.collection,
+      collectionCanSave: col.canSave,
+      justHatched: null,
+    };
     showHub(hello);
   }
 
@@ -209,6 +226,13 @@ export function createApp(deps: AppDeps): void {
     const playDeps = {
       save: (s: ChildState) => {
         if (cur.canSave) adapter.save(s);
+      },
+      // Rewards are added and saved as soon as they are earned; the rest card only shows them.
+      reward: (events: readonly EngineEvent[]) => {
+        const r = applyEvents(cur.collection, events, rosterFor(theme));
+        cur.collection = r.collection;
+        if (r.earned.hatchlings.length > 0) cur.justHatched = r.earned.hatchlings[r.earned.hatchlings.length - 1]!;
+        saveCollection(cur);
       },
     };
     let play: Play = beginPlay(cur.child, game, now(), rng, playDeps, deps.plan);
@@ -351,17 +375,23 @@ export function createApp(deps: AppDeps): void {
     update();
   }
 
+  function saveCollection(cur: Current) {
+    if (cur.collectionCanSave) saveQuietly(() => collections.save(cur.collection));
+  }
+
   // ---------- Rest card
 
   async function showRest(play: Play) {
     const cur = current;
     if (!cur) return showPicker();
     const theme = cur.profile.theme;
-    const { collection, earned } = applyEvents(cur.collection, play.events, rosterFor(theme));
-    cur.collection = collection;
-    if (cur.collectionCanSave) saveQuietly(() => collections.save(collection));
-    const hatchling = earned.hatchlings[0] ? findCreature(theme, earned.hatchlings[0].creatureId) : undefined;
-    const masters = earned.mastery.map((m) => findCreature(theme, m.creatureId)).filter((c): c is Creature => c !== undefined);
+    // The collection already holds what this session earned. Show this session's
+    // hatchling, and every mastery creature not yet shown (including any earned
+    // in a session the child left before its rest card).
+    const hatched = cur.justHatched;
+    cur.justHatched = null;
+    const hatchling = hatched ? findCreature(theme, hatched.creatureId) : undefined;
+    const masters = unshownMastery(cur.collection).map((m) => ({ skill: m.skill, creature: findCreature(theme, m.creatureId) }));
     const off = pickOffScreen(play.runner.plan, rng);
     const offLine = LINES.offScreen(off.kind, off.fact);
 
@@ -384,14 +414,16 @@ export function createApp(deps: AppDeps): void {
     if (hatchling) {
       egg.replaceWith(art(hatchling.art, 'art hatched'));
       name.textContent = hatchling.name;
-      const word = theme.flavourWords[collection.hatchlings.length % Math.max(1, theme.flavourWords.length)];
+      const word = theme.flavourWords[cur.collection.hatchlings.length % Math.max(1, theme.flavourWords.length)];
       await say([...(word ? [LINES.flavour(themed(theme.id, word.id, word.text))] : []), LINES.meet(themed(theme.id, hatchling.id, hatchling.name))]);
       if (!live()) return;
     }
     // A mastery creature arrives here, between sessions, never during a question.
-    for (const m of masters) {
-      friends.append(h(doc, 'div', { class: 'friend' }, art(m.art, 'art mastery'), h(doc, 'div', { class: 'name' }, m.name)));
-      await say([LINES.specialFriend(themed(theme.id, m.id, m.name))]);
+    for (const { skill, creature } of masters) {
+      if (creature) friends.append(h(doc, 'div', { class: 'friend' }, art(creature.art, 'art mastery'), h(doc, 'div', { class: 'name' }, creature.name)));
+      cur.collection = markMasteryShown(cur.collection, [skill]);
+      saveCollection(cur);
+      if (creature) await say([LINES.specialFriend(themed(theme.id, creature.id, creature.name))]);
       if (!live()) return;
     }
     offRow.classList.remove('hidden');

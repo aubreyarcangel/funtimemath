@@ -5,7 +5,9 @@ import {
   applyEvents,
   createCollectionStore,
   emptyCollection,
+  markMasteryShown,
   parseCollection,
+  unshownMastery,
   serializeCollection,
   type Roster,
 } from './collection';
@@ -29,10 +31,21 @@ describe('the collection', () => {
 
   it('a mastered skill brings a mastery creature, once per skill', () => {
     let r = applyEvents(emptyCollection('rex'), [finished(), mastered('k-see-to-5')], roster);
-    expect(r.earned.mastery).toEqual([{ skill: 'k-see-to-5', creatureId: 'm1', day: 100 }]);
+    expect(r.earned.mastery).toEqual([{ skill: 'k-see-to-5', creatureId: 'm1', day: 100, shown: false }]);
     r = applyEvents(r.collection, [mastered('k-see-to-5'), mastered('k-teens', 101)], roster);
-    expect(r.earned.mastery).toEqual([{ skill: 'k-teens', creatureId: 'm2', day: 101 }]);
+    expect(r.earned.mastery).toEqual([{ skill: 'k-teens', creatureId: 'm2', day: 101, shown: false }]);
     expect(r.collection.mastery).toHaveLength(2);
+  });
+
+  it('a mastery creature stays "not yet shown" until a rest card shows it, and is never dropped', () => {
+    let c = applyEvents(emptyCollection('rex'), [mastered('k-see-to-5'), mastered('k-teens')], roster).collection;
+    expect(unshownMastery(c).map((m) => m.skill)).toEqual(['k-see-to-5', 'k-teens']);
+    c = markMasteryShown(c, ['k-see-to-5']);
+    expect(unshownMastery(c).map((m) => m.skill)).toEqual(['k-teens']);
+    expect(c.mastery).toHaveLength(2);
+    // Survives a save and reload.
+    const reloaded = parseCollection(serializeCollection(c), 'rex');
+    expect(unshownMastery(reloaded).map((m) => m.skill)).toEqual(['k-teens']);
   });
 
   it('only ever grows, whatever events arrive', () => {
@@ -43,6 +56,7 @@ describe('the collection', () => {
       const next = applyEvents(c, events, roster).collection;
       expect(next.hatchlings.slice(0, c.hatchlings.length)).toEqual(c.hatchlings);
       expect(next.mastery.slice(0, c.mastery.length)).toEqual(c.mastery);
+      expect(markMasteryShown(next, ['k-teens']).mastery).toHaveLength(next.mastery.length);
       c = next;
     }
   });
@@ -102,6 +116,7 @@ describe('collection saves', () => {
       (raw) => void (raw.hatchlings as unknown[]).push('junk'),
       (raw) => void (raw.hatchlings as unknown[]).push({ creatureId: 7, day: 1, game: 'flash-frame' }),
       (raw) => void (raw.mastery as unknown[]).push({ skill: 'k-teens', creatureId: 'x' }),
+      (raw) => void ((raw.mastery as { shown: unknown }[])[0]!.shown = 'yes'),
     ];
     for (const breakIt of breakages) {
       const raw = JSON.parse(serializeCollection(c));

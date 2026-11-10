@@ -125,38 +125,56 @@ export function createApp(deps: AppDeps): void {
       const u = what();
       if (u) void say(u);
     });
-  // Lines of the screens outside a session. A line cut off by hiding the page is
-  // said again when it comes back, before the screen carries on; otherwise the
-  // screen's latest line is said again, once.
-  let screenLine: Utterance | null = null;
-  let resumeLine: (() => void) | null = null;
+  // Screens outside a session (hub, ask-a-grown-up, rest card) never move on
+  // while the page is hidden: no line starts, no step happens and no wait runs
+  // down until it is visible again. A line cut off, or unheard, because the page
+  // was hidden is said again on return; a line that was heard is not.
+  let hides = 0; // counts every hide, so a result can be judged against it
+  const visibleWaiters = new Set<() => void>();
+  const pauseWaits = new Set<() => void>();
+  /** Resolves at once when the page is visible, otherwise when it next becomes visible. */
+  const untilVisible = (): Promise<void> => (doc.hidden ? new Promise((resolve) => visibleWaiters.add(resolve)) : Promise.resolve());
   const sayScreen = async (u: Utterance): Promise<SpeakResult> => {
     const my = token;
-    screenLine = u;
-    let r = await say(u);
-    while (r.outcome === 'cancelled' && doc.hidden && my === token) {
-      await new Promise<void>((resolve) => (resumeLine = resolve));
-      if (my !== token) break;
-      r = await say(u);
+    for (;;) {
+      await untilVisible();
+      if (my !== token) return { outcome: 'cancelled' };
+      const hidesBefore = hides;
+      const r = await say(u);
+      if (my !== token) return r;
+      const hiddenMeanwhile = hides !== hidesBefore || doc.hidden;
+      if (r.outcome === 'heard' || !hiddenMeanwhile) return r;
     }
-    return r;
   };
-  const sayScreenLineAgain = () => {
-    if (resumeLine) {
-      const resume = resumeLine;
-      resumeLine = null;
-      return resume();
+  /** Wait `ms` of visible time: the countdown pauses while the page is hidden. */
+  const screenWait = async (ms: number): Promise<void> => {
+    const my = token;
+    let left = ms;
+    while (left > 0) {
+      await untilVisible();
+      if (my !== token) return;
+      const started = now();
+      const paused = await new Promise<boolean>((resolve) => {
+        const pause = () => {
+          clearTimeout(id);
+          pauseWaits.delete(pause);
+          resolve(true);
+        };
+        const id = setTimeout(() => {
+          pauseWaits.delete(pause);
+          resolve(false);
+        }, left);
+        pauseWaits.add(pause);
+      });
+      left = paused ? left - (now() - started) : 0;
     }
-    if (screenLine) void say(screenLine);
   };
 
   // A new screen's first line cuts off the old screen's speech.
   const screen = (cls: string, ...children: (Element | null)[]) => {
     token++;
-    onVisible = sayScreenLineAgain;
+    onVisible = null;
     onHidden = null;
-    screenLine = null;
-    resumeLine = null;
     cancelEffects();
     root.replaceChildren(h(doc, 'section', { class: `screen ${cls}` }, ...children));
     return token;
@@ -172,12 +190,21 @@ export function createApp(deps: AppDeps): void {
     speaker.unlock();
   };
   for (const type of ['pointerup', 'touchend', 'click']) doc.addEventListener(type, unlock, { capture: true });
+  let pageHidden = false;
   doc.addEventListener('visibilitychange', () => {
+    // Some browsers send the same state twice; act only on a real change.
+    if (doc.hidden === pageHidden) return;
+    pageHidden = doc.hidden;
     if (doc.hidden) {
+      hides++;
+      for (const pause of [...pauseWaits]) pause();
       onHidden?.();
       return speaker.stop();
     }
     speaker.resume();
+    const waiting = [...visibleWaiters];
+    visibleWaiters.clear();
+    for (const resume of waiting) resume();
     onVisible?.();
   });
 
@@ -494,7 +521,9 @@ export function createApp(deps: AppDeps): void {
     const my = screen('rest', h(doc, 'div', { class: 'hatch' }, egg, name), friends, offRow, actions);
     const live = () => my === token;
 
-    await Promise.all([sayScreen(LINES.eggHatching()), wait(HATCH_MS)]);
+    // Each step waits for the page to be visible, so hatch, reveal and prompt each happen once, seen.
+    await Promise.all([sayScreen(LINES.eggHatching()), screenWait(HATCH_MS)]);
+    await untilVisible();
     if (!live()) return;
     if (hatchling) {
       egg.replaceWith(art(hatchling.art, 'art hatched'));
@@ -505,12 +534,16 @@ export function createApp(deps: AppDeps): void {
     }
     // A mastery creature arrives here, between sessions, never during a question.
     for (const { skill, creature } of masters) {
+      await untilVisible();
+      if (!live()) return;
       if (creature) friends.append(h(doc, 'div', { class: 'friend' }, art(creature.art, 'art mastery'), h(doc, 'div', { class: 'name' }, creature.name)));
       cur.collection = markMasteryShown(cur.collection, [skill]);
       saveCollection(cur);
       if (creature) await sayScreen([LINES.specialFriend(themed(theme.id, creature.id, creature.name))]);
       if (!live()) return;
     }
+    await untilVisible();
+    if (!live()) return;
     offRow.classList.remove('hidden');
     actions.classList.remove('hidden');
     void sayScreen(offLine);

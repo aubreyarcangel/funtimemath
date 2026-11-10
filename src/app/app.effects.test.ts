@@ -76,12 +76,11 @@ describe('effects of the session screen', () => {
   it('nothing from a session keeps running after leaving it', async () => {
     const { root, speech } = await startFlashQuestion();
     await vi.advanceTimersByTimeAsync(400);
-    click(root.querySelector('.session .topbar .icon-btn'));
     const before = speech.texts().length;
+    click(root.querySelector('.session .topbar .icon-btn'));
     await vi.advanceTimersByTimeAsync(10_000);
     expect(root.querySelector('.hub')).not.toBeNull();
     // Only the hub prompt was said; no flash ending, no question prompt.
-    expect(speech.texts().slice(before)).toEqual([]);
-    expect(speech.texts().at(-1)).toBe('Pick a game!');
+    expect(speech.texts().slice(before)).toEqual(['Pick a game!']);
   });
 });

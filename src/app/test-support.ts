@@ -18,7 +18,7 @@ import {
   type SessionPlan,
   type SkillId,
 } from '../engine';
-import { createDeviceSpeaker, type SpeechLike, type UtteranceLike } from '../voice';
+import { createDeviceSpeaker, utteranceText, type SpeakResult, type Speaker, type SpeechLike, type UtteranceLike } from '../voice';
 import { createApp } from './app';
 
 export interface SpokenLine {
@@ -78,7 +78,7 @@ export function fakeSpeech(lineMs = 300) {
 
 export type Planner = (child: ChildState, now: number) => SessionPlan;
 
-export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner } = {}) {
+export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; speaker?: Speaker } = {}) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.querySelector<HTMLElement>('#app')!;
   const storage = options.storage ?? createMemoryStorage();
@@ -87,7 +87,7 @@ export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; 
     doc: document,
     root,
     storage: () => storage,
-    speaker: speech.speaker,
+    speaker: options.speaker ?? speech.speaker,
     now: () => Date.now(),
     rng: Math.random,
     ...(options.plan ? { plan: (child: ChildState, _game: string, now: number) => options.plan!(child, now) } : {}),
@@ -172,4 +172,39 @@ export function rexOneCheckFromMastery(now: number): string {
 /** Six fast-stage check questions on k-see-to-5. */
 export function fastChecks(): PlanStep[] {
   return [1, 2, 3, 4, 2, 3].map((count) => qstep(seeQuestion({ count, stage: 'fast', flashMs: 500 }), 'check'));
+}
+
+/**
+ * A speaker like some devices: a line in flight when the page is hidden ends
+ * "unheard" rather than "cancelled", and stop() does nothing. Lines end after `lineMs`.
+ */
+export function unheardWhenHiddenSpeaker(lineMs = 300) {
+  const said: { text: string; outcome: SpeakResult['outcome'] | 'speaking' }[] = [];
+  let unlocks = 0;
+  const speaker: Speaker = {
+    available: true,
+    say(u) {
+      const line = { text: utteranceText(u), outcome: 'speaking' as SpeakResult['outcome'] | 'speaking' };
+      said.push(line);
+      return new Promise((resolve) => {
+        const end = (outcome: SpeakResult['outcome']) => {
+          if (line.outcome !== 'speaking') return;
+          line.outcome = outcome;
+          document.removeEventListener('visibilitychange', onHide);
+          resolve({ outcome });
+        };
+        const onHide = () => {
+          if (document.hidden) end('unheard');
+        };
+        document.addEventListener('visibilitychange', onHide);
+        setTimeout(() => end('heard'), lineMs);
+      });
+    },
+    stop() {},
+    unlock() {
+      unlocks++;
+    },
+    resume() {},
+  };
+  return { speaker, said, unlocks: () => unlocks };
 }

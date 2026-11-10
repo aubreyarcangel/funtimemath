@@ -21,7 +21,7 @@ export interface Speaker {
   stop(): void;
   /** Call inside the first user tap: iOS only allows speech after a touch. */
   unlock(): void;
-  /** Re-kick speech after the page comes back (iOS parks it in the background). */
+  /** Un-park speech after the page comes back (iOS parks it in the background). Never cuts a line off. */
   resume(): void;
 }
 
@@ -136,10 +136,11 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
       }
     },
     resume() {
+      // Only un-park: anything that was speaking was already stopped when the page was hidden,
+      // and a line started since (being said again) must not be cut off.
       if (!synth) return;
       try {
-        stop();
-        synth.resume();
+        if (synth.paused) synth.resume();
       } catch {
         // ignore
       }

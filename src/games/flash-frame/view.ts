@@ -32,11 +32,38 @@ function tokens(doc: Document, list: readonly Token[], cls: string): HTMLElement
   );
 }
 
+/**
+ * The pad's layout numbers; app/styles.css uses the same ones (tested). Buttons
+ * share a row equally and may shrink, so a full row fits at the narrowest iPad.
+ */
+export const PAD_LAYOUT = {
+  /** The screen's side padding (each side). */
+  gutterPx: 16,
+  gapPx: 8,
+  maxPerRow: 11,
+  maxButtonPx: 140,
+  /** The smallest comfortable touch target. */
+  minTouchPx: 44,
+} as const;
+
+/** The width of one button in a full row at this viewport width. */
+export function padButtonWidth(viewportPx: number, perRow: number): number {
+  const free = viewportPx - 2 * PAD_LAYOUT.gutterPx - (perRow - 1) * PAD_LAYOUT.gapPx;
+  return Math.min(PAD_LAYOUT.maxButtonPx, free / perRow);
+}
+
+/** Rows of at most PAD_LAYOUT.maxPerRow: 0–10 on one row, 11–20 on the next. */
+export function padRows(values: readonly number[]): number[][] {
+  const rows: number[][] = [];
+  for (let i = 0; i < values.length; i += PAD_LAYOUT.maxPerRow) rows.push(values.slice(i, i + PAD_LAYOUT.maxPerRow));
+  return rows;
+}
+
 function pad(doc: Document, p: Presentation): HTMLElement {
   if (!p.pad) return h(doc, 'div', { class: 'pad off', 'aria-hidden': 'true' });
   const values: number[] = [];
   for (let v = p.pad.min; v <= p.pad.max; v++) values.push(v);
-  const rows = values.length > 11 ? [values.slice(0, 11), values.slice(11)] : [values];
+  const rows = padRows(values);
   return h(
     doc,
     'div',

@@ -83,7 +83,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .pad.off { visibility: hidden; }
 .pad-row { display: flex; gap: 8px; justify-content: center; }
 .num-btn {
-  flex: 1 1 0; min-width: 64px; max-width: 140px; height: 88px; border-radius: 22px;
+  flex: 1 1 0; min-width: 0; max-width: 140px; height: 88px; border-radius: 22px; padding: 0;
   border: 3px solid var(--btn-line); background: var(--btn); font-size: 42px; font-weight: 700;
 }
 .pad[data-size="6"] .num-btn { height: 104px; max-width: 160px; font-size: 52px; }

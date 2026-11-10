@@ -1,0 +1,224 @@
+/**
+ * The two skill maps from docs/design.md §2, as data.
+ *
+ * Skill ids are stable: they are stored in saved progress. Add new skills;
+ * never rename or reuse an id.
+ */
+
+export type Grade = 'K' | '1';
+
+export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover';
+export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover'];
+
+/**
+ * Stages in order of fading support. `fast` is the speed stage and exists only
+ * for skills where `speed` is true.
+ */
+export type Stage = 'counters' | 'blank' | 'numerals' | 'missing' | 'fast';
+export const STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing', 'fast'];
+const SUPPORT_STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing'];
+
+/** The picture a skill uses when a frame is shown. */
+export type FrameKind = 'five-frame' | 'ten-frame' | 'two-ten-frames' | 'tens-and-ones';
+
+export type SkillId =
+  | 'k-see-to-5'
+  | 'k-see-6-to-10'
+  | 'k-more-to-10'
+  | 'k-split-to-5'
+  | 'k-split-to-10'
+  | 'k-teens'
+  | 'g1-pairs-to-10'
+  | 'g1-see-to-20'
+  | 'g1-add-across-10'
+  | 'g1-subtract-across-10'
+  | 'g1-next-ten'
+  | 'g1-add-across-next-ten';
+
+export interface SkillDef {
+  readonly id: SkillId;
+  readonly grade: Grade;
+  /** Plain description for the adult view. */
+  readonly title: string;
+  readonly game: GameId;
+  readonly prerequisites: readonly SkillId[];
+  /** Stages that apply, in order. Includes `fast` exactly when `speed` is true. */
+  readonly stages: readonly Stage[];
+  /** Whether the speed stage applies (within 5 for K, within 10 for grade 1). */
+  readonly speed: boolean;
+  readonly frame: FrameKind;
+  /** Whether the counters stage flashes the picture (Flash frame skills). */
+  readonly flashCounters: boolean;
+}
+
+function skill(def: Omit<SkillDef, 'stages'>): SkillDef {
+  return { ...def, stages: def.speed ? [...SUPPORT_STAGES, 'fast'] : SUPPORT_STAGES };
+}
+
+/** Every skill, in teaching order. Kindergarten first. */
+export const SKILLS: readonly SkillDef[] = [
+  // Kindergarten (Rex)
+  skill({
+    id: 'k-see-to-5',
+    grade: 'K',
+    title: 'See 1 to 5 on a five frame without counting, and say how many more make 5',
+    game: 'flash-frame',
+    prerequisites: [],
+    speed: true,
+    frame: 'five-frame',
+    flashCounters: true,
+  }),
+  skill({
+    id: 'k-see-6-to-10',
+    grade: 'K',
+    title: 'See 6 to 10 on a ten frame as 5 and some more, and say how many are missing',
+    game: 'flash-frame',
+    prerequisites: ['k-see-to-5'],
+    speed: false,
+    frame: 'ten-frame',
+    flashCounters: true,
+  }),
+  skill({
+    id: 'k-more-to-10',
+    grade: 'K',
+    title: 'Say how many more make 10',
+    game: 'flash-frame',
+    prerequisites: ['k-see-6-to-10'],
+    speed: false,
+    frame: 'ten-frame',
+    flashCounters: true,
+  }),
+  skill({
+    id: 'k-split-to-5',
+    grade: 'K',
+    title: 'Split totals to 5 into two parts in several ways',
+    game: 'bond-builder',
+    prerequisites: ['k-see-to-5'],
+    speed: true,
+    frame: 'five-frame',
+    flashCounters: false,
+  }),
+  skill({
+    id: 'k-split-to-10',
+    grade: 'K',
+    title: 'Split totals 6 to 10 into two parts in several ways',
+    game: 'bond-builder',
+    prerequisites: ['k-split-to-5', 'k-see-6-to-10'],
+    speed: false,
+    frame: 'ten-frame',
+    flashCounters: false,
+  }),
+  skill({
+    id: 'k-teens',
+    grade: 'K',
+    title: 'See teen numbers as 10 and n',
+    game: 'flash-frame',
+    prerequisites: ['k-more-to-10'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: true,
+  }),
+  // Grade 1 (Sparkle). The kindergarten skills above are placed first.
+  skill({
+    id: 'g1-pairs-to-10',
+    grade: '1',
+    title: 'Know all pairs for each total to 10, including the missing part',
+    game: 'bond-builder',
+    prerequisites: ['k-split-to-10'],
+    speed: true,
+    frame: 'ten-frame',
+    flashCounters: false,
+  }),
+  skill({
+    id: 'g1-see-to-20',
+    grade: '1',
+    title: 'See numbers to 20 on two ten frames, and say how many more make 20',
+    game: 'flash-frame',
+    prerequisites: ['k-teens'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: true,
+  }),
+  skill({
+    id: 'g1-add-across-10',
+    grade: '1',
+    title: 'Add across 10 by making ten, splitting the second number first',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-pairs-to-10', 'k-teens'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+  }),
+  skill({
+    id: 'g1-subtract-across-10',
+    grade: '1',
+    title: 'Subtract across 10: take to ten, take from ten, or find the missing part',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-add-across-10'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+  }),
+  skill({
+    id: 'g1-next-ten',
+    grade: '1',
+    title: 'How many more to the next ten within 100',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-add-across-10'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+  }),
+  skill({
+    id: 'g1-add-across-next-ten',
+    grade: '1',
+    title: 'Add a single digit across the next ten within 100',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-next-ten'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+  }),
+];
+
+const BY_ID = new Map<SkillId, SkillDef>(SKILLS.map((s) => [s.id, s]));
+
+export function getSkill(id: SkillId): SkillDef {
+  const def = BY_ID.get(id);
+  if (!def) throw new Error(`unknown skill ${id}`);
+  return def;
+}
+
+export function isSkillId(value: unknown): value is SkillId {
+  return typeof value === 'string' && BY_ID.has(value as SkillId);
+}
+
+/** Skills a profile at this grade works on: kindergarten skills, plus grade 1 skills for grade 1. */
+export function skillsForGrade(grade: Grade): readonly SkillDef[] {
+  return grade === 'K' ? SKILLS.filter((s) => s.grade === 'K') : SKILLS;
+}
+
+export function stageIndex(stage: Stage): number {
+  return STAGES.indexOf(stage);
+}
+
+/** The stage below this one in the skill's own stage list, or null at the bottom. */
+export function stageBelow(def: SkillDef, stage: Stage): Stage | null {
+  const i = def.stages.indexOf(stage);
+  return i > 0 ? (def.stages[i - 1] as Stage) : null;
+}
+
+export function stageAbove(def: SkillDef, stage: Stage): Stage | null {
+  const i = def.stages.indexOf(stage);
+  return i >= 0 && i < def.stages.length - 1 ? (def.stages[i + 1] as Stage) : null;
+}
+
+/** Stages that show numerals without quantities; offered only after the counters stage has passed. */
+export function isNumeralStage(stage: Stage): boolean {
+  return stage === 'numerals' || stage === 'missing';
+}
+
+/** Whether the child must hear the prompt to answer: at the blank stage the quantity is only spoken. */
+export function needsHearing(stage: Stage): boolean {
+  return stage === 'blank';
+}

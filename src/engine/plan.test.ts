@@ -276,6 +276,29 @@ describe('games', () => {
     expect(suggestedGame(s, at(2026, 11, 3))).toBe('flash-frame');
   });
 
+  it('ignores a due check on a stage that is not offered when suggesting', () => {
+    // Flash frame: k-see-to-5 is placed, its speed stage passed, then a track check
+    // slips it, so the speed stage's due check waits until counters passes again.
+    let s = play(createChildState('sparkle'), 'k-see-to-5', 'counters', ok(4), DAY0, 'placement').state;
+    s = passGate(s, 'k-see-to-5', 'fast', DAY0);
+    s = play(s, 'k-see-to-5', 'missing', ok(DEFAULTS.checkLength), at(2026, 11, 3), 'check').state;
+    s = play(s, 'k-see-to-5', 'missing', [false, false, false, false, false, false], at(2026, 11, 5), 'check').state;
+    // Settle every other placement on the day itself, so nothing else is due.
+    const day = at(2026, 11, 5, 18);
+    for (const skill of ['k-see-6-to-10', 'k-more-to-10', 'k-teens'] as const) {
+      s = play(s, skill, 'counters', ok(4), day, 'placement').state;
+    }
+    s = passGate(s, 'g1-see-to-20', 'counters', day);
+    for (const skill of ['k-split-to-5', 'k-split-to-10'] as const) {
+      s = play(s, skill, 'counters', [false, false, false, false], day, 'placement').state;
+    }
+    expect(dueChecks(s, day).map((d) => `${d.skill}/${d.stage}`)).toEqual(['k-see-to-5/fast']);
+    expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
+    // Were the check counted, Flash frame (first in game order) would be suggested.
+    // Ignoring it, Bond builder holds the least-advanced skill (nothing through the gate).
+    expect(suggestedGame(s, day)).toBe('bond-builder');
+  });
+
   it('otherwise suggests the game holding the least-advanced skill', () => {
     let s = createChildState('rex');
     for (const skill of ['k-see-to-5', 'k-see-6-to-10', 'k-more-to-10', 'k-teens'] as const) {

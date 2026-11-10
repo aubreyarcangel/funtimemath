@@ -1,0 +1,261 @@
+import { describe, expect, it } from 'vitest';
+import {
+  SaveLoadError,
+  createLocalStorageAdapter,
+  createMemoryAdapter,
+  createMemoryStorage,
+  deserialize,
+  migrate,
+  runMigrations,
+  serialize,
+  type KeyValueStorage,
+  type StorageAdapter,
+} from './persistence';
+import { createChildState, CURRENT_VERSION, newStageRecord, type ChildState } from './state';
+import { at, ok, passGate, play } from './test-helpers';
+
+function fakeStorage(): KeyValueStorage & { data: Map<string, string> } {
+  const data = new Map<string, string>();
+  return {
+    data,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  };
+}
+
+const NOW = at(2026, 11, 10);
+const played = (): ChildState => {
+  let s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', NOW);
+  s = play(s, 'k-see-to-5', 'blank', [true, false, true], NOW).state;
+  return play(s, 'k-see-to-5', 'blank', [false], NOW, 'practice', { secondTryCorrect: false }).state;
+};
+const rawSave = () => JSON.parse(serialize(played()));
+
+function reasonOf(fn: () => unknown): string | null {
+  try {
+    fn();
+    return null;
+  } catch (e) {
+    return e instanceof SaveLoadError ? e.reason : `not a SaveLoadError: ${String(e)}`;
+  }
+}
+
+describe('save and load', () => {
+  it('round-trips through JSON unchanged', () => {
+    const s = played();
+    expect(s.itemDrops).toHaveLength(1);
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
+
+  it('saves carry a version field', () => {
+    expect(JSON.parse(serialize(played())).version).toBe(CURRENT_VERSION);
+  });
+
+  it('returns null for a profile with no save', () => {
+    expect(createLocalStorageAdapter(fakeStorage()).load('rex')).toBeNull();
+    expect(createMemoryAdapter().load('sparkle')).toBeNull();
+  });
+});
+
+describe('adapters', () => {
+  const adapters: [string, () => { adapter: StorageAdapter; storage: KeyValueStorage }][] = [
+    [
+      'localStorage',
+      () => {
+        const storage = fakeStorage();
+        return { adapter: createLocalStorageAdapter(storage), storage };
+      },
+    ],
+    [
+      'memory',
+      () => {
+        const storage = createMemoryStorage();
+        return { adapter: createMemoryAdapter(storage), storage };
+      },
+    ],
+  ];
+
+  for (const [name, make] of adapters) {
+    describe(name, () => {
+      it('keys saves per profile', () => {
+        const { adapter, storage } = make();
+        const rex = played();
+        const sparkle = play(createChildState('sparkle'), 'k-see-to-5', 'counters', ok(2), NOW, 'placement').state;
+        adapter.save(rex);
+        adapter.save(sparkle);
+        expect(storage.getItem('funtimemath:profile:rex')).not.toBeNull();
+        expect(storage.getItem('funtimemath:profile:sparkle')).not.toBeNull();
+        expect(adapter.load('rex')).toEqual(rex);
+        expect(adapter.load('sparkle')).toEqual(sparkle);
+      });
+
+      it('refuses a save stored under another profile’s key', () => {
+        const { adapter, storage } = make();
+        storage.setItem('funtimemath:profile:sparkle', serialize(played()));
+        expect(reasonOf(() => adapter.load('sparkle'))).toBe('wrong-profile');
+      });
+
+      it('throws a typed error for an unusable save, and quarantine keeps the raw string', () => {
+        const { adapter, storage } = make();
+        storage.setItem('funtimemath:profile:rex', '{broken');
+        let err: unknown;
+        try {
+          adapter.load('rex');
+        } catch (e) {
+          err = e;
+        }
+        expect(err).toBeInstanceOf(SaveLoadError);
+        expect((err as SaveLoadError).reason).toBe('unreadable');
+        expect((err as SaveLoadError).raw).toBe('{broken');
+        expect(adapter.quarantine('rex')).toBe('funtimemath:profile:rex.corrupt.1');
+        expect(storage.getItem('funtimemath:profile:rex.corrupt.1')).toBe('{broken');
+        expect(adapter.load('rex')).toBeNull();
+      });
+
+      it('never overwrites an earlier quarantined save', () => {
+        const { adapter, storage } = make();
+        storage.setItem('funtimemath:profile:rex', 'first bad save');
+        adapter.quarantine('rex');
+        storage.setItem('funtimemath:profile:rex', 'second bad save');
+        adapter.quarantine('rex');
+        expect(storage.getItem('funtimemath:profile:rex.corrupt.1')).toBe('first bad save');
+        expect(storage.getItem('funtimemath:profile:rex.corrupt.2')).toBe('second bad save');
+        expect(storage.getItem('funtimemath:profile:rex')).toBeNull();
+      });
+
+      it('quarantine with nothing stored does nothing', () => {
+        const { adapter, storage } = make();
+        expect(adapter.quarantine('rex')).toBeNull();
+        expect(storage.getItem('funtimemath:profile:rex.corrupt.1')).toBeNull();
+      });
+    });
+  }
+});
+
+describe('migration and validation', () => {
+  it('applies each migration in turn up to the target version', () => {
+    const migrations = {
+      1: (s: Record<string, unknown>) => ({ ...s, version: 2, added: 'x' }),
+      2: (s: Record<string, unknown>) => ({ ...s, version: 3, added: `${String(s.added)}y` }),
+    };
+    expect(runMigrations({ version: 1, a: 1 }, migrations, 3)).toEqual({ version: 3, a: 1, added: 'xy' });
+  });
+
+  it('rejects a save from a newer version with its own reason', () => {
+    expect(reasonOf(() => migrate({ ...rawSave(), version: CURRENT_VERSION + 1 }))).toBe('newer-version');
+  });
+
+  it('rejects garbage JSON as unreadable, keeping the raw text on the error', () => {
+    expect(reasonOf(() => deserialize('{broken'))).toBe('unreadable');
+    expect(reasonOf(() => deserialize('null'))).toBe('corrupt');
+    expect(reasonOf(() => deserialize('[1,2]'))).toBe('corrupt');
+  });
+
+  it('rejects a save with no version, unknown profile or grade, or no skills', () => {
+    expect(reasonOf(() => migrate({ profileId: 'rex' }))).toBe('corrupt');
+    expect(reasonOf(() => migrate('nope'))).toBe('corrupt');
+    expect(reasonOf(() => migrate({ ...rawSave(), profileId: 'someone' }))).toBe('corrupt');
+    expect(reasonOf(() => migrate({ ...rawSave(), grade: '5' }))).toBe('corrupt');
+    expect(reasonOf(() => migrate({ ...rawSave(), skills: 'x' }))).toBe('corrupt');
+  });
+
+  it('fills a partial stage record from the shape of a new record, keeping valid fields', () => {
+    const raw = rawSave();
+    const blank = raw.skills['k-see-to-5'].stages.blank;
+    delete blank.flashIndex;
+    delete blank.recentResponseMs;
+    blank.window = 'not a list';
+    blank.slips = -3;
+    const loaded = migrate(raw).skills['k-see-to-5']!.stages.blank!;
+    const fresh = newStageRecord('locked');
+    expect(loaded.flashIndex).toBe(fresh.flashIndex);
+    expect(loaded.recentResponseMs).toEqual([]);
+    expect(loaded.window).toEqual([]);
+    expect(loaded.slips).toBe(0);
+    expect(loaded.status).toBe('practice');
+    expect(loaded.scoredAnswers).toBe(4);
+    expect(Object.keys(loaded).sort()).toEqual(Object.keys(fresh).sort());
+  });
+
+  it('treats an unknown or missing stage status as corrupt rather than dropping progress', () => {
+    const unknown = rawSave();
+    unknown.skills['k-see-to-5'].stages.blank.status = 'levelled-up';
+    expect(reasonOf(() => migrate(unknown))).toBe('corrupt');
+    const missing = rawSave();
+    delete missing.skills['k-see-to-5'].stages.counters.status;
+    expect(reasonOf(() => migrate(missing))).toBe('corrupt');
+  });
+
+  it('degrades awaitingChecks with no valid gate day to practice, keeping gatePassedEver', () => {
+    const raw = rawSave();
+    expect(raw.skills['k-see-to-5'].stages.counters.status).toBe('awaitingChecks');
+    raw.skills['k-see-to-5'].stages.counters.gatePassedDay = 'yesterday';
+    const c = migrate(raw).skills['k-see-to-5']!.stages.counters!;
+    expect(c.status).toBe('practice');
+    expect(c.gatePassedEver).toBe(true);
+    expect(c.gatePassedDay).toBeNull();
+  });
+
+  it('keeps the null gate days a passed placement legitimately has, except on its check track', () => {
+    const placed = play(createChildState('sparkle'), 'k-see-6-to-10', 'counters', ok(4), NOW, 'placement').state;
+    const raw = JSON.parse(serialize(placed));
+    expect(migrate(raw)).toEqual(placed);
+    raw.skills['k-see-6-to-10'].stages.missing.gatePassedDay = null;
+    const loaded = migrate(raw).skills['k-see-6-to-10']!;
+    expect(loaded.stages.counters!.status).toBe('awaitingChecks');
+    expect(loaded.stages.missing!.status).toBe('practice');
+  });
+
+  it('settles a pending placement that already holds a full set of answers', () => {
+    const pending = play(createChildState('sparkle'), 'k-see-to-5', 'counters', ok(2), NOW, 'placement').state;
+    const raw = JSON.parse(serialize(pending));
+    raw.skills['k-see-to-5'].placement.results = [true, true, false, true, false];
+    const passed = migrate(raw).skills['k-see-to-5']!;
+    expect(passed.placement).toMatchObject({ status: 'passed', track: 'checks', results: [true, true, false, true] });
+    expect(passed.stages.missing!.status).toBe('awaitingChecks');
+    raw.skills['k-see-to-5'].placement.results = [false, false, true, true, true];
+    const failed = migrate(raw).skills['k-see-to-5']!;
+    expect(failed.placement?.status).toBe('failed');
+    expect(failed.stages.counters!.status).toBe('practice');
+  });
+
+  it('replaces a stage record that is not an object, and drops unknown fields', () => {
+    const raw = rawSave();
+    raw.skills['k-see-to-5'].stages.numerals = 7;
+    raw.skills['k-see-to-5'].stages.counters.extra = 'junk';
+    const loaded = migrate(raw).skills['k-see-to-5']!;
+    expect(loaded.stages.numerals).toEqual(newStageRecord('locked'));
+    expect(loaded.stages.counters).not.toHaveProperty('extra');
+    expect(loaded.stages.counters!.status).toBe('awaitingChecks');
+  });
+
+  it('drops corrupt itemDrops entries and keeps valid ones', () => {
+    const raw = rawSave();
+    const good = raw.itemDrops[0];
+    raw.itemDrops = [
+      good,
+      'junk',
+      { ...good, skill: 'no-such-skill' },
+      { ...good, itemKey: 'see:99/5' },
+      { ...good, shownAt: 'missing' },
+      { ...good, fact: { kind: 'see', count: 500, target: 5 } },
+    ];
+    const drops = migrate(raw).itemDrops;
+    // The last entry keeps its valid key, so its fact is rebuilt from the key; it duplicates `good`.
+    expect(drops).toEqual([good]);
+    expect(migrate({ ...rawSave(), itemDrops: 'nope' }).itemDrops).toEqual([]);
+  });
+
+  it('fills in skills added to the skill map since the save was written', () => {
+    const raw = rawSave();
+    delete raw.skills['k-teens'];
+    expect(migrate(raw).skills['k-teens']).toEqual(createChildState('rex').skills['k-teens']);
+  });
+
+  it('drops unknown skill ids rather than failing', () => {
+    const raw = rawSave();
+    raw.skills['retired-skill'] = raw.skills['k-teens'];
+    expect(migrate(raw).skills).not.toHaveProperty('retired-skill');
+  });
+});

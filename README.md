@@ -11,8 +11,11 @@ level. Depth grows, number range does not.
 
 ## Status
 
-Design settled. Nothing is built. This repository holds design documents only:
-no application code, no package.json.
+Design settled. The shared skill model and mastery engine are built as pure,
+tested TypeScript in `src/engine/` (see [docs/engine.md](docs/engine.md)). No
+games or UI yet; `index.html` is a placeholder.
+
+`npm install`, then `npm test`, `npm run typecheck`, `npm run build`, `npm run dev`.
 
 ## Where to read
 - [CONTEXT.md](CONTEXT.md): glossary. Read first; the other docs use these words.

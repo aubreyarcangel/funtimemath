@@ -1,0 +1,231 @@
+/**
+ * Item generators: plain-data question specs per skill and stage.
+ *
+ * A *fact* is the maths of an item (the numbers). The stage decides how the
+ * fact is shown. The item key names the fact only, so the same item can be
+ * shown at a lower stage after a second miss.
+ *
+ * Every skill's facts are a finite list, enumerated up front, so the grade
+ * caps can be checked exhaustively as well as by sampling.
+ */
+import { pick, type Rng } from './rng';
+import { getSkill, needsHearing, type FrameKind, type SkillId, type Stage } from './skills';
+
+/**
+ * practice: counts toward the accuracy gate. check: a delayed check.
+ * placement: a grade 1 placement set. warmup: unscored padding while placement is pending.
+ */
+export type AnswerKind = 'practice' | 'check' | 'placement' | 'warmup';
+
+export type SubtractMethod = 'take-to-ten' | 'take-from-ten' | 'missing-part';
+
+export type Fact =
+  /** `count` shown; how many more make `target`. */
+  | { readonly kind: 'see'; readonly count: number; readonly target: number }
+  /** `total` split into `part` and the other part. */
+  | { readonly kind: 'bond'; readonly total: number; readonly part: number }
+  /** A teen number as 10 and `ones`. */
+  | { readonly kind: 'teen'; readonly ones: number }
+  /** a + b across 10, by making ten. */
+  | { readonly kind: 'add'; readonly a: number; readonly b: number }
+  /** total − take across 10, by one of three methods. */
+  | {
+      readonly kind: 'subtract';
+      readonly total: number;
+      readonly take: number;
+      readonly method: SubtractMethod;
+    }
+  /** How many more from n to the next ten. */
+  | { readonly kind: 'next-ten'; readonly n: number }
+  /** a + single digit b across the next ten. */
+  | { readonly kind: 'add-across'; readonly a: number; readonly b: number };
+
+export interface MakeTenSplit {
+  /** Which addend is split. The second addend is split first (docs/design.md §2). */
+  readonly split: 'second';
+  /** The part of the second addend that fills the ten. */
+  readonly toTen: number;
+  /** What is left of the second addend after the ten is full. */
+  readonly rest: number;
+}
+
+/**
+ * What the child sees and answers. Everything here may be rendered. It never
+ * says whether the question is practice, a delayed check or placement; that
+ * lives in the plan step's `meta`, which the UI must not use to change how a
+ * question looks.
+ */
+export interface QuestionSpec {
+  readonly skill: SkillId;
+  readonly stage: Stage;
+  /** Names the maths, independent of stage. */
+  readonly itemKey: string;
+  readonly fact: Fact;
+  /** The picture to show, or null when only numerals are shown. */
+  readonly frame: FrameKind | null;
+  /** Counters are drawn in the frame (false = blank frame to visualise). */
+  readonly showCounters: boolean;
+  /** How long the picture shows before hiding, or null if it stays. The answer is never timed. */
+  readonly flashMs: number | null;
+  /** How the numerals appear: none, as numerals, or as an equation with a missing part. */
+  readonly equation: 'none' | 'numerals' | 'missing-part';
+  /** The answer, in parts asked in order (e.g. how many, then how many more make 10). */
+  readonly expected: readonly number[];
+  /** The child must hear the prompt to answer (voice gate applies). */
+  readonly needsHearing: boolean;
+  readonly makeTen: MakeTenSplit | null;
+}
+
+function range(from: number, to: number): number[] {
+  const out: number[] = [];
+  for (let i = from; i <= to; i++) out.push(i);
+  return out;
+}
+
+function enumerateFacts(skill: SkillId): Fact[] {
+  switch (skill) {
+    case 'k-see-to-5':
+      return range(1, 5).map((count) => ({ kind: 'see', count, target: 5 }));
+    case 'k-see-6-to-10':
+      return range(6, 10).map((count) => ({ kind: 'see', count, target: 10 }));
+    case 'k-more-to-10':
+      return range(1, 9).map((count) => ({ kind: 'see', count, target: 10 }));
+    case 'k-split-to-5':
+      return range(2, 5).flatMap((total) =>
+        range(1, total - 1).map((part) => ({ kind: 'bond', total, part }) as const),
+      );
+    case 'k-split-to-10':
+      return range(6, 10).flatMap((total) =>
+        range(1, total - 1).map((part) => ({ kind: 'bond', total, part }) as const),
+      );
+    case 'k-teens':
+      return range(1, 9).map((ones) => ({ kind: 'teen', ones }));
+    case 'g1-pairs-to-10':
+      return range(1, 10).flatMap((total) =>
+        range(0, total).map((part) => ({ kind: 'bond', total, part }) as const),
+      );
+    case 'g1-see-to-20':
+      return range(11, 19).map((count) => ({ kind: 'see', count, target: 20 }));
+    case 'g1-add-across-10':
+      return range(2, 9).flatMap((a) =>
+        range(2, 9)
+          .filter((b) => a + b > 10)
+          .map((b) => ({ kind: 'add', a, b }) as const),
+      );
+    case 'g1-subtract-across-10': {
+      const methods: SubtractMethod[] = ['take-to-ten', 'take-from-ten', 'missing-part'];
+      return range(11, 18).flatMap((total) =>
+        range(2, 9)
+          .filter((take) => total - take < 10)
+          .flatMap((take) => methods.map((method) => ({ kind: 'subtract', total, take, method }) as const)),
+      );
+    }
+    case 'g1-next-ten':
+      return range(21, 99)
+        .filter((n) => n % 10 !== 0)
+        .map((n) => ({ kind: 'next-ten', n }));
+    case 'g1-add-across-next-ten':
+      return range(21, 89)
+        .filter((a) => a % 10 !== 0)
+        .flatMap((a) =>
+          range(2, 9)
+            .filter((b) => (a % 10) + b > 10)
+            .map((b) => ({ kind: 'add-across', a, b }) as const),
+        );
+  }
+}
+
+const FACTS = new Map<SkillId, readonly Fact[]>();
+
+/** Every item a skill can produce, as facts. */
+export function factsForSkill(skill: SkillId): readonly Fact[] {
+  let facts = FACTS.get(skill);
+  if (!facts) {
+    facts = enumerateFacts(skill);
+    FACTS.set(skill, facts);
+  }
+  return facts;
+}
+
+export function factKey(f: Fact): string {
+  switch (f.kind) {
+    case 'see':
+      return `see:${f.count}/${f.target}`;
+    case 'bond':
+      return `bond:${f.total}=${f.part}+?`;
+    case 'teen':
+      return `teen:10+${f.ones}`;
+    case 'add':
+      return `add:${f.a}+${f.b}`;
+    case 'subtract':
+      return `subtract:${f.total}-${f.take}:${f.method}`;
+    case 'next-ten':
+      return `next-ten:${f.n}`;
+    case 'add-across':
+      return `add-across:${f.a}+${f.b}`;
+  }
+}
+
+/** The answer parts for a fact at a stage. */
+function expectedFor(f: Fact, stage: Stage): number[] {
+  const showsPicture = stage === 'counters' || stage === 'fast';
+  switch (f.kind) {
+    case 'see':
+      // With the picture: how many, then how many more. Otherwise the count is given.
+      return showsPicture ? [f.count, f.target - f.count] : [f.target - f.count];
+    case 'bond':
+      return [f.total - f.part];
+    case 'teen':
+      return stage === 'missing' ? [f.ones] : [10 + f.ones];
+    case 'add':
+    case 'add-across':
+      return stage === 'missing' ? [f.b] : [f.a + f.b];
+    case 'subtract':
+      return stage === 'missing' ? [f.take] : [f.total - f.take];
+    case 'next-ten':
+      return [Math.ceil(f.n / 10) * 10 - f.n];
+  }
+}
+
+function makeTenFor(f: Fact): MakeTenSplit | null {
+  if (f.kind !== 'add' && f.kind !== 'add-across') return null;
+  const toTen = 10 - (f.a % 10);
+  return { split: 'second', toTen, rest: f.b - toTen };
+}
+
+export interface BuildArgs {
+  readonly skill: SkillId;
+  readonly stage: Stage;
+  readonly fact: Fact;
+  /** The skill stage's current flash duration; used only where the picture flashes. */
+  readonly flashMs: number;
+}
+
+export function buildQuestion(args: BuildArgs): QuestionSpec {
+  const def = getSkill(args.skill);
+  const { stage, fact } = args;
+  const withFrame = stage === 'counters' || stage === 'blank' || stage === 'fast';
+  const flashes = stage === 'fast' || (stage === 'counters' && def.flashCounters);
+  return {
+    skill: args.skill,
+    stage,
+    itemKey: factKey(fact),
+    fact,
+    frame: withFrame ? def.frame : null,
+    showCounters: stage === 'counters' || stage === 'fast',
+    flashMs: flashes ? args.flashMs : null,
+    equation: stage === 'missing' ? 'missing-part' : stage === 'numerals' ? 'numerals' : 'none',
+    expected: expectedFor(fact, stage),
+    needsHearing: needsHearing(stage),
+    makeTen: makeTenFor(fact),
+  };
+}
+
+/**
+ * Generate one question for a skill stage. Pass `fact` to pin the maths
+ * (used to re-show a dropped item); otherwise it is drawn with `rng`.
+ */
+export function generateQuestion(skill: SkillId, stage: Stage, rng: Rng, flashMs: number, fact?: Fact): QuestionSpec {
+  const chosen = fact ?? pick(rng, factsForSkill(skill));
+  return buildQuestion({ skill, stage, fact: chosen, flashMs });
+}

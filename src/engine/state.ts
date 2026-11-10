@@ -1,0 +1,310 @@
+/**
+ * The skill model: one serialisable record per profile (ChildState).
+ *
+ * Everything here is plain JSON data. Functions return new objects and never
+ * mutate their input.
+ */
+import { DEFAULTS } from './config';
+import type { Fact } from './items';
+import {
+  getSkill,
+  isNumeralStage,
+  skillsForGrade,
+  type Grade,
+  type SkillDef,
+  type SkillId,
+  type Stage,
+} from './skills';
+
+export const CURRENT_VERSION = 1;
+
+export type ProfileId = 'rex' | 'sparkle';
+
+export interface Profile {
+  readonly id: ProfileId;
+  /** Starting grade. After creation the grade lives in ChildState and changes only via setGrade. */
+  readonly grade: Grade;
+}
+
+/** The two profiles. Nicknames only; no personal data. */
+export const PROFILES: Readonly<Record<ProfileId, Profile>> = {
+  rex: { id: 'rex', grade: 'K' },
+  sparkle: { id: 'sparkle', grade: '1' },
+};
+
+export function isProfileId(value: unknown): value is ProfileId {
+  return value === 'rex' || value === 'sparkle';
+}
+
+/**
+ * locked: not yet offered.
+ * practice: being practised toward the accuracy gate (includes after a slip).
+ * awaitingChecks: accuracy gate passed; delayed checks pending.
+ * mastered: all delayed checks passed.
+ */
+export type StageStatus = 'locked' | 'practice' | 'awaitingChecks' | 'mastered';
+
+export interface CheckProgress {
+  /** Calendar day the answers were given. A check is finished on the day it started. */
+  readonly day: number;
+  readonly results: readonly boolean[];
+}
+
+export interface StageRecord {
+  readonly status: StageStatus;
+  /** Last scored first tries, oldest first, at most DEFAULTS.windowSize. */
+  readonly window: readonly boolean[];
+  /** The gate has passed at least once (stays true after a slip; keeps later stages open). */
+  readonly gatePassedEver: boolean;
+  /** Calendar day of the current gate pass; null in practice. */
+  readonly gatePassedDay: number | null;
+  /** Delayed checks passed since the current gate pass (0 to 3). */
+  readonly checksPassed: number;
+  /** Calendar day the last check finished (passed or failed). */
+  readonly lastCheckDay: number | null;
+  readonly checkProgress: CheckProgress | null;
+  readonly masteredDay: number | null;
+  readonly slips: number;
+  readonly lastSlipDay: number | null;
+  /** Index into DEFAULTS.flashDurationsMs. */
+  readonly flashIndex: number;
+  /** First tries at the current flash duration, newest last (cleared on each step). */
+  readonly flashRecent: readonly boolean[];
+  readonly scoredAnswers: number;
+  /** Recorded only, for the adult view; never used in any decision. */
+  readonly recentResponseMs: readonly number[];
+}
+
+/**
+ * The delayed-check track of a passed placement. A placed skill is checked on
+ * its `missing` stage only: checks = in progress, mastered = all three passed
+ * (every support stage mastered), slipped = a check failed (skill restarted at counters).
+ */
+export type PlacementTrack = 'checks' | 'mastered' | 'slipped';
+
+export interface PlacementRecord {
+  readonly status: 'pending' | 'passed' | 'failed';
+  readonly results: readonly boolean[];
+  readonly day: number | null;
+  /** Null unless the placement passed. */
+  readonly track: PlacementTrack | null;
+}
+
+/** The stage a placed skill's delayed checks run on. */
+export const PLACEMENT_TRACK_STAGE = 'missing' satisfies Stage;
+
+export interface SkillRecord {
+  readonly stages: Readonly<Partial<Record<Stage, StageRecord>>>;
+  /** Grade 1 check of a kindergarten skill; null when the skill was never placed. */
+  readonly placement: PlacementRecord | null;
+  /** The mastery creature for this skill has been earned (never taken back). */
+  readonly masteryAwarded: boolean;
+}
+
+/** An item shown one stage lower than its skill stage after a second miss. */
+export interface ItemDrop {
+  readonly skill: SkillId;
+  readonly itemKey: string;
+  readonly fact: Fact;
+  /** The stage the item belongs to. */
+  readonly homeStage: Stage;
+  /** The stage it is shown at for now. */
+  readonly shownAt: Stage;
+}
+
+export interface ChildState {
+  readonly version: typeof CURRENT_VERSION;
+  readonly profileId: ProfileId;
+  readonly grade: Grade;
+  readonly skills: Readonly<Partial<Record<SkillId, SkillRecord>>>;
+  readonly itemDrops: readonly ItemDrop[];
+  readonly sessionsFinished: number;
+  readonly lastSessionDay: number | null;
+}
+
+export function newStageRecord(status: StageStatus): StageRecord {
+  return {
+    status,
+    window: [],
+    gatePassedEver: false,
+    gatePassedDay: null,
+    checksPassed: 0,
+    lastCheckDay: null,
+    checkProgress: null,
+    masteredDay: null,
+    slips: 0,
+    lastSlipDay: null,
+    flashIndex: 0,
+    flashRecent: [],
+    scoredAnswers: 0,
+    recentResponseMs: [],
+  };
+}
+
+function newSkillRecord(def: SkillDef, placement: boolean): SkillRecord {
+  const stages: Partial<Record<Stage, StageRecord>> = {};
+  for (const stage of def.stages) stages[stage] = newStageRecord('locked');
+  return {
+    stages,
+    placement: placement ? { status: 'pending', results: [], day: null, track: null } : null,
+    masteryAwarded: false,
+  };
+}
+
+function isUntouched(rec: SkillRecord): boolean {
+  return Object.values(rec.stages).every((s) => s.scoredAnswers === 0 && !s.gatePassedEver);
+}
+
+/**
+ * Make sure every skill of the state's grade has a record. In grade 1, a
+ * kindergarten skill the child has never answered is set for placement.
+ * Then open any skills whose prerequisites are met.
+ */
+export function ensureSkills(state: ChildState): ChildState {
+  const skills: Partial<Record<SkillId, SkillRecord>> = { ...state.skills };
+  for (const def of skillsForGrade(state.grade)) {
+    const existing = skills[def.id];
+    const wantsPlacement = state.grade === '1' && def.grade === 'K';
+    if (!existing) {
+      skills[def.id] = newSkillRecord(def, wantsPlacement);
+    } else {
+      // Fill in stages added to the skill map since the save was written.
+      const stages = { ...existing.stages };
+      for (const stage of def.stages) stages[stage] ??= newStageRecord('locked');
+      let rec: SkillRecord = { ...existing, stages };
+      if (wantsPlacement && rec.placement === null && isUntouched(rec)) {
+        const locked: Partial<Record<Stage, StageRecord>> = {};
+        for (const stage of def.stages) locked[stage] = newStageRecord('locked');
+        rec = { ...rec, stages: locked, placement: { status: 'pending', results: [], day: null, track: null } };
+      }
+      skills[def.id] = rec;
+    }
+  }
+  return refreshUnlocks({ ...state, skills });
+}
+
+export function createChildState(profileId: ProfileId, grade: Grade = PROFILES[profileId].grade): ChildState {
+  return ensureSkills({
+    version: CURRENT_VERSION,
+    profileId,
+    grade,
+    skills: {},
+    itemDrops: [],
+    sessionsFinished: 0,
+    lastSessionDay: null,
+  });
+}
+
+/** The only way a profile's grade changes. Nothing is removed. */
+export function setGrade(state: ChildState, grade: Grade): ChildState {
+  if (grade === state.grade) return state;
+  return ensureSkills({ ...state, grade });
+}
+
+export function stageRecord(state: ChildState, skill: SkillId, stage: Stage): StageRecord | undefined {
+  return state.skills[skill]?.stages[stage];
+}
+
+/** A prerequisite is met once its DEFAULTS.prerequisiteStage has passed the accuracy gate. */
+export function prerequisiteMet(state: ChildState, skill: SkillId): boolean {
+  const def = getSkill(skill);
+  const gateStage: Stage = def.stages.includes(DEFAULTS.prerequisiteStage)
+    ? DEFAULTS.prerequisiteStage
+    : (def.stages[def.stages.length - 1] as Stage);
+  return stageRecord(state, skill, gateStage)?.gatePassedEver === true;
+}
+
+function skillIsOpen(rec: SkillRecord): boolean {
+  return Object.values(rec.stages).some((s) => s.status !== 'locked');
+}
+
+/** Open the first stage of every skill in the grade whose prerequisites are all met. */
+export function refreshUnlocks(state: ChildState): ChildState {
+  let skills = state.skills;
+  for (const def of skillsForGrade(state.grade)) {
+    const rec = skills[def.id];
+    if (!rec || skillIsOpen(rec) || rec.placement?.status === 'pending') continue;
+    if (!def.prerequisites.every((p) => prerequisiteMet(state, p))) continue;
+    const first = def.stages[0] as Stage;
+    skills = {
+      ...skills,
+      [def.id]: { ...rec, stages: { ...rec.stages, [first]: { ...rec.stages[first]!, status: 'practice' } } },
+    };
+  }
+  return skills === state.skills ? state : { ...state, skills };
+}
+
+/**
+ * Whether a skill stage can be played now: the skill is in the profile's
+ * grade, the stage is open, and numeral stages (numerals only, missing part)
+ * and the speed stage come only after the counters stage has passed its gate.
+ */
+export function isStageOffered(state: ChildState, skill: SkillId, stage: Stage): boolean {
+  if (!skillsForGrade(state.grade).some((d) => d.id === skill)) return false;
+  const rec = stageRecord(state, skill, stage);
+  if (!rec || rec.status === 'locked') return false;
+  if (isNumeralStage(stage) || stage === 'fast') {
+    return stageRecord(state, skill, 'counters')?.gatePassedEver === true;
+  }
+  return true;
+}
+
+export function withStage(state: ChildState, skill: SkillId, stage: Stage, rec: StageRecord): ChildState {
+  const skillRec = state.skills[skill]!;
+  return {
+    ...state,
+    skills: { ...state.skills, [skill]: { ...skillRec, stages: { ...skillRec.stages, [stage]: rec } } },
+  };
+}
+
+export function withSkill(state: ChildState, skill: SkillId, rec: SkillRecord): ChildState {
+  return { ...state, skills: { ...state.skills, [skill]: rec } };
+}
+
+/**
+ * Write any stored calendar day later than `today` back as `today`. Such days
+ * can only come from a device clock that was wrong and ahead. Returns the same
+ * object when nothing needs changing.
+ */
+export function clampFutureDays(state: ChildState, today: number): ChildState {
+  const clamp = (d: number | null): number | null => (d !== null && d > today ? today : d);
+  let changed = false;
+  const skills: Partial<Record<SkillId, SkillRecord>> = {};
+  for (const [id, rec] of Object.entries(state.skills) as [SkillId, SkillRecord][]) {
+    const stages: Partial<Record<Stage, StageRecord>> = {};
+    let skillChanged = false;
+    for (const [stage, s] of Object.entries(rec.stages) as [Stage, StageRecord][]) {
+      const next: StageRecord = {
+        ...s,
+        gatePassedDay: clamp(s.gatePassedDay),
+        lastCheckDay: clamp(s.lastCheckDay),
+        masteredDay: clamp(s.masteredDay),
+        lastSlipDay: clamp(s.lastSlipDay),
+        checkProgress: s.checkProgress && s.checkProgress.day > today ? null : s.checkProgress,
+      };
+      const same =
+        next.gatePassedDay === s.gatePassedDay &&
+        next.lastCheckDay === s.lastCheckDay &&
+        next.masteredDay === s.masteredDay &&
+        next.lastSlipDay === s.lastSlipDay &&
+        next.checkProgress === s.checkProgress;
+      stages[stage] = same ? s : next;
+      if (!same) skillChanged = true;
+    }
+    const placementDay = rec.placement ? clamp(rec.placement.day) : null;
+    const placementChanged = rec.placement !== null && placementDay !== rec.placement.day;
+    if (skillChanged || placementChanged) {
+      changed = true;
+      skills[id] = {
+        ...rec,
+        stages,
+        placement: rec.placement && placementChanged ? { ...rec.placement, day: placementDay } : rec.placement,
+      };
+    } else {
+      skills[id] = rec;
+    }
+  }
+  const lastSessionDay = clamp(state.lastSessionDay);
+  if (!changed && lastSessionDay === state.lastSessionDay) return state;
+  return { ...state, skills, lastSessionDay };
+}

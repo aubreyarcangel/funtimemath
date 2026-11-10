@@ -98,6 +98,18 @@ describe('opening a collection', () => {
     expect(storage.getItem('funtimemath:collection:rex.corrupt.1')).toBe('{nope');
   });
 
+  it('quarantines a malformed collection under the next free key, then starts fresh', () => {
+    const storage = createMemoryStorage();
+    const store = createCollectionStore(() => storage);
+    const malformed = JSON.stringify({ version: 1, profileId: 'rex', hatchlings: 'junk', mastery: [] });
+    storage.setItem('funtimemath:collection:rex.corrupt.1', 'earlier');
+    storage.setItem('funtimemath:collection:rex', malformed);
+    expect(openCollection('rex', store)).toEqual({ collection: emptyCollection('rex'), canSave: true });
+    expect(storage.getItem('funtimemath:collection:rex.corrupt.1')).toBe('earlier');
+    expect(storage.getItem('funtimemath:collection:rex.corrupt.2')).toBe(malformed);
+    expect(storage.getItem('funtimemath:collection:rex')).toBeNull();
+  });
+
   it('never overwrites a collection from a newer app', () => {
     const storage = createMemoryStorage();
     const store = createCollectionStore(() => storage);

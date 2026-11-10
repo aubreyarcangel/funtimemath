@@ -108,13 +108,20 @@ export function parseCollection(json: string, profileId: ProfileId): Collection 
   if (raw.version > COLLECTION_VERSION) throw new CollectionLoadError('newer-version', 'collection is from a newer app');
   if (raw.version !== COLLECTION_VERSION) throw new CollectionLoadError('corrupt', 'collection has an unknown version');
   if (raw.profileId !== profileId) throw new CollectionLoadError('wrong-profile', 'collection belongs to another profile');
-  const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-  const hatchlings = list(raw.hatchlings).filter(
-    (h): h is Hatched => isObject(h) && typeof h.creatureId === 'string' && isDay(h.day) && typeof h.game === 'string',
-  );
-  const mastery = list(raw.mastery).filter(
-    (m): m is MasteryReward => isObject(m) && typeof m.creatureId === 'string' && isDay(m.day) && typeof m.skill === 'string',
-  );
+  // A missing list is filled in. A present but malformed one is corrupt: never silently emptied.
+  const list = (v: unknown, what: string): unknown[] => {
+    if (v === undefined) return [];
+    if (!Array.isArray(v)) throw new CollectionLoadError('corrupt', `collection ${what} is not a list`);
+    return v;
+  };
+  const hatchlings = list(raw.hatchlings, 'hatchlings').map((h) => {
+    if (isObject(h) && typeof h.creatureId === 'string' && isDay(h.day) && typeof h.game === 'string') return h as unknown as Hatched;
+    throw new CollectionLoadError('corrupt', 'collection has a malformed hatchling');
+  });
+  const mastery = list(raw.mastery, 'mastery').map((m) => {
+    if (isObject(m) && typeof m.creatureId === 'string' && isDay(m.day) && typeof m.skill === 'string') return m as unknown as MasteryReward;
+    throw new CollectionLoadError('corrupt', 'collection has a malformed mastery creature');
+  });
   return {
     version: COLLECTION_VERSION,
     profileId,

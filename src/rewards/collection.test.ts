@@ -94,13 +94,25 @@ describe('collection saves', () => {
     expect(storage.getItem('funtimemath:collection:rex.corrupt.1')).toBe('{nope');
   });
 
-  it('drops malformed entries but keeps the rest', () => {
-    const c = applyEvents(emptyCollection('rex'), [finished(), finished()], roster).collection;
-    const raw = JSON.parse(serializeCollection(c));
-    raw.hatchlings.push('junk', { creatureId: 7 });
-    raw.mastery = 'junk';
-    const loaded = parseCollection(JSON.stringify(raw), 'rex');
-    expect(loaded.hatchlings).toEqual(c.hatchlings);
-    expect(loaded.mastery).toEqual([]);
+  it('treats a present but malformed collection as corrupt, rather than emptying it', () => {
+    const c = applyEvents(emptyCollection('rex'), [finished(), mastered('k-teens')], roster).collection;
+    const breakages: ((raw: Record<string, unknown[] | unknown>) => void)[] = [
+      (raw) => void (raw.hatchlings = 'junk'),
+      (raw) => void (raw.mastery = { a: 1 }),
+      (raw) => void (raw.hatchlings as unknown[]).push('junk'),
+      (raw) => void (raw.hatchlings as unknown[]).push({ creatureId: 7, day: 1, game: 'flash-frame' }),
+      (raw) => void (raw.mastery as unknown[]).push({ skill: 'k-teens', creatureId: 'x' }),
+    ];
+    for (const breakIt of breakages) {
+      const raw = JSON.parse(serializeCollection(c));
+      breakIt(raw);
+      expect(() => parseCollection(JSON.stringify(raw), 'rex')).toThrow(
+        expect.objectContaining({ reason: 'corrupt' }) as unknown as Error,
+      );
+    }
+  });
+
+  it('fills in lists missing from a save', () => {
+    expect(parseCollection(JSON.stringify({ version: 1, profileId: 'rex' }), 'rex')).toEqual(emptyCollection('rex'));
   });
 });

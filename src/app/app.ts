@@ -6,6 +6,7 @@
  */
 import {
   createKeyValueAdapter,
+  dayNumber,
   type ChildState,
   type EngineEvent,
   type Fact,
@@ -13,6 +14,7 @@ import {
   type KeyValueStorage,
   type ProfileId,
   type Rng,
+  type SkillId,
 } from '../engine';
 import { BUILT_GAMES, gameModule } from '../games/registry';
 import {
@@ -212,6 +214,7 @@ export function createApp(deps: AppDeps): void {
       collectionCanSave: col.canSave,
       justHatched: null,
     };
+    restoreMastery(current);
     showHub(hello);
   }
 
@@ -444,6 +447,21 @@ export function createApp(deps: AppDeps): void {
     if (cur.collectionCanSave) saveQuietly(() => collections.save(cur.collection));
   }
 
+  /**
+   * The skill model is the record of what was mastered. If a collection save
+   * failed after the engine said skillMastered (which it says only once), the
+   * creature is restored here, as not yet shown. Mastery is applied at most once
+   * per skill, so this never adds a second.
+   */
+  function restoreMastery(cur: Current) {
+    const missing = (Object.entries(cur.child.skills) as [SkillId, { masteryAwarded: boolean }][])
+      .filter(([skill, rec]) => rec.masteryAwarded && !cur.collection.mastery.some((m) => m.skill === skill))
+      .map(([skill]): EngineEvent => ({ type: 'skillMastered', skill, day: dayNumber(now()) }));
+    if (missing.length === 0) return;
+    cur.collection = applyEvents(cur.collection, missing, rosterFor(cur.profile.theme)).collection;
+    saveCollection(cur);
+  }
+
   // ---------- Rest card
 
   async function showRest(play: Play) {
@@ -453,6 +471,7 @@ export function createApp(deps: AppDeps): void {
     // The collection already holds what this session earned. Show this session's
     // hatchling, and every mastery creature not yet shown (including any earned
     // in a session the child left before its rest card).
+    restoreMastery(cur);
     const hatched = cur.justHatched;
     cur.justHatched = null;
     const hatchling = hatched ? findCreature(theme, hatched.creatureId) : undefined;

@@ -65,6 +65,15 @@ describe('playing a session', () => {
     expect(handed).toEqual(['sessionFinished']);
   });
 
+  it('hands rewards over before saving the skill model, so a failed save can only keep a creature, never lose one', () => {
+    const order: string[] = [];
+    const deps = { save: () => void order.push('save'), reward: () => void order.push('reward') };
+    const rng = seededRng(6);
+    let play = beginPlay(createChildState('rex'), 'flash-frame', DAY0, rng, deps);
+    for (let i = 0; i < 500 && !play.finished; i++) play = advancePlay(play, childEvent(play, rng, DAY0, 0.9, 0.7), DAY0, deps);
+    expect(order.slice(-2)).toEqual(['reward', 'save']);
+  });
+
   it('keeps playing when saving throws', () => {
     const deps = {
       save: () => {

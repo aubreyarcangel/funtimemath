@@ -40,8 +40,9 @@ export interface PlayDeps {
 function finishIfDone(play: Play, now: number, deps: PlayDeps): Play {
   if (play.finished || play.runner.phase.kind !== 'finished') return play;
   const r = finishSession(play.child, play.game, now);
-  saveQuietly(() => deps.save(r.state));
+  // Rewards first: if the skill-model save then fails, the worst case is a creature kept.
   deps.reward?.(r.events);
+  saveQuietly(() => deps.save(r.state));
   return { ...play, child: r.state, events: [...play.events, ...r.events], finished: true };
 }
 
@@ -60,8 +61,8 @@ export function advancePlay(play: Play, event: RunnerEvent, now: number, deps: P
   let next: Play = { ...play, runner: r.state };
   if (r.answer) {
     const rec = recordAnswer(next.child, r.answer, now);
-    saveQuietly(() => deps.save(rec.state));
     if (rec.events.length > 0) deps.reward?.(rec.events);
+    saveQuietly(() => deps.save(rec.state));
     next = { ...next, child: rec.state, events: [...next.events, ...rec.events], answers: next.answers + 1 };
   }
   return finishIfDone(next, now, deps);

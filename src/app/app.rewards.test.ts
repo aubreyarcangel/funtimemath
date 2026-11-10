@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMemoryStorage, deserialize, type SessionPlan } from '../engine';
+import { createMemoryStorage, deserialize, type KeyValueStorage, type SessionPlan } from '../engine';
 import {
   click,
   fastChecks,
@@ -116,5 +116,54 @@ describe('a mastery creature is never lost', () => {
     click(root.querySelector('.rest-actions .big-btn'));
     await playUntilRest(root);
     expect(root.querySelectorAll('.friend')).toHaveLength(0);
+  });
+
+  /** A storage whose writes to keys containing `failing` throw, as when storage is full. */
+  function throwingOn(base: KeyValueStorage, failing: string): KeyValueStorage {
+    return {
+      getItem: (k) => base.getItem(k),
+      removeItem: (k) => base.removeItem(k),
+      setItem: (k, v) => {
+        if (k.includes(failing)) throw new Error('QuotaExceededError');
+        base.setItem(k, v);
+      },
+    };
+  }
+
+  it('a collection save that fails loses nothing: the creature is restored from the skill model on reload', async () => {
+    const base = setup();
+    const first = mountApp({ storage: throwingOn(base, ':collection:'), plan: planner() });
+    click(first.root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(2000);
+    click(first.root.querySelector('.tile'));
+    await answerRight(first.root, CHECK_ANSWERS);
+    expect(deserialize(base.getItem('funtimemath:profile:rex')!).skills['k-see-to-5']!.masteryAwarded).toBe(true);
+    expect(base.getItem('funtimemath:collection:rex')).toBeNull();
+
+    // Reload with working storage. The engine will never emit skillMastered again.
+    const plan = planner();
+    plan();
+    const second = mountApp({ storage: base, plan });
+    click(second.root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(2000);
+    click(second.root.querySelector('.tile'));
+    await playUntilRest(second.root);
+    expect(second.root.querySelector('.friend .name')?.textContent).toBe('Thunderfoot the Great');
+    expect(savedCollection(base)?.mastery).toEqual([expect.objectContaining({ skill: 'k-see-to-5', shown: true })]);
+  });
+
+  it('a skill-model save that fails keeps the creature, and earning it again does not add a second', async () => {
+    const base = setup();
+    const storage = throwingOn(base, ':profile:');
+    for (let round = 0; round < 2; round++) {
+      // Each round reloads: the skill model is still the saved one, one check from mastery.
+      const { root } = mountApp({ storage, plan: planner() });
+      click(root.querySelector('.card.rex'));
+      await vi.advanceTimersByTimeAsync(2000);
+      click(root.querySelector('.tile'));
+      await answerRight(root, CHECK_ANSWERS);
+      expect(savedCollection(base)?.mastery).toEqual([expect.objectContaining({ skill: 'k-see-to-5' })]);
+    }
+    expect(deserialize(base.getItem('funtimemath:profile:rex')!).skills['k-see-to-5']!.masteryAwarded).toBe(false);
   });
 });

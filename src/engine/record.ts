@@ -14,6 +14,7 @@ import { factKey, factsForSkill, type AnswerKind } from './items';
 import { getSkill, needsHearing, stageAbove, stageBelow, type GameId, type SkillId, type Stage } from './skills';
 import {
   PLACEMENT_TRACK_STAGE,
+  clampFutureDays,
   isStageOffered,
   newStageRecord,
   refreshUnlocks,
@@ -70,12 +71,14 @@ function remember(rec: StageRecord, responseMs: number): StageRecord {
   };
 }
 
-export function recordAnswer(state: ChildState, answer: Answer, now: number): RecordResult {
+export function recordAnswer(stateIn: ChildState, answer: Answer, now: number): RecordResult {
+  const today = dayNumber(now);
+  // Days stored under a wrong, future clock are written back as today.
+  const state = clampFutureDays(stateIn, today);
   const rec = stageRecord(state, answer.skill, answer.stage);
   const skillRec = state.skills[answer.skill];
   if (!rec || !skillRec) return unscored(state);
   if (needsHearing(answer.stage) && answer.muted) return unscored(state);
-  const today = dayNumber(now);
 
   switch (answer.kind) {
     case 'practice':
@@ -284,8 +287,9 @@ export function finishSession(
   now: number,
 ): { readonly state: ChildState; readonly events: readonly EngineEvent[] } {
   const day = dayNumber(now);
+  const clamped = clampFutureDays(state, day);
   return {
-    state: { ...state, sessionsFinished: state.sessionsFinished + 1, lastSessionDay: day },
+    state: { ...clamped, sessionsFinished: clamped.sessionsFinished + 1, lastSessionDay: day },
     events: [{ type: 'sessionFinished', game, day }],
   };
 }

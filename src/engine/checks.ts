@@ -21,13 +21,19 @@ export interface DueCheck {
   readonly remaining: number;
 }
 
-/** The day a stage's next check falls due, or null if none is pending. */
-export function nextCheckDay(rec: StageRecord): number | null {
+/**
+ * The day a stage's next check falls due, or null if none is pending.
+ *
+ * Stored days later than `today` (written while the device clock was wrong and
+ * ahead) are treated as `today`, so a clock that jumped forward and back
+ * cannot push checks years into the future.
+ */
+export function nextCheckDay(rec: StageRecord, today: number): number | null {
   if (rec.status !== 'awaitingChecks' || rec.gatePassedDay === null) return null;
   const offset = DEFAULTS.checkOffsetsDays[rec.checksPassed];
   if (offset === undefined) return null;
-  const scheduled = rec.gatePassedDay + offset;
-  return rec.lastCheckDay === null ? scheduled : Math.max(scheduled, rec.lastCheckDay + 1);
+  const scheduled = Math.min(rec.gatePassedDay, today) + offset;
+  return rec.lastCheckDay === null ? scheduled : Math.max(scheduled, Math.min(rec.lastCheckDay, today) + 1);
 }
 
 /** Answers already given today toward the current check. */
@@ -36,7 +42,7 @@ export function checkAnswersToday(rec: StageRecord, today: number): readonly boo
 }
 
 export function isCheckDue(rec: StageRecord, today: number): boolean {
-  const due = nextCheckDay(rec);
+  const due = nextCheckDay(rec, today);
   return due !== null && today >= due;
 }
 
@@ -52,7 +58,7 @@ export function dueChecks(state: ChildState, now: number): DueCheck[] {
         skill: def.id,
         stage,
         checkNumber: rec.checksPassed + 1,
-        dueDay: nextCheckDay(rec)!,
+        dueDay: nextCheckDay(rec, today)!,
         remaining: DEFAULTS.checkLength - checkAnswersToday(rec, today).length,
       });
     }

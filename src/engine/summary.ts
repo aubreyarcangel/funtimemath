@@ -59,7 +59,7 @@ export function adultSummary(state: ChildState, now: number): SkillSummary[] {
           windowLength: s.window.length,
           gatePassedDate: iso(s.gatePassedDay),
           checksPassed: s.checksPassed,
-          nextCheckDate: iso(nextCheckDay(s)),
+          nextCheckDate: iso(nextCheckDay(s, today)),
           checkDueNow: isCheckDue(s, today),
           checkAnswersToday: checkAnswersToday(s, today).length,
           masteredDate: iso(s.masteredDay),

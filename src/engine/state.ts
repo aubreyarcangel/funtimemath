@@ -260,3 +260,51 @@ export function withStage(state: ChildState, skill: SkillId, stage: Stage, rec: 
 export function withSkill(state: ChildState, skill: SkillId, rec: SkillRecord): ChildState {
   return { ...state, skills: { ...state.skills, [skill]: rec } };
 }
+
+/**
+ * Write any stored calendar day later than `today` back as `today`. Such days
+ * can only come from a device clock that was wrong and ahead. Returns the same
+ * object when nothing needs changing.
+ */
+export function clampFutureDays(state: ChildState, today: number): ChildState {
+  const clamp = (d: number | null): number | null => (d !== null && d > today ? today : d);
+  let changed = false;
+  const skills: Partial<Record<SkillId, SkillRecord>> = {};
+  for (const [id, rec] of Object.entries(state.skills) as [SkillId, SkillRecord][]) {
+    const stages: Partial<Record<Stage, StageRecord>> = {};
+    let skillChanged = false;
+    for (const [stage, s] of Object.entries(rec.stages) as [Stage, StageRecord][]) {
+      const next: StageRecord = {
+        ...s,
+        gatePassedDay: clamp(s.gatePassedDay),
+        lastCheckDay: clamp(s.lastCheckDay),
+        masteredDay: clamp(s.masteredDay),
+        lastSlipDay: clamp(s.lastSlipDay),
+        checkProgress: s.checkProgress && s.checkProgress.day > today ? null : s.checkProgress,
+      };
+      const same =
+        next.gatePassedDay === s.gatePassedDay &&
+        next.lastCheckDay === s.lastCheckDay &&
+        next.masteredDay === s.masteredDay &&
+        next.lastSlipDay === s.lastSlipDay &&
+        next.checkProgress === s.checkProgress;
+      stages[stage] = same ? s : next;
+      if (!same) skillChanged = true;
+    }
+    const placementDay = rec.placement ? clamp(rec.placement.day) : null;
+    const placementChanged = rec.placement !== null && placementDay !== rec.placement.day;
+    if (skillChanged || placementChanged) {
+      changed = true;
+      skills[id] = {
+        ...rec,
+        stages,
+        placement: rec.placement && placementChanged ? { ...rec.placement, day: placementDay } : rec.placement,
+      };
+    } else {
+      skills[id] = rec;
+    }
+  }
+  const lastSessionDay = clamp(state.lastSessionDay);
+  if (!changed && lastSessionDay === state.lastSessionDay) return state;
+  return { ...state, skills, lastSessionDay };
+}

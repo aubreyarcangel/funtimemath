@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { dayNumber } from './calendar';
 import { dueChecks } from './checks';
 import { DEFAULTS } from './config';
+import { finishSession } from './record';
+import { adultSummary } from './summary';
 import { getSkill, type SkillId, type Stage } from './skills';
 import { createChildState, isStageOffered, type ChildState } from './state';
 import { at, miss, ok, passAllGates, passGate, play } from './test-helpers';
@@ -71,6 +73,32 @@ describe('delayed-check scheduling', () => {
     expect(dueChecks(s, back(22))).toEqual([]);
     s = check(s, 'k-see-to-5', 'counters', PASS, back(23)).state;
     expect(counters(s).status).toBe('mastered');
+  });
+
+  it('a clock that jumped forward and back does not strand checks for years', () => {
+    // The gate passed while the device clock wrongly read 2030.
+    let s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', at(2030, 6, 1));
+    // Even before anything is played, nothing is scheduled years ahead.
+    expect(adultSummary(s, at(2026, 11, 10))[0]!.stages[0]!.nextCheckDate).toBe('2026-11-11');
+    // The first session on the corrected clock writes the future day back as today.
+    s = finishSession(s, 'flash-frame', at(2026, 11, 10)).state;
+    expect(counters(s).gatePassedDay).toBe(dayNumber(at(2026, 11, 10)));
+    expect(dueChecks(s, at(2026, 11, 10))).toEqual([]);
+    expect(dueChecks(s, at(2026, 11, 11))).toEqual([expect.objectContaining({ checkNumber: 1 })]);
+    const checked = check(s, 'k-see-to-5', 'counters', PASS, at(2026, 11, 11)).state;
+    expect(counters(checked).checksPassed).toBe(1);
+  });
+
+  it('a last check recorded under a wrong future clock does not block the next one', () => {
+    let s = check(gated, 'k-see-to-5', 'counters', PASS, at(2026, 10, 6)).state;
+    // Check 2 finished while the clock wrongly read 2031.
+    s = check(s, 'k-see-to-5', 'counters', PASS, at(2031, 1, 1)).state;
+    expect(counters(s).checksPassed).toBe(2);
+    // Any answer on the corrected clock clamps the stored days.
+    s = play(s, 'k-see-to-5', 'blank', ok(1), at(2026, 10, 20)).state;
+    expect(counters(s).lastCheckDay).toBe(dayNumber(at(2026, 10, 20)));
+    expect(dueChecks(s, at(2026, 10, 20))).toEqual([]);
+    expect(dueChecks(s, at(2026, 10, 21))).toEqual([expect.objectContaining({ checkNumber: 3 })]);
   });
 
   it('a check counts only when one is due; extra check answers are not scored', () => {

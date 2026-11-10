@@ -28,6 +28,7 @@ Rules checked by [src/boundaries.test.ts](../src/boundaries.test.ts): outside th
 - **Voice gate**: a question whose spoken prompt was not heard (speech unavailable, a genuine error, or never started) is answered with `muted: true`. A line cut off by the app itself (the next line, the repeat button, the page being hidden, a screen change) is "cancelled" and mutes nothing. If the prompt is then heard (a repeat, or after coming back to the page) before the answer, `muted` is cleared.
 - **Rewards**: engine events are applied to the collection and saved the moment `recordAnswer` or `finishSession` returns them. The rest card only shows them. A mastery creature stays "not yet shown" in the collection until a rest card shows it, so if the child leaves or reloads first it appears on that profile's next rest card. Nothing earned is dropped.
 - Taps only, on a number pad sized for the question's range. No animation on a question. Every prompt is spoken and has a repeat button.
+- **Pad layout**: at most 11 buttons a row (0–10, then 11–20), sharing the row equally and allowed to shrink. At the narrowest iPad (744 px portrait) each button is (744 − 2 × 16 − 10 × 8) / 11 ≈ 57 px wide, above the 44 px touch minimum. The maths is tested against the stylesheet's values ([pad-layout.test.ts](../src/games/flash-frame/pad-layout.test.ts)); measured in a browser at 744 px: 57.45 px buttons from x = 16 to 728, none clipped.
 - Nicknames only. Nothing leaves the device: no network calls, no analytics, no web fonts.
 
 ## Interpretations

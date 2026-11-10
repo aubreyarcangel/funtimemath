@@ -218,8 +218,12 @@ export function deserialize(json: string): ChildState {
 export interface StorageAdapter {
   load(profileId: ProfileId): ChildState | null;
   save(state: ChildState): void;
-  /** Move the stored save to `<key>.corrupt` (keeping the raw text) and clear the profile's key. */
-  quarantine(profileId: ProfileId): void;
+  /**
+   * Copy the stored save's raw text to `<key>.corrupt.<n>` (the next free n, so
+   * earlier quarantined saves are never overwritten), then clear the profile's
+   * key. Returns the key used, or null if nothing was stored.
+   */
+  quarantine(profileId: ProfileId): string | null;
 }
 
 /** The part of the Web Storage API the adapters use. */
@@ -248,9 +252,14 @@ export function createKeyValueAdapter(getStorage: () => KeyValueStorage, prefix 
       const storage = getStorage();
       const key = profileKey(profileId, prefix);
       const json = storage.getItem(key);
-      if (json === null) return;
-      storage.setItem(`${key}.corrupt`, json);
+      if (json === null) return null;
+      // Never overwrite an earlier quarantined save: take the next free number.
+      let n = 1;
+      while (storage.getItem(`${key}.corrupt.${n}`) !== null) n++;
+      const target = `${key}.corrupt.${n}`;
+      storage.setItem(target, json);
       storage.removeItem(key);
+      return target;
     },
   };
 }

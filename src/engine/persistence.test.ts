@@ -108,9 +108,26 @@ describe('adapters', () => {
         expect(err).toBeInstanceOf(SaveLoadError);
         expect((err as SaveLoadError).reason).toBe('unreadable');
         expect((err as SaveLoadError).raw).toBe('{broken');
-        adapter.quarantine('rex');
-        expect(storage.getItem('funtimemath:profile:rex.corrupt')).toBe('{broken');
+        expect(adapter.quarantine('rex')).toBe('funtimemath:profile:rex.corrupt.1');
+        expect(storage.getItem('funtimemath:profile:rex.corrupt.1')).toBe('{broken');
         expect(adapter.load('rex')).toBeNull();
+      });
+
+      it('never overwrites an earlier quarantined save', () => {
+        const { adapter, storage } = make();
+        storage.setItem('funtimemath:profile:rex', 'first bad save');
+        adapter.quarantine('rex');
+        storage.setItem('funtimemath:profile:rex', 'second bad save');
+        adapter.quarantine('rex');
+        expect(storage.getItem('funtimemath:profile:rex.corrupt.1')).toBe('first bad save');
+        expect(storage.getItem('funtimemath:profile:rex.corrupt.2')).toBe('second bad save');
+        expect(storage.getItem('funtimemath:profile:rex')).toBeNull();
+      });
+
+      it('quarantine with nothing stored does nothing', () => {
+        const { adapter, storage } = make();
+        expect(adapter.quarantine('rex')).toBeNull();
+        expect(storage.getItem('funtimemath:profile:rex.corrupt.1')).toBeNull();
       });
     });
   }

@@ -273,7 +273,7 @@ Each skill also shows its placement status, its placement track, whether its mas
   | `wrong-profile` | Another profile's save stored under this key | `quarantine`, start fresh |
   | `newer-version` | Written by a newer app | Leave the save alone |
 
-- Adapters: every adapter is built by `createKeyValueAdapter`, so the profile-key check and quarantine are shared. `quarantine(profileId)` copies the stored text to `<key>.corrupt`, then clears the key.
+- Adapters: every adapter is built by `createKeyValueAdapter`, so the profile-key check and quarantine are shared. `quarantine(profileId)` copies the stored text to `<key>.corrupt.<n>`, using the next free n so an earlier quarantined save is never overwritten. It then clears the key and returns the key it used, or null if nothing was stored.
 - The throw contract:
   - `load` returns null when there is no save, and throws `SaveLoadError` as above.
   - `save` throws whatever the storage throws, such as `QuotaExceededError` when storage is full or `SecurityError` when storage is blocked in some private browsing modes. The caller should keep playing from the in-memory state.

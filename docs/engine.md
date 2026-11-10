@@ -261,7 +261,9 @@ Each skill also shows its placement status, its placement track, whether its mas
 - `migrate(raw)` checks `version`, refuses saves from a newer app, and applies `MIGRATIONS[from]` one version at a time. Each step must raise `version` by exactly 1.
 - It then validates the profile and grade, and normalises every record against the shape of a new one:
   - **Stage record**: each field is kept if valid, otherwise replaced by the new-record default. Unknown fields are dropped, and a non-object becomes a fresh locked record.
-  - **Placement**: an invalid placement becomes null.
+    - A missing or unknown `status` makes the save `corrupt`, rather than guessing at progress.
+    - `awaitingChecks` with no valid gate day is degraded to `practice`, keeping `gatePassedEver`. The exception is the support stages that follow a passed placement's check track, which legitimately have no gate day.
+  - **Placement**: an invalid placement becomes null. A pending placement already holding a full set is decided from its first 4 results, with the same outcome as when the last answer arrives, so it cannot get stuck.
   - **Item drops**: invalid entries are dropped and duplicates removed. A drop's fact is rebuilt from its item key and never trusted from the save.
   - **Skills**: ids no longer in the map are dropped. Skills and stages added since the save was written are filled in.
 - An unusable save throws `SaveLoadError` with a `reason` and the stored `raw` text:

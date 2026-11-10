@@ -6,8 +6,10 @@
 import { DEFAULTS } from './config';
 import { factKey, factsForSkill } from './items';
 import { STAGES, getSkill, isSkillId, type SkillId, type Stage } from './skills';
+import { settlePlacement } from './record';
 import {
   CURRENT_VERSION,
+  PLACEMENT_TRACK_STAGE,
   ensureSkills,
   isProfileId,
   newStageRecord,
@@ -88,12 +90,16 @@ const bools = (v: unknown, max: number): boolean[] =>
   Array.isArray(v) ? v.filter((x): x is boolean => typeof x === 'boolean').slice(-max) : [];
 const STATUSES: readonly StageStatus[] = ['locked', 'practice', 'awaitingChecks', 'mastered'];
 
-function normaliseStage(raw: unknown): StageRecord {
+function normaliseStage(raw: unknown, where: string): StageRecord {
   const d = newStageRecord('locked');
   if (!isObject(raw)) return d;
+  // An unknown status would mean guessing at the child's progress: treat the save as corrupt.
+  if (!STATUSES.includes(raw.status as StageStatus)) {
+    throw new SaveLoadError('corrupt', `stage ${where} has an unknown status`);
+  }
   const progress = raw.checkProgress;
   return {
-    status: STATUSES.includes(raw.status as StageStatus) ? (raw.status as StageStatus) : d.status,
+    status: raw.status as StageStatus,
     window: bools(raw.window, DEFAULTS.windowSize),
     gatePassedEver: typeof raw.gatePassedEver === 'boolean' ? raw.gatePassedEver : d.gatePassedEver,
     gatePassedDay: dayOrNull(raw.gatePassedDay),
@@ -122,7 +128,8 @@ function normalisePlacement(raw: unknown): PlacementRecord | null {
   const track = raw.track;
   return {
     status,
-    results: bools(raw.results, DEFAULTS.placementLength),
+    // Keep every result: a pending set holding a full set is settled after normalising.
+    results: status === 'pending' ? bools(raw.results, Infinity) : bools(raw.results, DEFAULTS.placementLength),
     day: dayOrNull(raw.day),
     track: status === 'passed' && (track === 'checks' || track === 'mastered' || track === 'slipped') ? track : null,
   };
@@ -131,13 +138,20 @@ function normalisePlacement(raw: unknown): PlacementRecord | null {
 function normaliseSkill(id: SkillId, raw: unknown): SkillRecord | null {
   if (!isObject(raw)) return null;
   const rawStages = isObject(raw.stages) ? raw.stages : {};
+  const placement = normalisePlacement(raw.placement);
+  const onTrack = placement?.status === 'passed' && placement.track === 'checks';
   const stages: Partial<Record<Stage, StageRecord>> = {};
-  for (const stage of getSkill(id).stages) stages[stage] = normaliseStage(rawStages[stage]);
-  return {
-    stages,
-    placement: normalisePlacement(raw.placement),
-    masteryAwarded: raw.masteryAwarded === true,
-  };
+  for (const stage of getSkill(id).stages) {
+    const rec = normaliseStage(rawStages[stage], `${id}/${stage}`);
+    // awaitingChecks needs a gate day to schedule checks from. The support stages
+    // that follow a placement's check track legitimately have none.
+    const followsTrack = onTrack && stage !== PLACEMENT_TRACK_STAGE && stage !== 'fast';
+    stages[stage] =
+      rec.status === 'awaitingChecks' && rec.gatePassedDay === null && !followsTrack
+        ? { ...rec, status: 'practice', checksPassed: 0, checkProgress: null }
+        : rec;
+  }
+  return { stages, placement, masteryAwarded: raw.masteryAwarded === true };
 }
 
 function normaliseDrops(raw: unknown): ItemDrop[] {
@@ -171,7 +185,7 @@ export function migrate(raw: unknown): ChildState {
     const normalised = normaliseSkill(id, rec);
     if (normalised) skills[id] = normalised;
   }
-  const state: ChildState = {
+  let state: ChildState = {
     version: CURRENT_VERSION,
     profileId: save.profileId,
     grade: save.grade,
@@ -180,6 +194,13 @@ export function migrate(raw: unknown): ChildState {
     sessionsFinished: intOr(save.sessionsFinished, 0),
     lastSessionDay: dayOrNull(save.lastSessionDay),
   };
+  // A pending placement already holding a full set is decided now, so it cannot get stuck.
+  for (const [id, rec] of Object.entries(state.skills) as [SkillId, SkillRecord][]) {
+    const p = rec.placement;
+    if (p?.status === 'pending' && p.results.length >= DEFAULTS.placementLength) {
+      state = settlePlacement(state, id, p.results, p.day ?? state.lastSessionDay ?? 0);
+    }
+  }
   // Fill in skills and stages added to the skill map since the save was written.
   return ensureSkills(state);
 }

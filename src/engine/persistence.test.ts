@@ -167,16 +167,57 @@ describe('migration and validation', () => {
     delete blank.recentResponseMs;
     blank.window = 'not a list';
     blank.slips = -3;
-    blank.status = 'levelled-up';
     const loaded = migrate(raw).skills['k-see-to-5']!.stages.blank!;
     const fresh = newStageRecord('locked');
     expect(loaded.flashIndex).toBe(fresh.flashIndex);
     expect(loaded.recentResponseMs).toEqual([]);
     expect(loaded.window).toEqual([]);
     expect(loaded.slips).toBe(0);
-    expect(loaded.status).toBe('locked');
+    expect(loaded.status).toBe('practice');
     expect(loaded.scoredAnswers).toBe(4);
     expect(Object.keys(loaded).sort()).toEqual(Object.keys(fresh).sort());
+  });
+
+  it('treats an unknown or missing stage status as corrupt rather than dropping progress', () => {
+    const unknown = rawSave();
+    unknown.skills['k-see-to-5'].stages.blank.status = 'levelled-up';
+    expect(reasonOf(() => migrate(unknown))).toBe('corrupt');
+    const missing = rawSave();
+    delete missing.skills['k-see-to-5'].stages.counters.status;
+    expect(reasonOf(() => migrate(missing))).toBe('corrupt');
+  });
+
+  it('degrades awaitingChecks with no valid gate day to practice, keeping gatePassedEver', () => {
+    const raw = rawSave();
+    expect(raw.skills['k-see-to-5'].stages.counters.status).toBe('awaitingChecks');
+    raw.skills['k-see-to-5'].stages.counters.gatePassedDay = 'yesterday';
+    const c = migrate(raw).skills['k-see-to-5']!.stages.counters!;
+    expect(c.status).toBe('practice');
+    expect(c.gatePassedEver).toBe(true);
+    expect(c.gatePassedDay).toBeNull();
+  });
+
+  it('keeps the null gate days a passed placement legitimately has, except on its check track', () => {
+    const placed = play(createChildState('sparkle'), 'k-see-6-to-10', 'counters', ok(4), NOW, 'placement').state;
+    const raw = JSON.parse(serialize(placed));
+    expect(migrate(raw)).toEqual(placed);
+    raw.skills['k-see-6-to-10'].stages.missing.gatePassedDay = null;
+    const loaded = migrate(raw).skills['k-see-6-to-10']!;
+    expect(loaded.stages.counters!.status).toBe('awaitingChecks');
+    expect(loaded.stages.missing!.status).toBe('practice');
+  });
+
+  it('settles a pending placement that already holds a full set of answers', () => {
+    const pending = play(createChildState('sparkle'), 'k-see-to-5', 'counters', ok(2), NOW, 'placement').state;
+    const raw = JSON.parse(serialize(pending));
+    raw.skills['k-see-to-5'].placement.results = [true, true, false, true, false];
+    const passed = migrate(raw).skills['k-see-to-5']!;
+    expect(passed.placement).toMatchObject({ status: 'passed', track: 'checks', results: [true, true, false, true] });
+    expect(passed.stages.missing!.status).toBe('awaitingChecks');
+    raw.skills['k-see-to-5'].placement.results = [false, false, true, true, true];
+    const failed = migrate(raw).skills['k-see-to-5']!;
+    expect(failed.placement?.status).toBe('failed');
+    expect(failed.stages.counters!.status).toBe('practice');
   });
 
   it('replaces a stage record that is not an object, and drops unknown fields', () => {

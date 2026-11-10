@@ -212,12 +212,28 @@ function recordCheck(state: ChildState, answer: Answer, rec0: StageRecord, today
 
 function recordPlacement(state: ChildState, answer: Answer, today: number): ChildState {
   const { skill } = answer;
-  const def = getSkill(skill);
   const skillRec = state.skills[skill]!;
   const results = [...skillRec.placement!.results, answer.firstTryCorrect];
   if (results.length < DEFAULTS.placementLength) {
     return withSkill(state, skill, { ...skillRec, placement: { status: 'pending', results, day: today, track: null } });
   }
+  return settlePlacement(state, skill, results, today);
+}
+
+/**
+ * Decide a placement set from its first DEFAULTS.placementLength results and
+ * apply the outcome. Used when the last answer arrives, and on load for a save
+ * that holds a full set still marked pending.
+ */
+export function settlePlacement(
+  state: ChildState,
+  skill: SkillId,
+  allResults: readonly boolean[],
+  today: number,
+): ChildState {
+  const def = getSkill(skill);
+  const skillRec = state.skills[skill]!;
+  const results = allResults.slice(0, DEFAULTS.placementLength);
   const passed = results.filter(Boolean).length >= DEFAULTS.placementPassCount;
   const stages: Partial<Record<Stage, StageRecord>> = { ...skillRec.stages };
   if (passed) {

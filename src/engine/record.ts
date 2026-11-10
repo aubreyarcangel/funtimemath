@@ -85,6 +85,8 @@ export function recordAnswer(stateIn: ChildState, answer: Answer, now: number): 
       if (!isStageOffered(state, answer.skill, answer.stage)) return unscored(state);
       return { state: recordPractice(state, answer, rec, today), events: [], scored: true };
     case 'check':
+      // A due check on a stage not offered now (a speed stage after a placed-skill slip) waits.
+      if (!isStageOffered(state, answer.skill, answer.stage)) return unscored(state);
       if (rec.status !== 'awaitingChecks' || !isCheckDue(rec, today)) return unscored(state);
       return recordCheck(state, answer, rec, today);
     case 'placement':

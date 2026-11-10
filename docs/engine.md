@@ -151,7 +151,7 @@ Make-ten items split the second addend first: 8 + 6 shows `toTen: 2, rest: 4`.
 - **Voice gate**: an answer to a must-hear question (the blank stage) given while muted is not scored, and `scored` is false.
 - Which answers count:
   - practice: only for a stage that `isStageOffered`;
-  - check: only when that stage's check is due today;
+  - check: only when that stage's check is due today and the stage `isStageOffered`;
   - placement: only while placement is pending;
   - warm-up: never.
   Anything else returns `scored: false` and leaves progress unchanged.

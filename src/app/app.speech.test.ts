@@ -33,6 +33,14 @@ describe('speech and the voice gate in the app', () => {
     expect(lines.map((l) => l.outcome)).toEqual(['ended']);
   });
 
+  it('does not spend the unlock on pointerdown, which iOS does not count as activation', () => {
+    const { root, speech } = mountApp();
+    root.querySelector('.card.rex')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(speech.log).toEqual([]);
+    root.querySelector('.card.rex')!.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    expect(speech.log[0]?.text).toBe('');
+  });
+
   it('unlocks speech on a plain click, not only on pointerdown', () => {
     const { root, speech } = mountApp();
     click(root.querySelector('.card.rex'));

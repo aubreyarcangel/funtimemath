@@ -164,13 +164,14 @@ export function createApp(deps: AppDeps): void {
   const art = (a: Art, cls = 'art') =>
     h(doc, 'div', { class: cls, style: `background:${a.tint}`, 'aria-hidden': 'true' }, h(doc, 'span', { class: 'glyph' }, a.glyph), a.badge ? h(doc, 'span', { class: 'badge' }, a.badge) : null);
 
-  // iOS allows speech only after a touch: unlock on the first one, whichever event it arrives as.
+  // iOS allows speech only after a user activation. pointerdown does not count as
+  // one there, so unlock on the first activating event: pointerup, touchend or click.
   const unlock = () => {
     if (unlocked) return;
     unlocked = true;
     speaker.unlock();
   };
-  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click']) doc.addEventListener(type, unlock, { capture: true });
+  for (const type of ['pointerup', 'touchend', 'click']) doc.addEventListener(type, unlock, { capture: true });
   doc.addEventListener('visibilitychange', () => {
     if (doc.hidden) {
       onHidden?.();

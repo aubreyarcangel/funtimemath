@@ -236,6 +236,7 @@ export function createApp(deps: AppDeps): void {
       },
     };
     let play: Play = beginPlay(cur.child, game, now(), rng, playDeps, deps.plan);
+    cur.child = play.child; // beginPlay may already have finished the session
     let lastKey = '';
     const main = h(doc, 'div', { class: 'main' });
     const promptNow = (): Utterance | null =>

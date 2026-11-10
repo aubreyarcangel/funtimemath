@@ -123,11 +123,38 @@ export function createApp(deps: AppDeps): void {
       const u = what();
       if (u) void say(u);
     });
-  // A new screen's first line cuts off the old screen's speech; nothing else stops it.
+  // Lines of the screens outside a session. A line cut off by hiding the page is
+  // said again when it comes back, before the screen carries on; otherwise the
+  // screen's latest line is said again, once.
+  let screenLine: Utterance | null = null;
+  let resumeLine: (() => void) | null = null;
+  const sayScreen = async (u: Utterance): Promise<SpeakResult> => {
+    const my = token;
+    screenLine = u;
+    let r = await say(u);
+    while (r.outcome === 'cancelled' && doc.hidden && my === token) {
+      await new Promise<void>((resolve) => (resumeLine = resolve));
+      if (my !== token) break;
+      r = await say(u);
+    }
+    return r;
+  };
+  const sayScreenLineAgain = () => {
+    if (resumeLine) {
+      const resume = resumeLine;
+      resumeLine = null;
+      return resume();
+    }
+    if (screenLine) void say(screenLine);
+  };
+
+  // A new screen's first line cuts off the old screen's speech.
   const screen = (cls: string, ...children: (Element | null)[]) => {
     token++;
-    onVisible = null;
+    onVisible = sayScreenLineAgain;
     onHidden = null;
+    screenLine = null;
+    resumeLine = null;
     cancelEffects();
     root.replaceChildren(h(doc, 'section', { class: `screen ${cls}` }, ...children));
     return token;
@@ -195,7 +222,7 @@ export function createApp(deps: AppDeps): void {
       h(doc, 'div', { class: 'topbar' }, button('icon-btn', 'Back', '⬅️', showPicker), h(doc, 'span', { class: 'who' }, profile.theme.avatar), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
       h(doc, 'div', { class: 'big-art', 'aria-hidden': 'true' }, '🧑‍🏫'),
     );
-    void say([hello, ...line]);
+    void sayScreen([hello, ...line]);
   }
 
   // ---------- Hub
@@ -224,7 +251,7 @@ export function createApp(deps: AppDeps): void {
       ),
       h(doc, 'div', { class: 'tiles' }, ...tiles),
     );
-    void say(greeting ? [greeting, LINES.pickAGame()] : [LINES.pickAGame()]);
+    void sayScreen(greeting ? [greeting, LINES.pickAGame()] : [LINES.pickAGame()]);
   }
 
   // ---------- A session
@@ -447,13 +474,13 @@ export function createApp(deps: AppDeps): void {
     const my = screen('rest', h(doc, 'div', { class: 'hatch' }, egg, name), friends, offRow, actions);
     const live = () => my === token;
 
-    await Promise.all([say(LINES.eggHatching()), wait(HATCH_MS)]);
+    await Promise.all([sayScreen(LINES.eggHatching()), wait(HATCH_MS)]);
     if (!live()) return;
     if (hatchling) {
       egg.replaceWith(art(hatchling.art, 'art hatched'));
       name.textContent = hatchling.name;
       const word = theme.flavourWords[cur.collection.hatchlings.length % Math.max(1, theme.flavourWords.length)];
-      await say([...(word ? [LINES.flavour(themed(theme.id, word.id, word.text))] : []), LINES.meet(themed(theme.id, hatchling.id, hatchling.name))]);
+      await sayScreen([...(word ? [LINES.flavour(themed(theme.id, word.id, word.text))] : []), LINES.meet(themed(theme.id, hatchling.id, hatchling.name))]);
       if (!live()) return;
     }
     // A mastery creature arrives here, between sessions, never during a question.
@@ -461,12 +488,12 @@ export function createApp(deps: AppDeps): void {
       if (creature) friends.append(h(doc, 'div', { class: 'friend' }, art(creature.art, 'art mastery'), h(doc, 'div', { class: 'name' }, creature.name)));
       cur.collection = markMasteryShown(cur.collection, [skill]);
       saveCollection(cur);
-      if (creature) await say([LINES.specialFriend(themed(theme.id, creature.id, creature.name))]);
+      if (creature) await sayScreen([LINES.specialFriend(themed(theme.id, creature.id, creature.name))]);
       if (!live()) return;
     }
     offRow.classList.remove('hidden');
     actions.classList.remove('hidden');
-    void say(offLine);
+    void sayScreen(offLine);
   }
 
   showPicker();

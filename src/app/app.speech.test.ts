@@ -114,4 +114,47 @@ describe('speech and the voice gate in the app', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(blankScored(storage)).toBe(1);
   });
+
+  it('a hub greeting cut off by hiding the page is said again, once, on return', async () => {
+    const { root, speech } = mountApp({ lineMs: 1000 });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(300);
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(speech.log.filter((l) => l.text !== '').map((l) => `${l.text}:${l.outcome}`)).toEqual([
+      'Hi Rex! Pick a game!:cancelled',
+      'Hi Rex! Pick a game!:ended',
+    ]);
+  });
+
+  it('the ask-a-grown-up line is said again on return too', async () => {
+    const storage = createMemoryStorage();
+    storage.setItem('funtimemath:profile:rex', JSON.stringify({ ...JSON.parse(serialize(createChildState('rex'))), version: 99 }));
+    const { root, speech } = mountApp({ storage, lineMs: 1000 });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(300);
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(speech.log.filter((l) => l.text !== '').map((l) => l.outcome)).toEqual(['cancelled', 'ended']);
+  });
+
+  it('a rest-card line cut off by hiding is said again on return, and the card carries on', async () => {
+    const { root, speech } = mountApp({ lineMs: 1000, plan: () => planOf() });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(2000);
+    const before = speech.log.length;
+    click(root.querySelector('.tile'));
+    await vi.advanceTimersByTimeAsync(300);
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(3000);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const rest = speech.log.slice(before).map((l) => `${l.text.split('!')[0]}:${l.outcome}`);
+    expect(rest).toEqual(['You finished:cancelled', 'You finished:ended', expect.stringMatching(/:ended$/), expect.stringMatching(/:ended$/)]);
+    expect(root.querySelector('.rest-actions.hidden')).toBeNull();
+  });
 });

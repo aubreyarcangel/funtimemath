@@ -25,12 +25,32 @@ const ALL = files(SRC);
 const rel = (p: string) => relative(SRC, p).split('\\').join('/');
 const area = (p: string) => rel(p).split('/')[0]!;
 
-/** Every import specifier resolved to a path relative to src/. */
-function imports(file: string): string[] {
-  const text = readFileSync(file, 'utf8');
-  const specs = [...text.matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1] ?? m[2]!);
-  return specs.filter((s) => s.startsWith('.')).map((s) => rel(resolve(dirname(file), s)));
+/** Every module specifier in a source text: `from '…'`, side-effect `import '…'`, and `import('…')`. */
+export function importSpecifiers(text: string): string[] {
+  const pattern = /\bfrom\s+['"]([^'"]+)['"]|\bimport\s+['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+  return [...text.matchAll(pattern)].map((m) => m[1] ?? m[2] ?? m[3]!);
 }
+
+/** Every relative import resolved to a path relative to src/. */
+function imports(file: string): string[] {
+  return importSpecifiers(readFileSync(file, 'utf8'))
+    .filter((s) => s.startsWith('.'))
+    .map((s) => rel(resolve(dirname(file), s)));
+}
+
+describe('import scanning', () => {
+  it('finds named, side-effect and dynamic imports', () => {
+    const text = [
+      "import { a } from './a';",
+      "import type { B } from '../b';",
+      "import './side-effect';",
+      "import \"../theme/themes\";",
+      "const c = await import('./c');",
+      "export { d } from './d';",
+    ].join('\n');
+    expect(importSpecifiers(text)).toEqual(['./a', '../b', './side-effect', '../theme/themes', './c', './d']);
+  });
+});
 
 describe('module boundaries', () => {
   it('outside src/engine, the engine is imported only through its barrel', () => {

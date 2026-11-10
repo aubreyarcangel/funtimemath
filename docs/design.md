@@ -1,0 +1,206 @@
+# funtimemath design
+
+Status: settled. Nothing is built. Words in **bold** are defined in [CONTEXT.md](../CONTEXT.md). Anything marked "not decided yet" is open.
+
+## 1. Players and product
+
+- Two **profiles** share one iPad: Rex 🦖 (age 5, kindergarten, red) and Sparkle 🦄 (age 7, grade 1, blue). These are nicknames.
+- A "Who's playing?" picker shows one big avatar card each, as in the earlier project.
+- The games are designed for a child playing alone. An adult view exists (section 5).
+- The games are original. Ten frames, number bonds, make-10 and bar models are generic teaching tools. Greg Tang's named puzzles and worksheet layouts are not recreated, and his name does not appear in the product. His transcripts, worksheets and community were read only to inform skill sequencing.
+- Successor in spirit to the owner's earlier "afterschoolgames" project. An outside audit of that project drives many decisions here (section 8).
+
+### First release: three games
+
+1. **Flash frame**: a ten frame flashes; the child says how many, then how many more make 10.
+2. **Bond builder**: split a total into two parts in several ways, including equal groups, with predict-then-check.
+3. **Make-ten mover**: move part of one number to fill a ten, then name the total. Sums past 10 are grade 1 only.
+
+Kindergarten gets the first two, plus teen numbers as "10 and n".
+
+### Later
+
+- Next strand after this release: word problems with bar models (the 15 additive problem types).
+- Later still: picture graphs, geometry.
+- A comparison-symbol idea (dots joined so the symbol draws itself) is noted for a later game. Not decided yet.
+
+## 2. Mastery without racing ahead
+
+The owner's central goal: children gain more mastery without levelling up too far past their grade level.
+
+### Grade caps
+
+- Kindergarten: within 10, plus teens as "10 and n".
+- Grade 1: within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
+- An adult sets each profile's grade. Promotion to the next grade is an adult action, never automatic.
+- A grade 1 child starts with a short check of the kindergarten skills.
+
+### Depth, never bigger numbers
+
+Each skill moves through **stages**: counters shown, then blank frame (visualise), then numerals only, then missing part.
+
+The **speed stage** applies only within 5 for kindergarten and within 10 for grade 1. This matches CCSS K.OA.5 and 1.OA.6; "from memory" is an end-of-grade-2 goal (2.OA.2). Teens (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
+
+Equal-groups seeing ("two groups of four") appears as an alternative way of seeing inside skills, with no multiplication notation. It is not a tracked skill.
+
+### Mastery bar
+
+Two gates per skill stage:
+
+1. At least 9 of the last 10 **first-try** answers correct. There is no streak rule.
+2. **Delayed checks**: short, silent, unhelped, on later calendar days at roughly 1, 3 and 7 days. A skill is **mastered** only after passing all three. A failed check sends the skill back to practice (a **slip**).
+
+These numbers are design judgement and starting values. They are to be tuned by watching the children.
+
+Delayed checks are woven into the first questions of a session as ordinary-looking questions with no hints; the child is never told. After a long absence the session opens with them.
+
+### One shared skill model
+
+There is one **skill model** per child across all games; games are views onto the same skills. The model enforces order: numerals-only play for a skill only after the child has shown it with quantities on screen.
+
+### Skill map: kindergarten (Rex)
+
+1. See 1 to 5 on a five frame without counting, and say how many more make 5.
+2. See 6 to 10 on a ten frame as "5 and some more", and say how many are missing.
+3. Say how many more make 10.
+4. Split totals to 5, then to 10, into two parts in several ways (speed stage only within 5).
+5. See teen numbers as "10 and n".
+
+### Skill map: grade 1 (Sparkle)
+
+1. Short check of the five kindergarten skills.
+2. Know all pairs for each total to 10, including the missing part (speed stage within 10).
+3. See numbers to 20 on two ten frames, and say how many more make 20.
+4. Add across 10 by making ten (8 + 6 becomes 10 + 4), splitting the second number first. "Split either number" is a later, deeper stage.
+5. Subtract across 10 three ways: take to ten, take from ten, find the missing part.
+6. How many more to the next ten within 100 (65 needs 5).
+7. Add a single digit across the next ten within 100 (97 + 7, 65 + 8).
+
+## 3. What the child experiences
+
+### Hub and session
+
+- The hub shows only games the skill model has unlocked, with one highlighted as today's suggestion. The child chooses freely among unlocked games.
+- No level numbers, ranks or scores on child screens. Each profile shows only its own progress.
+- A **session** is about 12 to 15 questions, one unscored **play break** at the midpoint, then a **rest card** with a keep-going button. There is no time limit and no daily cap (owner's decision).
+- Each session ends with one **off-screen prompt**: show it on your fingers, build it with real cubes, or say it to a grown-up. The app does not check speech or handwriting.
+
+### Interaction
+
+- Every prompt is spoken, with a tap-to-repeat button. Nothing depends on reading.
+- Answers are taps and drags only; no typing.
+- Counters move in groups: one tap places a whole five, drags move chunks, never one at a time.
+- The maths action is the game action: no mazes, walking, steering or timers wrapped around it, and no animation plays on top of a question.
+- Flash timing: the picture's display time shrinks from about 3 seconds toward 0.5 seconds as accuracy holds. The answer itself is never timed. An untimed "show it again" turns a miss into a self-check.
+
+### Wrong answers and slips
+
+- No buzzer, no "wrong". The frame reveals and stays; the child fixes the answer with the model in view.
+- Only the first try counts toward mastery. A second miss on the same item drops that item one depth stage.
+- Nothing earned is ever visibly removed. A slipped skill returns to rotation framed as "let's practise this one". Only the adult view shows the true state.
+
+### Rewards
+
+Modelled on what the children love in the earlier Rainbow Dragon game: a creature whose reward restates the maths, eggs that hatch at rest into a named family, nothing ever lost, rewards between questions and never during.
+
+- Per right answer: a celebration under 2 seconds that shows the maths again.
+- Per finished session: an **egg**, whatever the score, that hatches on the rest card.
+- Per skill that passes its delayed checks: a special, rarer **mastery creature**. It is the only reward tied to mastery, and cannot be earned by speed or volume.
+- The **collection** is larger than 12.
+- No streak or speed multipliers. The reward economy does not escalate.
+
+### Theme
+
+- One shared world. The ten frame and counters look identical in every game. One colour means tens and another means ones, everywhere.
+- Creatures: dinosaurs for Rex, unicorns for Sparkle, for now. Later games may use different creatures.
+- The **theme** is a swappable layer, separate from the maths and the skill model.
+
+## 4. Games and the skill model
+
+Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). No per-game pages exist yet.
+
+## 5. Adult side
+
+- The **adult view** sits behind a hold-to-open gate (about 3 seconds).
+- It shows skills as solid, shaky or untouched, which is the true mastery state.
+- It holds three quick weekly **transfer probes** with tap-to-record (pass or not yet).
+- Written routine: sit alongside the first time a new skill appears; spend two minutes a week on the transfer probes.
+- Setting the grade and promoting to the next grade happen here. The exact screens are not decided yet.
+
+## 6. Build
+
+- Clean start: no afterschoolgames code is copied. Ideas are ported: exposure floors and a real mastery bar, spaced review, the **voice gate**, and the recorded-voice pipeline.
+- TypeScript on Vite. Small, tested modules. A static site on Vercel. An installable PWA that works offline after first load (code and voice clips cached).
+- Progress is stored on the device only: no accounts, no server, no children's data collected.
+- Voice: pre-rendered Kokoro TTS clips, voice af_heart (the voice the children know), one clip per sentence piece. A test checks that every spoken line has a clip. If any piece of a line is missing, the whole line falls back to the device voice.
+- Reuse the locally cached Kokoro model if present. Ask the owner before downloading it (about 350 MB).
+- The throwaway prototype uses the device voice. Recording starts once spoken lines settle.
+- Known iPad points from the earlier project: audio unlocks on first touch; iOS parks speech when the tab is backgrounded.
+- Workflow: feature branches and pull requests; implementation test-first; independent review before merge; tests in GitHub Actions on every PR; `main` deploys to Vercel.
+
+### First work, in parallel
+
+- (a) The shared skill model and mastery engine as pure tested logic with no UI.
+- (b) A throwaway Flash frame prototype to try on the iPad with the children. It tunes flash durations and tests whether predict-then-check works for a five-year-old.
+
+### Owner's own steps
+
+- Connect the repo to Vercel.
+- Watch the children play the prototype.
+
+## 7. Evidence and its limits
+
+Most of the numbers here are design judgement, not research findings. What was and was not found:
+
+### Supported
+
+- **Grade caps and fluency ranges**: CCSS K.OA.5, 1.OA.6, 2.OA.2. Secondary summaries were read, not the standards text itself.
+- **Spaced beats massed practice in maths**: a meta-analysis, g = 0.28 over 27 studies. Seen as a search snippet only; the age range was not seen.
+- **Avoiding distracting decoration**: Hirsh-Pasek et al. 2015; Meyer et al. 2021. Abstracts and snippets only.
+- **Concreteness fading**: Fyfe et al. 2014. Abstract only.
+- **Maths apps for about 5-year-olds**: a randomised trial (Outhwaite et al. 2019), full text read. It used about 30 minutes a day for 12 weeks under supervision and found d = 0.21 to 0.31. That is a larger dose, supervised, than this design assumes, so the effect size should not be expected here.
+
+### No evidence found for
+
+- The 9-of-10 threshold.
+- The 1, 3 and 7 day gaps.
+- Any session length or daily cap.
+- Flash exposure durations. These rest on Greg Tang's practice.
+- Predict-then-check at ages 5 to 7. Explain-prompts are shown to help from about age 8, and younger children's explanations are often empty. The Flash prototype is meant to test this.
+- Harm or benefit of timing at this age. The research is contested.
+
+## 8. Sources of the design
+
+### The afterschoolgames audit
+
+An outside review of the earlier project (notes/teaching-audit-2026-11-10.md in that project). It was written by an AI and no play was watched, so its findings are hypotheses. It found:
+
+- A 3-in-a-row streak lets a 70% or even 50% child climb.
+- Nothing re-checked old rungs.
+- The five-year-old met symbols before quantities.
+- Drops were visible and unframed.
+- Sibling comparison on a shared hub.
+- Escalating rewards.
+- Spacing counted in questions, not days.
+- Five separate saves for make-ten.
+- The adult role was unspecified.
+- No recorded transfer checks.
+- Maze wrappers competed for working memory.
+
+### Greg Tang's public teaching
+
+Read read-only: workshop transcripts, kindergarten and grade 1 puzzle packs, and his Skool community. Used only to inform skill sequencing. The points taken:
+
+- Subitizing on ten frames daily is the one thing he would have every school do.
+- Always tie "how many" to "how many more make 10".
+- Anchor at 5, then 10.
+- Think in groups, not ones.
+- Use structured frames in rows, not scattered counters.
+- Virtual counters should place in groups.
+- Concrete, pictorial, abstract, with predict-then-check so the child checks their own thinking.
+- End-of-grade-1 big ideas: make-10 to totals within 100, and the 15 word-problem types.
+- Start-unknown and change-unknown problems are the hard ones; result-unknown comes in kindergarten.
+
+### Decision records
+
+Hard-to-reverse decisions are in [adr/](adr/).

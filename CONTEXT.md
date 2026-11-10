@@ -1,0 +1,120 @@
+# funtimemath
+
+Original maths games for two children on one shared iPad, built around a shared
+skill model that enforces grade caps and depth over bigger numbers.
+
+## Language
+
+### People and settings
+
+**Profile**:
+One child's identity on the shared iPad: a nickname, an avatar, a grade, and that child's own skill model. Rex (age 5, kindergarten) and Sparkle (age 7, grade 1) are the two profiles. Each profile sees only its own progress.
+_Avoid_: Account, user, player level
+
+**Grade cap**:
+The hard limit on number range for a profile's grade, set by an adult. Kindergarten is within 10, plus teens as "10 and n". Grade 1 is within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
+_Avoid_: Level limit, difficulty setting
+
+**Adult view**:
+The grown-up screen behind a hold-to-open gate (about 3 seconds). It shows each skill as solid, shaky or untouched, and holds the transfer probes and the grade setting.
+_Avoid_: Parent mode, dashboard
+
+### Skills and mastery
+
+**Skill**:
+One thing a child can do with numbers, such as "see 6 to 10 on a ten frame as 5 and some more". Skills are shared across all games.
+_Avoid_: Level, rung, topic
+
+**Skill model**:
+The single record, per profile, of every skill, its stage, and its checks. All games read and write it; it decides which skills and stages are available.
+_Avoid_: Progress tracker, level system
+
+**Stage**:
+How much support a skill is shown with. In order: counters shown, blank frame (visualise), numerals only, missing part. Progress is moving through stages, never to bigger numbers.
+_Avoid_: Level, rung, tier
+
+**Speed stage**:
+An extra "fast" stage that applies only within 5 for kindergarten and within 10 for grade 1. Teens (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
+_Avoid_: Timed mode, race
+
+**First try**:
+A child's first answer to an item before any reveal or fix. Only first-try answers count toward the mastery bar.
+
+**Mastery bar**:
+The two gates a skill stage must pass: at least 9 of the last 10 first-try answers correct, then all delayed checks. The numbers are starting values to tune.
+_Avoid_: Streak, threshold
+
+**Delayed check**:
+A short, silent, unhelped question on a later calendar day, at roughly 1, 3 and 7 days after the accuracy gate. It looks like an ordinary question; the child is not told.
+_Avoid_: Review, quiz, test
+
+**Mastered**:
+A skill that has passed all three delayed checks. Only then does the mastery creature arrive.
+
+**Slip**:
+A failed delayed check. The skill returns to practice, framed to the child as "let's practise this one". Nothing earned is visibly removed; only the adult view shows the true state.
+_Avoid_: Demotion, drop, lose a level
+
+### Playing
+
+**Session**:
+One sitting of about 12 to 15 questions with a play break at the midpoint. It has no time limit and no daily cap.
+_Avoid_: Round, level
+
+**Play break**:
+The unscored break at the midpoint of a session.
+
+**Rest card**:
+The screen at the end of a session where the egg hatches. It has a keep-going button.
+
+**Off-screen prompt**:
+The one request at the end of each session to do the maths away from the screen: show it on fingers, build it with real cubes, or say it to a grown-up. The app does not check it.
+
+**Transfer probe**:
+One of three quick weekly adult-run checks, recorded in the adult view as pass or not yet, that test whether a skill carries over off the screen.
+
+**Flash**:
+Showing a picture (usually a ten frame) briefly, then hiding it. The display time shrinks from about 3 seconds toward 0.5 seconds as accuracy holds; the answer is never timed.
+
+### Maths pictures
+
+**Ten frame**:
+A two-row grid of ten boxes, five per row, in which counters sit in structured rows.
+
+**Five frame**:
+One row of five boxes, used to see 1 to 5 and to anchor on 5.
+
+**Number bond (part-part-total)**:
+A total and two parts that make it, such as 10 as 6 and 4. Includes seeing a total as equal groups ("two groups of four"), without multiplication notation.
+_Avoid_: Fact family
+
+**Make-ten**:
+Moving part of one number to fill a ten, then naming the total (8 + 6 becomes 10 + 4).
+_Avoid_: Bridging, carrying
+
+### Rewards, voice and theme
+
+**Collection**:
+Everything a child has earned: eggs, hatchlings and mastery creatures. It only grows; nothing is removed. It holds more than 12 creatures.
+
+**Egg**:
+Earned for every finished session whatever the score; hatches on the rest card into a hatchling.
+
+**Hatchling**:
+A creature from a named family that hatches from an egg.
+
+**Mastery creature**:
+A rarer creature earned when a skill passes its delayed checks. It is the only reward tied to mastery.
+
+**Theme**:
+The creatures, art and world wrapped around the maths. It is a swappable layer, separate from the maths and the skill model.
+
+**Voice gate**:
+The rule that a question the child had to hear is not scored while the device is muted.
+
+**Recorded voice / device voice**:
+Recorded voice is pre-rendered Kokoro clips (voice af_heart), one per sentence piece. Device voice is the iPad's built-in speech, used for a whole line when any recorded piece is missing, and in the throwaway prototype.
+
+## Avoid
+
+The earlier project's words, deliberately not used here: **level**, **rung**, **ladder**, **streak**.

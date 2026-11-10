@@ -1,0 +1,17 @@
+# Theme is a swappable layer
+
+Status: accepted
+
+## Context
+
+Creatures are dinosaurs for Rex and unicorns for Sparkle for now, and later games may use different creatures. The ten frame and counters must look identical in every game.
+
+## Decision
+
+The theme (creatures, art, world wrapper) is a layer separate from the maths and the skill model. The ten frame, counters and the tens/ones colours belong to the maths layer and do not change with theme.
+
+## Consequences
+
+- The skill model and game logic must not refer to specific creatures.
+- Changing a child's creatures later does not touch progress; whether existing collections carry over is not decided yet.
+- The theme boundary needs to be drawn when code starts.

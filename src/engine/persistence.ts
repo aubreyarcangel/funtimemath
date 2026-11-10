@@ -140,7 +140,11 @@ function normalisePlacement(raw: unknown): PlacementRecord | null {
 
 function normaliseSkill(id: SkillId, raw: unknown): SkillRecord | null {
   if (!isObject(raw)) return null;
-  const rawStages = isObject(raw.stages) ? raw.stages : {};
+  // Missing stages (a skill saved before it had any) are filled in; present but malformed is corrupt.
+  if (raw.stages !== undefined && !isObject(raw.stages)) {
+    throw new SaveLoadError('corrupt', `skill ${id} has malformed stages`);
+  }
+  const rawStages = raw.stages ?? {};
   const placement = normalisePlacement(raw.placement);
   const onTrack = placement?.status === 'passed' && placement.track === 'checks';
   const stages: Partial<Record<Stage, StageRecord>> = {};

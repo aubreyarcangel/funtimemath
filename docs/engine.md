@@ -265,7 +265,7 @@ Each skill also shows its placement status, its placement track, whether its mas
 - It then validates the profile and grade, and normalises every record against the shape of a new one:
   - **Stage record**: each field is kept if valid, otherwise replaced by the new-record default. Unknown fields are dropped.
     - A missing stage record (a stage added since the save was written) is filled in as a fresh locked record.
-    - A stage record that is present but not an object makes the save `corrupt`, rather than guessing at progress.
+    - A stage record that is present but not an object makes the save `corrupt`, rather than guessing at progress. So does a skill's `stages` that is present but not an object; a missing `stages` is filled in with fresh locked records.
     - A missing or unknown `status` makes the save `corrupt`, for the same reason.
     - `awaitingChecks` with no valid gate day is degraded to `practice`, keeping `gatePassedEver`. The exception is the support stages that follow a passed placement's check track, which legitimately have no gate day.
   - **Placement**: an invalid placement becomes null. A pending placement already holding a full set is decided from its first 4 results, with the same outcome as when the last answer arrives, so it cannot get stuck.
@@ -276,7 +276,7 @@ Each skill also shows its placement status, its placement track, whether its mas
   | `reason` | Meaning | What the caller should do |
   | --- | --- | --- |
   | `unreadable` | Not JSON | `quarantine`, start fresh |
-  | `corrupt` | No version, unknown profile or grade, no skills, a malformed stage record, or an unknown stage status | `quarantine`, start fresh |
+  | `corrupt` | No version, unknown profile or grade, no skills, malformed stages or a malformed stage record, or an unknown stage status | `quarantine`, start fresh |
   | `wrong-profile` | Another profile's save stored under this key | `quarantine`, start fresh |
   | `newer-version` | Written by a newer app | Leave the save alone |
 

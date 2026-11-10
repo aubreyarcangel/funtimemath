@@ -228,6 +228,20 @@ describe('migration and validation', () => {
     }
   });
 
+  it('treats a skill’s stages that are present but not an object as corrupt', () => {
+    for (const bad of [7, 'stages', null, [], true]) {
+      const raw = rawSave();
+      raw.skills['k-see-to-5'].stages = bad;
+      expect(reasonOf(() => migrate(raw)), JSON.stringify(bad)).toBe('corrupt');
+    }
+  });
+
+  it('fills in a skill’s missing stages as fresh locked records', () => {
+    const raw = rawSave();
+    delete raw.skills['k-teens'].stages;
+    expect(migrate(raw).skills['k-teens']).toEqual(createChildState('rex').skills['k-teens']);
+  });
+
   it('fills in a missing stage record (a stage added since the save) as a fresh locked record', () => {
     const raw = rawSave();
     delete raw.skills['k-see-to-5'].stages.numerals;

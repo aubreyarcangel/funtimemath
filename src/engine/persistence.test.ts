@@ -220,12 +220,24 @@ describe('migration and validation', () => {
     expect(failed.stages.counters!.status).toBe('practice');
   });
 
-  it('replaces a stage record that is not an object, and drops unknown fields', () => {
+  it('treats a stage record that is present but not an object as corrupt', () => {
+    for (const bad of [7, 'practice', null, [], true]) {
+      const raw = rawSave();
+      raw.skills['k-see-to-5'].stages.numerals = bad;
+      expect(reasonOf(() => migrate(raw)), JSON.stringify(bad)).toBe('corrupt');
+    }
+  });
+
+  it('fills in a missing stage record (a stage added since the save) as a fresh locked record', () => {
     const raw = rawSave();
-    raw.skills['k-see-to-5'].stages.numerals = 7;
+    delete raw.skills['k-see-to-5'].stages.numerals;
+    expect(migrate(raw).skills['k-see-to-5']!.stages.numerals).toEqual(newStageRecord('locked'));
+  });
+
+  it('drops unknown fields from a stage record', () => {
+    const raw = rawSave();
     raw.skills['k-see-to-5'].stages.counters.extra = 'junk';
     const loaded = migrate(raw).skills['k-see-to-5']!;
-    expect(loaded.stages.numerals).toEqual(newStageRecord('locked'));
     expect(loaded.stages.counters).not.toHaveProperty('extra');
     expect(loaded.stages.counters!.status).toBe('awaitingChecks');
   });

@@ -92,7 +92,10 @@ const STATUSES: readonly StageStatus[] = ['locked', 'practice', 'awaitingChecks'
 
 function normaliseStage(raw: unknown, where: string): StageRecord {
   const d = newStageRecord('locked');
-  if (!isObject(raw)) return d;
+  // A stage added to the skill map since the save was written: fill it in.
+  if (raw === undefined) return d;
+  // Present but malformed would mean guessing at the child's progress: treat the save as corrupt.
+  if (!isObject(raw)) throw new SaveLoadError('corrupt', `stage ${where} is not a record`);
   // An unknown status would mean guessing at the child's progress: treat the save as corrupt.
   if (!STATUSES.includes(raw.status as StageStatus)) {
     throw new SaveLoadError('corrupt', `stage ${where} has an unknown status`);

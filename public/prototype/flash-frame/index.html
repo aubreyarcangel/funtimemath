@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>Flash frame (prototype)</title>
+<style>
+  /* Throwaway prototype. Calm, high-contrast, system font, no dependencies. */
+  :root {
+    --bg: #f6f3ec;
+    --ink: #1d1d1f;
+    --soft: #6b6b70;
+    --card: #ffffff;
+    --rex: #c8322f;
+    --sparkle: #2f5fc8;
+    --ones: #0f8a7e;     /* counters for ones */
+    --ten: #6a3fc9;      /* second colour: a full ten, and "how many more" fill */
+    --cell-line: #2b2b30;
+    --btn: #ffffff;
+    --btn-line: #c9c4b8;
+    --pad-t: env(safe-area-inset-top, 0px);
+    --pad-r: env(safe-area-inset-right, 0px);
+    --pad-b: env(safe-area-inset-bottom, 0px);
+    --pad-l: env(safe-area-inset-left, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    touch-action: manipulation; overflow: hidden; overscroll-behavior: none;
+  }
+  button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  .screen {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    padding: calc(12px + var(--pad-t)) calc(16px + var(--pad-r)) calc(12px + var(--pad-b)) calc(16px + var(--pad-l));
+  }
+
+  /* ---------- Picker ---------- */
+  #picker { align-items: center; justify-content: center; gap: 4vh; }
+  #picker h1 { font-size: clamp(32px, 6vmin, 56px); margin: 0; }
+  .cards { display: flex; gap: 4vmin; flex-wrap: wrap; justify-content: center; }
+  .card {
+    width: min(40vmin, 300px); min-height: min(44vmin, 320px); border-radius: 32px; border: 0;
+    color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; font-size: clamp(28px, 5vmin, 44px); font-weight: 700;
+    box-shadow: 0 6px 0 rgba(0,0,0,.18);
+  }
+  .card .face { font-size: clamp(80px, 16vmin, 140px); line-height: 1; }
+  .card.rex { background: var(--rex); }
+  .card.sparkle { background: var(--sparkle); }
+  .card:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+
+  /* ---------- Shared round buttons ---------- */
+  .icon-btn {
+    width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--btn-line);
+    background: var(--btn); font-size: 34px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:active { background: #ece7dc; }
+
+  /* ---------- Game ---------- */
+  .topbar { display: flex; align-items: center; gap: 12px; min-height: 76px; padding-right: 52px; }
+  .topbar .who { font-size: 40px; }
+  .topbar .spacer { flex: 1; }
+  .stage { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; min-height: 0; }
+
+  .frames { display: flex; gap: calc(var(--cell) * 0.5); align-items: center; justify-content: center; }
+  .frames.one { --cell: min(calc((100vw - 80px) / 5.6), calc((100vh - 300px) / 2.3), 130px); }
+  .frames.two { --cell: min(calc((100vw - 100px) / 11.6), calc((100vh - 300px) / 2.3), 100px); }
+  @media (orientation: portrait) {
+    .frames.two { flex-direction: column; --cell: min(calc((100vw - 80px) / 5.6), calc((100vh - 340px) / 5.2), 100px); }
+  }
+  .frame {
+    display: grid; grid-template-columns: repeat(5, var(--cell)); grid-template-rows: repeat(2, var(--cell));
+    border: 4px solid var(--cell-line); background: #fff; border-radius: 6px;
+  }
+  .cell { border: 2px solid var(--cell-line); display: flex; align-items: center; justify-content: center; }
+  .dot { width: 76%; height: 76%; border-radius: 50%; }
+  .dot.ones { background: var(--ones); }
+  .dot.ten  { background: var(--ten); }
+  .dot.more { background: var(--ten); box-shadow: inset 0 0 0 calc(var(--cell) * 0.1) #c9b8f2; } /* same colour, ringed so the added part stays visible */
+  /* Counters are shown and hidden as one group, instantly (no transition). */
+  .frames.covered .dot.ones, .frames.covered .dot.ten { visibility: hidden; }
+
+  .numrow {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding-top: 10px; min-height: 96px;
+  }
+  .num {
+    flex: 1 1 0; min-width: 64px; max-width: 104px; height: 84px; border-radius: 20px;
+    border: 3px solid var(--btn-line); background: var(--btn); font-size: 38px; font-weight: 700;
+  }
+  .num:active { background: #ece7dc; }
+  .numrow.off { visibility: hidden; }
+  .locked { pointer-events: none; }
+
+  .celebrate {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    pointer-events: none;
+  }
+  .celebrate .bubble {
+    margin-top: 4px; background: #fff; border: 3px solid var(--ink); border-radius: 24px;
+    padding: 8px 22px; font-size: clamp(26px, 4.5vmin, 42px); font-weight: 700;
+    display: flex; align-items: center; gap: 14px; animation: pop .35s ease-out;
+  }
+  .celebrate .bubble .critter { font-size: 1.5em; animation: hop .5s ease-in-out 2; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes hop { 50% { transform: translateY(-14px); } }
+
+  /* ---------- Play break ---------- */
+  #playbreak { overflow: hidden; }
+  .floater {
+    position: absolute; width: 96px; height: 96px; border: 0; background: transparent; font-size: 72px;
+    line-height: 1; padding: 0; animation: drift 3s ease-in-out infinite alternate;
+  }
+  @keyframes drift { from { transform: translate(-20px, -14px); } to { transform: translate(20px, 14px); } }
+
+  /* ---------- Rest card ---------- */
+  #rest { align-items: center; justify-content: center; gap: 2.5vh; text-align: center; }
+  #rest .egg { font-size: clamp(110px, 24vmin, 200px); line-height: 1; }
+  #rest .egg.wobble { animation: wobble .3s ease-in-out 4; }
+  @keyframes wobble { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+  #rest .name { font-size: clamp(26px, 5vmin, 40px); font-weight: 700; min-height: 1.3em; }
+  #rest .offscreen { font-size: clamp(24px, 4.5vmin, 36px); display: flex; align-items: center; gap: 12px; }
+  #rest .collection { font-size: 34px; max-width: 90vw; line-height: 1.3; word-break: break-all; }
+  .big-btn {
+    min-height: 84px; min-width: 220px; padding: 0 32px; border-radius: 42px; border: 0;
+    font-size: 32px; font-weight: 700; color: #fff; background: var(--ink);
+  }
+  .rest-actions { display: flex; gap: 16px; align-items: center; }
+
+  /* ---------- Adult gate and view ---------- */
+  #gate {
+    position: fixed; right: var(--pad-r); top: var(--pad-t); width: 64px; height: 64px; border: 0;
+    background: transparent; z-index: 20; display: flex; align-items: center; justify-content: center;
+    touch-action: none;   /* a slightly moving finger must not cancel the 3-second hold */
+  }
+  #gate span { width: 14px; height: 14px; border-radius: 50%; background: #d5d0c4; transition: none; }
+  #gate.holding span { background: #888; transform: scale(2); transition: transform 3s linear, background 3s linear; }
+
+  #adult {
+    position: fixed; inset: 0; z-index: 30; background: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: calc(16px + var(--pad-t)) calc(20px + var(--pad-r)) calc(24px + var(--pad-b)) calc(20px + var(--pad-l));
+    font-size: 17px; -webkit-user-select: text; user-select: text;
+  }
+  #adult h2 { margin: 18px 0 8px; font-size: 22px; }
+  #adult .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 8px 0; }
+  #adult .prof { border: 2px solid #ddd; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+  #adult button { min-height: 48px; padding: 0 16px; border-radius: 10px; border: 2px solid #999; background: #f4f4f4; }
+  #adult select, #adult input[type=number] { font-size: 17px; min-height: 44px; padding: 0 8px; }
+  #adult input[type=number] { width: 72px; }
+  #adult input[type=checkbox] { width: 28px; height: 28px; }
+  #adult table { border-collapse: collapse; font-size: 14px; }
+  #adult th, #adult td { border: 1px solid #ccc; padding: 4px 8px; text-align: right; white-space: nowrap; }
+  #adult .tablewrap { max-height: 40vh; overflow: auto; -webkit-overflow-scrolling: touch; }
+  #adult textarea { width: 100%; height: 160px; font: 12px ui-monospace, Menlo, monospace; -webkit-user-select: text; user-select: text; }
+  #adult .close { position: sticky; top: 0; float: right; }
+</style>
+</head>
+<body>
+
+<!-- Who's playing? -->
+<section id="picker" class="screen">
+  <h1>Who's playing?</h1>
+  <div class="cards">
+    <button class="card rex" data-profile="rex"><span class="face">🦖</span>Rex</button>
+    <button class="card sparkle" data-profile="sparkle"><span class="face">🦄</span>Sparkle</button>
+  </div>
+</section>
+
+<!-- A question -->
+<section id="game" class="screen" hidden>
+  <div class="topbar">
+    <button class="icon-btn" id="homeBtn" aria-label="Home">🏠</button>
+    <span class="who" id="who"></span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="eyeBtn" aria-label="Show it again" hidden>👁️</button>
+    <button class="icon-btn" id="speakBtn" aria-label="Say it again">🔊</button>
+  </div>
+  <div class="stage">
+    <div id="frames" class="frames one covered"></div>
+    <div id="celebrate" class="celebrate"></div>
+  </div>
+  <div id="numrow" class="numrow off"></div>
+</section>
+
+<!-- Play break: unscored -->
+<section id="playbreak" class="screen" hidden></section>
+
+<!-- Rest card -->
+<section id="rest" class="screen" hidden>
+  <div class="egg" id="egg">🥚</div>
+  <div class="name" id="hatchName"></div>
+  <div class="offscreen"><button class="icon-btn" id="restSpeak" aria-label="Say it again">🔊</button><span id="offText"></span></div>
+  <div class="collection" id="collection"></div>
+  <div class="rest-actions">
+    <button class="icon-btn" id="restHome" aria-label="Home">🏠</button>
+    <button class="big-btn" id="keepGoing">Keep going ▶</button>
+  </div>
+</section>
+
+<!-- Adult gate: hold 3 seconds -->
+<button id="gate" aria-label="Grown-ups: hold for 3 seconds"><span></span></button>
+<section id="adult" hidden></section>
+
+<script>
+'use strict';
+
+// ===================== Constants =====================
+const DURATIONS = [3000, 2000, 1500, 1000, 500];
+const QUESTIONS_PER_SESSION = 12;
+const BREAK_AFTER = 6;
+const BREAK_MS = 10000;
+const STEP_DOWN_AFTER = 4;   // first-try correct in a row at the current duration
+const STEP_UP_MISSES = 2;    // misses ...
+const STEP_UP_WINDOW = 3;    // ... within the last 3
+
+const PROFILES = {
+  rex:     { name: 'Rex',     face: '🦖', target: 10, rangeLimits: [0, 10],  defaultRange: [1, 10],
+             critters: ['🦖', '🦕'], breakLine: 'Play time! Tap the dinosaurs!' },
+  sparkle: { name: 'Sparkle', face: '🦄', target: 20, rangeLimits: [10, 20], defaultRange: [11, 19],
+             critters: ['🦄'], breakLine: 'Play time! Tap the unicorns!' },
+};
+const HATCHLINGS = {
+  rex: ['Pip the Leafback', 'Boulder the Stomper', 'Fern the Longneck', 'Pebble the Spiketail',
+        'Moss the Hornface', 'Clay the Crestie', 'Twig the Puddlewader', 'Sunny the Swampy',
+        'Basil the Frillneck', 'Juniper the Bumblesaur', 'Cobble the Tinyclaw', 'Reed the Wanderer'],
+  sparkle: ['Glimmer the Moonhoof', 'Dewdrop the Cloudmane', 'Comet the Starhorn', 'Petal the Rainbowtail',
+            'Frost the Silverhoof', 'Lumen the Dawnmane', 'Wisp the Mistwalker', 'Opal the Shimmerhorn',
+            'Breeze the Skydancer', 'Juniper the Glowtail', 'Velvet the Duskmane', 'Ripple the Brookhoof'],
+};
+const NUMBER_WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const AGAIN_LINES = ["Let's look again.", "Let's look again together.", "Have another look."];
+
+// ===================== Storage (device only) =====================
+const KEY_SETTINGS = 'flashframe.settings.v1';
+const KEY_LOG = 'flashframe.log.v1';
+const KEY_COLLECTION = 'flashframe.collection.v1';
+
+function load(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; }
+  catch (e) { return fallback; }
+}
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full or blocked */ }
+}
+function defaultSettings(p) {
+  return { durIdx: 0, recent: [], locked: false, lockMs: 3000,
+           min: PROFILES[p].defaultRange[0], max: PROFILES[p].defaultRange[1] };
+}
+let settings = load(KEY_SETTINGS, {});
+for (const p of Object.keys(PROFILES)) settings[p] = Object.assign(defaultSettings(p), settings[p] || {});
+let log = load(KEY_LOG, []);
+let collection = load(KEY_COLLECTION, { rex: [], sparkle: [] });
+
+function displayMsFor(p) {
+  const s = settings[p];
+  return s.locked ? s.lockMs : DURATIONS[s.durIdx];
+}
+
+// Flash duration adapts on first-try "how many" answers.
+// ok = first try correct AND "show it again" not used.
+function adaptDuration(p, ok) {
+  const s = settings[p];
+  if (s.locked) return;
+  s.recent.push(ok);
+  if (s.recent.length > 10) s.recent.shift();
+  const lastN = s.recent.slice(-STEP_DOWN_AFTER);
+  const misses = s.recent.slice(-STEP_UP_WINDOW).filter(x => !x).length;
+  if (lastN.length === STEP_DOWN_AFTER && lastN.every(Boolean) && s.durIdx < DURATIONS.length - 1) {
+    s.durIdx++; s.recent = [];
+  } else if (misses >= STEP_UP_MISSES && s.durIdx > 0) {
+    s.durIdx--; s.recent = [];
+  }
+  save(KEY_SETTINGS, settings);
+}
+
+// ===================== Speech (device voice) =====================
+const synth = window.speechSynthesis || null;
+let voice = null;
+function pickVoice() {
+  if (!synth) return;
+  const vs = synth.getVoices();
+  voice = vs.find(v => /en[-_]US/i.test(v.lang) && /Samantha/i.test(v.name))
+       || vs.find(v => /en[-_](US|GB|AU|CA)/i.test(v.lang) && v.localService)
+       || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
+
+// Speak a line. Resolves when finished, or after a safety timeout
+// (iOS sometimes never fires onend).
+// Cancel only when something is queued or speaking: on iOS, cancel-then-speak in one
+// tick with nothing to cancel can swallow the new utterance.
+function stopSpeech() {
+  if (synth && (synth.speaking || synth.pending)) synth.cancel();
+}
+function speak(text) {
+  return new Promise(resolve => {
+    if (!synth) { setTimeout(resolve, 300); return; }
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    try {
+      stopSpeech();
+      const u = new SpeechSynthesisUtterance(text);
+      if (voice) u.voice = voice;
+      u.lang = (voice && voice.lang) || 'en-US';
+      u.rate = 0.9; u.pitch = 1.05;
+      u.onend = finish; u.onerror = finish;
+      synth.speak(u);
+      if (synth.paused) synth.resume();
+    } catch (e) { finish(); }
+    setTimeout(finish, 1200 + text.length * 90);
+  });
+}
+// iOS parks speech when the tab is backgrounded; re-kick it when we come back.
+function kickSpeech() {
+  if (!synth) return;
+  try { stopSpeech(); synth.resume(); } catch (e) {}
+}
+// If the tab was hidden (or the iPad locked) before the first answer, the flash may
+// never have been seen: timers fire late. Discard that attempt (nothing is logged
+// until the first tap) and run the same question again.
+function onBackToPage() {
+  kickSpeech();
+  const midQuestion = q && !q.rec && session && !$('game').hidden && $('adult').hidden;
+  if (midQuestion) setTimeout(runQuestion, 400);
+  else setTimeout(repeatPromptIfWaiting, 400);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { stopSpeech(); return; }
+  onBackToPage();
+});
+window.addEventListener('pageshow', e => { if (e.persisted) onBackToPage(); else kickSpeech(); });
+
+// ===================== Small helpers =====================
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rand = n => Math.floor(Math.random() * n);
+function show(screenId) {
+  for (const id of ['picker', 'game', 'playbreak', 'rest']) $(id).hidden = id !== screenId;
+}
+// Each time we leave a flow, bump the generation so pending async steps stop.
+let gen = 0;
+
+// ===================== Session and question state =====================
+let profile = null;
+let session = null;   // { id, numbers: [], index }
+let q = null;         // current question
+let currentPrompt = '';
+
+function makeNumbers(p) {
+  const s = settings[p];
+  const pool = [];
+  for (let n = s.min; n <= s.max; n++) pool.push(n);
+  const out = [];
+  while (out.length < QUESTIONS_PER_SESSION) {
+    const bag = pool.slice().sort(() => Math.random() - 0.5);
+    for (const n of bag) {
+      if (out.length && out[out.length - 1] === n && pool.length > 1) continue;
+      if (out.length < QUESTIONS_PER_SESSION) out.push(n);
+    }
+  }
+  return out;
+}
+
+function startSession(p) {
+  profile = p;
+  session = { id: Date.now().toString(36), numbers: makeNumbers(p), index: 0 };
+  $('who').textContent = PROFILES[p].face;
+  show('game');
+  runQuestion();
+}
+
+// ---------- Rendering the frame(s) ----------
+// kind per cell: 'ones' | 'ten' | 'more' | ''
+function cellKinds(n, target) {
+  const kinds = [];
+  if (target === 10) {
+    for (let i = 0; i < 10; i++) kinds.push(i < n ? 'ones' : '');
+  } else {
+    const firstFull = n >= 10;
+    for (let i = 0; i < 10; i++) kinds.push(i < n ? (firstFull ? 'ten' : 'ones') : '');
+    for (let i = 0; i < 10; i++) kinds.push(i < n - 10 ? 'ones' : '');
+  }
+  return kinds;
+}
+function renderFrames(n, target, fillMore) {
+  const el = $('frames');
+  el.className = 'frames ' + (target === 10 ? 'one' : 'two') + (el.classList.contains('covered') ? ' covered' : '');
+  const kinds = cellKinds(n, target).map(k => (k === '' && fillMore ? 'more' : k));
+  let html = '';
+  for (let f = 0; f < target / 10; f++) {
+    html += '<div class="frame">';
+    // Cells 0-4 are the top row (filled first, left to right), 5-9 the bottom row.
+    for (let i = 0; i < 10; i++) {
+      const k = kinds[f * 10 + i];
+      html += '<div class="cell">' + (k ? '<div class="dot ' + k + '"></div>' : '') + '</div>';
+    }
+    html += '</div>';
+  }
+  el.innerHTML = html;
+}
+function cover(on) { $('frames').classList.toggle('covered', on); }
+
+function renderNumberRow(from, to) {
+  const row = $('numrow');
+  let html = '';
+  for (let v = from; v <= to; v++) html += '<button class="num" data-v="' + v + '">' + v + '</button>';
+  row.innerHTML = html;
+}
+function rowOn(on) { $('numrow').classList.toggle('off', !on); }
+
+async function say(text) { currentPrompt = text; return speak(text); }
+function repeatPromptIfWaiting() {
+  if (!q || $('game').hidden) return;
+  if (['howmany', 'check', 'more'].includes(q.step) && currentPrompt) speak(currentPrompt);
+}
+
+// ---------- One question ----------
+async function runQuestion() {
+  const my = ++gen;
+  const P = PROFILES[profile];
+  const n = session.numbers[session.index];
+  q = {
+    n, target: P.target, displayMs: displayMsFor(profile), locked: settings[profile].locked,
+    step: 'flash', showAgain: 0, rec: null, tAsk: 0, tMore: 0, busy: true,
+  };
+  $('celebrate').innerHTML = '';
+  $('eyeBtn').hidden = true;
+  rowOn(false);
+  cover(true);
+  renderFrames(n, P.target, false);
+  // "How many" row: 0-10 for Rex; 10-20 for Sparkle's two frames.
+  if (P.target === 10) renderNumberRow(0, 10); else renderNumberRow(10, 20);
+
+  await say('Look!');
+  if (my !== gen) return;
+  await sleep(500);
+  if (my !== gen) return;
+  cover(false);                       // all counters at once
+  await sleep(q.displayMs);
+  if (my !== gen) return;
+  cover(true);                        // empty frame stays
+  q.step = 'howmany';
+  q.busy = false;
+  $('eyeBtn').hidden = false;
+  rowOn(true);
+  q.tAsk = performance.now();
+  say('How many?');
+}
+
+async function onNumber(v) {
+  if (!q || q.busy) return;
+  const my = gen;
+  const n = q.n, T = q.target, more = T - n;
+
+  if (q.step === 'howmany' || q.step === 'check') {
+    const firstTry = q.step === 'howmany';
+    if (firstTry) {
+      const correct = v === n;
+      q.rec = {
+        time: new Date().toISOString(), session: session.id, question: session.index + 1,
+        profile, shown: n, displayMs: q.displayMs, locked: q.locked,
+        howManyAnswer: v, howManyCorrect: correct,
+        moreAnswer: '', moreCorrect: '',
+        showAgain: q.showAgain, responseMs: Math.round(performance.now() - q.tAsk), moreResponseMs: '',
+        checkTaps: correct ? '' : 0, checkMs: '',   // filled in only after a first-try miss
+      };
+      q.tCheck = performance.now();
+      log.push(q.rec); save(KEY_LOG, log);
+      adaptDuration(profile, correct && q.showAgain === 0);
+      $('eyeBtn').hidden = true;
+    }
+    if (!firstTry && q.rec) {
+      q.rec.checkTaps++;                // taps needed after a first-try miss
+      if (v === n) q.rec.checkMs = Math.round(performance.now() - q.tCheck);
+      save(KEY_LOG, log);
+    }
+    cover(false);                     // counters come back and stay
+    if (v === n) {
+      q.busy = true;
+      await celebrate(howManyLine(n, T));
+      if (my !== gen) return;
+      q.step = 'more';
+      q.busy = false;
+      q.tMore = performance.now();
+      say('How many more make ' + T + '?');
+      renderNumberRow(0, 10);
+    } else {
+      q.step = 'check';
+      say(AGAIN_LINES[rand(AGAIN_LINES.length)] + ' How many?');
+    }
+    return;
+  }
+
+  if (q.step === 'more') {
+    if (q.rec && q.rec.moreAnswer === '') {
+      q.rec.moreAnswer = v;
+      q.rec.moreCorrect = v === more;
+      q.rec.moreResponseMs = Math.round(performance.now() - q.tMore);
+      save(KEY_LOG, log);
+    }
+    if (v === more) {
+      q.busy = true;
+      q.step = 'done';
+      renderFrames(n, T, true);       // empty cells fill in the second colour
+      cover(false);
+      rowOn(false);
+      const line = n + ' and ' + more + ' make ' + T + '.';
+      await celebrate(line);
+      if (my !== gen) return;
+      await sleep(300);
+      if (my !== gen) return;
+      nextQuestion();
+    } else {
+      say("Let's look at the empty boxes. How many more make " + T + '?');
+    }
+  }
+}
+
+function howManyLine(n, T) {
+  if (T === 10) return n <= 5 ? 'Yes! ' + n + '.' : (n === 10 ? 'Yes! 5 and 5 make 10.' : 'Yes! 5 and ' + (n - 5) + ' make ' + n + '.');
+  return n === 10 ? 'Yes! 10.' : 'Yes! 10 and ' + (n - 10) + ' make ' + n + '.';
+}
+
+// A short celebration (under 2 s on screen) that restates the maths.
+async function celebrate(line) {
+  const P = PROFILES[profile];
+  const critter = P.critters[rand(P.critters.length)];
+  const box = $('celebrate');
+  box.innerHTML = '<div class="bubble"><span class="critter">' + critter + '</span><span>' +
+    line.replace(/^Yes! /, '') + '</span></div>';
+  const clear = setTimeout(() => { box.innerHTML = ''; }, 1800);   // on screen under 2 s
+  await Promise.all([speak(line), sleep(1200)]);
+  clearTimeout(clear);
+  box.innerHTML = '';
+}
+
+function nextQuestion() {
+  session.index++;
+  if (session.index >= QUESTIONS_PER_SESSION) return restCard();
+  if (session.index === BREAK_AFTER) return playBreak();
+  runQuestion();
+}
+
+// ---------- Eye: show it again (untimed) ----------
+// Tap the eye to see the counters; they stay until the eye or the frame is tapped again.
+function toggleShowAgain() {
+  if (!q || q.step !== 'howmany') return;
+  const covered = $('frames').classList.contains('covered');
+  if (covered) { q.showAgain++; cover(false); } else { cover(true); }
+}
+
+// ===================== Play break (unscored, 10 s) =====================
+async function playBreak() {
+  const my = ++gen;
+  q = null;
+  const P = PROFILES[profile];
+  const el = $('playbreak');
+  el.innerHTML = '';
+  show('playbreak');
+  const place = b => {
+    b.style.left = (8 + Math.random() * 80) + 'vw';
+    b.style.top = (10 + Math.random() * 72) + 'vh';
+    b.style.animationDuration = (2 + Math.random() * 2) + 's';
+  };
+  for (let i = 0; i < 6; i++) {
+    const b = document.createElement('button');
+    b.className = 'floater';
+    b.textContent = P.critters[i % P.critters.length];
+    place(b);
+    b.addEventListener('pointerdown', () => {
+      if (b.dataset.pop) return;
+      b.dataset.pop = '1';
+      const was = b.textContent;
+      b.textContent = '✨';
+      setTimeout(() => { b.textContent = was; place(b); delete b.dataset.pop; }, 350);
+    });
+    el.appendChild(b);
+  }
+  currentPrompt = P.breakLine;
+  speak(P.breakLine);
+  await sleep(BREAK_MS);
+  if (my !== gen) return;
+  await speak('Back to the frames!');
+  if (my !== gen) return;
+  show('game');
+  runQuestion();
+}
+
+// ===================== Rest card =====================
+let offLine = '';
+async function restCard() {
+  const my = ++gen;
+  q = null;
+  show('rest');
+  const P = PROFILES[profile];
+  const egg = $('egg');
+  egg.textContent = '🥚';
+  egg.className = 'egg wobble';
+  $('hatchName').textContent = '';
+  $('offText').textContent = '';
+  $('keepGoing').disabled = true;
+  renderCollection();
+  speak('You played so well! Your egg is hatching!');
+  await sleep(1400);
+  if (my !== gen) return;
+
+  const names = HATCHLINGS[profile];
+  const owned = collection[profile] || [];
+  const name = names[owned.length % names.length];
+  const critter = P.critters[owned.length % P.critters.length];
+  owned.push({ name, critter, time: new Date().toISOString() });
+  collection[profile] = owned;
+  save(KEY_COLLECTION, collection);       // kept forever; nothing is taken away
+  egg.className = 'egg';
+  egg.textContent = critter;
+  $('hatchName').textContent = name;
+  renderCollection();
+  await speak('Meet ' + name + '!');
+  if (my !== gen) return;
+
+  offLine = offScreenPrompt(profile);
+  $('offText').textContent = offLine.text;
+  $('keepGoing').disabled = false;
+  speak(offLine.spoken);
+}
+function renderCollection() {
+  $('collection').textContent = (collection[profile] || []).map(c => c.critter).join(' ');
+}
+function offScreenPrompt(p) {
+  if (p === 'rex') {
+    const n = 3 + rand(8);
+    return { text: '🖐️ ' + n, spoken: 'Show me ' + NUMBER_WORDS[n] + ' on your fingers!' };
+  }
+  const n = 11 + rand(9);
+  if (rand(2) === 0) {
+    return { text: '🖐️🖐️ + ' + (n - 10), spoken: 'Show a grown-up ' + n + ' with fingers. Ten, and ' + (n - 10) + ' more!' };
+  }
+  return { text: '🗣️ ' + n + ' + ? = 20', spoken: 'Tell a grown-up: ' + n + ' and how many more make 20?' };
+}
+
+// ===================== Adult view =====================
+let holdTimer = null;
+const gate = $('gate');
+gate.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  gate.classList.add('holding');
+  holdTimer = setTimeout(() => { gate.classList.remove('holding'); openAdult(); }, 3000);
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
+  gate.addEventListener(ev, () => { clearTimeout(holdTimer); gate.classList.remove('holding'); });
+}
+gate.addEventListener('contextmenu', e => e.preventDefault());
+
+const CSV_COLUMNS = ['time', 'session', 'question', 'profile', 'shown', 'displayMs', 'locked',
+  'howManyAnswer', 'howManyCorrect', 'moreAnswer', 'moreCorrect', 'showAgain', 'responseMs', 'moreResponseMs', 'checkTaps', 'checkMs'];
+function toCSV() {
+  const lines = [CSV_COLUMNS.join(',')];
+  for (const r of log) lines.push(CSV_COLUMNS.map(c => String(r[c] === undefined ? '' : r[c]).replace(/[",\n]/g, ' ')).join(','));
+  return lines.join('\n');
+}
+const pct = (a, b) => (b ? Math.round(100 * a / b) + '%' : '–');
+const yn = v => (v === true ? 'yes' : v === false ? 'no' : '–');
+
+function openAdult() {
+  // Pause a running question or play break (the rest card and picker carry on).
+  if (!$('game').hidden || !$('playbreak').hidden) { ++gen; stopSpeech(); }
+  renderAdult();
+  $('adult').hidden = false;
+}
+function closeAdult() {
+  $('adult').hidden = true;
+  // Resume: re-run the current question if nothing was logged for it yet; if its
+  // first try is already logged, move on so it is not logged (or stepped) twice.
+  if (!$('game').hidden && session) { if (q && q.rec) nextQuestion(); else runQuestion(); }
+  else if (!$('playbreak').hidden && session) { show('game'); runQuestion(); }
+}
+
+function renderAdult() {
+  let h = '<button class="close" id="adClose">Close</button><h1 style="margin:0 0 6px">Grown-ups</h1>';
+  h += '<p style="color:#666;margin:0">Throwaway Flash frame prototype. Results stay on this iPad.</p>';
+
+  h += '<h2>Profiles</h2>';
+  for (const p of Object.keys(PROFILES)) {
+    const s = settings[p], P = PROFILES[p];
+    const opts = DURATIONS.map(d => '<option value="' + d + '"' + (d === s.lockMs ? ' selected' : '') + '>' + d + ' ms</option>').join('');
+    h += '<div class="prof" data-p="' + p + '"><strong>' + P.face + ' ' + P.name + '</strong> (within ' + P.target + ')';
+    h += '<div class="row">Current flash: <strong>' + displayMsFor(p) + ' ms</strong>' +
+         (s.locked ? ' (locked)' : ' (adapting; recent first tries: ' + (s.recent.map(x => (x ? '✓' : '·')).join('') || 'none') + ')') + '</div>';
+    h += '<div class="row"><label><input type="checkbox" data-k="locked"' + (s.locked ? ' checked' : '') + '> Lock at</label>' +
+         '<select data-k="lockMs">' + opts + '</select></div>';
+    h += '<div class="row">Numbers from <input type="number" data-k="min" min="' + P.rangeLimits[0] + '" max="' + P.rangeLimits[1] + '" value="' + s.min + '">' +
+         ' to <input type="number" data-k="max" min="' + P.rangeLimits[0] + '" max="' + P.rangeLimits[1] + '" value="' + s.max + '">' +
+         ' <span style="color:#666">(allowed ' + P.rangeLimits[0] + '–' + P.rangeLimits[1] + '; applies next session)</span></div>';
+    h += '<div class="row"><button data-act="reset">Reset ' + P.name + '’s settings</button> <span style="color:#666">(hatchlings are kept)</span></div>';
+    h += '</div>';
+  }
+
+  // Summary by display duration
+  h += '<h2>Summary by display duration</h2>' +
+       '<p style="color:#666;margin:0 0 8px">Headline accuracy is "first try correct without show again". ' +
+       'For flash-duration stepping, a first try that used "show it again" counts as a miss. ' +
+       'While adapting, each duration sees a biased set of answers; lock a duration for clean comparisons.</p>' +
+       '<table><tr><th>Profile</th><th>Display ms</th><th>Questions</th>' +
+       '<th>How many: first try correct without show again</th><th>How many: first try correct (any)</th>' +
+       '<th>How many more: first try correct</th><th>Show again used</th></tr>';
+  const groups = {};
+  for (const r of log) {
+    const k = r.profile + '|' + r.displayMs;
+    const g = groups[k] || (groups[k] = { p: r.profile, ms: r.displayMs, n: 0, clean: 0, hm: 0, mo: 0, moN: 0, sa: 0 });
+    g.n++; if (r.howManyCorrect) g.hm++;
+    if (r.howManyCorrect && !(r.showAgain > 0)) g.clean++;
+    if (r.moreCorrect !== '') { g.moN++; if (r.moreCorrect) g.mo++; }
+    if (r.showAgain > 0) g.sa++;
+  }
+  const gs = Object.values(groups).sort((a, b) => a.p.localeCompare(b.p) || b.ms - a.ms);
+  for (const g of gs) {
+    h += '<tr><td>' + PROFILES[g.p].name + '</td><td>' + g.ms + '</td><td>' + g.n + '</td><td><strong>' + pct(g.clean, g.n) + '</strong></td><td>' + pct(g.hm, g.n) +
+         '</td><td>' + pct(g.mo, g.moN) + '</td><td>' + pct(g.sa, g.n) + '</td></tr>';
+  }
+  if (!gs.length) h += '<tr><td colspan="7" style="text-align:left">No results yet.</td></tr>';
+  h += '</table>';
+
+  // Results table (newest first)
+  h += '<h2>Results (' + log.length + ' questions, newest first)</h2><div class="tablewrap"><table><tr>' +
+       '<th>Time</th><th>Profile</th><th>Shown</th><th>Display ms</th><th>How many: 1st try</th><th>How many more: 1st try</th>' +
+       '<th>Show again</th><th>Response ms</th><th>More response ms</th><th>Check taps</th><th>Check ms</th></tr>';
+  for (const r of log.slice().reverse().slice(0, 300)) {
+    h += '<tr><td>' + new Date(r.time).toLocaleString() + '</td><td>' + PROFILES[r.profile].name + '</td><td>' + r.shown +
+         '</td><td>' + r.displayMs + (r.locked ? ' 🔒' : '') + '</td><td>' + yn(r.howManyCorrect) + ' (' + r.howManyAnswer + ')' +
+         '</td><td>' + yn(r.moreCorrect) + (r.moreAnswer !== '' ? ' (' + r.moreAnswer + ')' : '') +
+         '</td><td>' + (r.showAgain ? 'yes ×' + r.showAgain : 'no') + '</td><td>' + r.responseMs + '</td><td>' + r.moreResponseMs +
+         '</td><td>' + (r.checkTaps === undefined ? '' : r.checkTaps) + '</td><td>' + (r.checkMs === undefined ? '' : r.checkMs) + '</td></tr>';
+  }
+  h += '</table></div>';
+
+  h += '<div class="row"><button id="adCopy">Copy results (CSV)</button><button id="adClear">Clear results</button><span id="adMsg"></span></div>';
+  h += '<textarea id="adCsv" readonly></textarea>';
+  $('adult').innerHTML = h;
+  $('adCsv').value = toCSV();
+
+  $('adClose').addEventListener('click', closeAdult);
+  $('adCopy').addEventListener('click', copyCSV);
+  $('adClear').addEventListener('click', () => {
+    if (!confirm('Clear all ' + log.length + ' results? This cannot be undone.')) return;
+    log = []; save(KEY_LOG, log); renderAdult();
+  });
+  for (const box of $('adult').querySelectorAll('.prof')) {
+    const p = box.dataset.p, s = settings[p], lim = PROFILES[p].rangeLimits;
+    box.querySelector('[data-k=locked]').addEventListener('change', e => {
+      s.locked = e.target.checked; s.recent = [];
+      if (!s.locked) s.durIdx = Math.max(0, DURATIONS.indexOf(s.lockMs));  // carry the override into adapting
+      save(KEY_SETTINGS, settings); renderAdult();
+    });
+    box.querySelector('[data-k=lockMs]').addEventListener('change', e => {
+      s.lockMs = Number(e.target.value); s.locked = true; s.recent = [];
+      save(KEY_SETTINGS, settings); renderAdult();
+    });
+    for (const k of ['min', 'max']) {
+      box.querySelector('[data-k=' + k + ']').addEventListener('change', e => {
+        let v = Math.round(Number(e.target.value));
+        if (!Number.isFinite(v)) v = s[k];
+        s[k] = Math.min(lim[1], Math.max(lim[0], v));
+        if (s.min > s.max) { if (k === 'min') s.max = s.min; else s.min = s.max; }
+        save(KEY_SETTINGS, settings); renderAdult();
+      });
+    }
+    box.querySelector('[data-act=reset]').addEventListener('click', () => {
+      if (!confirm('Reset ' + PROFILES[p].name + '’s flash duration, lock and number range?')) return;
+      settings[p] = defaultSettings(p); save(KEY_SETTINGS, settings); renderAdult();
+    });
+  }
+}
+
+async function copyCSV() {
+  const text = toCSV();
+  const ta = $('adCsv');
+  ta.value = text;
+  let ok = false;
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; } } catch (e) {}
+  if (!ok) {
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, text.length); ok = document.execCommand('copy'); } catch (e) {}
+  }
+  $('adMsg').textContent = ok ? 'Copied.' : 'Could not copy automatically: select the text below and copy it.';
+}
+
+// ===================== Wiring =====================
+for (const card of document.querySelectorAll('.card')) {
+  card.addEventListener('click', () => {
+    const p = card.dataset.profile;
+    // Prime iOS speech inside the first touch.
+    kickSpeech();
+    speak('Hi ' + PROFILES[p].name + '!');
+    setTimeout(() => startSession(p), 900);
+  });
+}
+$('numrow').addEventListener('click', e => {
+  const b = e.target.closest('.num');
+  if (b) onNumber(Number(b.dataset.v));
+});
+$('speakBtn').addEventListener('click', () => { if (currentPrompt) speak(currentPrompt); });
+$('eyeBtn').addEventListener('click', toggleShowAgain);
+$('frames').addEventListener('click', () => {
+  if (q && q.step === 'howmany' && !$('frames').classList.contains('covered')) cover(true);
+});
+function goHome() { ++gen; q = null; session = null; stopSpeech(); show('picker'); }
+$('homeBtn').addEventListener('click', goHome);
+$('restHome').addEventListener('click', goHome);
+$('restSpeak').addEventListener('click', () => { if (offLine) speak(offLine.spoken); });
+$('keepGoing').addEventListener('click', () => startSession(profile));
+
+// No double-tap or pinch zoom.
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+</script>
+</body>
+</html>

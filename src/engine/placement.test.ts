@@ -5,7 +5,7 @@ import { DEFAULTS } from './config';
 import { unlockedGames } from './plan';
 import { getSkill, skillsForGrade } from './skills';
 import { createChildState, setGrade, type ChildState } from './state';
-import { at, miss, ok, play } from './test-helpers';
+import { at, miss, ok, passGate, play } from './test-helpers';
 import type { SkillId } from './skills';
 
 const NOW = at(2026, 11, 10);
@@ -84,6 +84,19 @@ describe('grade 1 placement of the kindergarten skills', () => {
       events.push(...r.events);
     }
     expect(events).toEqual([{ type: 'skillMastered', skill: 'k-see-6-to-10', day: dayNumber(at(2026, 11, 17)) }]);
+  });
+
+  it('a placed-skill slip keeps speed-stage progress untouched', () => {
+    let s = play(fresh, 'k-see-to-5', 'counters', ok(4), NOW, 'placement').state;
+    s = passGate(s, 'k-see-to-5', 'fast', NOW);
+    s = trackCheck(s, 'k-see-to-5', ok(DEFAULTS.checkLength), 11).state;
+    const fastBefore = s.skills['k-see-to-5']!.stages.fast!;
+    expect(fastBefore.status).toBe('awaitingChecks');
+    s = trackCheck(s, 'k-see-to-5', miss(DEFAULTS.checkLength), 13).state;
+    const rec = s.skills['k-see-to-5']!;
+    expect(rec.placement?.track).toBe('slipped');
+    expect(rec.stages.counters!.status).toBe('practice');
+    expect(rec.stages.fast).toEqual(fastBefore);
   });
 
   it('a failed track check slips the skill back to practice at the counters stage', () => {

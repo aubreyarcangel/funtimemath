@@ -262,14 +262,16 @@ function masterPlacedSkill(state: ChildState, skill: SkillId, today: number): Ch
 
 /**
  * A placement-track check failed: the skill goes back to practice at the
- * counters stage, as if the placement had not passed. Skills it opened stay
- * open; nothing earned is touched. The slip is counted on the counters stage.
+ * counters stage: the four support stages restart as if the placement had not
+ * passed. The speed stage keeps its progress. Skills it opened stay open;
+ * nothing earned is touched. The slip is counted on the counters stage.
  */
 function slipPlacedSkill(state: ChildState, skill: SkillId, today: number, checked: StageRecord): ChildState {
   const skillRec = state.skills[skill]!;
   const def = getSkill(skill);
-  const stages: Partial<Record<Stage, StageRecord>> = {};
-  for (const stage of def.stages) stages[stage] = newStageRecord('locked');
+  // Only the four support stages restart; an earned speed stage is left exactly as it was.
+  const stages: Partial<Record<Stage, StageRecord>> = { ...skillRec.stages };
+  for (const stage of def.stages) if (stage !== 'fast') stages[stage] = newStageRecord('locked');
   const first = def.stages[0] as Stage;
   stages[first] = {
     ...newStageRecord('practice'),

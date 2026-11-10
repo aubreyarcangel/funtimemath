@@ -20,6 +20,8 @@ Each question has three steps:
 
 Only first tries are logged. The flash starts at 3000 ms and steps through 2000, 1500, 1000 and 500 ms. It gets shorter after 4 first-try right answers in a row, and longer after 2 misses in the last 3. A first try where "show it again" was used counts as a miss for this.
 
+For clean comparisons between durations, lock one duration per sitting in the adult view. While the duration adapts, each duration sees a biased set of answers: it only gets shorter after a run of right answers.
+
 "Show it again" (the eye button) shows the counters until the child taps the eye or the frame again.
 
 ## What to watch for

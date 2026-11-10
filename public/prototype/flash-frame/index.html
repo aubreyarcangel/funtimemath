@@ -136,6 +136,7 @@
   #gate {
     position: fixed; right: var(--pad-r); top: var(--pad-t); width: 64px; height: 64px; border: 0;
     background: transparent; z-index: 20; display: flex; align-items: center; justify-content: center;
+    touch-action: none;   /* a slightly moving finger must not cancel the 3-second hold */
   }
   #gate span { width: 14px; height: 14px; border-radius: 50%; background: #d5d0c4; transition: none; }
   #gate.holding span { background: #888; transform: scale(2); transition: transform 3s linear, background 3s linear; }
@@ -291,13 +292,18 @@ if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
 
 // Speak a line. Resolves when finished, or after a safety timeout
 // (iOS sometimes never fires onend).
+// Cancel only when something is queued or speaking: on iOS, cancel-then-speak in one
+// tick with nothing to cancel can swallow the new utterance.
+function stopSpeech() {
+  if (synth && (synth.speaking || synth.pending)) synth.cancel();
+}
 function speak(text) {
   return new Promise(resolve => {
     if (!synth) { setTimeout(resolve, 300); return; }
     let done = false;
     const finish = () => { if (!done) { done = true; resolve(); } };
     try {
-      synth.cancel();
+      stopSpeech();
       const u = new SpeechSynthesisUtterance(text);
       if (voice) u.voice = voice;
       u.lang = (voice && voice.lang) || 'en-US';
@@ -312,14 +318,22 @@ function speak(text) {
 // iOS parks speech when the tab is backgrounded; re-kick it when we come back.
 function kickSpeech() {
   if (!synth) return;
-  try { synth.cancel(); synth.resume(); } catch (e) {}
+  try { stopSpeech(); synth.resume(); } catch (e) {}
+}
+// If the tab was hidden (or the iPad locked) before the first answer, the flash may
+// never have been seen: timers fire late. Discard that attempt (nothing is logged
+// until the first tap) and run the same question again.
+function onBackToPage() {
+  kickSpeech();
+  const midQuestion = q && !q.rec && session && !$('game').hidden && $('adult').hidden;
+  if (midQuestion) setTimeout(runQuestion, 400);
+  else setTimeout(repeatPromptIfWaiting, 400);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (synth) synth.cancel(); return; }
-  kickSpeech();
-  setTimeout(repeatPromptIfWaiting, 400);
+  if (document.hidden) { stopSpeech(); return; }
+  onBackToPage();
 });
-window.addEventListener('pageshow', () => { kickSpeech(); setTimeout(repeatPromptIfWaiting, 400); });
+window.addEventListener('pageshow', e => { if (e.persisted) onBackToPage(); else kickSpeech(); });
 
 // ===================== Small helpers =====================
 const $ = id => document.getElementById(id);
@@ -453,10 +467,17 @@ async function onNumber(v) {
         howManyAnswer: v, howManyCorrect: correct,
         moreAnswer: '', moreCorrect: '',
         showAgain: q.showAgain, responseMs: Math.round(performance.now() - q.tAsk), moreResponseMs: '',
+        checkTaps: correct ? '' : 0, checkMs: '',   // filled in only after a first-try miss
       };
+      q.tCheck = performance.now();
       log.push(q.rec); save(KEY_LOG, log);
       adaptDuration(profile, correct && q.showAgain === 0);
       $('eyeBtn').hidden = true;
+    }
+    if (!firstTry && q.rec) {
+      q.rec.checkTaps++;                // taps needed after a first-try miss
+      if (v === n) q.rec.checkMs = Math.round(performance.now() - q.tCheck);
+      save(KEY_LOG, log);
     }
     cover(false);                     // counters come back and stay
     if (v === n) {
@@ -636,7 +657,7 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
 gate.addEventListener('contextmenu', e => e.preventDefault());
 
 const CSV_COLUMNS = ['time', 'session', 'question', 'profile', 'shown', 'displayMs', 'locked',
-  'howManyAnswer', 'howManyCorrect', 'moreAnswer', 'moreCorrect', 'showAgain', 'responseMs', 'moreResponseMs'];
+  'howManyAnswer', 'howManyCorrect', 'moreAnswer', 'moreCorrect', 'showAgain', 'responseMs', 'moreResponseMs', 'checkTaps', 'checkMs'];
 function toCSV() {
   const lines = [CSV_COLUMNS.join(',')];
   for (const r of log) lines.push(CSV_COLUMNS.map(c => String(r[c] === undefined ? '' : r[c]).replace(/[",\n]/g, ' ')).join(','));
@@ -647,14 +668,15 @@ const yn = v => (v === true ? 'yes' : v === false ? 'no' : '–');
 
 function openAdult() {
   // Pause a running question or play break (the rest card and picker carry on).
-  if (!$('game').hidden || !$('playbreak').hidden) { ++gen; if (synth) synth.cancel(); }
+  if (!$('game').hidden || !$('playbreak').hidden) { ++gen; stopSpeech(); }
   renderAdult();
   $('adult').hidden = false;
 }
 function closeAdult() {
   $('adult').hidden = true;
-  // Resume where we were: restart the current question (it was not logged unless answered).
-  if (!$('game').hidden && session) runQuestion();
+  // Resume: re-run the current question if nothing was logged for it yet; if its
+  // first try is already logged, move on so it is not logged (or stepped) twice.
+  if (!$('game').hidden && session) { if (q && q.rec) nextQuestion(); else runQuestion(); }
   else if (!$('playbreak').hidden && session) { show('game'); runQuestion(); }
 }
 
@@ -679,33 +701,40 @@ function renderAdult() {
   }
 
   // Summary by display duration
-  h += '<h2>Summary by display duration</h2><table><tr><th>Profile</th><th>Display ms</th><th>Questions</th>' +
-       '<th>How many: first try correct</th><th>How many more: first try correct</th><th>Show again used</th></tr>';
+  h += '<h2>Summary by display duration</h2>' +
+       '<p style="color:#666;margin:0 0 8px">Headline accuracy is "first try correct without show again". ' +
+       'For flash-duration stepping, a first try that used "show it again" counts as a miss. ' +
+       'While adapting, each duration sees a biased set of answers; lock a duration for clean comparisons.</p>' +
+       '<table><tr><th>Profile</th><th>Display ms</th><th>Questions</th>' +
+       '<th>How many: first try correct without show again</th><th>How many: first try correct (any)</th>' +
+       '<th>How many more: first try correct</th><th>Show again used</th></tr>';
   const groups = {};
   for (const r of log) {
     const k = r.profile + '|' + r.displayMs;
-    const g = groups[k] || (groups[k] = { p: r.profile, ms: r.displayMs, n: 0, hm: 0, mo: 0, moN: 0, sa: 0 });
+    const g = groups[k] || (groups[k] = { p: r.profile, ms: r.displayMs, n: 0, clean: 0, hm: 0, mo: 0, moN: 0, sa: 0 });
     g.n++; if (r.howManyCorrect) g.hm++;
+    if (r.howManyCorrect && !(r.showAgain > 0)) g.clean++;
     if (r.moreCorrect !== '') { g.moN++; if (r.moreCorrect) g.mo++; }
     if (r.showAgain > 0) g.sa++;
   }
   const gs = Object.values(groups).sort((a, b) => a.p.localeCompare(b.p) || b.ms - a.ms);
   for (const g of gs) {
-    h += '<tr><td>' + PROFILES[g.p].name + '</td><td>' + g.ms + '</td><td>' + g.n + '</td><td>' + pct(g.hm, g.n) +
+    h += '<tr><td>' + PROFILES[g.p].name + '</td><td>' + g.ms + '</td><td>' + g.n + '</td><td><strong>' + pct(g.clean, g.n) + '</strong></td><td>' + pct(g.hm, g.n) +
          '</td><td>' + pct(g.mo, g.moN) + '</td><td>' + pct(g.sa, g.n) + '</td></tr>';
   }
-  if (!gs.length) h += '<tr><td colspan="6" style="text-align:left">No results yet.</td></tr>';
+  if (!gs.length) h += '<tr><td colspan="7" style="text-align:left">No results yet.</td></tr>';
   h += '</table>';
 
   // Results table (newest first)
   h += '<h2>Results (' + log.length + ' questions, newest first)</h2><div class="tablewrap"><table><tr>' +
        '<th>Time</th><th>Profile</th><th>Shown</th><th>Display ms</th><th>How many: 1st try</th><th>How many more: 1st try</th>' +
-       '<th>Show again</th><th>Response ms</th><th>More response ms</th></tr>';
+       '<th>Show again</th><th>Response ms</th><th>More response ms</th><th>Check taps</th><th>Check ms</th></tr>';
   for (const r of log.slice().reverse().slice(0, 300)) {
     h += '<tr><td>' + new Date(r.time).toLocaleString() + '</td><td>' + PROFILES[r.profile].name + '</td><td>' + r.shown +
          '</td><td>' + r.displayMs + (r.locked ? ' 🔒' : '') + '</td><td>' + yn(r.howManyCorrect) + ' (' + r.howManyAnswer + ')' +
          '</td><td>' + yn(r.moreCorrect) + (r.moreAnswer !== '' ? ' (' + r.moreAnswer + ')' : '') +
-         '</td><td>' + (r.showAgain ? 'yes ×' + r.showAgain : 'no') + '</td><td>' + r.responseMs + '</td><td>' + r.moreResponseMs + '</td></tr>';
+         '</td><td>' + (r.showAgain ? 'yes ×' + r.showAgain : 'no') + '</td><td>' + r.responseMs + '</td><td>' + r.moreResponseMs +
+         '</td><td>' + (r.checkTaps === undefined ? '' : r.checkTaps) + '</td><td>' + (r.checkMs === undefined ? '' : r.checkMs) + '</td></tr>';
   }
   h += '</table></div>';
 
@@ -778,7 +807,7 @@ $('eyeBtn').addEventListener('click', toggleShowAgain);
 $('frames').addEventListener('click', () => {
   if (q && q.step === 'howmany' && !$('frames').classList.contains('covered')) cover(true);
 });
-function goHome() { ++gen; q = null; session = null; if (synth) synth.cancel(); show('picker'); }
+function goHome() { ++gen; q = null; session = null; stopSpeech(); show('picker'); }
 $('homeBtn').addEventListener('click', goHome);
 $('restHome').addEventListener('click', goHome);
 $('restSpeak').addEventListener('click', () => { if (offLine) speak(offLine.spoken); });

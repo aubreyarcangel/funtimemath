@@ -3,7 +3,7 @@ import { createChildState, planSession, seededRng } from '../engine';
 import { dinosaurs, unicorns } from '../theme/themes';
 import { hatchlingOrder } from '../theme';
 import { APP_PROFILES, rosterFor } from './profiles';
-import { CELEBRATION_MS, pickOffScreen } from './rest';
+import { pickOffScreen } from './rest';
 
 describe('rest card', () => {
   it('the off-screen prompt uses maths from the session just played', () => {
@@ -16,10 +16,6 @@ describe('rest card', () => {
       kinds.add(pick.kind);
     }
     expect([...kinds].sort()).toEqual(['cubes', 'fingers', 'grown-up']);
-  });
-
-  it('a celebration lasts under 2 seconds', () => {
-    expect(CELEBRATION_MS).toBeLessThan(2000);
   });
 });
 

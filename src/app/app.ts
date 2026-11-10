@@ -482,6 +482,9 @@ export function createApp(deps: AppDeps): void {
    * per skill, so this never adds a second.
    */
   function restoreMastery(cur: Current) {
+    // A collection that cannot be saved (from a newer app, or storage out of reach)
+    // gets nothing restored: it would show the same creatures on every rest card.
+    if (!cur.collectionCanSave) return;
     const missing = (Object.entries(cur.child.skills) as [SkillId, { masteryAwarded: boolean }][])
       .filter(([skill, rec]) => rec.masteryAwarded && !cur.collection.mastery.some((m) => m.skill === skill))
       .map(([skill]): EngineEvent => ({ type: 'skillMastered', skill, day: dayNumber(now()) }));

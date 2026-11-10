@@ -148,3 +148,29 @@ describe('what is said again on return', () => {
     expect(speech.log.filter((l) => l.text !== '').map((l) => l.outcome)).toEqual(['cancelled', 'ended']);
   });
 });
+
+describe('a collection from a newer app', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it('gets nothing restored into it and shows nothing from it, and is left alone', async () => {
+    const storage = createMemoryStorage();
+    const raw = JSON.parse(rexOneCheckFromMastery(NOW));
+    raw.skills['k-see-to-5'].stages.fast.status = 'mastered';
+    raw.skills['k-see-to-5'].masteryAwarded = true;
+    storage.setItem('funtimemath:profile:rex', JSON.stringify(raw));
+    const newer = JSON.stringify({ version: 99, profileId: 'rex' });
+    storage.setItem('funtimemath:collection:rex', newer);
+    const { root } = await openRestCard(storage);
+    for (let round = 0; round < 2; round++) {
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(root.querySelector('.rest')).not.toBeNull();
+      expect(root.querySelector('.friend')).toBeNull();
+      click(root.querySelector('.rest-actions .big-btn'));
+    }
+    expect(storage.getItem('funtimemath:collection:rex')).toBe(newer);
+  });
+});

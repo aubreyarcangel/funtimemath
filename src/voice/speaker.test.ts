@@ -29,7 +29,7 @@ describe('device speaker', () => {
     expect(f.spoken[0]!.text).toBe('How many more make 10?');
     f.spoken[0]!.onstart?.();
     f.spoken[0]!.onend?.();
-    await expect(done).resolves.toEqual({ heard: true });
+    await expect(done).resolves.toEqual({ outcome: 'heard' });
   });
 
   it('reports not heard when the utterance errors', async () => {
@@ -37,7 +37,7 @@ describe('device speaker', () => {
     const speaker = createDeviceSpeaker({ synth: f.synth, makeUtterance: f.make });
     const done = speaker.say([LINES.look()]);
     f.spoken[0]!.onerror?.();
-    await expect(done).resolves.toEqual({ heard: false });
+    await expect(done).resolves.toEqual({ outcome: 'unheard' });
   });
 
   it('reports not heard when speech never starts', async () => {
@@ -45,7 +45,7 @@ describe('device speaker', () => {
     const speaker = createDeviceSpeaker({ synth: f.synth, makeUtterance: f.make });
     const done = speaker.say([LINES.look()]);
     await vi.advanceTimersByTimeAsync(10_000);
-    await expect(done).resolves.toEqual({ heard: false });
+    await expect(done).resolves.toEqual({ outcome: 'unheard' });
   });
 
   it('reports heard when speech started but the end event never comes (iOS)', async () => {
@@ -54,12 +54,38 @@ describe('device speaker', () => {
     const done = speaker.say([LINES.look()]);
     f.spoken[0]!.onstart?.();
     await vi.advanceTimersByTimeAsync(30_000);
-    await expect(done).resolves.toEqual({ heard: true });
+    await expect(done).resolves.toEqual({ outcome: 'heard' });
+  });
+
+  it('a line cut off by the next line is cancelled, not unheard', async () => {
+    const f = fakeSynth();
+    const speaker = createDeviceSpeaker({ synth: f.synth, makeUtterance: f.make });
+    const first = speaker.say([LINES.look()]);
+    f.spoken[0]!.onstart?.();
+    const second = speaker.say([LINES.howMany()]);
+    // Browsers report the cut-off line as an error; it must stay "cancelled".
+    f.spoken[0]!.onerror?.();
+    await expect(first).resolves.toEqual({ outcome: 'cancelled' });
+    f.spoken[1]!.onstart?.();
+    f.spoken[1]!.onend?.();
+    await expect(second).resolves.toEqual({ outcome: 'heard' });
+  });
+
+  it('a line stopped by the app (page hidden, screen change) is cancelled, not unheard', async () => {
+    const f = fakeSynth();
+    const speaker = createDeviceSpeaker({ synth: f.synth, makeUtterance: f.make });
+    const line = speaker.say([LINES.look()]);
+    speaker.stop();
+    f.spoken[0]!.onerror?.();
+    await expect(line).resolves.toEqual({ outcome: 'cancelled' });
+    // Not even when it had never started.
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(line).resolves.toEqual({ outcome: 'cancelled' });
   });
 
   it('with no speech engine at all, is unavailable and never heard', async () => {
     const speaker = createDeviceSpeaker({ synth: null, makeUtterance: null });
     expect(speaker.available).toBe(false);
-    await expect(speaker.say([LINES.look()])).resolves.toEqual({ heard: false });
+    await expect(speaker.say([LINES.look()])).resolves.toEqual({ outcome: 'unheard' });
   });
 });

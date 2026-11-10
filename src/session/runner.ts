@@ -43,6 +43,8 @@ export type RunnerEvent =
   | { readonly type: 'next'; readonly now: number }
   /** Speech was unavailable or failed for this question's prompt (the voice gate). */
   | { readonly type: 'speechFailed' }
+  /** The question's prompt was heard (for example on a repeat): clears an earlier `speechFailed`. */
+  | { readonly type: 'speechHeard' }
   /** The page was hidden before the first answer: the flash may not have been seen. */
   | { readonly type: 'interrupted' };
 
@@ -157,6 +159,10 @@ export function step(state: RunnerState, event: RunnerEvent): StepResult {
     case 'speechFailed':
       return st?.type === 'question' && !state.progress.muted
         ? same({ ...state, progress: { ...state.progress, muted: true } })
+        : same(state);
+    case 'speechHeard':
+      return st?.type === 'question' && state.progress.muted
+        ? same({ ...state, progress: { ...state.progress, muted: false } })
         : same(state);
     case 'interrupted': {
       if (st?.type !== 'question' || st.question.flashMs === null) return same(state);

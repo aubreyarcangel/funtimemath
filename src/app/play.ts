@@ -11,6 +11,7 @@ import {
   type EngineEvent,
   type GameId,
   type Rng,
+  type SessionPlan,
 } from '../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../session';
 import { saveQuietly } from './store';
@@ -38,8 +39,10 @@ function finishIfDone(play: Play, now: number, deps: PlayDeps): Play {
   return { ...play, child: r.state, events: [...play.events, ...r.events], finished: true };
 }
 
-export function beginPlay(child: ChildState, game: GameId, now: number, rng: Rng, deps: PlayDeps): Play {
-  const plan = planSession(child, game, now, rng);
+export type Planner = (child: ChildState, game: GameId, now: number, rng: Rng) => SessionPlan;
+
+export function beginPlay(child: ChildState, game: GameId, now: number, rng: Rng, deps: PlayDeps, planner: Planner = planSession): Play {
+  const plan = planner(child, game, now, rng);
   const play: Play = { game, child, runner: startSession(plan, now), events: [], answers: 0, finished: false };
   return finishIfDone(play, now, deps);
 }

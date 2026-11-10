@@ -185,6 +185,11 @@ describe('session runner: answers', () => {
     expect(r.answers[0]!.muted).toBe(false);
   });
 
+  it('clears muted when the prompt is heard later, before the answer', () => {
+    const r = run(startSession(plan(q(blank)), T0), [{ type: 'speechFailed' }, { type: 'speechHeard' }, tap(3)]);
+    expect(r.answers[0]!.muted).toBe(false);
+  });
+
   it('records the time to the first tap, and never uses it', () => {
     const fast = run(startSession(plan(q(blank)), T0), [tap(3, T0 + 100)]);
     const slow = run(startSession(plan(q(blank)), T0), [tap(3, T0 + 60_000)]);

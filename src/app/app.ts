@@ -18,9 +18,9 @@ import { applyEvents, createCollectionStore, type Collection } from '../rewards'
 import type { RunnerEvent } from '../session';
 import { findCreature, type Art, type Creature } from '../theme';
 import { h } from '../ui/dom';
-import { LINES, nickname, themed, type OffScreenKind, type Speaker, type Utterance } from '../voice';
+import { LINES, nickname, themed, type Line, type OffScreenKind, type SpeakResult, type Speaker, type Utterance } from '../voice';
 import { hubGames } from './hub';
-import { advancePlay, beginPlay, type Play } from './play';
+import { advancePlay, beginPlay, type Play, type Planner } from './play';
 import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles';
 import { CELEBRATION_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, pickOffScreen } from './rest';
 import { openCollection, openProfile, saveQuietly } from './store';
@@ -33,6 +33,8 @@ export interface AppDeps {
   readonly speaker: Speaker;
   readonly now: () => number;
   readonly rng: Rng;
+  /** Tests only: plan sessions some other way than the engine's planSession. */
+  readonly plan?: Planner;
 }
 
 interface Current {
@@ -60,31 +62,28 @@ export function createApp(deps: AppDeps): void {
     b.addEventListener('click', onTap);
     return b;
   };
-  const repeatButton = (what: () => Utterance | null) =>
+  const repeatButton = (what: () => Utterance | null, onResult?: (r: SpeakResult) => void) =>
     button('icon-btn repeat', 'Say it again', '🔊', () => {
       const u = what();
-      if (u) void say(u);
+      if (u) void say(u).then((r) => onResult?.(r));
     });
+  // A new screen's first line cuts off the old screen's speech; nothing else stops it.
   const screen = (cls: string, ...children: (Element | null)[]) => {
     token++;
     onVisible = null;
-    speaker.stop();
     root.replaceChildren(h(doc, 'section', { class: `screen ${cls}` }, ...children));
     return token;
   };
   const art = (a: Art, cls = 'art') =>
     h(doc, 'div', { class: cls, style: `background:${a.tint}`, 'aria-hidden': 'true' }, h(doc, 'span', { class: 'glyph' }, a.glyph), a.badge ? h(doc, 'span', { class: 'badge' }, a.badge) : null);
 
-  // iOS allows speech only after a touch: unlock on the first one.
-  doc.addEventListener(
-    'pointerdown',
-    () => {
-      if (unlocked) return;
-      unlocked = true;
-      speaker.unlock();
-    },
-    { capture: true },
-  );
+  // iOS allows speech only after a touch: unlock on the first one, whichever event it arrives as.
+  const unlock = () => {
+    if (unlocked) return;
+    unlocked = true;
+    speaker.unlock();
+  };
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click']) doc.addEventListener(type, unlock, { capture: true });
   doc.addEventListener('visibilitychange', () => {
     if (doc.hidden) return speaker.stop();
     speaker.resume();
@@ -95,6 +94,7 @@ export function createApp(deps: AppDeps): void {
 
   function showPicker() {
     current = null;
+    speaker.stop();
     const cards = APP_PROFILES.map((p) => {
       const face = h(doc, 'span', { class: 'face' }, p.theme.avatar);
       const card = button(`card ${p.id}`, p.nickname, face, () => pickProfile(p.id));
@@ -112,27 +112,28 @@ export function createApp(deps: AppDeps): void {
 
   function pickProfile(id: ProfileId) {
     const profile = appProfile(id);
-    void say([LINES.hello(nickname(profile.id, profile.nickname))]);
+    const hello = LINES.hello(nickname(profile.id, profile.nickname));
     const opened = openProfile(id, adapter, now());
-    if (opened.kind === 'newer-version') return showAskGrownUp(profile);
+    if (opened.kind === 'newer-version') return showAskGrownUp(profile, hello);
     const col = openCollection(id, collections);
     current = { profile, child: opened.state, canSave: opened.canSave, collection: col.collection, collectionCanSave: col.canSave };
-    showHub(false);
+    showHub(hello);
   }
 
-  function showAskGrownUp(profile: AppProfile) {
+  function showAskGrownUp(profile: AppProfile, hello: Line) {
     const line = LINES.askAGrownUp();
     screen(
       'grown-up',
       h(doc, 'div', { class: 'topbar' }, button('icon-btn', 'Back', '⬅️', showPicker), h(doc, 'span', { class: 'who' }, profile.theme.avatar), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
       h(doc, 'div', { class: 'big-art', 'aria-hidden': 'true' }, '🧑‍🏫'),
     );
-    void say(line);
+    void say([hello, ...line]);
   }
 
   // ---------- Hub
 
-  function showHub(speak = true) {
+  /** Every arrival at the hub says its prompt; arriving from the picker greets the child first. */
+  function showHub(greeting?: Line) {
     const cur = current;
     if (!cur) return showPicker();
     const { games, highlighted } = hubGames(cur.child, now(), BUILT_GAMES);
@@ -155,7 +156,7 @@ export function createApp(deps: AppDeps): void {
       ),
       h(doc, 'div', { class: 'tiles' }, ...tiles),
     );
-    if (speak) void say([LINES.pickAGame()]);
+    void say(greeting ? [greeting, LINES.pickAGame()] : [LINES.pickAGame()]);
   }
 
   // ---------- A session
@@ -170,7 +171,7 @@ export function createApp(deps: AppDeps): void {
         if (cur.canSave) adapter.save(s);
       },
     };
-    let play: Play = beginPlay(cur.child, game, now(), rng, playDeps);
+    let play: Play = beginPlay(cur.child, game, now(), rng, playDeps, deps.plan);
     let lastKey = '';
     const main = h(doc, 'div', { class: 'main' });
     const promptNow = (): Utterance | null =>
@@ -184,12 +185,19 @@ export function createApp(deps: AppDeps): void {
         button('icon-btn', 'Back to the games', '🏠', () => showHub()),
         h(doc, 'span', { class: 'who' }, theme.avatar),
         h(doc, 'span', { class: 'spacer' }),
-        repeatButton(promptNow),
+        repeatButton(promptNow, (r) => heardOrNot(r)),
       ),
       main,
     );
     const live = () => my === token;
     const still = (key: string) => live() && lastKey === key;
+    // The voice gate: only a genuine failure mutes the question; a line we cut off ourselves says nothing.
+    const heardOrNot = (r: SpeakResult) => {
+      const phase = play.runner.phase.kind;
+      if (phase !== 'ready' && phase !== 'answer') return;
+      if (r.outcome === 'unheard') dispatch({ type: 'speechFailed' });
+      if (r.outcome === 'heard') dispatch({ type: 'speechHeard' });
+    };
 
     const dispatch = (e: RunnerEvent) => {
       if (!live()) return;
@@ -244,9 +252,9 @@ export function createApp(deps: AppDeps): void {
       };
       switch (phase.kind) {
         case 'ready': {
-          const r = prompt ? await say(prompt) : { heard: true };
+          const r: SpeakResult = prompt ? await say(prompt) : { outcome: 'heard' };
           if (!still(key)) return;
-          if (!r.heard) dispatch({ type: 'speechFailed' });
+          heardOrNot(r);
           dispatch({ type: 'show' });
           return;
         }
@@ -262,7 +270,7 @@ export function createApp(deps: AppDeps): void {
         case 'answer': {
           if (!prompt) return;
           const r = await say(prompt);
-          if (still(key) && !r.heard) dispatch({ type: 'speechFailed' });
+          if (still(key)) heardOrNot(r);
           return;
         }
         case 'showAnswer':

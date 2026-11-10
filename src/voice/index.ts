@@ -1,4 +1,4 @@
 /** Spoken lines and the speaker. Every prompt is spoken; nothing depends on reading. */
 export { LINES, allSampleUtterances, nickname, themed, type OffScreenKind } from './catalogue';
 export { lineText, utteranceText, type Line, type Piece, type Utterance } from './line';
-export { browserSpeechDeps, createDeviceSpeaker, createSilentSpeaker, type SpeakResult, type Speaker } from './speaker';
+export { browserSpeechDeps, createDeviceSpeaker, createSilentSpeaker, type SpeakResult, type Speaker, type SpeechLike, type UtteranceLike } from './speaker';

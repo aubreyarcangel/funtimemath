@@ -6,8 +6,12 @@
 import { utteranceText, type Utterance } from './line';
 
 export interface SpeakResult {
-  /** False when speech is unavailable, errored, or never started. Feeds the voice gate. */
-  readonly heard: boolean;
+  /**
+   * heard: played (or started, where iOS never reports the end).
+   * unheard: speech unavailable, a genuine error, or it never started. Feeds the voice gate.
+   * cancelled: cut off by our own next line or stop(). Says nothing about the device.
+   */
+  readonly outcome: 'heard' | 'unheard' | 'cancelled';
 }
 
 export interface Speaker {
@@ -71,25 +75,33 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
       null;
   };
   // On iOS, cancel-then-speak with nothing to cancel can swallow the new utterance.
+  // The line now speaking, if any: settle it as cancelled when we cut it off ourselves.
+  let cancelActive: (() => void) | null = null;
   const stop = () => {
+    cancelActive?.();
+    cancelActive = null;
     if (synth && (synth.speaking || synth.pending)) synth.cancel();
   };
   return {
     available: synth !== null && makeUtterance !== null,
     say(utterance) {
       return new Promise<SpeakResult>((resolve) => {
-        if (!synth || !makeUtterance) return resolve({ heard: false });
+        if (!synth || !makeUtterance) return resolve({ outcome: 'unheard' });
         if (voice === null) pickVoice();
         const text = utteranceText(utterance);
         let started = false;
         let settled = false;
-        const finish = (heard: boolean) => {
+        const settle = (outcome: SpeakResult['outcome']) => {
           if (settled) return;
           settled = true;
-          resolve({ heard });
+          if (cancelActive === cancelThis) cancelActive = null;
+          resolve({ outcome });
         };
+        const finish = (heard: boolean) => settle(heard ? 'heard' : 'unheard');
+        const cancelThis = () => settle('cancelled');
         try {
           stop();
+          cancelActive = cancelThis;
           const u = makeUtterance(text);
           if (voice) u.voice = voice;
           u.lang = (voice as { lang?: string } | null)?.lang ?? 'en-US';
@@ -139,7 +151,7 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
 export function createSilentSpeaker(): Speaker {
   return {
     available: false,
-    say: async () => ({ heard: false }),
+    say: async () => ({ outcome: 'unheard' as const }),
     stop: () => {},
     unlock: () => {},
     resume: () => {},

@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import { dayNumber } from './calendar';
+import { dueChecks } from './checks';
+import { DEFAULTS } from './config';
+import { getSkill, type SkillId, type Stage } from './skills';
+import { createChildState, isStageOffered, type ChildState } from './state';
+import { at, miss, ok, passAllGates, passGate, play } from './test-helpers';
+
+const GATE_TIME = at(2026, 10, 5, 10);
+
+function check(state: ChildState, skill: SkillId, stage: Stage, results: boolean[], now: number) {
+  return play(state, skill, stage, results, now, 'check');
+}
+
+const counters = (s: ChildState) => s.skills['k-see-to-5']!.stages.counters!;
+
+describe('delayed-check scheduling', () => {
+  const gated = passGate(createChildState('rex'), 'k-see-to-5', 'counters', GATE_TIME);
+
+  it('the sanity of the test clock: tests run in a zone with daylight saving', () => {
+    expect(new Date(2026, 0, 15).getTimezoneOffset()).toBe(300);
+    expect(new Date(2026, 6, 15).getTimezoneOffset()).toBe(240);
+  });
+
+  it('records the gate day as a local calendar day', () => {
+    expect(counters(gated).gatePassedDay).toBe(dayNumber(GATE_TIME));
+  });
+
+  it('nothing is due on the gate day', () => {
+    expect(dueChecks(gated, at(2026, 10, 5, 23, 59))).toEqual([]);
+  });
+
+  it('falls due on gate day +1, +3 and +7', () => {
+    let s = gated;
+    const due1 = dueChecks(s, at(2026, 10, 6, 9));
+    expect(due1).toEqual([
+      expect.objectContaining({ skill: 'k-see-to-5', stage: 'counters', checkNumber: 1, remaining: DEFAULTS.checkLength }),
+    ]);
+    s = check(s, 'k-see-to-5', 'counters', ok(4), at(2026, 10, 6, 9)).state;
+    expect(counters(s).checksPassed).toBe(1);
+    expect(dueChecks(s, at(2026, 10, 6, 18))).toEqual([]);
+    expect(dueChecks(s, at(2026, 10, 7, 9))).toEqual([]);
+    expect(dueChecks(s, at(2026, 10, 8, 9))).toEqual([expect.objectContaining({ checkNumber: 2 })]);
+    s = check(s, 'k-see-to-5', 'counters', ok(4), at(2026, 10, 8, 9)).state;
+    for (const d of [9, 10, 11]) expect(dueChecks(s, at(2026, 10, d, 9))).toEqual([]);
+    expect(dueChecks(s, at(2026, 10, 12, 9))).toEqual([expect.objectContaining({ checkNumber: 3 })]);
+  });
+
+  it('crosses local midnight: 23:50 gate, check due ten minutes after midnight', () => {
+    const s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', at(2026, 3, 9, 23, 50));
+    expect(dueChecks(s, at(2026, 3, 9, 23, 59))).toEqual([]);
+    expect(dueChecks(s, at(2026, 3, 10, 0, 10))).toHaveLength(1);
+  });
+
+  it('counts calendar days, not 24-hour periods, across the daylight-saving change', () => {
+    // US clocks fall back on 1 November 2026.
+    const s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', at(2026, 10, 31, 23, 30));
+    expect(dueChecks(s, at(2026, 11, 1, 0, 5))).toHaveLength(1);
+  });
+
+  it('after a multi-week absence, overdue checks happen on return, one per day, in order', () => {
+    let s = gated;
+    const back = (d: number) => at(2026, 10, 5 + d, 16);
+    expect(dueChecks(s, back(21))).toEqual([expect.objectContaining({ checkNumber: 1 })]);
+    s = check(s, 'k-see-to-5', 'counters', ok(4), back(21)).state;
+    expect(dueChecks(s, back(21))).toEqual([]);
+    expect(dueChecks(s, back(22))).toEqual([expect.objectContaining({ checkNumber: 2 })]);
+    s = check(s, 'k-see-to-5', 'counters', ok(4), back(22)).state;
+    expect(dueChecks(s, back(22))).toEqual([]);
+    s = check(s, 'k-see-to-5', 'counters', ok(4), back(23)).state;
+    expect(counters(s).status).toBe('mastered');
+  });
+
+  it('a check counts only when one is due; extra check answers are not scored', () => {
+    const r = check(gated, 'k-see-to-5', 'counters', ok(4), at(2026, 10, 5, 12));
+    expect(r.scored).toBe(0);
+    expect(counters(r.state).checksPassed).toBe(0);
+  });
+
+  it('a check can be finished in a later session the same day', () => {
+    const day1 = at(2026, 10, 6, 9);
+    let s = check(gated, 'k-see-to-5', 'counters', ok(2), day1).state;
+    expect(dueChecks(s, at(2026, 10, 6, 15))).toEqual([expect.objectContaining({ remaining: 2 })]);
+    s = check(s, 'k-see-to-5', 'counters', ok(2), at(2026, 10, 6, 15)).state;
+    expect(counters(s).checksPassed).toBe(1);
+  });
+
+  it('a half-done check is started afresh on a later day', () => {
+    const s = check(gated, 'k-see-to-5', 'counters', ok(2), at(2026, 10, 6, 9)).state;
+    expect(dueChecks(s, at(2026, 10, 7, 9))).toEqual([expect.objectContaining({ remaining: 4 })]);
+  });
+});
+
+describe('mastered and slip', () => {
+  const gated = passGate(createChildState('rex'), 'k-see-to-5', 'counters', GATE_TIME);
+
+  it('a check passes at 3 of 4 first tries', () => {
+    const s = check(gated, 'k-see-to-5', 'counters', [true, false, true, true], at(2026, 10, 6)).state;
+    expect(counters(s).checksPassed).toBe(1);
+    expect(counters(s).status).toBe('awaitingChecks');
+  });
+
+  it('is mastered only after all three checks pass', () => {
+    let s = check(gated, 'k-see-to-5', 'counters', ok(4), at(2026, 10, 6)).state;
+    s = check(s, 'k-see-to-5', 'counters', ok(4), at(2026, 10, 8)).state;
+    expect(counters(s).status).toBe('awaitingChecks');
+    s = check(s, 'k-see-to-5', 'counters', ok(4), at(2026, 10, 12)).state;
+    expect(counters(s).status).toBe('mastered');
+    expect(dueChecks(s, at(2026, 10, 30))).toEqual([]);
+  });
+
+  it('a failed check is a slip: back to practice, window cleared, checks reset', () => {
+    let s = check(gated, 'k-see-to-5', 'counters', ok(4), at(2026, 10, 6)).state;
+    const before = s;
+    s = check(s, 'k-see-to-5', 'counters', [true, false, false, true], at(2026, 10, 8)).state;
+    const c = counters(s);
+    expect(c.status).toBe('practice');
+    expect(c.window).toEqual([]);
+    expect(c.checksPassed).toBe(0);
+    expect(c.gatePassedDay).toBeNull();
+    expect(c.slips).toBe(1);
+    // Later stages already unlocked stay unlocked.
+    expect(s.skills['k-see-to-5']!.stages.blank!.status).toBe(before.skills['k-see-to-5']!.stages.blank!.status);
+    expect(isStageOffered(s, 'k-see-to-5', 'blank')).toBe(true);
+    expect(dueChecks(s, at(2026, 10, 12))).toEqual([]);
+  });
+
+  it('a slip removes nothing: sessions, unlocked skills and earned mastery stay', () => {
+    const def = getSkill('k-see-to-5');
+    let s = passAllGates(createChildState('rex'), 'k-see-to-5', def.stages, GATE_TIME);
+    const opened = s.skills['k-see-6-to-10']!.stages.counters!.status;
+    expect(opened).toBe('practice');
+    s = check(s, 'k-see-to-5', 'missing', miss(4), at(2026, 10, 6)).state;
+    expect(s.skills['k-see-to-5']!.stages.missing!.status).toBe('practice');
+    expect(s.skills['k-see-to-5']!.stages.fast!.status).not.toBe('locked');
+    expect(s.skills['k-see-6-to-10']!.stages.counters!.status).toBe('practice');
+  });
+
+  it('after a slip, re-passing the gate schedules fresh checks from the new gate day', () => {
+    let s = check(gated, 'k-see-to-5', 'counters', miss(4), at(2026, 10, 6)).state;
+    s = play(s, 'k-see-to-5', 'counters', ok(10), at(2026, 10, 6, 15)).state;
+    expect(counters(s).gatePassedDay).toBe(dayNumber(at(2026, 10, 6)));
+    expect(dueChecks(s, at(2026, 10, 7))).toEqual([expect.objectContaining({ checkNumber: 1 })]);
+  });
+
+  it('emits skillMastered once, when the last stage of the skill is mastered', () => {
+    const def = getSkill('k-see-6-to-10');
+    let s = passAllGates(createChildState('rex'), 'k-see-to-5', getSkill('k-see-to-5').stages, GATE_TIME);
+    s = passAllGates(s, 'k-see-6-to-10', def.stages, GATE_TIME);
+    const events = [];
+    for (const day of [6, 8, 12]) {
+      for (const stage of def.stages) {
+        const r = check(s, 'k-see-6-to-10', stage, ok(4), at(2026, 10, day));
+        s = r.state;
+        events.push(...r.events);
+      }
+    }
+    expect(events).toEqual([{ type: 'skillMastered', skill: 'k-see-6-to-10', day: dayNumber(at(2026, 10, 12)) }]);
+    expect(s.skills['k-see-6-to-10']!.masteryAwarded).toBe(true);
+  });
+});

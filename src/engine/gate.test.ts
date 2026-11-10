@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { factsForSkill, factKey } from './items';
+import { unlockedGames } from './plan';
 import { recordAnswer } from './record';
 import { createChildState, isStageOffered } from './state';
 import { answer, at, miss, ok, passAllGates, passGate, play } from './test-helpers';
@@ -56,14 +57,27 @@ describe('accuracy gate', () => {
     expect(s.skills['k-see-to-5']!.stages.counters!.gatePassedDay).not.toBeNull();
   });
 
-  it('unlocks skills whose prerequisites are met', () => {
-    const s = passAllGates(start, 'k-see-to-5', ['counters', 'blank', 'numerals'], NOW);
-    expect(s.skills['k-see-6-to-10']!.stages.counters!.status).toBe('locked');
-    const t = passGate(s, 'k-see-to-5', 'missing', NOW);
+  it('unlocks skills once each prerequisite has passed its counters stage', () => {
+    expect(start.skills['k-see-6-to-10']!.stages.counters!.status).toBe('locked');
+    const t = passGate(start, 'k-see-to-5', 'counters', NOW);
     expect(t.skills['k-see-6-to-10']!.stages.counters!.status).toBe('practice');
     expect(t.skills['k-split-to-5']!.stages.counters!.status).toBe('practice');
-    // k-split-to-10 also needs k-split-to-5
+    // k-split-to-10 also needs k-split-to-5 and k-see-6-to-10
     expect(t.skills['k-split-to-10']!.stages.counters!.status).toBe('locked');
+    const u = passGate(passGate(t, 'k-split-to-5', 'counters', NOW), 'k-see-6-to-10', 'counters', NOW);
+    expect(u.skills['k-split-to-10']!.stages.counters!.status).toBe('practice');
+  });
+
+  it('opens Bond builder for a fresh kindergarten child after k-see-to-5 counters', () => {
+    expect(unlockedGames(start)).toEqual(['flash-frame']);
+    const t = passGate(start, 'k-see-to-5', 'counters', NOW);
+    expect(unlockedGames(t)).toEqual(['flash-frame', 'bond-builder']);
+  });
+
+  it('a newly opened skill still starts at counters; numerals wait for its own counters gate', () => {
+    const t = passGate(start, 'k-see-to-5', 'counters', NOW);
+    expect(isStageOffered(t, 'k-split-to-5', 'counters')).toBe(true);
+    expect(isStageOffered(t, 'k-split-to-5', 'numerals')).toBe(false);
   });
 
   it('does not let answers for a locked stage count', () => {

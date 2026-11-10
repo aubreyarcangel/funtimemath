@@ -80,12 +80,13 @@ describe('what goes into a session', () => {
   it('mostly practises the current stage of the furthest-unlocked skill, with review mixed in', () => {
     const s = passAllGates(createChildState('rex'), 'k-see-to-5', ['counters', 'blank'], DAY0);
     const qs = questions(planSession(s, 'flash-frame', DAY0, seededRng(5)));
-    const focus = qs.filter((q) => q.skill === 'k-see-to-5' && q.stage === 'numerals');
-    const review = qs.filter((q) => q.stage === 'counters' || q.stage === 'blank');
-    expect(focus.length).toBeGreaterThanOrEqual(Math.floor((qs.length * 2) / 3));
+    // k-see-6-to-10 opened when k-see-to-5 passed counters; it is now the furthest skill.
+    const isFocus = (q: QuestionSpec) => q.skill === 'k-see-6-to-10' && q.stage === 'counters';
+    const review = qs.filter((q) => q.skill === 'k-see-to-5');
+    expect(qs.filter(isFocus).length).toBeGreaterThanOrEqual(Math.floor((qs.length * 2) / 3));
     expect(review.length).toBeGreaterThan(0);
     // Review is interleaved, not bunched at the end.
-    expect(qs.slice(0, 3).some((q) => q.stage !== 'numerals')).toBe(true);
+    expect(qs.slice(0, 3).some((q) => !isFocus(q))).toBe(true);
   });
 
   it('opens with due delayed checks, unhelped and flagged as checks', () => {
@@ -168,9 +169,12 @@ describe('games', () => {
   });
 
   it('otherwise suggests the game holding the least-advanced skill', () => {
-    let s = passAllGates(createChildState('rex'), 'k-see-to-5', getSkill('k-see-to-5').stages, DAY0);
-    s = passGate(s, 'k-see-6-to-10', 'counters', DAY0);
-    // Same day: no checks due. Bond builder's k-split-to-5 has no stage passed.
+    let s = createChildState('rex');
+    for (const skill of ['k-see-to-5', 'k-see-6-to-10', 'k-more-to-10', 'k-teens'] as const) {
+      s = passGate(s, skill, 'counters', DAY0);
+    }
+    // Same day: no checks due. Every Flash frame skill has a stage through the gate;
+    // Bond builder's k-split-to-5 has none.
     expect(suggestedGame(s, DAY0)).toBe('bond-builder');
   });
 });

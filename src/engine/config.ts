@@ -30,7 +30,7 @@ export const DEFAULTS = {
   /** In the practice part of a session, every Nth question is review. */
   reviewEvery: 3,
   /** A prerequisite skill counts as met once this stage has passed its accuracy gate. */
-  prerequisiteStage: 'missing',
+  prerequisiteStage: 'counters',
 } as const;
 
 export type Defaults = typeof DEFAULTS;

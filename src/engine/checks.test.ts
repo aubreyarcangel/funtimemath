@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { dayNumber } from './calendar';
 import { dueChecks } from './checks';
 import { DEFAULTS } from './config';
-import { finishSession } from './record';
+import { finishSession, recordAnswer, settleClock } from './record';
 import { adultSummary } from './summary';
 import { getSkill, type SkillId, type Stage } from './skills';
 import { createChildState, isStageOffered, type ChildState } from './state';
-import { at, miss, ok, passAllGates, passGate, play } from './test-helpers';
+import { answer, at, miss, ok, passAllGates, passGate, play } from './test-helpers';
 
 const GATE_TIME = at(2026, 10, 5, 10);
 
@@ -87,6 +87,35 @@ describe('delayed-check scheduling', () => {
     expect(dueChecks(s, at(2026, 11, 11))).toEqual([expect.objectContaining({ checkNumber: 1 })]);
     const checked = check(s, 'k-see-to-5', 'counters', PASS, at(2026, 11, 11)).state;
     expect(counters(checked).checksPassed).toBe(1);
+  });
+
+  describe('a future-dated gate day becomes reachable without any scored answer', () => {
+    const wrong = passGate(createChildState('rex'), 'k-see-to-5', 'counters', at(2030, 6, 1));
+    const today = at(2026, 11, 10);
+    const dueTomorrow = (s: ChildState) => {
+      expect(dueChecks(s, at(2026, 11, 10, 20))).toEqual([]);
+      expect(dueChecks(s, at(2026, 11, 11))).toEqual([expect.objectContaining({ checkNumber: 1 })]);
+    };
+
+    it('settleClock on opening the profile fixes it', () => {
+      const s = settleClock(wrong, today);
+      expect(counters(s).gatePassedDay).toBe(dayNumber(today));
+      dueTomorrow(s);
+    });
+
+    it('a session with no answers at all fixes it when it finishes', () => {
+      dueTomorrow(finishSession(wrong, 'flash-frame', today).state);
+    });
+
+    it('an unscored answer (muted must-hear question) still fixes it', () => {
+      const r = recordAnswer(wrong, answer('k-see-to-5', 'blank', true, { muted: true }), today);
+      expect(r.scored).toBe(false);
+      dueTomorrow(r.state);
+    });
+
+    it('settleClock leaves a correct state untouched', () => {
+      expect(settleClock(gated, at(2026, 10, 6))).toBe(gated);
+    });
   });
 
   it('a last check recorded under a wrong future clock does not block the next one', () => {

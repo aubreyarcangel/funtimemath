@@ -42,7 +42,7 @@ export {
   type StageRecord,
   type StageStatus,
 } from './state';
-export { recordAnswer, finishSession, type Answer, type EngineEvent, type RecordResult } from './record';
+export { recordAnswer, finishSession, settleClock, type Answer, type EngineEvent, type RecordResult } from './record';
 export { dueChecks, type DueCheck } from './checks';
 export { flashDurationMs } from './flash';
 export {

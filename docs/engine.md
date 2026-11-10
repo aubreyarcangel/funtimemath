@@ -14,6 +14,7 @@ Import from `src/engine` (the `index.ts` barrel).
 | `setGrade(state, grade)` | The only way a grade changes. Adds the new grade's skills; removes nothing. |
 | `recordAnswer(state, answer, now)` | Scores one answered item. Returns `{ state, events, scored }`. |
 | `finishSession(state, game, now)` | Ends a **session**. Returns `{ state, events }` with `sessionFinished`. |
+| `settleClock(state, now)` | Call when a profile is opened: re-dates any day stored under a wrong, future clock to today. |
 | `planSession(state, game, now, rng)` | The ordered steps of one session: questions with their meta, and one play break. |
 | `unlockedGames(state)` | Games the hub may show. |
 | `suggestedGame(state, now)` | Today's highlighted game, or null. |
@@ -195,7 +196,8 @@ The numerals, missing and fast stages are offered only after that skill's own co
 Stored calendar days later than today can only come from a device clock that was wrong and ahead. These days are the gate day, last check day, mastered day, slip day, placement day and last session day. Two things handle them:
 
 - When deciding what is due, they are read as today, so `nextCheckDay` never lands years ahead.
-- `recordAnswer` and `finishSession` write them back as today. So after the clock is corrected, the first session re-dates the gate, and the next check falls due the following day.
+- They are written back as today by `settleClock(state, now)`, which the app should call when a profile is opened. `recordAnswer` (even for an unscored answer) and `finishSession` (even for a session with no answers) do the same.
+- So after the clock is corrected, the gate is re-dated to today as soon as the profile is opened or played, and the next check falls due at the normal offset from that day. Tests cover each of these paths.
 
 ### Grade 1 placement
 
@@ -343,7 +345,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 25. **Adult summary** definitions are as above.
 26. **`finishSession` always emits `sessionFinished`,** even for a session with no answers.
 27. **Answers for a locked or not-offered stage are not scored.**
-28. **Clock safety.** Future stored days are read as today when planning, and written back as today by `recordAnswer` and `finishSession`. Reading them as today alone is not enough: the due day would move to tomorrow every day.
+28. **Clock safety.** Future stored days are read as today when planning, and written back as today by `settleClock`, `recordAnswer` and `finishSession`. Reading them as today alone is not enough: the due day would move to tomorrow every day. The engine cannot write during `planSession` or `dueChecks`, which are pure queries, so the app should call `settleClock` when a profile opens.
 29. **Load normalises rather than rejects** wherever a field can take its new-record default. Only a save with no usable version, profile, grade or skills is rejected.
 
 ## Known limits

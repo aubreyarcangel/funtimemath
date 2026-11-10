@@ -298,6 +298,17 @@ function slipPlacedSkill(state: ChildState, skill: SkillId, today: number, check
   return withSkill(state, skill, { ...skillRec, stages, placement: { ...skillRec.placement!, track: 'slipped' } });
 }
 
+/**
+ * Write any stored calendar day later than today back as today. Call it when
+ * a profile is opened, so checks dated under a wrong, future clock fall due
+ * at the normal offset from today even if no answer is recorded.
+ * recordAnswer and finishSession do the same. Returns the same object when
+ * nothing needs changing.
+ */
+export function settleClock(state: ChildState, now: number): ChildState {
+  return clampFutureDays(state, dayNumber(now));
+}
+
 /** End a session. Always emits sessionFinished (an egg, whatever the score). */
 export function finishSession(
   state: ChildState,

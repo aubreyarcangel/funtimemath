@@ -6,12 +6,13 @@
  * Each simulated child:
  * 1. practises one skill stage (k-see-to-5, counters) for up to 40 questions;
  * 2. if the accuracy gate passed, plays one session a day for 28 days: any due
- *    delayed check first (4 questions), then 13 practice questions if the
+ *    delayed check first (DEFAULTS.checkLength questions), then 13 practice questions if the
  *    stage is back in practice after a slip.
  * Every answer is right with probability p, independently.
  */
 import { describe, expect, it } from 'vitest';
 import { dueChecks } from './checks';
+import { DEFAULTS } from './config';
 import { recordAnswer } from './record';
 import { seededRng } from './rng';
 import { createChildState, type ChildState } from './state';
@@ -46,7 +47,7 @@ function simulate(p: number, seed: number): Outcome {
     for (let d = 1; d <= 28 && status(s) !== 'mastered'; d++) {
       const now = day(d);
       if (dueChecks(s, now).some((c) => c.skill === SKILL && c.stage === STAGE)) {
-        for (let i = 0; i < 4; i++) s = recordAnswer(s, answer(SKILL, STAGE, rng() < p, { kind: 'check' }), now).state;
+        for (let i = 0; i < DEFAULTS.checkLength; i++) s = recordAnswer(s, answer(SKILL, STAGE, rng() < p, { kind: 'check' }), now).state;
       }
       if (status(s) === 'practice') {
         for (let i = 0; i < 13; i++) s = recordAnswer(s, answer(SKILL, STAGE, rng() < p), now).state;
@@ -84,22 +85,23 @@ describe('simulated children at steady accuracy', () => {
   it('a 50% child almost never passes the gate and almost never reaches mastered', () => {
     const r = results.get(0.5)!;
     expect(r.gateWithin40).toBeLessThan(0.15);
-    expect(r.masteredOverall).toBeLessThan(0.01);
+    expect(r.masteredOverall).toBeLessThan(0.005);
   });
 
   it('a 70% child sometimes passes the gate, and checks catch many of those', () => {
     const r = results.get(0.7)!;
     expect(r.gateWithin40).toBeGreaterThan(0.2);
     expect(r.gateWithin40).toBeLessThan(0.9);
-    expect(r.masteredOverall).toBeLessThan(r.gateWithin40);
-    // Most 70% children slip at least once; with daily play they can retry their way through.
-    expect(r.masteredNoSlipGivenGate).toBeLessThan(0.4);
+    expect(r.masteredOverall).toBeLessThan(0.4);
+    // Six-question checks at 5 of 6: about 0.42 per check, so very few pass all three first time.
+    expect(r.masteredNoSlipGivenGate).toBeLessThan(0.15);
   });
 
   it('a 90% child nearly always passes the gate and usually reaches mastered', () => {
     const r = results.get(0.9)!;
     expect(r.gateWithin40).toBeGreaterThan(0.9);
-    expect(r.masteredGivenGate).toBeGreaterThan(0.6);
+    expect(r.masteredGivenGate).toBeGreaterThan(0.9);
+    expect(r.masteredNoSlipGivenGate).toBeGreaterThan(0.55);
   });
 
   it('more accurate children do better at every step', () => {

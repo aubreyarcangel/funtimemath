@@ -118,12 +118,12 @@ describe('what goes into a session', () => {
     // Finish the first four stages' checks for day +1 so the fast check comes up.
     const next = at(2026, 11, 3);
     for (const d of dueChecks(s, next).slice(0, 4)) {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < DEFAULTS.checkLength; i++) {
         s = recordAnswer(s, answer(d.skill, d.stage, true, { kind: 'check' }), next).state;
       }
     }
     const fast = questions(planSession(s, 'flash-frame', next, seededRng(1))).filter((q) => q.kind === 'check');
-    expect(fast.length).toBe(4);
+    expect(fast.length).toBe(DEFAULTS.checkLength);
     expect(fast.every((q) => q.stage === 'fast' && q.flashMs === 500)).toBe(true);
   });
 

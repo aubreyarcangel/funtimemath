@@ -13,10 +13,14 @@ export const DEFAULTS = {
   passCount: 9,
   /** Delayed checks fall due this many calendar days after the gate day. */
   checkOffsetsDays: [1, 3, 7],
-  /** Questions in one delayed check (and in one placement set). */
-  checkLength: 4,
-  /** First-try correct answers needed to pass a check or placement set. */
-  checkPassCount: 3,
+  /** Questions in one delayed check. */
+  checkLength: 6,
+  /** First-try correct answers needed to pass a delayed check. */
+  checkPassCount: 5,
+  /** Questions in one grade 1 placement set. */
+  placementLength: 4,
+  /** First-try correct answers needed to pass a placement set. */
+  placementPassCount: 3,
   /** Questions in a session, inclusive bounds. */
   sessionLength: { min: 12, max: 15 },
   /** Flash display durations, longest first. Only the picture is timed. */

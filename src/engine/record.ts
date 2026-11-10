@@ -203,10 +203,10 @@ function recordPlacement(state: ChildState, answer: Answer, today: number): Chil
   const def = getSkill(skill);
   const skillRec = state.skills[skill]!;
   const results = [...skillRec.placement!.results, answer.firstTryCorrect];
-  if (results.length < DEFAULTS.checkLength) {
+  if (results.length < DEFAULTS.placementLength) {
     return withSkill(state, skill, { ...skillRec, placement: { status: 'pending', results, day: today } });
   }
-  const passed = results.filter(Boolean).length >= DEFAULTS.checkPassCount;
+  const passed = results.filter(Boolean).length >= DEFAULTS.placementPassCount;
   const stages: Partial<Record<Stage, StageRecord>> = { ...skillRec.stages };
   if (passed) {
     // Treated as gate-passed at every stage; delayed checks still apply.

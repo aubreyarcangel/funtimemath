@@ -45,7 +45,7 @@ describe('flash duration stepping', () => {
   it('delayed-check answers do not move the duration', () => {
     const gated = play(start, 'k-see-to-5', 'counters', ok(10), NOW).state;
     const dur = flashDurationMs(gated, 'k-see-to-5', 'counters');
-    const s = play(gated, 'k-see-to-5', 'counters', miss(4), at(2026, 11, 11), 'check').state;
+    const s = play(gated, 'k-see-to-5', 'counters', miss(DEFAULTS.checkLength), at(2026, 11, 11), 'check').state;
     expect(flashDurationMs(s, 'k-see-to-5', 'counters')).toBe(dur);
   });
 });

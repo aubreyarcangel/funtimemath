@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dayNumber } from './calendar';
 import { dueChecks } from './checks';
+import { DEFAULTS } from './config';
 import { unlockedGames } from './plan';
 import { getSkill, skillsForGrade } from './skills';
 import { createChildState, setGrade } from './state';
@@ -19,6 +20,13 @@ describe('grade 1 placement of the kindergarten skills', () => {
       for (const stage of def.stages) expect(rec.stages[stage]!.status).toBe('locked');
     }
     expect(fresh.skills['g1-pairs-to-10']!.stages.counters!.status).toBe('locked');
+  });
+
+  it('a placement set has its own length and pass mark, separate from delayed checks', () => {
+    expect(DEFAULTS.placementLength).toBe(4);
+    expect(DEFAULTS.placementPassCount).toBe(3);
+    const three = play(fresh, 'k-see-to-5', 'counters', ok(3), NOW, 'placement').state;
+    expect(three.skills['k-see-to-5']!.placement?.status).toBe('pending');
   });
 
   it('only games holding a kindergarten skill are open before placement', () => {

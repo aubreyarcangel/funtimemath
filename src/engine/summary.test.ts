@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULTS } from './config';
 import { getSkill } from './skills';
 import { createChildState } from './state';
 import { adultSummary } from './summary';
@@ -38,7 +39,7 @@ describe('adult summary', () => {
 
   it('a slipped skill is shaky and its slip is counted', () => {
     let s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
-    s = play(s, 'k-see-to-5', 'counters', miss(4), at(2026, 11, 3), 'check').state;
+    s = play(s, 'k-see-to-5', 'counters', miss(DEFAULTS.checkLength), at(2026, 11, 3), 'check').state;
     const r = rating(s, 'k-see-to-5', at(2026, 11, 3));
     expect(r.rating).toBe('shaky');
     expect(r.stages[0]).toMatchObject({ status: 'practice', slips: 1 });
@@ -49,7 +50,7 @@ describe('adult summary', () => {
     let s = passAllGates(createChildState('rex'), 'k-see-to-5', getSkill('k-see-to-5').stages, DAY0);
     s = passAllGates(s, def.id, def.stages, DAY0);
     for (const day of [3, 5, 9]) {
-      for (const stage of def.stages) s = play(s, def.id, stage, ok(4), at(2026, 11, day), 'check').state;
+      for (const stage of def.stages) s = play(s, def.id, stage, ok(DEFAULTS.checkLength), at(2026, 11, day), 'check').state;
     }
     expect(rating(s, def.id, at(2026, 11, 9)).rating).toBe('solid');
     expect(rating(s, 'k-see-to-5', at(2026, 11, 9)).rating).toBe('shaky');

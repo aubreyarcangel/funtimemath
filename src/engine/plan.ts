@@ -84,7 +84,7 @@ export function planSession(state: ChildState, game: GameId, now: number, rng: R
     const placement = state.skills[def.id]?.placement;
     if (!placement || placement.status !== 'pending') continue;
     const first = def.stages[0] as Stage;
-    for (let i = placement.results.length; i < DEFAULTS.checkLength; i++) {
+    for (let i = placement.results.length; i < DEFAULTS.placementLength; i++) {
       fixed.push(generateQuestion(def.id, first, 'placement', rng, flashDurationMs(state, def.id, first)));
     }
   }

@@ -229,7 +229,7 @@ Pictures flash at the counters stage of Flash frame skills, and at the `fast` st
 3. Pending placement sets for this game's skills.
 4. Practice. The focus is the lowest open practice stage of the furthest-unlocked skill (in teaching order) for this game. Every 3rd practice question is review, drawn uniformly from the game's other open stages: earlier passed stages, slipped stages, and other stages still in practice. If no focus exists, every practice question is review. The same item is not shown twice in a row (best effort).
 5. If nothing is open to practise (the game has only placement), the session is filled to full length with **warm-ups**. These are counters-stage questions on the skills being placed, round-robin, helped and unscored (`meta.kind: 'warmup'`, `meta.scored: false`).
-6. The check questions are woven in. With k check questions and half = ⌊n/2⌋, they go at positions `round(i · (half − 1) / (k − 1))`, so they spread over the first half and never reach the play break. Everything else fills the remaining positions in order. A full 6-question check in a 12–13 question session fills the whole first half; a part-finished check (say 3 left) is spread out among practice.
+6. The check questions are woven in. They alternate with the other questions from the very start, and the rng decides whether a check or another question comes first. No two check questions sit side by side as long as there are other questions left, which there always are: a session has at least 12 questions and a check at most 6. A check may run past the play break.
 7. One play break goes after `⌊n / 2⌋` questions.
 
 Every plan for every unlocked game has 12 to 15 questions. This is tested for both profiles through 60 sessions of play. The same state, clock and seed always give the same plan.
@@ -334,8 +334,8 @@ Where docs/design.md was silent or ambiguous, these choices were made.
     - A check's due day is `max(gateDay + offset, lastCheckDay + 1)`.
     - Partial check answers are kept within a calendar day.
     - Check answers given when no check is due are not scored.
-19. **1 delayed check per session.** A 6-question check fills about the first half of a session, which is where checks must go. Further due checks wait for the next session, the same day or later. With no daily cap, a child can play again. Each skill stage gets at most one check per calendar day.
-20. **Check weaving.** Check questions are spread evenly over the first half, never reaching the play break. A full 6-question check in a 12–13 question session takes the whole first half, so it is interleaved only when fewer questions remain or the session is longer.
+19. **1 delayed check per session.** A 6-question check alternates with the 6 to 9 other questions of a session. Further due checks wait for the next session, the same day or later. With no daily cap, a child can play again. Each skill stage gets at most one check per calendar day.
+20. **Check weaving.** Check questions alternate with other questions from the start, with the first slot chosen at random. A check is no longer kept before the play break; it may run past it.
 21. **Warm-ups.** When a game has nothing open to practise yet, warm-ups fill the session. They are helped, unscored counters questions on the skills being placed.
 22. **Focus and review.** The focus is the furthest skill's lowest practice stage. Review is every 3rd practice question, drawn uniformly from the game's other open stages.
 23. **`suggestedGame`** prefers due checks or placement, then the least-advanced open skill by share of stages through the gate.

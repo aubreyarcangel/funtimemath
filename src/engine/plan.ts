@@ -1,8 +1,8 @@
 /**
  * Session planning: what one sitting of one game asks, in order.
  *
- * - Due delayed checks (at most DEFAULTS.maxChecksPerSession) are spread
- *   through the first half of the session, among the other questions.
+ * - Due delayed checks (at most DEFAULTS.maxChecksPerSession) alternate with
+ *   the other questions from the start, so no two check questions sit side by side.
  * - Pending grade 1 placement sets come next.
  * - Practice is mostly the current stage of the furthest-unlocked skill for
  *   the game, with every DEFAULTS.reviewEvery-th question drawn from the
@@ -94,18 +94,6 @@ function reviewPool(state: ChildState, skills: readonly SkillDef[], focus: Skill
   return out;
 }
 
-/**
- * Positions for `k` check questions in a session of `n`: spread evenly over
- * the first half when they fit, otherwise packed from the start.
- */
-export function checkPositions(k: number, n: number): number[] {
-  const half = Math.floor(n / 2);
-  if (k === 0) return [];
-  if (k > half) return Array.from({ length: k }, (_, i) => i);
-  if (k === 1) return [0];
-  return Array.from({ length: k }, (_, i) => Math.round((i * (half - 1)) / (k - 1)));
-}
-
 export function planSession(state: ChildState, game: GameId, now: number, rng: Rng): SessionPlan {
   const length = randomInt(rng, DEFAULTS.sessionLength.min, DEFAULTS.sessionLength.max);
   const skills = gameSkills(state, game);
@@ -157,16 +145,17 @@ export function planSession(state: ChildState, game: GameId, now: number, rng: R
     others.push(step(generateQuestion(def.id, first, rng, flashDurationMs(state, def.id, first)), 'warmup'));
   }
 
-  // Weave the check questions into the first half.
+  // Alternate check and other questions from the start; the rng picks which
+  // comes first. Two checks sit side by side only if the others run out.
   const total = Math.min(length, checks.length + others.length);
   const ordered: QuestionStep[] = [];
-  const positions = new Set(checkPositions(fixedCount, total));
+  let checkTurn = fixedCount > 0 && rng() < 0.5;
   let c = 0;
   let o = 0;
-  for (let i = 0; i < total; i++) {
-    if (positions.has(i) && c < fixedCount) ordered.push(checks[c++]!);
-    else if (o < others.length) ordered.push(others[o++]!);
-    else ordered.push(checks[c++]!);
+  while (ordered.length < total) {
+    const takeCheck = c < fixedCount && (checkTurn || o >= others.length);
+    ordered.push(takeCheck ? checks[c++]! : others[o++]!);
+    checkTurn = !takeCheck;
   }
 
   const steps: PlanStep[] = [...ordered];

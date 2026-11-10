@@ -97,28 +97,40 @@ describe('delayed checks in a session', () => {
   const twoDue = passAllGates(createChildState('rex'), 'k-see-to-5', ['counters', 'blank'], DAY0);
   const next = at(2026, 11, 3);
 
-  it('puts the due check’s questions in the first half, flagged only in meta', () => {
+  it('flags check questions only in meta, most overdue check first', () => {
     expect(dueChecks(twoDue, next)).toHaveLength(2);
     for (let seed = 0; seed < 50; seed++) {
       const steps = qsteps(planSession(twoDue, 'flash-frame', next, seededRng(seed)));
-      const half = Math.floor(steps.length / 2);
-      const checkAt = steps.flatMap((s, i) => (s.meta.kind === 'check' ? [i] : []));
-      expect(checkAt).toHaveLength(DEFAULTS.maxChecksPerSession * DEFAULTS.checkLength);
-      expect(Math.max(...checkAt)).toBeLessThan(half);
-      expect(steps.filter((s) => s.meta.kind === 'check').every((s) => !s.meta.hints && s.meta.scored)).toBe(true);
-      // The most overdue check (counters, by stage order) comes first.
-      expect(steps[checkAt[0]!]!.question.stage).toBe('counters');
+      const checks = steps.filter((s) => s.meta.kind === 'check');
+      expect(checks).toHaveLength(DEFAULTS.maxChecksPerSession * DEFAULTS.checkLength);
+      expect(checks.every((s) => !s.meta.hints && s.meta.scored)).toBe(true);
+      // The most overdue check (counters, by stage order) is the one asked.
+      expect(checks.every((s) => s.question.stage === 'counters')).toBe(true);
     }
   });
 
-  it('interleaves check questions with practice when there is room', () => {
-    // Half a check done earlier today leaves 3 questions to weave in.
-    const s = play(twoDue, 'k-see-to-5', 'counters', ok(3), next, 'check').state;
-    const steps = qsteps(planSession(s, 'flash-frame', next, seededRng(4)));
-    const checkAt = steps.flatMap((st, i) => (st.meta.kind === 'check' ? [i] : []));
-    expect(checkAt).toHaveLength(3);
-    expect(checkAt[2]! - checkAt[0]!).toBeGreaterThan(2);
-    expect(Math.max(...checkAt)).toBeLessThan(Math.floor(steps.length / 2));
+  it('alternates check and other questions from the start, never two checks side by side', () => {
+    const states: ChildState[] = [
+      twoDue,
+      passAllGates(createChildState('rex'), 'k-see-to-5', getSkill('k-see-to-5').stages, DAY0),
+      play(twoDue, 'k-see-to-5', 'counters', ok(3), next, 'check').state,
+    ];
+    const firstAt = new Set<number>();
+    let sessionsWithChecks = 0;
+    for (const s of states) {
+      for (let seed = 0; seed < 60; seed++) {
+        const steps = qsteps(planSession(s, 'flash-frame', next, seededRng(seed)));
+        const isCheck = steps.map((st) => st.meta.kind === 'check');
+        const checkCount = isCheck.filter(Boolean).length;
+        if (checkCount === 0) continue;
+        sessionsWithChecks++;
+        expect(steps.length - checkCount).toBeGreaterThanOrEqual(DEFAULTS.checkLength);
+        for (let i = 1; i < isCheck.length; i++) expect(isCheck[i - 1] && isCheck[i]).toBe(false);
+        firstAt.add(isCheck.indexOf(true));
+      }
+    }
+    expect(sessionsWithChecks).toBeGreaterThan(100);
+    expect([...firstAt].sort()).toEqual([0, 1]);
   });
 
   it('renders a check question exactly as a practice question of the same stage and fact', () => {

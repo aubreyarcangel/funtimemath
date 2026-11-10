@@ -30,8 +30,8 @@ export const DEFAULTS = {
   /** Step back to a longer flash after this many misses in the last `of` at the current duration. */
   flashStepUp: { misses: 2, of: 3 },
   /**
-   * Most delayed checks woven into one session. One 6-question check fills
-   * about the first half of a 12-15 question session, which is where checks go.
+   * Most delayed checks woven into one session. One 6-question check alternates
+   * with 6 to 9 other questions in a 12-15 question session.
    */
   maxChecksPerSession: 1,
   /** In the practice part of a session, every Nth question is review. */

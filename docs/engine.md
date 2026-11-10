@@ -360,4 +360,4 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 - **Not decided or not built here:**
   - the hub's behaviour when everything under the cap is mastered (ADR 0001 leaves this open);
   - **transfer probes**, the adult gate and the grade-setting screens, which belong to the UI;
-  - rewards, creatures and theme; the engine only emits events.
+  - rewards, creatures and theme; the engine only emits events (they live in the app, see [app.md](app.md)).

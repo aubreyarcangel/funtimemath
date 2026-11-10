@@ -8,9 +8,10 @@
  * Per question:
  *   ready -> flash (only when the question flashes) -> answer part 0 .. n-1
  *   -> celebrate (right in the end) | moveOn (unhelped miss, or after a second miss)
- * A wrong first try on a helped question reveals the model (`helped: true`) and
- * the child fixes the answer with it in view. A wrong fix shows the answer
- * (`showAnswer`) and the question goes on. An unhelped question (check,
+ * Each part gets its own first try. A wrong first try on a helped question
+ * reveals the model (`helped: true`) and the child fixes that part with it in
+ * view. A wrong fix shows the answer (`showAnswer`) and the question goes on.
+ * firstTryCorrect: every part right first time. secondTryCorrect false: some fix was wrong. An unhelped question (check,
  * placement) moves on neutrally after a wrong first try.
  *
  * The plan step's meta is read only as docs/engine.md allows: `kind` is sent
@@ -108,9 +109,10 @@ function endQuestion(state: RunnerState, st: QuestionStep, progress: Progress, p
   return { state: { ...state, progress, phase }, answer: answerFor(st, progress) };
 }
 
-function afterPart(state: RunnerState, st: QuestionStep, progress: Progress, part: number, helped: boolean): StepResult {
+function afterPart(state: RunnerState, st: QuestionStep, progress: Progress, part: number): StepResult {
+  // Each part gets its own first try (and, on a helped question, its own fix).
   if (part + 1 < st.question.expected.length) {
-    return same({ ...state, progress, phase: { kind: 'answer', part: part + 1, helped } });
+    return same({ ...state, progress, phase: { kind: 'answer', part: part + 1, helped: false } });
   }
   const right = progress.firstTryCorrect || progress.secondTryCorrect === true;
   return endQuestion(state, st, progress, right ? { kind: 'celebrate' } : { kind: 'moveOn' });
@@ -125,13 +127,13 @@ function onTap(state: RunnerState, st: QuestionStep, value: number, now: number)
   }
   const right = value === st.question.expected[phase.part];
   if (phase.helped) {
-    if (right) return afterPart(state, st, { ...progress, secondTryCorrect: progress.secondTryCorrect ?? true }, phase.part, true);
+    if (right) return afterPart(state, st, { ...progress, secondTryCorrect: progress.secondTryCorrect ?? true }, phase.part);
     progress = { ...progress, secondTryCorrect: false };
     const last = phase.part + 1 >= st.question.expected.length;
     const shown: Phase = { kind: 'showAnswer', part: phase.part };
     return last ? endQuestion(state, st, progress, shown) : same({ ...state, progress, phase: shown });
   }
-  if (right) return afterPart(state, st, progress, phase.part, false);
+  if (right) return afterPart(state, st, progress, phase.part);
   progress = { ...progress, firstTryCorrect: false };
   if (!st.meta.hints) return endQuestion(state, st, progress, { kind: 'moveOn' });
   return same({ ...state, progress, phase: { kind: 'answer', part: phase.part, helped: true } });
@@ -167,7 +169,7 @@ export function step(state: RunnerState, event: RunnerEvent): StepResult {
     case 'next': {
       if (phase.kind === 'showAnswer' && st?.type === 'question') {
         const last = phase.part + 1 >= st.question.expected.length;
-        if (!last) return same({ ...state, phase: { kind: 'answer', part: phase.part + 1, helped: true } });
+        if (!last) return same({ ...state, phase: { kind: 'answer', part: phase.part + 1, helped: false } });
         return same(enter(state.plan, state.index + 1, event.now));
       }
       if (phase.kind === 'celebrate' || phase.kind === 'moveOn' || phase.kind === 'playBreak') {

@@ -32,13 +32,13 @@ Rules checked by [src/boundaries.test.ts](../src/boundaries.test.ts): outside th
 
 Where the design was silent, these choices were made. The owner may overrule any of them.
 
-1. **Multi-part questions.** A question with two parts (how many, then how many more) is first-try correct only if both parts were right on their first try. This agrees with the engine, which takes one `firstTryCorrect` per item and does not look at `expected`. `secondTryCorrect` is true only if every fix was right.
+1. **Multi-part questions (owner decision).** Each part gets its own first try and, on a helped question, its own fix. A question with two parts (how many, then how many more) is first-try correct only if every part was right on its first try. `secondTryCorrect` is false only if some part's fix was wrong. This agrees with the engine, which takes one `firstTryCorrect` per item and does not look at `expected`.
 2. **No "show it again" before the first answer.** The untimed second look is the reveal after a wrong first try on a helped question, so checks stay unhelped and look the same as practice.
 3. **Unbuilt games are hidden from the hub** even when unlocked. The highlight is `suggestedGame` if it is shown, otherwise the first game shown.
 4. **Not in this slice**: a collection screen, the adult view and its hold gate, a grade setting, PWA/offline, recorded voice. The collection is saved so a later screen can show it.
 5. **`muted`** means speech was unavailable or the utterance failed (errored, or never started within a few seconds). There is no in-app mute toggle. Any failed line while a question is up marks that question muted.
 6. **The picture comes back for the second part.** After a right "how many", the counters show again while the child answers "how many more", in practice and checks alike, so the two stay identical.
-7. **One fix, then the answer.** After a wrong first try the child gets one fix. A wrong fix (the engine's second miss) shows the answer with the model, then the question goes on; there is no third try.
+7. **One fix per part, then the answer.** After a wrong first try on a part the child gets one fix for that part. A wrong fix (the engine's second miss) shows the answer with the model, then the question goes on; there is no third try.
 8. **A full ten is drawn in the tens colour only beside more ones** (on two ten frames past 10). Single frames, and ten or fewer counters, are ones. "How many more" counters are outlined in the ones colour.
 9. **Unreachable storage.** If the skill model cannot be read at all (not a bad save, the storage itself fails), the child plays from a fresh in-memory state and nothing is saved, so whatever is stored is not overwritten.
 10. **Collection saves.** Malformed entries are dropped and the rest kept; an unreadable or corrupt collection is quarantined and starts empty; one from a newer app is never overwritten. Hatchlings come one from each family in turn and repeat after the last.

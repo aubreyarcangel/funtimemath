@@ -115,8 +115,8 @@ describe('session runner: answers', () => {
     expect(r.state.phase).toEqual({ kind: 'answer', part: 0, helped: true });
     expect(r.answers).toEqual([]);
     r = run(r.state, [tap(7)]);
-    // The model stays in view for the rest of the question.
-    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: true });
+    // The next part gets its own first try.
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: false });
     r = run(r.state, [tap(3)]);
     expect(r.state.phase).toEqual({ kind: 'celebrate' });
     expect(r.answers).toEqual([expect.objectContaining({ firstTryCorrect: false, secondTryCorrect: true })]);
@@ -126,10 +126,27 @@ describe('session runner: answers', () => {
     let r = run(startSession(plan(q(flashed)), T0), [show, flashEnded, tap(6), tap(5)]);
     expect(r.state.phase).toEqual({ kind: 'showAnswer', part: 0 });
     r = run(r.state, [next]);
-    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: true });
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: false });
     r = run(r.state, [tap(3)]);
     expect(r.answers).toEqual([expect.objectContaining({ firstTryCorrect: false, secondTryCorrect: false })]);
     expect(r.state.phase).toEqual({ kind: 'moveOn' });
+  });
+
+  it('each part gets its own first try and its own fix', () => {
+    // Part 0 wrong then fixed; part 1 wrong then fixed: not first-try correct, but every fix was right.
+    let r = run(startSession(plan(q(flashed)), T0), [show, flashEnded, tap(6), tap(7)]);
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: false });
+    r = run(r.state, [tap(4)]);
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: true });
+    r = run(r.state, [tap(3)]);
+    expect(r.state.phase).toEqual({ kind: 'celebrate' });
+    expect(r.answers).toEqual([expect.objectContaining({ firstTryCorrect: false, secondTryCorrect: true })]);
+  });
+
+  it('a wrong fix on any part is a second miss', () => {
+    const r = run(startSession(plan(q(flashed)), T0), [show, flashEnded, tap(6), tap(7), tap(4), tap(5)]);
+    expect(r.state.phase).toEqual({ kind: 'showAnswer', part: 1 });
+    expect(r.answers).toEqual([expect.objectContaining({ firstTryCorrect: false, secondTryCorrect: false })]);
   });
 
   it('a second miss on the last part ends the question when the answer has been shown', () => {

@@ -5,14 +5,17 @@
  * Nothing leaves the device: no network calls, no analytics.
  */
 import {
+  adultSummary,
   createKeyValueAdapter,
   dayNumber,
   getSkill,
+  setGrade,
   tryOutState,
   type ChildState,
   type EngineEvent,
   type Fact,
   type GameId,
+  type Grade,
   type KeyValueStorage,
   type ProfileId,
   type Rng,
@@ -56,6 +59,8 @@ import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles
 import { CELEBRATION_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, pickOffScreen } from './rest';
 import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
+import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
+import { renderGradePanel, renderGrownUpMenu, renderProgress } from './grown-up-view';
 
 export interface AppDeps {
   readonly doc: Document;
@@ -424,7 +429,7 @@ export function createApp(deps: AppDeps): void {
         'div',
         { class: 'topbar' },
         iconButton('icon-btn', 'Who is playing', ICONS.back, showPicker),
-        holdToOpen(nameTag(cur.profile), showTryOuts),
+        holdToOpen(nameTag(cur.profile), showGrownUps),
         h(doc, 'span', { class: 'spacer' }),
         repeatButton(() => [LINES.pickAGame()]),
       ),
@@ -763,7 +768,7 @@ export function createApp(deps: AppDeps): void {
     screen(
       'tryouts',
       cur.profile.theme,
-      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.back, () => showHub()), nameTag(cur.profile), tryOutMark(), h(doc, 'span', { class: 'spacer' })),
+      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the grown-up menu', ICONS.back, showGrownUps), nameTag(cur.profile), tryOutMark(), h(doc, 'span', { class: 'spacer' })),
       h(
         doc,
         'div',
@@ -802,6 +807,78 @@ export function createApp(deps: AppDeps): void {
     if (!profile) return showPicker();
     if (!openFromStorage(profile)) return showAskGrownUp(profile, LINES.hello(nickname(profile.id, profile.nickname)));
     showTryOuts();
+  }
+
+  // ---------- The grown-ups' screens (#17, #20): reached only by holding the name tag on the hub
+
+  /** A grown-up screen's top bar: back, the name tag (only a label here), the "Grown-ups" mark and a title. */
+  const grownUpsBar = (cur: Current, backLabel: string, onBack: () => void, title?: string) =>
+    h(
+      doc,
+      'div',
+      { class: 'topbar' },
+      iconButton('icon-btn', backLabel, ICONS.back, onBack),
+      nameTag(cur.profile),
+      h(doc, 'span', { class: 'gu-mark' }, 'Grown-ups'),
+      title ? h(doc, 'span', { class: 'gu-title' }, title) : null,
+      h(doc, 'span', { class: 'spacer' }),
+    );
+
+  /** The grown-up menu: Progress, Grade, Try a game. Nothing is said. */
+  function showGrownUps() {
+    const cur = current;
+    if (!cur || cur.tryOut) return showHub();
+    speaker.stop();
+    const menu = renderGrownUpMenu(doc, cur.profile.nickname, cur.child.grade, { onProgress: showProgress, onGrade: openGradePanel, onTryOut: showTryOuts });
+    screen('grown-ups gu-menu', cur.profile.theme, grownUpsBar(cur, 'Back to the games', () => showHub()), menu);
+  }
+
+  /** Read only: the adult summary of the skill model in memory, which is what is saved. Nothing is written. */
+  function showProgress() {
+    const cur = current;
+    if (!cur) return showPicker();
+    const view = progressView(adultSummary(cur.child, now()), cur.child.grade, cur.profile.nickname);
+    screen('grown-ups gu-progress', cur.profile.theme, grownUpsBar(cur, 'Back to the grown-up menu', showGrownUps, view.title), renderProgress(doc, view));
+  }
+
+  /**
+   * The grade panel over the menu, as a modal dialog: what is behind it is inert, focus starts on Cancel
+   * and returns to Grade when it closes. Only the held "Yes" changes the grade; the page hidden mid-hold stops it.
+   */
+  function openGradePanel() {
+    const cur = current;
+    if (!cur || section.querySelector('.gu-veil')) return;
+    const my = token;
+    const spoken = (g: GameId) => gameModule(g)!.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
+    const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, spoken);
+    const opener = section.querySelector<HTMLElement>('[data-go="grade"]');
+    const behind = [...section.children];
+    const close = () => {
+      panel.hold.cancel();
+      panel.el.remove();
+      for (const el of behind) el.removeAttribute('inert');
+      if (my === token) {
+        onHidden = null;
+        opener?.focus();
+      }
+    };
+    const panel = renderGradePanel(doc, change, GRADE_CONFIRM_HOLD_MS, close, () => {
+      if (my === token && !doc.hidden) changeGrade(change.to);
+    });
+    for (const el of behind) el.setAttribute('inert', '');
+    section.append(panel.el);
+    panel.cancel.focus();
+    onHidden = () => panel.hold.cancel();
+  }
+
+  /** setGrade, saved at once (it removes nothing; rewards are a separate save and are not touched), then the hub. */
+  function changeGrade(to: Grade) {
+    const cur = current;
+    if (!cur) return showPicker();
+    const next = setGrade(cur.child, to);
+    if (cur.canSave) saveQuietly(() => adapter.save(next));
+    cur.child = next;
+    showHub();
   }
 
   // ---------- Rest card

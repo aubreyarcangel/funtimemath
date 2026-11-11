@@ -1,0 +1,149 @@
+/*
+ * The grown-up screens (#17 progress, #20 grade): the menu, the progress list
+ * and the grade panel. Kept in its own file so the app's main stylesheet can be
+ * restyled without touching it. Reuses the app's --ink, --btn-edge, --panel-edge,
+ * --glow, --lift and --font.
+ *
+ * Plain and still: nothing here animates or transitions, and nothing relies on
+ * hover. The hold button's bar is moved by the app in small steps (--p, 0 to 1).
+ * Every text colour reads at 7:1 or more on its background (app.grown-up.test.ts).
+ */
+.grown-ups {
+  --gu-paper: #ffffff;
+  --gu-soft: #46536f;
+  --gu-solid: #1b5c3a;
+  --gu-shaky: #7d4a05;
+  --gu-untouched: var(--gu-soft);
+  --gu-rule: #e1e7f2;
+  --gu-tile: #eef2fa;
+  --gu-stays-bg: #f3f9f5;
+  --gu-stays-edge: #a9d3b8;
+  --gu-changes-bg: #fbf7ef;
+  --gu-changes-edge: #e3c99a;
+  --gu-banner-bg: #e8f5ec;
+  --gu-banner-ink: #174d30;
+}
+.grown-ups .gu-menu-panel, .grown-ups .gu-sheet { position: relative; z-index: 2; }
+.grown-ups .topbar { flex-wrap: wrap; row-gap: 8px; }
+.gu-mark {
+  padding: 4px 12px; border-radius: 10px; border: 2px solid var(--gu-soft);
+  background: var(--gu-paper); color: var(--ink); font-size: 18px; font-weight: 800;
+}
+.gu-title { padding: 6px 16px; border-radius: 14px; background: var(--gu-paper); color: var(--ink); font-size: 26px; font-weight: 900; }
+.gu-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gu-muted { color: var(--gu-soft); font-weight: 700; }
+
+/* ---------- The menu */
+.gu-menu-panel {
+  align-self: center; width: 100%; max-width: 760px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  margin-top: 10px; padding: 18px 24px 16px; border-radius: 24px; background: var(--gu-paper); color: var(--ink);
+  box-shadow: var(--panel-edge), 0 10px 24px var(--glow); display: flex; flex-direction: column; gap: 14px;
+}
+.gu-menu-panel h1 { margin: 0; font-size: 30px; font-weight: 900; }
+.gu-menu-panel .gu-sub { margin: -8px 0 2px; color: var(--gu-soft); font-size: 19px; font-weight: 700; }
+.gu-item {
+  display: flex; align-items: center; gap: 20px; width: 100%; min-height: 96px; padding: 12px 22px; text-align: left;
+  border-radius: 24px; border: 3px solid var(--btn-edge); background: var(--gu-paper); color: var(--ink);
+  box-shadow: 0 6px 0 var(--btn-edge);
+}
+.gu-item:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--btn-edge); }
+.gu-item .gu-ico { width: 60px; height: 60px; border-radius: 18px; background: var(--gu-tile); display: flex; align-items: center; justify-content: center; flex: none; }
+.gu-item .gu-ico svg { width: 38px; height: 38px; }
+.gu-item b { display: block; font-size: 26px; font-weight: 900; }
+.gu-item .gu-t { display: block; margin-top: 2px; color: var(--gu-soft); font-size: 18px; font-weight: 700; }
+.gu-item .gu-chev { margin-left: auto; width: 30px; height: 30px; flex: none; color: var(--gu-soft); }
+.gu-menu-panel .gu-foot { margin: 0; color: var(--gu-soft); font-size: 16px; font-weight: 700; }
+
+/* ---------- The progress list: one row per skill. It scrolls inside its panel when it does not fit. */
+.gu-progress-panel {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; container-type: inline-size;
+  margin-top: 10px; padding: 10px 24px 12px; border-radius: 24px; background: var(--gu-paper); color: var(--ink);
+  box-shadow: var(--panel-edge), 0 10px 24px var(--glow); font-weight: 700;
+}
+.gu-note { margin: 2px 0 8px; color: var(--gu-soft); font-size: 17px; font-weight: 700; }
+.gu-banner {
+  display: flex; align-items: center; gap: 12px; margin: 2px 0 8px; padding: 6px 14px; border-radius: 14px;
+  background: var(--gu-banner-bg); border: 3px solid var(--gu-solid); color: var(--gu-banner-ink);
+}
+.gu-banner svg { width: 30px; height: 30px; flex: none; color: var(--gu-solid); }
+.gu-banner p { margin: 0; font-size: 20px; font-weight: 800; }
+.gu-banner p span { font-size: 17px; font-weight: 700; }
+.gu-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.gu-table thead th {
+  position: sticky; top: -10px; z-index: 1; background: var(--gu-paper);
+  padding: 0 8px 4px 0; text-align: left; font-size: 15px; font-weight: 800; color: var(--gu-soft); border-bottom: 2px solid var(--btn-edge);
+}
+.gu-table .gu-col-1 { width: 158px; }
+.gu-table .gu-col-2 { width: 262px; }
+.gu-table .gu-col-3 { width: 132px; }
+.gu-table .gu-group th { padding: 8px 0 2px; text-align: left; font-size: 16px; font-weight: 900; color: var(--gu-soft); letter-spacing: .02em; }
+.gu-table td { padding: 3px 8px 3px 0; border-top: 1px solid var(--gu-rule); font-size: 19px; vertical-align: middle; }
+.gu-table .gu-group + .gu-row td, .gu-table tbody > .gu-row:first-child td { border-top: 0; }
+.gu-name { font-weight: 800; }
+.gu-eg { margin-left: 6px; color: var(--gu-soft); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.gu-lbl { display: none; }
+.gu-due { font-weight: 900; }
+.gu-rating { display: inline-flex; align-items: center; gap: 8px; font-size: 19px; line-height: 1.3; font-weight: 800; white-space: nowrap; vertical-align: middle; }
+.gu-rating svg { width: 24px; height: 24px; flex: none; }
+.gu-rating[data-rating="solid"] { color: var(--gu-solid); }
+.gu-rating[data-rating="shaky"] { color: var(--gu-shaky); }
+.gu-rating[data-rating="untouched"] { color: var(--gu-untouched); }
+
+/* Portrait and other narrow panels: each row on two lines, labelled; the example is left out. */
+@container (max-width: 900px) {
+  .gu-table, .gu-table tbody, .gu-table .gu-group, .gu-table .gu-group th { display: block; }
+  .gu-table thead { display: none; }
+  .gu-table .gu-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 7px 0; border-top: 1px solid var(--gu-rule); }
+  .gu-table .gu-group + .gu-row, .gu-table tbody > .gu-row:first-child { border-top: 0; }
+  .gu-table td { display: block; padding: 0; border: 0; }
+  .gu-table .gu-skill { grid-column: 1; font-size: 20px; }
+  .gu-table .gu-standing { grid-column: 2; justify-self: end; }
+  .gu-table .gu-working { grid-column: 1; font-size: 17px; }
+  .gu-table .gu-next { grid-column: 2; justify-self: end; font-size: 17px; white-space: nowrap; }
+  .gu-eg { display: none; }
+  .gu-lbl { display: inline; color: var(--gu-soft); font-weight: 700; }
+}
+
+/* ---------- The grade panel, over the menu */
+.gu-veil {
+  position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+  padding: calc(16px + var(--pad-t)) calc(16px + var(--pad-r)) calc(16px + var(--pad-b)) calc(16px + var(--pad-l));
+  background: rgba(35, 52, 92, 0.42);
+}
+.gu-panel {
+  width: 860px; max-width: 100%; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  padding: 24px 32px; border-radius: 28px; background: var(--gu-paper); color: var(--ink); font-weight: 700;
+  box-shadow: var(--panel-edge), 0 18px 50px rgba(20, 30, 60, 0.35);
+}
+.gu-panel h2 { margin: 0 0 4px; font-size: 32px; font-weight: 900; }
+.gu-panel .gu-lead { margin: 0 0 14px; font-size: 20px; color: var(--gu-soft); }
+.gu-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.gu-col { border-radius: 18px; padding: 12px 18px 14px; border: 3px solid var(--btn-edge); }
+.gu-col h3 { margin: 0 0 6px; font-size: 21px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+.gu-col h3 svg { width: 24px; height: 24px; }
+.gu-col ul { margin: 0; padding-left: 22px; }
+.gu-col li { margin: 0 0 6px; font-size: 19px; line-height: 1.32; }
+.gu-stays { background: var(--gu-stays-bg); border-color: var(--gu-stays-edge); }
+.gu-changes { background: var(--gu-changes-bg); border-color: var(--gu-changes-edge); }
+.gu-panel .gu-after { margin: 10px 0 0; font-size: 17px; color: var(--gu-soft); }
+.gu-actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 16px 22px; margin-top: 18px; }
+.gu-btn {
+  min-height: 72px; padding: 0 34px; border-radius: 36px; border: 3px solid var(--btn-edge);
+  background: var(--gu-paper); color: var(--ink); font-size: 24px; font-weight: 900; box-shadow: 0 5px 0 var(--btn-edge);
+}
+.gu-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--btn-edge); }
+.gu-hold-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gu-hold {
+  position: relative; overflow: hidden; min-height: 72px; min-width: 300px; padding: 0 34px 8px; border-radius: 36px;
+  border: 0; background: var(--ink); color: var(--gu-paper); font-size: 25px; font-weight: 900;
+  box-shadow: 0 6px 0 var(--lift), 0 10px 20px var(--glow);
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.gu-hold[data-state="holding"], .gu-hold[data-state="done"] { transform: translateY(4px); box-shadow: 0 2px 0 var(--lift); }
+.gu-hold .gu-hold-label { position: relative; }
+/* The bar under the words: empty at rest, full when the hold is done. */
+.gu-hold .gu-hold-bar { position: absolute; left: 28px; right: 28px; bottom: 10px; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.3); }
+.gu-hold .gu-hold-fill { position: absolute; inset: 0; background: var(--gu-paper); transform: scaleX(var(--p, 0)); transform-origin: left center; }
+.grown-ups button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+.gu-hold:focus-visible { outline-color: var(--ink); box-shadow: 0 0 0 3px var(--gu-paper), 0 6px 0 var(--lift); }
+.gu-hold-cap { color: var(--gu-soft); font-size: 16px; font-weight: 800; }

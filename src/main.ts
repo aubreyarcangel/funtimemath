@@ -1,5 +1,6 @@
 // Entry point: mounts the app. Progress stays on this device; nothing is sent anywhere.
 import './app/styles.css';
+import './app/grown-up.css';
 import { createApp } from './app/app';
 import { createDeviceSpeaker } from './voice';
 

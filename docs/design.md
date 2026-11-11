@@ -127,7 +127,7 @@ Games are views onto shared skills, so a game asks the model what to present rat
 - It shows skills as solid, shaky or untouched, which is the true mastery state.
 - It holds three quick weekly **transfer probes** with tap-to-record (pass or not yet).
 - Written routine: sit alongside the first time a new skill appears; spend two minutes a week on the transfer probes.
-- Setting the grade and promoting to the next grade happen here. The exact screens are not decided yet.
+- Setting the grade and promoting to the next grade happen here: the grown-up menu's Grade button ([app.md](app.md), Interpretation 49). The transfer probes are not built yet.
 
 ## 6. Build
 

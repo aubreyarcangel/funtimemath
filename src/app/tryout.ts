@@ -5,7 +5,7 @@
  */
 import { SKILLS, type GameId, type SkillId, type Stage } from '../engine';
 
-/** How long the child's name tag on the hub is held to open the try-out list. */
+/** How long the child's name tag on the hub is held to open the grown-up menu (whose third button is the try-out list). */
 export const GROWN_UP_HOLD_MS = 3000;
 
 /** Plain names for the stages, for a grown-up. */

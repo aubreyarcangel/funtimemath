@@ -634,3 +634,29 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 @media (prefers-reduced-motion: reduce) {
   .take-across-ten .moving .piece, .take-across-ten .moving .shadow { animation: none; }
 }
+
+/* ---------- The grown-up's try-out: plain text and buttons, nothing moves. */
+/* The hub's name tag is held to open it: no callout, selection or gesture on a long press, and no visible hint. */
+.who[data-hold] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
+/* A small plain marker in the top bar of every try-out screen: nothing is saved. */
+.tryout-mark {
+  padding: 4px 12px; border-radius: 10px; border: 2px solid var(--ink-soft);
+  background: rgba(255, 255, 255, 0.92); color: var(--ink); font-size: 18px; font-weight: 800;
+}
+.rest > .topbar { position: absolute; top: calc(12px + var(--pad-t)); left: calc(16px + var(--pad-l)); min-height: 0; }
+.tryout-list {
+  position: relative; z-index: 2; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  margin-top: 10px; padding: 16px 24px 24px; border-radius: 24px; background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--panel-edge), 0 10px 24px var(--glow); font-weight: 700;
+}
+.tryout-list h1 { margin: 0 0 4px; font-size: 30px; font-weight: 900; }
+.tryout-list h2 { margin: 18px 0 6px; font-size: 24px; font-weight: 900; }
+.tryout-list .tryout-note { margin: 0 0 6px; color: var(--ink-soft); font-size: 18px; }
+.tryout-skill { padding: 8px 0; border-top: 1px solid var(--btn-edge); }
+.tryout-skill p { margin: 0 0 8px; font-size: 18px; }
+.tryout-stages { display: flex; flex-wrap: wrap; gap: 10px; }
+.tryout-stage {
+  min-height: 48px; min-width: 96px; padding: 0 16px; border-radius: 16px; border: 3px solid var(--btn-edge);
+  background: #fff; color: var(--ink); font-size: 18px; font-weight: 800;
+}
+.tryout-stage:active { background: #eef2fa; }

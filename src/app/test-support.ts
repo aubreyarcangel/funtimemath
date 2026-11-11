@@ -81,7 +81,10 @@ export function fakeSpeech(lineMs = 300) {
 
 export type Planner = (child: ChildState, now: number) => SessionPlan;
 
-export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; speaker?: Speaker; reducedMotion?: boolean; games?: readonly GameId[] } = {}) {
+/** A planner with the engine's own signature, for a test that wraps the real planSession. */
+export type GamePlanner = (child: ChildState, game: GameId, now: number, rng: () => number) => SessionPlan;
+
+export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; planner?: GamePlanner; speaker?: Speaker; reducedMotion?: boolean; games?: readonly GameId[] } = {}) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.querySelector<HTMLElement>('#app')!;
   const storage = options.storage ?? createMemoryStorage();
@@ -95,6 +98,7 @@ export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; 
     rng: Math.random,
     reducedMotion: () => options.reducedMotion ?? false,
     ...(options.plan ? { plan: (child: ChildState, _game: string, now: number) => options.plan!(child, now) } : {}),
+    ...(options.planner ? { plan: options.planner } : {}),
     ...(options.games ? { games: options.games } : {}),
   });
   return { root, storage, speech };

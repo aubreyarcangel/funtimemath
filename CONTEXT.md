@@ -61,6 +61,10 @@ _Avoid_: Demotion, drop, lose a level
 One sitting of about 12 to 15 questions with a play break at the midpoint. It has no time limit and no daily cap.
 _Avoid_: Round, level
 
+**Try-out**:
+A grown-up's session of any skill at any stage, opened by holding the child's name tag on the hub. It plays like a session but saves nothing: neither the skill model nor the collection changes.
+_Avoid_: Demo mode, test mode
+
 **Play break**:
 The unscored break at the midpoint of a session.
 

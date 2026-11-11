@@ -91,6 +91,44 @@ describe('every spoken line keeps to the rule book', () => {
   });
 });
 
+/** A number whose spoken English starts with a vowel sound: 8, 11, 18, 80 to 89 ("an 8", "an 11"). */
+export function saidWithVowel(value: number): boolean {
+  if (value === 11 || value === 18) return true;
+  return value === 8 || (value >= 80 && value <= 89) || (value >= 800 && value <= 899);
+}
+
+/** Every "a" or "an" before a number, with the article that number needs. */
+function articleSlips(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/\b(a|an)\s+(\d+)\b/gi)) {
+    const wants = saidWithVowel(Number(m[2])) ? 'an' : 'a';
+    if (m[1]!.toLowerCase() !== wants) out.push(`"${m[0]}" in "${text}"`);
+  }
+  return out;
+}
+
+describe('"a" or "an" before a number, as the number is said', () => {
+  it('knows which numbers start with a vowel sound', () => {
+    expect([...Array(100).keys()].filter(saidWithVowel)).toEqual([8, 11, 18, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89]);
+    expect(articleSlips('A 10 and a 8 is called 18.')).toHaveLength(1);
+    expect(articleSlips('A 10 and an 8 is called 18.')).toEqual([]);
+    expect(articleSlips('A 10 and an 4 is called 14.')).toHaveLength(1);
+  });
+
+  for (const skill of SKILLS) {
+    it(`${skill.id}: every fact, every stage, asked, helped, fixed or celebrated`, () => {
+      const lines = new Set<string>();
+      for (const stage of skill.stages) for (const f of factsForSkill(skill.id)) walks(question(skill.id, stage, f)).forEach((l) => lines.add(l));
+      expect(lines.size).toBeGreaterThan(0);
+      expect([...lines].flatMap(articleSlips)).toEqual([]);
+    });
+  }
+
+  it('every line shape in the catalogue, the off-screen prompts included', () => {
+    expect(allSampleUtterances().map(utteranceText).flatMap(articleSlips)).toEqual([]);
+  });
+});
+
 describe('his forms, for sample facts of every skill and stage', () => {
   const said = (skill: SkillId, stage: Stage, fact: Fact, answers?: number[]) => {
     const q = question(skill, stage, fact);

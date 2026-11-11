@@ -46,8 +46,14 @@ const joinAsk = (a: number, b: number): Line[] => [
 ];
 /** "What goes with 8 to make 10?" (R2, R3). */
 const goesWith = (count: number, target: number): Line => line('?', w('what-goes-with', 'What goes with'), n(count), w('to-make', 'to make'), n(target));
-/** "A 10 and a 4" (R5). */
-const tenAndA = (ones: number): Piece[] => [w('a-ten-and-a', 'A 10 and a'), n(ones)];
+/**
+ * "a" or "an" before a number, as the number is said: "an 8", "an 11", "an 18",
+ * "an 80" to "an 89"; "a" before every other number.
+ */
+const article = (value: number): Piece =>
+  value === 8 || value === 11 || value === 18 || (value >= 80 && value <= 89) || (value >= 800 && value <= 899) ? w('an', 'an') : w('a', 'a');
+/** "A 10 and a 4", "A 10 and an 8" (R5). */
+const tenAndA = (ones: number): Piece[] => [w('a-ten-and', 'A 10 and'), article(ones), n(ones)];
 
 export const LINES = {
   whoIsPlaying: () => line('?', w('whos-playing', "Who's playing")),
@@ -66,7 +72,7 @@ export const LINES = {
   ],
   /** "Picture a 10 and a 4. What number is that?" (R5, R23). */
   blankTeen: (ones: number): Utterance => [
-    line('.', w('picture-a-ten-and-a', 'Picture a 10 and a'), n(ones)),
+    line('.', w('picture-a-ten-and', 'Picture a 10 and'), article(ones), n(ones)),
     line('?', w('what-number', 'What number is that')),
   ],
   numeralsSee: (count: number, target: number): Utterance => [
@@ -84,7 +90,7 @@ export const LINES = {
   /** "A 10 and a 4 is called 14." (R5) */
   tenIsCalled: (ones: number) => line('.', ...tenAndA(ones), w('is-called', 'is called'), n(10 + ones)),
   /** "What's a 10 and a 4 called?" (R5) */
-  whatIsTenCalled: (ones: number) => line('?', w('whats-a-ten-and-a', "What's a 10 and a"), n(ones), w('called', 'called')),
+  whatIsTenCalled: (ones: number) => line('?', w('whats-a-ten-and', "What's a 10 and"), article(ones), n(ones), w('called', 'called')),
   /** "What's 8 plus 6?" (R9). */
   whatsPlus: (a: number, b: number) => line('?', w('whats', "What's"), n(a), w('plus', 'plus'), n(b)),
   /** One written step, said: "8 plus 2 is 10." or, for the second, "Then 10 plus 4 is 14." (R10). */
@@ -137,9 +143,9 @@ export const LINES = {
   offScreen: (kind: OffScreenKind, fact: Fact): Utterance => {
     if (fact.kind === 'teen') {
       const total = 10 + fact.ones;
-      if (kind === 'cubes') return [line('!', w('build-a-ten-and-a', 'Build a 10 and a'), n(fact.ones), w('with-real-cubes', 'with real cubes')), line('?', w('what-number', 'What number is that'))];
+      if (kind === 'cubes') return [line('!', w('build-a-ten-and', 'Build a 10 and'), article(fact.ones), n(fact.ones), w('with-real-cubes', 'with real cubes')), line('?', w('what-number', 'What number is that'))];
       if (kind === 'fingers') return [line('!', w('show-a-grown-up', 'Show a grown-up'), n(total), w('with-fingers', 'with fingers')), line('!', ...tenAndA(fact.ones))];
-      return [line('!', w('tell-a-grown-up-what-a-ten-and-a', 'Tell a grown-up what a 10 and a'), n(fact.ones), w('is-called', 'is called'))];
+      return [line('!', w('tell-a-grown-up-what-a-ten-and', 'Tell a grown-up what a 10 and'), article(fact.ones), n(fact.ones), w('is-called', 'is called'))];
     }
     if (fact.kind === 'join') {
       const ask = joinAsk(fact.a, fact.b);

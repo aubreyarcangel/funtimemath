@@ -88,6 +88,8 @@ describe('spoken line catalogue', () => {
       'w:and-how-many', 'w:and-what-make', 'w:ten-and-what-make', 'w:needs-how-many-to-make', 'w:make-how-many', 'w:is-how-many',
       'w:and-how-many-make', 'w:how-many-and', 'w:picture-ten-and', 'w:ten-and', 'w:more', 'w:build-with-cubes',
       'w:tell-a-grown-up-what', 'w:and-how-many-more-make',
+      // "a" was part of these pieces, so "a 8" was said; the article is its own piece now.
+      'w:a-ten-and-a', 'w:picture-a-ten-and-a', 'w:whats-a-ten-and-a', 'w:build-a-ten-and-a', 'w:tell-a-grown-up-what-a-ten-and-a',
     ];
     const keys = new Set(allSampleUtterances().flatMap((u) => u.flatMap((l) => l.pieces.map((p) => p.key))));
     for (const k of RETIRED) expect(keys.has(k), k).toBe(false);

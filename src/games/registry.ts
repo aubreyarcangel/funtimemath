@@ -42,10 +42,10 @@ export interface GameModule {
 export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover];
 
 /**
- * Games still being built: they can present only some of their skills
- * (Make-ten mover: adding across 10, not yet its other three).
+ * Games still being built: they can present only some of their skills. None
+ * now; a new game is listed here until every one of its skills is presentable.
  */
-export const IN_PROGRESS_GAMES: readonly GameId[] = ['make-ten-mover'];
+export const IN_PROGRESS_GAMES: readonly GameId[] = [];
 
 /** The games a child can reach. */
 export const BUILT_GAMES: readonly GameId[] = GAME_MODULES.map((g) => g.id).filter((id) => !IN_PROGRESS_GAMES.includes(id));

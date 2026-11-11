@@ -11,36 +11,34 @@ function questions(game: GameId) {
 
 describe('game registry', () => {
   it('a built game can present every question of every one of its skills, so a child only reaches games that are whole', () => {
-    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder']);
+    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover']);
     for (const id of BUILT_GAMES) {
       const mod = gameModule(id)!;
-      const missed = questions(id).filter((q) => !mod.canPresent(q)).map((q) => `${q.skill}/${q.stage} ${q.itemKey}`);
+      const all = questions(id);
+      expect(all.length, id).toBeGreaterThan(0);
+      const missed = all.filter((q) => !mod.canPresent(q)).map((q) => `${q.skill}/${q.stage} ${q.itemKey}`);
       expect(missed, id).toEqual([]);
     }
   });
 
-  it('a game still being built has a module but is not built, because some of its skills cannot be presented yet', () => {
-    expect(IN_PROGRESS_GAMES).toEqual(['make-ten-mover']);
-    for (const id of IN_PROGRESS_GAMES) {
-      expect(BUILT_GAMES).not.toContain(id);
-      const mod = gameModule(id)!;
-      expect(mod.id).toBe(id);
-      expect(questions(id).some((q) => !mod.canPresent(q)), id).toBe(true);
-    }
+  it('a game still being built has a module but is not built; none is now, and every module is one or the other', () => {
+    expect(IN_PROGRESS_GAMES).toEqual([]);
+    for (const g of GAME_MODULES) expect(BUILT_GAMES.includes(g.id) !== IN_PROGRESS_GAMES.includes(g.id), g.id).toBe(true);
   });
 
-  it('Make-ten mover presents all of adding across 10, the next ten and adding across it, and nothing of subtracting yet', () => {
+  it('Make-ten mover presents all four of its skills: adding across 10, subtracting across 10, the next ten and adding across it', () => {
     const mod = gameModule('make-ten-mover')!;
-    const can = new Set(questions('make-ten-mover').filter((q) => mod.canPresent(q)).map((q) => q.skill));
-    expect([...can]).toEqual(['g1-add-across-10', 'g1-next-ten', 'g1-add-across-next-ten']);
-    for (const skill of ['g1-add-across-10', 'g1-next-ten', 'g1-add-across-next-ten']) {
+    const skills = SKILLS.filter((s) => s.game === 'make-ten-mover').map((s) => s.id);
+    expect(skills).toEqual(['g1-add-across-10', 'g1-subtract-across-10', 'g1-next-ten', 'g1-add-across-next-ten']);
+    for (const skill of skills) {
       const all = questions('make-ten-mover').filter((q) => q.skill === skill);
       expect(all.length, skill).toBeGreaterThan(0);
       expect(all.every((q) => mod.canPresent(q)), skill).toBe(true);
     }
-    const subtract = questions('make-ten-mover').filter((q) => q.skill === 'g1-subtract-across-10');
-    expect(subtract.length).toBeGreaterThan(0);
-    expect(subtract.some((q) => mod.canPresent(q))).toBe(false);
+  });
+
+  it('Make-ten mover’s skills are all grade 1, so it never opens for a kindergarten profile', () => {
+    for (const s of SKILLS.filter((s) => s.game === 'make-ten-mover')) expect(s.grade, s.id).toBe('1');
   });
 
   it('every module has its own id', () => {

@@ -42,16 +42,12 @@ describe('Make-ten mover in the running app', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('is not in the hub, even unlocked: it is still being built', async () => {
+  it('is in the real hub once unlocked, for a grade 1 profile (all four skills are built; app.make-ten-hub.test.ts)', async () => {
     expect(deserialize(sparkleWithMakeTen()).skills['g1-add-across-10']!.stages.counters!.status).toBe('practice');
     const { root } = mountApp({ storage: sparkle() });
     click(root.querySelector('.card.sparkle'));
     expect(root.querySelector('.hub')).not.toBeNull();
-    expect(root.querySelector(`.tile[data-game="${GAME}"]`)).toBeNull();
-    // A test can reach it: the hub shows it once it is allowed.
-    const allowed = mountApp({ storage: sparkle(), games: [GAME] });
-    click(allowed.root.querySelector('.card.sparkle'));
-    expect(allowed.root.querySelector(`.tile[data-game="${GAME}"]`)).not.toBeNull();
+    expect(root.querySelector(`.tile[data-game="${GAME}"]`)).not.toBeNull();
   });
 
   it('a right counters question: how many fill the ten, the group moves with nothing to tap, then the total', async () => {

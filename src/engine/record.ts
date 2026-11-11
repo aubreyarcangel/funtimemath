@@ -17,7 +17,6 @@ import {
   clampFutureDays,
   isStageOffered,
   newStageRecord,
-  prerequisiteMet,
   refreshUnlocks,
   stageRecord,
   withSkill,
@@ -251,13 +250,11 @@ export function settlePlacement(
         stages[stage] = { ...gatePassedRecord(stages[stage]!, today), gatePassedDay: null };
       }
     }
-  } else if (def.prerequisites.every((p) => prerequisiteMet(state, p, def.prerequisiteStage))) {
-    // A failed placement opens counters only in teaching order: with its prerequisites
-    // met. Otherwise the skill stays locked and refreshUnlocks opens it once they are
-    // (engine.md, Interpretation 39). Only the moment of failure; nothing re-locks on load.
-    const first = def.stages[0] as Stage;
-    stages[first] = { ...stages[first]!, status: 'practice' };
   }
+  // A failed placement opens nothing here. The skill stays locked, its placement failed, and
+  // refreshUnlocks below opens its first stage once its prerequisites are met: at once if they
+  // already are, otherwise later, in teaching order (engine.md, Interpretation 39). It acts
+  // only at the moment of failure; nothing re-locks on load.
   const next = withSkill(state, skill, {
     ...skillRec,
     stages,

@@ -194,9 +194,9 @@ describe('the hub’s tiles', () => {
   });
 
   /** No id twice on the page, and every gradient a drawing uses is its own copy's. */
-  function idsOwn(root: ParentNode, where: string) {
+  function idsOwn(root: ParentNode, where: string, { some = true } = {}) {
     const ids = [...root.querySelectorAll('[id]')].map((e) => e.id);
-    expect(ids.length, where).toBeGreaterThan(0);
+    if (some) expect(ids.length, where).toBeGreaterThan(0);
     expect(ids.filter((id, i) => ids.indexOf(id) !== i), where).toEqual([]);
     for (const svg of root.querySelectorAll('svg')) {
       const own = new Set([...svg.querySelectorAll('[id]')].map((e) => e.id));
@@ -217,6 +217,18 @@ describe('the hub’s tiles', () => {
     idsOwn(root, 'hub again');
   });
 
+  it('draws every place with no ids and no url(#…) references, so it can repeat on a page as it is', () => {
+    // The sticker places are flat: no gradients, filters or clip paths of their own. A later place
+    // that needs one must give it an id and pass the check below, that ids stay unique when repeated.
+    for (const theme of THEMES) {
+      for (const g of GAME_MODULES) {
+        const markup = theme.world.places[g.id](g.colour.sky);
+        expect(markup, `${theme.id} ${g.id}`).not.toMatch(/\bid="/);
+        expect(markup, `${theme.id} ${g.id}`).not.toMatch(/url\(#/);
+      }
+    }
+  });
+
   it('keeps ids unique when the same place appears more than once on a page', () => {
     document.body.innerHTML = '';
     startDrawing(document);
@@ -224,10 +236,9 @@ describe('the hub’s tiles', () => {
       for (const g of GAME_MODULES) {
         for (let i = 0; i < 2; i++) document.body.append(fromMarkup(document, theme.world.places[g.id](g.colour.sky)));
       }
-      // The sticker places are flat and carry no ids of their own; the characters beside them on the hub do.
-      for (let i = 0; i < 2; i++) document.body.append(fromMarkup(document, theme.world.character('calm')));
     }
     expect(document.body.querySelectorAll('svg[data-place]')).toHaveLength(THEMES.length * GAME_MODULES.length * 2);
-    idsOwn(document.body, 'repeated places');
+    // Today the places have no ids (above), so this holds trivially; it is here for a place that gets one.
+    idsOwn(document.body, 'repeated places', { some: false });
   });
 });

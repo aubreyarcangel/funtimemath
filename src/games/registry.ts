@@ -7,11 +7,10 @@ import type { GameId } from '../engine';
 import type { RunnerState } from '../session';
 import type { Utterance } from '../voice';
 import { flashFrame } from './flash-frame';
+import type { Decor } from './shared/view';
 
-export interface GameDecor {
-  /** The theme's creature shown with a celebration. */
-  readonly critter: string;
-}
+/** What a theme adds around a game: the creature shown with a celebration. */
+export type GameDecor = Decor;
 
 export interface GameModule {
   readonly id: GameId;

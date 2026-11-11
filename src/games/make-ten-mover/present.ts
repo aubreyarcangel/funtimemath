@@ -423,20 +423,27 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
   /** What the question asks for: the difference, or (the missing stage) the number taken. */
   const asksTake = s0 === 'missing';
   /**
+   * Whether the equation labels the total (the missing stage, and the missing part's numerals stage):
+   * then the bond with it labels only its parts, so "total" is labelled once (owner decision, 2026-11-11).
+   */
+  const equationTotal = asksTake || (s0 === 'numerals' && missingPart);
+  /**
    * The method's work, drawn in the picture (rules R56 to R59, R76 to R79): take to
    * ten, the bond of the number taken (6 as 4 and 2) and 14 − 4 = 10, 10 − 2 = 8;
    * take from ten, the bond of the total (14 as 10 and 4) and 10 − 6 = 4, 4 + 4 = 8;
    * missing part, the bond of the total and its two parts, labelled (R55). `hide`
-   * writes the number asked as a box (or a question mark) for help.
+   * writes the number asked as a box (or a question mark) for help. `celebrating`:
+   * no equation is in view, so the bond keeps its "total".
    */
-  const workOf = (hide: boolean): PictureWork => {
+  const workOf = (hide: boolean, celebrating = false): PictureWork => {
+    const beside = equationTotal && !celebrating;
     const L: MathItem = hide && !asksTake ? 'box' : left;
     const T = (v: number): MathItem => (hide && asksTake ? 'box' : v);
     if (method === 'take-to-ten') {
       const ones = total - 10;
       return {
         // Labelled where the question says "total" and "part": the missing stage (R55).
-        bond: { total: hide && asksTake ? BOND_UNKNOWN : bondNum(take), parts: [bondNum(ones), bondNum(take - ones)], labels: asksTake ? 'total-and-parts' : 'none' },
+        bond: { total: hide && asksTake ? BOND_UNKNOWN : bondNum(take), parts: [bondNum(ones), bondNum(take - ones)], labels: !asksTake ? 'none' : beside ? 'parts' : 'total-and-parts' },
         steps: [
           [total, '−', ones, '=', 10],
           [10, '−', take - ones, '=', L],
@@ -445,26 +452,27 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
     }
     if (method === 'take-from-ten') {
       return {
-        bond: { total: bondNum(total), parts: [bondNum(10), bondNum(total - 10)], labels: asksTake ? 'total-and-parts' : 'none' },
+        bond: { total: bondNum(total), parts: [bondNum(10), bondNum(total - 10)], labels: !asksTake ? 'none' : beside ? 'parts' : 'total-and-parts' },
         steps: [
           [10, '−', T(take), '=', 10 - take],
           [10 - take, '+', total - 10, '=', L],
         ],
       };
     }
-    return { bond: missingBond(hide ? 'unknown' : 'answer'), steps: [] };
+    return { bond: missingBond(hide ? 'unknown' : 'answer', beside), steps: [] };
   };
   /** The missing part's bond, labelled: the total, the part kept in view (or the part asked at the missing stage) and the other. */
-  function missingBond(other: 'unknown' | 'answer' | 'blank'): Bond {
+  function missingBond(other: 'unknown' | 'answer' | 'blank', beside = false): Bond {
     const given = asksTake ? left : take;
     const otherValue = asksTake ? take : left;
     const o = other === 'answer' ? bondNum(otherValue) : other === 'unknown' ? BOND_UNKNOWN : BOND_BLANK;
     const parts: [Bond['parts'][0], Bond['parts'][1]] = asksTake ? [o, bondNum(given)] : [bondNum(given), o];
-    return { total: bondNum(total), parts, labels: 'total-and-parts' };
+    return { total: bondNum(total), parts, labels: beside ? 'parts' : 'total-and-parts' };
   }
   /** The model: what was asked with the covers lifted, so the method shows with every counter in view, and its work beside it. */
   const model = picture({ kind: 'uncovered', work: workOf(false) });
   const helpModel = picture({ kind: 'uncovered', work: workOf(true) });
+  const celebrated = picture({ kind: 'uncovered', work: workOf(false, true) });
 
   // A part-and-total question's numbers are labelled while its words are said (R55).
   const P = (t: Token) => labelled(t, 'part');
@@ -515,7 +523,7 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
       // The cover lifted and the maths restated: the question's own equation, completed, said as the card shows it.
       const maths = missingPart ? [num(take), plus, num(left), eq, num(total)] : [num(total), minus, num(take), eq, num(left)];
       const restated = missingPart ? LINES.makes(take, left, total) : LINES.takeAwayIs(total, take, left);
-      return { ...EMPTY, picture: model, prompt: [restated], celebration: maths };
+      return { ...EMPTY, picture: celebrated, prompt: [restated], celebration: maths };
     }
     case 'moveOn': {
       // An unhelped miss reveals nothing and moves nothing: the picture stays as it was asked.

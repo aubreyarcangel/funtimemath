@@ -232,6 +232,25 @@ describe('Make-ten mover view: "total" is labelled once, on the equation (owner 
   });
 });
 
+describe('Make-ten mover view, subtracting: "total" is labelled once, on the equation (owner decision, 2026-11-11)', () => {
+  const sub = (method: 'take-to-ten' | 'take-from-ten' | 'missing-part', stage: Stage) => {
+    const skill = { 'take-to-ten': 'g1-subtract-across-10', 'take-from-ten': 'g1-subtract-from-ten', 'missing-part': 'g1-subtract-missing-part' }[method] as 'g1-subtract-across-10';
+    return buildQuestion({ skill, stage, fact: { kind: 'subtract', total: 14, take: 6, method }, flashMs: 3000 });
+  };
+  it('a labelled equation\'s question shows one "total", on the equation, in help and with the answer; the picture\'s bond labels part, part', () => {
+    const cases = [sub('take-to-ten', 'missing'), sub('take-from-ten', 'missing'), sub('missing-part', 'missing'), sub('missing-part', 'numerals')];
+    for (const q of cases) {
+      const wrong = q.expected[0]! + 1;
+      for (const events of [[], [tap(wrong)], [tap(wrong), tap(wrong)]]) {
+        const el = render(drive(runner(q), events));
+        const at = `${q.itemKey} ${q.stage} after ${events.length}`;
+        expect([...el.querySelectorAll('[data-label="total"]')].map((t) => (t.closest('svg') ? 'bond' : 'equation')), at).toEqual(['equation']);
+        if (events.length > 0) expect([...el.querySelectorAll('.picture svg [data-label]')].map((t) => t.getAttribute('data-label')), at).toEqual(['part', 'part']);
+      }
+    }
+  });
+});
+
 describe('Make-ten mover view: the equation never moves when the work joins it (a layout test without a browser)', () => {
   const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
   /** The panel's shape: its classes, its equation tokens, and the work's kept place (what sizes the panel). */

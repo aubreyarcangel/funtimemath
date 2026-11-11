@@ -1,6 +1,6 @@
 # Originality check
 
-[ADR 0005](../adr/0005-original-games-no-greg-tang-recreation.md) says every game is original: ten frames, number bonds, make-10 and bar models are generic teaching and may be used, but Greg Tang's named puzzles and worksheet layouts are not recreated, and our names must not echo his. It also says the check is written down here, one page per game. This is that check, run on 2026-11-11 for the three built games. Each game page compares name, mechanic and layout against every named puzzle or worksheet type in the shared material, and against every named game or tool he mentions in the transcripts.
+[ADR 0005](../adr/0005-original-games-no-greg-tang-recreation.md) says a game may follow his games and lessons closely, in what it teaches and how it plays, and that a design is never made different from his on purpose. What is still not reproduced is his names and titles, his artwork and characters, his written text and worksheet pages copied as they are, and the look of his screens; and his name stays out of the product. The check is for two things, written down here one page per game: **which of his games, lessons, tools and worksheet puzzles ours follows, and how closely**, and **that the four things above are not reproduced**, each checked against the screenshot or page named. Ten frames, number bonds, make-10 and bar models are generic teaching and may be used. This is the check, first run on 2026-11-11 under the stricter earlier rule and rewritten the same day for the amended rule. Each game page compares against every named puzzle or worksheet type in the shared material, every named game or tool he mentions in the transcripts, and the four online games seen in screenshots.
 
 Pages: [Flash frame](flash-frame.md), [Bond builder](bond-builder.md), [Make-ten mover](make-ten-mover.md).
 
@@ -26,28 +26,26 @@ His own tools and lessons, as he describes them while demonstrating: a subitizin
 
 ## What it could not cover
 
-- **Ten Frame Mania** was checked later the same day from one tutorial screenshot the owner shared (`reference/greg-tang/online-games/`): clear against Flash frame; see [flash-frame.md](flash-frame.md).
-- **Breakapart** was checked the same day from four screenshots: generic overlap only, with one layout to keep away from; see [make-ten-mover.md](make-ten-mover.md).
-- **Math Limbo** (its "Subitize within 10" mode) was checked the same day from four screenshots: generic overlap only, and the closest of his games to Flash frame; see [flash-frame.md](flash-frame.md).
-- **Numskill** was checked the same day from three screenshots: clear; see [make-ten-mover.md](make-ten-mover.md).
-- **What is still unseen.** The screens of his "Shift left" lessons and of his subitizing tool (both only described aloud in the transcripts), and any game of his not named above (Kakooma as an app, Minus Mania, Funny Numbers and so on), are not shown, played or described in any of the files. Ten Frame Mania, Breakapart, Math Limbo and Numskill are known only from the screenshots listed above, not played. No game page implies more than that was checked. To settle the rest the owner would need to play each and compare it with our screens.
-- **His online tools are known only from what he says aloud.** The subitizing tool and the Shift lessons are described in the transcripts but never seen. Their screens, timing, wording and layout cannot be compared. The game pages say which pairs this leaves open.
-- **Worksheets are a sample.** The sheets are one week of the grade K and grade 1 packs (week 1 only for Wordy Wednesday, grade 1). Other weeks and other grades may hold puzzle types not seen here.
-- **Layout was compared by eye** against screenshots of the games (Flash frame, Bond builder, Make-ten mover, hub) and the picture code in `src/pictures/` and `src/app/styles.css`, not against pixels. The screenshots were taken before this check and may not show every stage of every game.
+- **Seen only in screenshots, not played**: Ten Frame Mania (one tutorial screenshot), Breakapart (four), Math Limbo's "Subitize within 10" mode (four) and Numskill (three), all in `reference/greg-tang/online-games/`. No game page implies more than that was checked. Breakapart's Make 10 question was not seen.
+- **Still unseen**: the screens of his "Shift left" lessons and of his subitizing tool (both only described aloud in the transcripts), and any game of his not listed above (Kakooma as an app, Minus Mania, Funny Numbers and so on) and the other modes of Math Limbo. Their screens, timing, wording and layout cannot be compared; the game pages say which pairs this leaves open. To settle them the owner would need to share screens or play each and compare.
+- **Worksheets are a sample.** The sheets are one week of the grade K and grade 1 packs (week 1 only for Wordy Wednesday, grade 1). Other weeks and grades may hold puzzle types not seen here.
+- **Look was compared by eye** against screenshots of the games (Flash frame, Bond builder, Make-ten mover, hub) and the picture code in `src/pictures/` and `src/app/styles.css`, not against pixels. The screenshots were taken before this check and may not show every stage of every game.
 - **Names are checked against the material only.** The check did not search the web, trademark records or the app stores.
 - **Games not built yet** (design.md, "Later") are not covered. Each needs its own page here in the branch that adds it.
 
 ## Summary
 
-| Game | Name | Mechanic | Layout | Verdict |
-| --- | --- | --- | --- | --- |
-| [Flash frame](flash-frame.md) | clear | generic overlap; one pair for the owner (his subitizing tool, known only from what he says) | generic overlap only against every sheet; his tool's screen not seen | **close: owner should look** (subitizing tool only); generic overlap only against every worksheet |
-| [Bond builder](bond-builder.md) | clear | the join is the same task as his kindergarten Mystery Numbers (two parts to an empty total); kept, owner decision 2026-11-11, under ADR 0010's rule on standard notation | the standard joined bond, used as he uses it; none of the Mystery Numbers page's layout (grid, hands, title) | **same task, kept by owner decision**; generic overlap only otherwise |
-| [Make-ten mover](make-ten-mover.md) | clear | generic overlap; one pair for the owner (the Shift lessons, known only from what he says) | generic overlap only against every sheet; his Shift screens not seen | **close: owner should look** (Shift lessons only); generic overlap only against every worksheet |
+Verdicts: **follows closely** = same teaching and same play as far as the material shows; **follows** = the same method, skill or question, played our way; **same task** = the same question asked; **different skill** = nothing of his to follow. "Not reproduced" means checked against the page or screenshot named, and nothing of the four was found in ours. Where a row says "cannot tell", the screen was never seen.
 
-"Close: owner should look" here does not say a rule was broken. Every shared element is generic teaching the ADR allows. It says that a specific sequence we use matches a tool of his that was described but never seen, so the material cannot rule it out. The exact places are in the "For the owner" section of each game page.
+| Game | What it follows of his | Names and titles | Artwork and characters | Written text | Look of the screen |
+| --- | --- | --- | --- | --- | --- |
+| [Flash frame](flash-frame.md) | **Follows closely** his subitizing tool (a flashed frame, "how many" then "how many more", predict then check; known from what he says). **Follows** the question of Math Limbo's subitizing mode, and the ten frame of his worksheets. Ten Frame Mania and the other puzzles: different skills | not reproduced | not reproduced; his subitizing tool's pictures cannot be told | not reproduced; his subitizing tool's wording cannot be told | not reproduced; his subitizing tool's screen cannot be told (not seen) |
+| [Bond builder](bond-builder.md) | **Same task** as his kindergarten Mystery Numbers (two parts to an empty total), kept by owner decision 2026-11-11. **Follows closely** his bond and his concrete-bond-equation method; **follows** equal groups, the idea of Breakapart and Fill in the Blank | not reproduced | not reproduced | not reproduced (his phrasing of the questions is followed, as allowed) | not reproduced: the page's grid, hands and title are not taken; the joined bond is standard notation |
+| [Make-ten mover](make-ten-mover.md) | **Follows closely** his "Shift left with 10 frames" lesson (known from what he says), the make-10 strategy, and the next ten. **Follows** his subtraction ways and the idea of Breakapart's Make 10. Numskill, Shift within 50 and the puzzles: different skills | not reproduced | not reproduced; the Shift screens cannot be told | not reproduced; the Shift screens' wording cannot be told | not reproduced; the Shift screens cannot be told (not seen) |
 
-Verdict words, as in the task: **clear**; **generic overlap only**; **close: owner should look**; **cannot tell from this material** (with what would settle it).
+The two things left open are both about screens never seen: his subitizing tool (Flash frame) and his "Shift left" lessons (Make-ten mover). Neither says a rule was broken. Following their teaching and play is allowed; what remains is that their look cannot be compared, so "not reproduced" cannot be confirmed for those two screens.
+
+Verdict words on the game pages for each of the four things: **not reproduced**; **cannot tell from this material** (with what would settle it).
 
 ## Repeating the check
 

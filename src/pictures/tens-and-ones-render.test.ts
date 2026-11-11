@@ -132,6 +132,21 @@ describe('tens and ones renderer', () => {
     expect(draw(65).querySelector('[data-counters]')!.getAttribute('visibility')).toBe('visible');
   });
 
+  it('a hidden picture emits no counters: the empty working frame alone, the same for every total, at the shown size', () => {
+    const hidden = draw(65, 0, 'hidden');
+    const group = hidden.querySelector('[data-counters]')!;
+    expect(group.childNodes).toHaveLength(0);
+    expect(hidden.querySelectorAll('[data-cell], [data-small-ten], ellipse')).toHaveLength(0);
+    expect(hidden.querySelector('[data-working]')!.querySelectorAll('[data-box]')).toHaveLength(10);
+    // Nothing in it carries the total: 62 and 67, and any other total, with or without "more" boxes, draw the same.
+    for (const [total, more] of [[62, 0], [67, 0], [21, 0], [99, 1], [65, 5], [70, 0]] as const) {
+      expect(draw(total, more, 'hidden').outerHTML).toBe(hidden.outerHTML);
+    }
+    expect(renderTensAndOnes(document, layoutTensAndOnes(65, 5, true), { counters: 'hidden' }).outerHTML).toBe(hidden.outerHTML);
+    // The box it keeps is the shown picture's, for every total.
+    for (const total of [21, 62, 67, 99, 100]) expect(draw(total).getAttribute('viewBox')).toBe(hidden.getAttribute('viewBox'));
+  });
+
   it('is a decorative image, as the other pictures are, with a class for the stylesheet', () => {
     const svg = draw(65);
     expect(svg.getAttribute('aria-hidden')).toBe('true');

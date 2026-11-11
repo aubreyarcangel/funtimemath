@@ -3,6 +3,11 @@
  * same in every game, so their colours are constants of this module, not part
  * of any theme (docs/adr/0009). They are chosen to stay clear of the profile
  * colours (red and blue).
+ *
+ * Counters show and hide as one group. Only drawn counters are emitted, as in
+ * split.ts: a hidden picture is its frames with an empty counters group, the
+ * same element for element whatever the count, at the shown picture's size (its
+ * viewBox depends only on the kind of picture: how many frames and rows).
  */
 import type { FrameLayout } from './layout';
 
@@ -24,7 +29,11 @@ const GAP = 40; // between frames
 const PAD = 6;
 
 export interface RenderOptions {
-  /** Counters are shown or hidden together, as one group, never one at a time. */
+  /**
+   * Counters are shown or hidden together, as one group, never one at a time.
+   * Hidden, none is emitted: the group is there, empty, so the page holds nothing
+   * that tells how many (no counter, no shine, no "more" outline).
+   */
   readonly counters: 'shown' | 'hidden';
 }
 
@@ -69,7 +78,10 @@ export function renderFrames(doc: Document, layout: FrameLayout, options: Render
   const svg = el(doc, 'svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', class: 'frames' });
   svg.setAttribute('aria-hidden', 'true');
   const boxes = el(doc, 'g', { 'data-boxes': '' });
-  const group = el(doc, 'g', { 'data-counters': '', visibility: options.counters === 'shown' ? 'visible' : 'hidden' });
+  const shown = options.counters === 'shown';
+  // Hidden, the counters group is empty: only drawn counters are emitted. The boards and wells, and so
+  // the viewBox, come from the frames alone, so a hidden picture keeps the shown one's size and place.
+  const group = el(doc, 'g', { 'data-counters': '', visibility: shown ? 'visible' : 'hidden' });
   layout.frames.forEach((frame, f) => {
     const x0 = PAD + f * (frameW + GAP);
     boxes.appendChild(board(doc, x0, PAD, frameW, rows * CELL));
@@ -78,7 +90,7 @@ export function renderFrames(doc: Document, layout: FrameLayout, options: Render
         const x = x0 + c * CELL;
         const y = PAD + r * CELL;
         boxes.appendChild(well(doc, x, y, CELL));
-        if (cell === 'empty') return;
+        if (cell === 'empty' || !shown) return;
         const cx = x + CELL / 2;
         const cy = y + CELL / 2;
         if (cell === 'more') {

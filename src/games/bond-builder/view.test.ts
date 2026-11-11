@@ -25,7 +25,7 @@ function runner(question: QuestionSpec): RunnerState {
   return startSession({ game: 'bond-builder', steps: [s] }, T0, presentSteps);
 }
 const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
-const render = (s: RunnerState) => renderBondBuilder(document, present(s), { critter: '🦖' });
+const render = (s: RunnerState) => renderBondBuilder(document, present(s), { cheer: (d: Document) => d.createElement('span') });
 const presented: RunnerEvent = { type: 'presented', now: T0 };
 
 describe('Bond builder view', () => {

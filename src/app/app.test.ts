@@ -25,7 +25,7 @@ describe('the app', () => {
 
   it('picker shows the two profiles; the hub shows only Flash frame, highlighted', () => {
     const { root } = mount();
-    expect([...root.querySelectorAll('.card')].map((c) => c.textContent)).toEqual(['🦖Rex', '🦄Sparkle']);
+    expect([...root.querySelectorAll('.card')].map((c) => c.textContent)).toEqual(['Rex', 'Sparkle']);
     click(root.querySelector('.card.rex'));
     const tiles = root.querySelectorAll('.tile');
     expect(tiles).toHaveLength(1);

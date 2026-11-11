@@ -26,7 +26,7 @@ import {
   type Hatched,
 } from '../rewards';
 import { currentPresentStep, type RunnerEvent } from '../session';
-import { findCreature, type Art } from '../theme';
+import { creatureColours, findCreature, pickerWorld, type Creature, type Theme } from '../theme';
 import { h } from '../ui/dom';
 import {
   LINES,
@@ -40,6 +40,8 @@ import {
   type Utterance,
 } from '../voice';
 import { voiceGateEvent } from './voice-gate';
+import { ICONS } from './icons';
+import { fromMarkup, poseFor, renderBurst, renderCharacter, renderCreature, renderScene } from './scene';
 import { hubGames } from './hub';
 import { createPresenting } from './presenting';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
@@ -127,8 +129,10 @@ export function createApp(deps: AppDeps): void {
     b.addEventListener('click', onTap);
     return b;
   };
+  /** A button showing one of the drawn icons. */
+  const iconButton = (cls: string, label: string, icon: string, onTap: () => void) => button(cls, label, fromMarkup(doc, icon), onTap);
   const repeatButton = (what: () => Utterance | null) =>
-    button('icon-btn repeat', 'Say it again', '🔊', () => {
+    iconButton('icon-btn repeat', 'Say it again', ICONS.speaker, () => {
       const u = what();
       if (u) void say(u);
     });
@@ -178,16 +182,41 @@ export function createApp(deps: AppDeps): void {
   };
 
   // A new screen's first line cuts off the old screen's speech.
-  const screen = (cls: string, ...children: (Element | null)[]) => {
+  // Every screen stands in a world: the child's theme, or the picker's own.
+  // data-mood shows the character's pose; data-motion turns all motion off.
+  let section: HTMLElement = h(doc, 'section');
+  const screen = (cls: string, theme: Theme | null, ...children: (Element | null)[]) => {
     token++;
     onVisible = null;
     onHidden = null;
     cancelEffects();
-    root.replaceChildren(h(doc, 'section', { class: `screen ${cls}` }, ...children));
+    section = h(
+      doc,
+      'section',
+      {
+        class: `screen ${cls}`,
+        'data-theme': theme?.id,
+        'data-mood': 'calm',
+        'data-motion': reducedMotion() ? 'reduced' : 'full',
+        style: theme ? `--profile:${theme.profileColour}` : undefined,
+      },
+      renderScene(doc, theme ? theme.world : pickerWorld),
+      ...children,
+    );
+    root.replaceChildren(section);
     return token;
   };
-  const art = (a: Art, cls = 'art') =>
-    h(doc, 'div', { class: cls, style: `background:${a.tint}`, 'aria-hidden': 'true' }, h(doc, 'span', { class: 'glyph' }, a.glyph), a.badge ? h(doc, 'span', { class: 'badge' }, a.badge) : null);
+  /** The child's name tag, in their colour. */
+  const nameTag = (p: AppProfile) => h(doc, 'span', { class: 'who' }, p.nickname);
+  /** A hatchling or mastery creature: one of the theme's kind, in its own colours, on its tinted disc. */
+  const creatureArt = (theme: Theme, c: Creature, cls: string) =>
+    h(
+      doc,
+      'div',
+      { class: cls, style: `--tint:${c.art.tint}`, 'aria-hidden': 'true' },
+      renderCreature(doc, theme.world, creatureColours(theme, c.id)),
+      c.art.badge ? h(doc, 'span', { class: 'badge' }, c.art.badge) : null,
+    );
 
   // iOS allows speech only after a user activation. pointerdown does not count as
   // one there, so unlock on the first activating event: pointerup, touchend or click.
@@ -219,17 +248,33 @@ export function createApp(deps: AppDeps): void {
   function showPicker() {
     current = null;
     speaker.stop();
+    // Each card is a window into that child's world, with their character standing in it.
     const cards = APP_PROFILES.map((p) => {
-      const face = h(doc, 'span', { class: 'face' }, p.theme.avatar);
-      const card = button(`card ${p.id}`, p.nickname, face, () => pickProfile(p.id));
+      const world = p.theme.world;
+      const view = h(
+        doc,
+        'span',
+        { class: 'window', style: `--sky-top:${world.sky[0]};--sky-low:${world.sky[1]}` },
+        h(doc, 'span', { class: 'window-ground' }, fromMarkup(doc, world.ground)),
+        renderCharacter(doc, world),
+      );
+      const card = button(`card ${p.id}`, p.nickname, view, () => pickProfile(p.id));
       card.append(h(doc, 'span', { class: 'nick' }, p.nickname));
-      card.style.background = p.theme.profileColour;
+      card.style.setProperty('--profile', p.theme.profileColour);
       return card;
     });
     screen(
       'picker',
+      null,
       h(doc, 'div', { class: 'topbar' }, h(doc, 'span', { class: 'spacer' }), repeatButton(() => [LINES.whoIsPlaying()])),
-      h(doc, 'h1', {}, "Who's playing?"),
+      // The title in bubble letters, each its own colour (the accessible text is unchanged).
+      h(
+        doc,
+        'h1',
+        { class: 'title', 'aria-label': "Who's playing?" },
+        h(doc, 'span', { class: 'title-top', 'aria-hidden': 'true' }, 'Who’s'),
+        h(doc, 'span', { class: 'title-big', 'aria-hidden': 'true' }, ...[...'playing?'].map((ch, i) => h(doc, 'span', { style: `--i:${i}` }, ch))),
+      ),
       h(doc, 'div', { class: 'cards' }, ...cards),
     );
   }
@@ -256,8 +301,10 @@ export function createApp(deps: AppDeps): void {
     const line = LINES.askAGrownUp();
     screen(
       'grown-up',
-      h(doc, 'div', { class: 'topbar' }, button('icon-btn', 'Back', '⬅️', showPicker), h(doc, 'span', { class: 'who' }, profile.theme.avatar), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
-      h(doc, 'div', { class: 'big-art', 'aria-hidden': 'true' }, '🧑‍🏫'),
+      profile.theme,
+      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back', ICONS.back, showPicker), nameTag(profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
+      h(doc, 'div', { class: 'big-art', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'bubble' }, '🧑‍🏫')),
+      renderCharacter(doc, profile.theme.world),
     );
     void sayScreen([hello, ...line]);
   }
@@ -273,22 +320,24 @@ export function createApp(deps: AppDeps): void {
       const mod = gameModule(id)!;
       // The game's name is the tile's accessible name; nothing is written on it.
       const label = mod.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
-      const t = button(`tile${id === highlighted ? ' highlighted' : ''}`, label, mod.tile(doc), () => startGame(id));
+      const t = button(`tile${id === highlighted ? ' highlighted' : ''}`, label, h(doc, 'span', { class: 'tile-picture' }, mod.tile(doc)), () => startGame(id));
       t.dataset.game = id;
       return t;
     });
     screen(
       'hub',
+      cur.profile.theme,
       h(
         doc,
         'div',
         { class: 'topbar' },
-        button('icon-btn', 'Who is playing', '⬅️', showPicker),
-        h(doc, 'span', { class: 'who', style: `color:${cur.profile.theme.profileColour}` }, cur.profile.theme.avatar),
+        iconButton('icon-btn', 'Who is playing', ICONS.back, showPicker),
+        nameTag(cur.profile),
         h(doc, 'span', { class: 'spacer' }),
         repeatButton(() => [LINES.pickAGame()]),
       ),
       h(doc, 'div', { class: 'tiles' }, ...tiles),
+      renderCharacter(doc, cur.profile.theme.world),
     );
     void sayScreen(greeting ? [greeting, LINES.pickAGame()] : [LINES.pickAGame()]);
   }
@@ -320,14 +369,15 @@ export function createApp(deps: AppDeps): void {
       play.runner.phase.kind === 'playBreak' ? LINES.playTime(themed(theme.id, 'creatures', theme.creaturesWord)) : mod.prompt(play.runner);
     const my = screen(
       'session',
+      theme,
       h(
         doc,
         'div',
         { class: 'topbar' },
-        button('icon-btn', 'Back to the games', '🏠', () => showHub()),
-        h(doc, 'span', { class: 'who' }, theme.avatar),
+        iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()),
+        nameTag(cur.profile),
         h(doc, 'span', { class: 'spacer' }),
-        button('icon-btn repeat', 'Say it again', '🔊', () => {
+        iconButton('icon-btn repeat', 'Say it again', ICONS.speaker, () => {
           const u = promptNow();
           if (!u) return;
           const p = sayPrompt(u);
@@ -335,8 +385,10 @@ export function createApp(deps: AppDeps): void {
           if (currentPresentStep(play.runner)?.kind === 'tap') presenting.lineRepeated(promptFinished(p), effectRun);
         }),
       ),
+      renderCharacter(doc, theme.world),
       main,
     );
+    const stage = section;
     const live = () => my === token;
     const still = (run: number) => live() && run === effectRun;
     // Every prompt, automatic or repeated, is said through here. Each result is
@@ -390,19 +442,20 @@ export function createApp(deps: AppDeps): void {
     };
 
     const renderBreak = () => {
-      const floaters = theme.playBreak.floaters.map((glyph, i) => {
-        const f = button(`floater pos-${i % 6}`, 'Tap', glyph, () => {
+      // Little ones of the theme's kind, one from each family in turn, to tap.
+      const families = theme.hatchlingFamilies;
+      const floaters = Array.from({ length: 6 }, (_, i) => {
+        const colours = families.length > 0 ? families[i % families.length]!.colours : undefined;
+        const f = button(`floater pos-${i}`, 'Tap', renderCreature(doc, theme.world, colours), () => {
           if (f.dataset.pop) return;
           f.dataset.pop = '1';
-          f.textContent = theme.playBreak.pop;
           setTimeout(() => {
-            f.textContent = glyph;
             delete f.dataset.pop;
-          }, 350);
+          }, 450);
         });
         return f;
       });
-      const go = button('big-btn continue', 'Keep playing', '▶', () => {
+      const go = iconButton('big-btn continue', 'Keep playing', ICONS.play, () => {
         void say([LINES.backToGame()]).then(() => dispatch({ type: 'next', now: now() }));
       });
       main.replaceChildren(h(doc, 'div', { class: 'play-break' }, ...floaters, go));
@@ -415,10 +468,14 @@ export function createApp(deps: AppDeps): void {
       if (phase.kind === 'playBreak') {
         if (!main.querySelector('.play-break')) renderBreak();
       } else {
-        const index = play.runner.index;
-        const critters = theme.celebration.critters;
-        main.replaceChildren(mod.render(doc, play.runner, { critter: critters[index % critters.length] ?? theme.avatar }));
+        main.replaceChildren(mod.render(doc, play.runner, { cheer: (d) => renderCreature(d, theme.world, undefined, 'happy') }));
       }
+      // The character cheers only with a celebration or a play break; a right
+      // answer's burst plays behind the picture and is gone by the next question.
+      stage.dataset.mood = poseFor(phase.kind);
+      const burst = stage.querySelector(':scope > .burst');
+      if (phase.kind !== 'celebrate') burst?.remove();
+      else if (!burst) stage.insertBefore(renderBurst(doc), main);
       const key = `${play.runner.index}:${JSON.stringify(phase)}`;
       if (key !== lastKey || force) {
         lastKey = key;
@@ -545,7 +602,7 @@ export function createApp(deps: AppDeps): void {
     const off = pickOffScreen(play.runner.plan, rng);
     const offLine = LINES.offScreen(off.kind, off.fact);
 
-    const egg = art(theme.egg, 'art egg wobble');
+    const egg = h(doc, 'div', { class: 'art egg wobble', style: `--tint:${theme.egg.tint}`, 'aria-hidden': 'true' }, fromMarkup(doc, theme.world.egg));
     const name = h(doc, 'div', { class: 'name' });
     const friends = h(doc, 'div', { class: 'friends' });
     const offRow = h(doc, 'div', { class: 'offscreen hidden' }, repeatButton(() => offLine), h(doc, 'span', { class: 'off-art', 'aria-hidden': 'true' }, offScreenArt(off.kind, off.fact)));
@@ -553,10 +610,12 @@ export function createApp(deps: AppDeps): void {
       doc,
       'div',
       { class: 'rest-actions hidden' },
-      button('icon-btn', 'Back to the games', '🏠', () => showHub()),
-      button('big-btn', 'Keep going', '▶', () => startGame(play.game)),
+      iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()),
+      iconButton('big-btn', 'Keep going', ICONS.play, () => startGame(play.game)),
     );
-    const my = screen('rest', h(doc, 'div', { class: 'hatch' }, egg, name), friends, offRow, actions);
+    // The character stands beside the egg and cheers when it hatches.
+    const hatch = h(doc, 'div', { class: 'hatch' }, egg, name);
+    const my = screen('rest', theme, h(doc, 'div', { class: 'rest-card' }, h(doc, 'div', { class: 'hatch-row' }, renderCharacter(doc, theme.world), hatch), friends, offRow, actions));
     const live = () => my === token;
 
     // Each step waits for the page to be visible, so hatch, reveal and prompt each happen once, seen.
@@ -564,7 +623,9 @@ export function createApp(deps: AppDeps): void {
     await untilVisible();
     if (!live()) return;
     if (hatchling) {
-      egg.replaceWith(art(hatchling.art, 'art hatched'));
+      egg.replaceWith(creatureArt(theme, hatchling, 'art hatched'));
+      section.dataset.mood = 'happy';
+      hatch.prepend(renderBurst(doc, 20));
       name.textContent = hatchling.name;
       const word = theme.flavourWords[cur.collection.hatchlings.length % Math.max(1, theme.flavourWords.length)];
       await sayScreen([...(word ? [LINES.flavour(themed(theme.id, word.id, word.text))] : []), LINES.meet(themed(theme.id, hatchling.id, hatchling.name))]);
@@ -574,7 +635,7 @@ export function createApp(deps: AppDeps): void {
     for (const { skill, creature } of masters) {
       await untilVisible();
       if (!live()) return;
-      if (creature) friends.append(h(doc, 'div', { class: 'friend' }, art(creature.art, 'art mastery'), h(doc, 'div', { class: 'name' }, creature.name)));
+      if (creature) friends.append(h(doc, 'div', { class: 'friend' }, creatureArt(theme, creature, 'art mastery'), h(doc, 'div', { class: 'name' }, creature.name)));
       cur.collection = markMasteryShown(cur.collection, [skill]);
       saveCollection(cur);
       if (creature) await sayScreen([LINES.specialFriend(themed(theme.id, creature.id, creature.name))]);

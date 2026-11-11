@@ -1,4 +1,5 @@
-/** Unicorns (Sparkle's theme). Original names and simple emoji art. */
+/** Unicorns (Sparkle's theme). Original names; the world and creatures are drawn in unicorns-art.ts. */
+import { unicornWorld } from './unicorns-art';
 import type { Creature, Theme } from './types';
 
 const c = (id: string, name: string, glyph: string, tint: string, badge?: string): Creature => ({
@@ -12,17 +13,17 @@ export const unicorns: Theme = {
   avatar: '🦄',
   profileColour: '#2f5fc8',
   creaturesWord: 'unicorns',
-  celebration: { critters: ['🦄', '✨'] },
   flavourWords: [
     { id: 'sparkly', text: 'Sparkly' },
     { id: 'magic', text: 'Magic' },
     { id: 'shimmer', text: 'Shimmer shine' },
   ],
-  playBreak: { floaters: ['🦄', '⭐', '🌈', '🦄', '☁️', '🦄'], pop: '✨' },
+  world: unicornWorld,
   egg: { glyph: '🥚', tint: '#efe3f6' },
   hatchlingFamilies: [
     {
       id: 'moonhooves',
+      colours: { body: '#e6defc', shade: '#7a62b8', belly: '#f6f0ff', accent: '#8f7cf0' },
       name: 'the Moonhooves',
       members: [
         c('glimmer', 'Glimmer the Moonhoof', '🦄', '#e3e4f7', '🌙'),
@@ -33,6 +34,7 @@ export const unicorns: Theme = {
     },
     {
       id: 'cloudmanes',
+      colours: { body: '#f2f9ff', shade: '#6a94c4', belly: '#ffffff', accent: '#8fd0ff' },
       name: 'the Cloudmanes',
       members: [
         c('dewdrop', 'Dewdrop the Cloudmane', '🦄', '#e4f1f8', '☁️'),
@@ -43,6 +45,7 @@ export const unicorns: Theme = {
     },
     {
       id: 'starhorns',
+      colours: { body: '#fff3c4', shade: '#b0862a', belly: '#fffbe6', accent: '#ffb84a' },
       name: 'the Starhorns',
       members: [
         c('comet', 'Comet the Starhorn', '🦄', '#f6efd2', '⭐'),
@@ -53,6 +56,7 @@ export const unicorns: Theme = {
     },
     {
       id: 'petaltails',
+      colours: { body: '#ffe1ee', shade: '#c0608e', belly: '#fff3f8', accent: '#ff7fae' },
       name: 'the Petaltails',
       members: [
         c('petal', 'Petal the Petaltail', '🦄', '#f7e1ea', '🌸'),

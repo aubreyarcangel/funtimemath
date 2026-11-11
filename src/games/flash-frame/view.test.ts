@@ -37,7 +37,7 @@ const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) 
 /** Everything the child could see or hear: the rendered DOM and the spoken prompt. */
 function output(s: RunnerState): string {
   const p = present(s);
-  return `${renderFlashFrame(document, p, { critter: '🦖' }).outerHTML}\n${p.prompt ? utteranceText(p.prompt) : ''}`;
+  return `${renderFlashFrame(document, p, { cheer: (d: Document) => d.createElement('span') }).outerHTML}\n${p.prompt ? utteranceText(p.prompt) : ''}`;
 }
 
 describe('a delayed check renders exactly like the equal practice question before the answer', () => {
@@ -54,7 +54,7 @@ describe('a delayed check renders exactly like the equal practice question befor
 describe('Flash frame view', () => {
   it('draws a pad button for every number in the question’s range', () => {
     const s = drive(runner(base, 'practice'), [{ type: 'show' }, { type: 'flashEnded', now: T0 }]);
-    const el = renderFlashFrame(document, present(s), { critter: '🦖' });
+    const el = renderFlashFrame(document, present(s), { cheer: (d: Document) => d.createElement('span') });
     expect([...el.querySelectorAll('.num-btn')].map((b) => b.getAttribute('data-value'))).toEqual(['0', '1', '2', '3', '4', '5']);
   });
 
@@ -68,13 +68,13 @@ describe('Flash frame view', () => {
       expected: [14],
     };
     const s = drive(runner(teen, 'practice'), [{ type: 'show' }, { type: 'flashEnded', now: T0 }]);
-    const el = renderFlashFrame(document, present(s), { critter: '🦖' });
+    const el = renderFlashFrame(document, present(s), { cheer: (d: Document) => d.createElement('span') });
     expect(el.querySelectorAll('.pad-row')).toHaveLength(2);
     expect(el.querySelectorAll('.num-btn')).toHaveLength(21);
   });
 
   it('keeps the pad’s place but hides it while nothing is asked', () => {
-    const el = renderFlashFrame(document, present(runner(base, 'practice')), { critter: '🦖' });
+    const el = renderFlashFrame(document, present(runner(base, 'practice')), { cheer: (d: Document) => d.createElement('span') });
     expect(el.querySelector('.pad.off')).not.toBeNull();
     expect(el.querySelectorAll('.num-btn')).toHaveLength(0);
   });

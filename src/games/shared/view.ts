@@ -24,8 +24,8 @@ export interface Pad {
 }
 
 export interface Decor {
-  /** The theme's creature shown with a celebration. */
-  readonly critter: string;
+  /** The theme's character, cheering, drawn small on the celebration (the app supplies it). */
+  readonly cheer: (doc: Document) => Element;
 }
 
 export function renderToken(doc: Document, t: Token): HTMLElement {
@@ -88,7 +88,19 @@ export function renderPad(doc: Document, p: Pad | null): HTMLElement {
   );
 }
 
-/** The celebration after a right answer: the theme's creature and the maths restated. */
+/**
+ * The celebration after a right answer: the maths restated, on a card with a
+ * rainbow over it and the theme's character cheering beside it. Each piece of
+ * the maths bounces in, one after another (--i), after the answer, never on a question.
+ */
 export function renderCelebration(doc: Document, maths: readonly Token[], decor: Decor): HTMLElement {
-  return h(doc, 'div', { class: 'celebrate' }, h(doc, 'span', { class: 'critter', 'aria-hidden': 'true' }, decor.critter), renderTokens(doc, maths, 'maths'));
+  const line = renderTokens(doc, maths, 'maths');
+  [...line.children].forEach((t, i) => (t as HTMLElement).style.setProperty('--i', String(i)));
+  return h(
+    doc,
+    'div',
+    { class: 'celebrate' },
+    h(doc, 'span', { class: 'critter', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'rainbow' }), decor.cheer(doc)),
+    line,
+  );
 }

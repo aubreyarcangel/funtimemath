@@ -324,6 +324,19 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 @media (orientation: portrait) {
   .mtm-stage { padding-bottom: calc(var(--char-h) + 8vh); }
 }
+/* Within 100 (the next ten, 87 + 7) the picture is taller: in landscape only about 50 px is left above
+   it. So the equation and the celebration card stand under the picture instead, centred in the band
+   beside the character's corner (the stage's bottom padding), as Flash frame puts its numerals under
+   the picture's place. The picture keeps its place and size in every state, as always. */
+@media (orientation: landscape) {
+  /* On a short landscape screen (1280×720) the picture is narrowed until it fits the stage, so it never
+     reaches the top bar; at the iPad sizes it is as wide as ever (this limit is wider than the screen). */
+  .mtm-stage.tall { container-type: size; }
+  .mtm-stage.tall .picture svg { width: min(calc(100vw - 80px), 1100px, calc((100cqh - 52px) * 3.8)); }
+  .mtm-stage.tall .numerals, .mtm-stage.tall .celebrate {
+    position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; transform: none; margin: 0;
+  }
+}
 /* The group fills the ten as one, lifted, carried and set down (owner decision): in the first fifth the
    whole group rises a little (--lift) and a soft shadow grows under it, in the next three fifths every
    counter travels from its box in the place (--dx, --dy, set by the renderer) to the box it fills, still

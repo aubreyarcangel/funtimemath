@@ -27,7 +27,11 @@ function place(doc: Document, p: Picture): HTMLElement {
   return h(doc, 'div', { class: `picture ${p.kind} room`, 'aria-hidden': 'true' }, svgOf(doc, p));
 }
 
+/** Within 100 the picture has a row of small tens on top, so it is taller than two ten frames. */
+const tall = (p: Picture | null) => p !== null && (p.kind === 'tens-and-ones' || p.layout.tens > 0);
+
 export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor): HTMLElement {
+  const cls = `mtm-stage${p.written ? ' written' : ''}${tall(p.picture ?? p.modelPlace) ? ' tall' : ''}`;
   return h(
     doc,
     'div',
@@ -35,7 +39,7 @@ export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor)
     h(
       doc,
       'div',
-      { class: `mtm-stage${p.written ? ' written' : ''}` },
+      { class: cls },
       p.picture ? picture(doc, p.picture) : p.modelPlace ? place(doc, p.modelPlace) : null,
       p.numerals ? renderTokens(doc, p.numerals, 'numerals') : null,
       p.celebration ? renderCelebration(doc, p.celebration, decor) : null,

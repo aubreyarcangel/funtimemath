@@ -81,6 +81,7 @@ There is one **skill model** per child across all games; games are views onto th
 ### Hub and session
 
 - The hub shows only games the skill model has unlocked, with one highlighted as today's suggestion. The child chooses freely among unlocked games.
+- Each game's tile on the hub is a place in the child's own world (Rex's or Sparkle's), under a sky of the game's own colour, with the game's name written along the bottom. A child who cannot read knows the games by colour and by the shape of the place; the name is there for whoever can read it (owner decision, [app.md](app.md), Interpretation 40).
 - No level numbers, ranks or scores on child screens. Each profile shows only its own progress.
 - A **session** is about 12 to 15 questions, one unscored **play break** at the midpoint, then a **rest card** with a keep-going button. There is no time limit and no daily cap (owner's decision).
 - Each session ends with one **off-screen prompt**: show it on your fingers, build it with real cubes, or say it to a grown-up. The app does not check speech or handwriting.

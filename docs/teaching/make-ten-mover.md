@@ -1,16 +1,17 @@
 # Make-ten mover
 
-Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (all four skills built; in the hub for a grade 1 profile once the skill model has unlocked it, [app.md](../app.md) Interpretations 30 and 39). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
+Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (all its skills built; in the hub for a grade 1 profile once the skill model has unlocked it, [app.md](../app.md) Interpretations 30 and 39). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
 
-Status: all six skills are built, as described below (the three subtracting methods were one skill until fidelity round 1): adding across 10 is settled, and the next ten, adding across the next ten and subtracting across 10 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39. Every choice not marked **owner decision** is judgement the owner may overrule.
+Status: all seven skills are built, as described below (the three subtracting methods were one skill until fidelity round 1): adding across 10 is settled, and the other way, the next ten, adding across the next ten and subtracting across 10 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39 and 48. Every choice not marked **owner decision** is judgement the owner may overrule.
 
 ## Skills and stages it views
 
-Make-ten mover is a view onto these skills of the shared **skill model** ([engine.md](../engine.md)). It keeps no progress of its own. All six are grade 1; the game never opens for a kindergarten profile. The three subtracting skills are one method each, met one at a time (below).
+Make-ten mover is a view onto these skills of the shared **skill model** ([engine.md](../engine.md)). It keeps no progress of its own. All seven are grade 1; the game never opens for a kindergarten profile. The two adding ways within 20 and the three subtracting skills are one way or method each, met one at a time (below).
 
 | Skill | Picture | Facts | Stages |
 | --- | --- | --- | --- |
 | `g1-add-across-10`: add across 10 by **make-ten** | **ten frame** and the second number beside it | a and b from 2 to 9, a + b over 10 | counters, blank, numerals, missing |
+| `g1-add-across-10-other-way`: add across 10 by make-ten the other way, the first number broken to fill the second's ten | the first number in its place, and the second on a ten frame beside it | a and b from 2 to 9, a + b over 10, not a double (32 facts) | counters, blank, numerals, missing |
 | `g1-subtract-across-10`: subtract across 10 by the make 10 strategy (take to ten) | two ten frames | totals 11 to 18, take 2 to 9, difference under 10 | counters, blank, numerals, missing |
 | `g1-subtract-from-ten`: subtract across 10 from the ten | two ten frames | the same facts | counters, blank, numerals, missing |
 | `g1-subtract-missing-part`: subtract across 10 as a missing part | two ten frames | the same facts | counters, blank, numerals, missing |
@@ -30,7 +31,7 @@ None has a speed stage: sums past 10 are mastered at the strategy stage, never b
 
 Throughout:
 
-- The second number is split first (design.md §2): the group that moves always comes from the second number. "Split either number" is a later, deeper stage and is not built.
+- The second number is split first (design.md §2): in this skill the group that moves always comes from the second number. Breaking the first number is its own later skill (below); five and five is not built.
 - The group moves as one, never one by one: it lifts a little with a soft shadow under it, is carried across and settles into the boxes, so where it passes over counters that stay it reads as being carried over them (**owner decision**, 2026-11-11). It moves between the two parts: the second part is asked, and its pad shown, only when the move has finished (600 ms, the same display time as Bond builder's split). With reduced motion nothing slides: the made ten appears and the second part is asked at once.
 - Colours follow the shared rule: counters are the ones colour; a full ten is the tens colour only beside more ones, which is always the case here once the ten is made.
 - Pads: 0 to 10 for "how many to make 10" and for the missing number; 0 to 20 for a total (within 100, the tens and ones pad). The pad never narrows to hint at the answer. Answers are never timed.
@@ -39,6 +40,32 @@ Throughout:
 - After a wrong first try on a helped question there is no buzzer and no "wrong". On the first part the empty boxes are outlined (as Flash frame outlines "how many more") and the child fixes the answer ("Look at the empty boxes. What goes with 8 to make 10?"); a wrong fix says "It's 2. 8 and 2 make 10." and the group moves. On the total, the made ten and the rest stay in view for the fix, with the work, and the help says his make-ten moves over it (R9, **owner decision**, 2026-11-11): "Let's look together. Break apart the 6 into 2 and 4. 2 goes with 8. That makes a 10. What's a 10 and a 4 called?" (at the blank and numerals stages the question is "What's 8 plus 6?"); "Break apart" is only ever a verb in a spoken sentence, never a title, label or name in the game (tested; [originality](../originality/make-ten-mover.md), Breakapart). A missing number's help does not say them, since the 6 broken apart is the number asked. "Where will you get the 2?" (R9) is not said: the only place it fits is the first part, where the 2 is the answer; a wrong fix says "It's 14. A 10 and a 4 is called 14." At the blank, numerals and missing stages the model appears and stays: the made ten and the rest for a total, the 8 and the unsplit 6 for a missing number, with the work.
 - **Delayed checks** look and sound exactly like practice up to the answer. After a wrong first try on either part they move on with "Next one."; nothing moves and nothing is revealed.
 - The question is right on its first try only if both parts were (app.md, Interpretation 1). A slip on "how many make 10" therefore counts against this skill, although it belongs to an earlier one; that skill is a prerequisite here.
+
+## Adding across 10 the other way (issue #10)
+
+His second make-ten way (R72): the first number is broken and a part of it fills the second number's ten. For 9 + 6, the 9 is broken into 4 and 5 and the 4 moves to the 6: 6 + 4 = 10, then 10 + 5 = 15. He teaches it because a child who always moves to the bigger number is stuck "when the numbers get bigger" (PD).
+
+**Owner decisions (2026-11-11), recorded from issue #10:**
+
+- **Which number is broken: the first, and a part of it moves to the second.** This rests on the **auto-captions** of one workshop (PD), which are garbled in places, so it is a reading of a caption, not of his written material or his screens. What the captions say, near "two different make 10" and then "move those four down here": for 9 + 6, "which is easier to move one to the nine or move four to the six", "the kid always moves to the bigger number", "at some point we're gonna get problems where you wanna go the other direction", and then "another strategy to move those four down here ... Isn't it breaking the nine apart into a five and a four and there's your 10". Checked by reading the transcript (**full text read**, caption-garbled). Nothing in the material contradicts it. One passage is unclear: "Why did I talk about the six and four? ... I saw somebody do what I didn't want", said while showing five and five (R73); it reads as about that third way ("I'm not putting the six with the four"), not against this one.
+- **When it opens: only once the first way is secure through its missing stage**, every support stage through the accuracy gate, in the same way each later subtracting method waits for the one before (`prerequisiteStage: 'missing'`). It does not wait for delayed checks. Our order of the three ways (second number, then the other direction, then five and five) is judgement the owner agreed (R72, R73, Q6): his captions are garbled on the order.
+
+What the child sees and hears: everything about adding across 10 above carries over (the same four stages, predict then check, the group lifted and carried as one between the two parts, help after a wrong first try, the work, delayed checks, the celebration), with the two numbers' parts swapped. As built, for 9 + 6:
+
+| Stage | What the child sees and hears | Answer |
+| --- | --- | --- |
+| **counters** | 9 in its own place on the left, fives first, and 6 on a ten frame on its right with its four empty boxes in view. "Here are 9 and 6. What goes with 6 to make 10?" After a right answer, the 9's last four (its bottom row) lift and settle into the 6's frame as one group; the full ten turns the tens colour and 5 stay in the place. "What's a 10 and a 5 called?" | How many fill the ten (4), then the total (15). |
+| **blank** | The empty place and the empty frame. "Picture 9 and 6. What's 9 plus 6?" | The total. |
+| **numerals** | 9 + 6 = ☐. "What's 9 plus 6?" | The total. |
+| **missing** | ☐ + 6 = 15, labelled part, part, total. "The total is 15. One part is 6. What's the other part?" | The number broken (9). |
+
+- **The missing stage asks the first number**, so that the number broken is the one asked, as 8 + ☐ = 14 asks the 6 the first way breaks. Asking 9 + ☐ = 15 would be solved by filling the 9's ten, the first way, so it would not be this skill (judgement).
+- **Help** after a wrong first try, as the first way's: on the first part, the 6's empty boxes outlined, "Look at the empty boxes. What goes with 6 to make 10?"; a wrong fix "It's 4. 6 and 4 make 10." and the group moves. On a total: "Let's look together. Break apart the 9 into 4 and 5. 4 goes with 6. That makes a 10." and the question again, with the made ten and the work; a wrong fix "It's 15. A 10 and a 5 is called 15.". On the missing number the moves are not said (the 9 is the number asked); the unsplit 9 and the 6 appear with the work, the 9 a question mark in the bond; a wrong fix "It's 9. 9 and 6 make 15.".
+- **The work**: the bond of the 9 as 4 and 5 (the part that moves first, as the first way writes 6 as 2 and 4), then 6 + 4 = 10 and 10 + 5 = 15. **The celebration** says the steps, then the fact: "6 plus 4 is 10. Then 10 plus 5 is 15. 9 plus 6 is 15."
+- **Facts**: a and b from 2 to 9 with a + b over 10, both orders, so 9 + 6 (the part moves to the smaller number, his example) and 4 + 9 (the part moves to the bigger, the issue's example) are both asked. **No doubles** (judgement): in 7 + 7 both ways are the same move with the same work (7 as 3 and 4, 7 + 3 = 10), so it would ask the first way's move. Every other fact breaks the first number into a part that moves and at least one that stays.
+- **One way at a time**: every question of this skill breaks the first number, and every question of the first way the second (tested for every fact, stage and state). Once both are open a session reviews both, each question in its own way, as the subtracting methods are reviewed once open.
+- **The picture** (judgement): the first way's picture with the two spots swapped, so it still reads as a + b and is exactly the same size: the place of the number broken where the first way's frame stands, and the frame where its place stands. The group moves from left to right. The made ten is on the right, beside the rest on the left. He shows the 6 on a second ten frame below the 9 ("move those four down here"); ours puts both side by side, as the first way does. A hidden picture (the blank stage, and the kept model place of the written stages) draws no counter and is the same for every fact (tested: the whole page is identical for 9 + 6, 4 + 9 and 7 + 5 at the blank stage).
+- **Where it sits in the skill list**: straight after adding across 10, in teaching order, since both belong to adding within 20 (judgement). The planner's focus is the furthest-unlocked skill in the list with a stage in practice, so while a child still has a later skill in practice (subtracting, the next ten) the other way is met as review until those pass their gates; this is how take from ten already sits against the next ten.
 
 ## Subtracting across 10
 
@@ -89,6 +116,7 @@ Rule numbers are from [rules.md](rules.md); the source codes are its.
 | Point | Rules | Where in the reference | What Make-ten mover does |
 | --- | --- | --- | --- |
 | Make ten by breaking the second number: 8 + 6, the 6 as 2 and 4 | R69, R75 | BW "broke the seven into two and a five"; BW 37 + 8, 56 + 6, 97 + 7 | Adding across 10 and across the next ten |
+| The other direction: break the first number to fill the second's ten, later; always moving to the bigger number is a limit | R72 | PD "move one to the nine or move four to the six", "the other direction", "breaking the nine apart into a five and a four" (auto-captions) | Adding across 10 the other way, its own skill after the first way is secure: "What goes with 6 to make 10?", the 9 as 4 and 5, 6 + 4 = 10, 10 + 5 = 15. Which number breaks rests on the captions (owner decision, 2026-11-11); when it opens, and the picture, are judgement |
 | Ask what goes with the first number before the move | R2; R70 partly | BW "what goes with six" | "What goes with 8 to make 10?", then the group moves. Partly R70: he asks it before the second number is shown; we show both first (an agreed difference, below) |
 | The pictorial step is the number bond; the bond of the second number, then the equations | R25, R56 | PD "number bond for our P"; BW "number bond part, part whole ... then equations" | The work: the bond of 6 as 2 and 4 beside the two steps |
 | Two steps, in order, horizontal, with no names | R10, R57, R58 | BW "eight plus two is 10 ... then the five"; PD "horizontally" | 8 + 2 = 10 above 10 + 4 = 14, said "8 plus 2 is 10. Then 10 plus 4 is 14.", then "8 plus 6 is 14." (owner decision, 2026-11-11) |
@@ -110,7 +138,7 @@ Deliberate differences, **owner agreed, 2026-11-11**:
 - **Both numbers are on screen before "What goes with 8 to make 10?"**, and **"What do you hope I add?" is not asked** (R3, R70, R71): his order asks what goes with the first number, and what the child hopes to add, before the second number shows; ours shows 8 and 6 together, then asks.
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts and then sees the group move or the cover lift; nothing asks them to say whether they were right.
 - **"total" is labelled once, on the equation** (R55 labels "part", "part", "total" on the bond): when adding, at the missing stage the work's bond beside 8 + ☐ = 14 labels only its parts, since its top circle holds the 6 broken apart while the equation's "total" is 14. When subtracting (owner, 2026-11-11, the same change), wherever the equation labels the total (each method's missing stage, the missing part's numerals stage) the bond in the picture labels only its parts, in help and with the answer; a bond with no labelled equation beside it keeps its "total".
-- **16 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 16th skills mastered bring the first four creatures again ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+- **17 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 17th skills mastered bring the first five creatures again ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
 
 Deliberate differences **accepted by default, 2026-11-11**: the owner was told these would be treated as agreed unless they said otherwise, and has not objected. They are open to change.
 
@@ -125,7 +153,7 @@ Differences not yet agreed (judgement, for the owner):
 
 Not built yet (open, not agreed differences):
 
-- **The other two make-ten ways** (R72, R73): breaking the first number to fill the other ten, and five and five. Only the second number is broken (R69).
+- **The third make-ten way, five and five** (R73; issue #18). The other direction (R72) is built (above).
 - **The child moving the group themselves** (R33, R34): the child says how many fill the ten and the app moves the group.
 - **"Show me" and "How do you know?"** (R17, R18).
 - **Shift a ten** (R19, R85 to R87, R101) and **subtraction within 100** (R81, R100).
@@ -143,6 +171,9 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | Stages fade from counters to blank frame to numerals to a missing part | Concreteness fading, Fyfe et al. 2014 | **abstract only** |
 | No decoration or animation on the question | Hirsh-Pasek et al. 2015; Meyer et al. 2021 | **abstract only** / **snippet only** |
 | Split the second number first; groups, not ones; predict, then check; make-10 carried to totals within 100; the bond and the two steps; one subtraction method at a time, the make 10 strategy first; every line's wording | His teaching, as the rule book records it (rules R5, R8, R10, R11, R56 to R58, R69, R70, R75 to R83) | **full text read** (rules.md) |
+| The other way: the first number is broken and a part moves to the second (9 + 6: 4 of the 9 to the 6) | His PD workshop, as its auto-captions give it ("move four to the six", "the other direction", "breaking the nine apart into a five and a four"); owner decision, 2026-11-11, on that reading | **full text read**, but of **auto-captions** that are garbled in places: a reading of a caption |
+| The other way opens once the first way's four support stages have passed the accuracy gate | Owner decision, 2026-11-11, copying how the subtracting methods wait (R82, R83) | **judgement** |
+| The other way: no doubles; the missing stage asks the first number (☐ + 6 = 15); the picture with the place on the left and the frame on the right; its place in the skill list | None; kept parallel to the first way | **judgement** |
 | The child answers how many fill the ten before the group moves | Owner decision, 2026-11-11, chosen over a tap that moves the group and over a drag | **judgement** |
 | The group lifts, is carried and settles, rather than sliding through the counters that stay | Owner decision, 2026-11-11, chosen over a path below the boxes and an arc | **judgement** |
 | Small full tens beside one working frame | Owner decision, 2026-11-11 | **judgement** |

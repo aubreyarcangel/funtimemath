@@ -261,6 +261,18 @@ describe('the other way: what it can present', () => {
     }
   });
 
+  it('the cap\'s edge: a part of exactly 5 (9 + 5, 6 + 5) is asked and presentable at every stage', () => {
+    for (const [a, b] of [[9, 5], [6, 5]] as const) {
+      expect(factsForSkill(SKILL).some((f) => f.kind === 'add' && f.a === a && f.b === b), `${a} + ${b}`).toBe(true);
+      for (const stage of STAGES) {
+        const q = other(a, b, stage);
+        expect(canPresent(q), `${a} + ${b} ${stage}`).toBe(true);
+        expect(() => present(runner(q)), `${a} + ${b} ${stage}`).not.toThrow();
+      }
+    }
+    expect(other(9, 5).expected).toEqual([5, 14]);
+  });
+
   it('nothing else: not one way\'s fact under the other\'s name, not a double, not a wrong answer key', () => {
     expect(canPresent({ ...first(9, 6), skill: SKILL })).toBe(false);
     expect(canPresent({ ...other(9, 6), skill: 'g1-add-across-10' })).toBe(false);

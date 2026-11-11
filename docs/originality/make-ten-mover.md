@@ -62,6 +62,19 @@ The owner shared four screenshots: `reference/greg-tang/online-games/breakapart-
 
 **A limit this sets on future work.** Rule R56 of the rule book would put the bond directly under the number that is broken apart. Doing that with boxes the child fills in order, or with a row of answer choices, would recreate this game's screen. If the bond is ever moved under the number, it stays a drawn bond that the app shows, with the open number pad, and this page is checked again first.
 
+## Numskill (checked 2026-11-11 from three screenshots)
+
+The owner shared three screenshots: `reference/greg-tang/online-games/numskill-*`.
+
+| | His game, as the screenshots show it | Our three games | Verdict |
+| --- | --- | --- | --- |
+| Name | Numskill | Flash frame, Bond builder, Make-ten mover | clear |
+| What the child does | Six coloured number tiles and one to three empty rows of three boxes, each called a set. The child picks three of the tiles to fill a set; in the filled sets shown, two of the numbers add to the third (2, 5, 7 and 2, 7, 9). A tile can be used in more than one set | A picture of counters or a written question with one answer on a number pad | **clear**: finding number trios among given tiles is a different activity from any of ours |
+| Layout | Rows of three boxes along the top, six large coloured tiles in a grid below, no picture | A picture panel over the child's world, a number pad along the bottom | clear |
+| Shared | Number facts within 20 | The same facts | generic |
+
+Nothing here needs keeping away from: none of our games has the child choose numbers from a set of tiles.
+
 ## What this page could not check
 
 His online games (Minus Mania, Numskill, Breakapart, Funny Numbers and any others) are not in the material and were not checked. The Shift lessons and his place value tools are described aloud only. Subtraction methods are compared with what he demonstrates in the transcripts, not with a worksheet, because no worksheet in the material subtracts across ten.

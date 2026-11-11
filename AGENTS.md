@@ -18,6 +18,10 @@ Owner's standing instruction:
 - Work on a feature branch and open a pull request.
 - Push only after the owner says go for that push.
 
+## The reference
+
+Greg Tang's teaching is the reference for how every game teaches ([ADR 0010](docs/adr/0010-his-teaching-is-the-reference.md)). Before building or changing how a game teaches, read the material in `reference/greg-tang/` and the latest check in [docs/fidelity/](docs/fidelity/README.md). Match his sequence, methods, models, notation and wording. Record any deliberate difference, with its reason, in the game's teaching page; the owner must agree to it.
+
 ## Hard constraints
 
 Each is a recorded decision in [docs/adr/](docs/adr/). If the owner asks to change one, change the ADR first.

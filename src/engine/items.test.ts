@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { factsForSkill, generateQuestion, type QuestionSpec } from './items';
 import { seededRng } from './rng';
-import { SKILLS, skillsForGrade, type Grade } from './skills';
+import { getSkill, SKILLS, skillsForGrade, type Grade } from './skills';
 
 /** Every number a question puts in front of the child or expects back. */
 function numbersIn(q: QuestionSpec): number[] {
@@ -135,6 +135,50 @@ describe('item generators', () => {
       target: 10,
     });
     expect(q.expected).toEqual([7, 3]);
+  });
+
+  it('adding across a ten with counters asks how many fill the ten, then the total', () => {
+    const q = generateQuestion('g1-add-across-10', 'counters', () => 0, 3000, { kind: 'add', a: 8, b: 6 });
+    expect(q.expected).toEqual([2, 14]);
+    const r = generateQuestion('g1-add-across-next-ten', 'counters', () => 0, 3000, {
+      kind: 'add-across',
+      a: 87,
+      b: 7,
+    });
+    expect(r.expected).toEqual([3, 94]);
+  });
+
+  it('adding across a ten asks two parts only at counters, for every fact', () => {
+    for (const skill of ['g1-add-across-10', 'g1-add-across-next-ten'] as const) {
+      const stages = getSkill(skill).stages;
+      expect(stages).toEqual(['counters', 'blank', 'numerals', 'missing']);
+      for (const fact of factsForSkill(skill)) {
+        if (fact.kind !== 'add' && fact.kind !== 'add-across') throw new Error('wrong fact kind');
+        for (const stage of stages) {
+          const q = generateQuestion(skill, stage, () => 0, 3000, fact);
+          if (stage === 'counters') {
+            // How many fill the ten, worked out here rather than taken from the question.
+            const toTen = 10 - (fact.a % 10);
+            expect(q.expected).toEqual([toTen, fact.a + fact.b]);
+            expect(q.expected[0]! + q.makeTen!.rest).toBe(fact.b);
+          } else if (stage === 'missing') {
+            expect(q.expected).toEqual([fact.b]);
+          } else {
+            expect(q.expected).toEqual([fact.a + fact.b]);
+          }
+        }
+      }
+    }
+  });
+
+  it('no skill whose facts add across a ten has a speed stage, so the two-part answer with the picture is only ever at counters', () => {
+    // expectedFor asks two parts whenever the picture is shown (counters or fast); these skills never reach fast.
+    const adding = SKILLS.filter((s) => factsForSkill(s.id).some((f) => f.kind === 'add' || f.kind === 'add-across'));
+    expect(adding.map((s) => s.id)).toEqual(['g1-add-across-10', 'g1-add-across-next-ten']);
+    for (const s of adding) {
+      expect(s.speed, s.id).toBe(false);
+      expect(s.stages, s.id).not.toContain('fast');
+    }
   });
 
   it('a question spec carries nothing that tells a check from practice', () => {

@@ -1,4 +1,5 @@
-/** Dinosaurs (Rex's theme). Original names and simple emoji art. */
+/** Dinosaurs (Rex's theme). Original names; the world and creatures are drawn in dinosaurs-art.ts. */
+import { dinosaurWorld } from './dinosaurs-art';
 import type { Creature, Theme } from './types';
 
 const c = (id: string, name: string, glyph: string, tint: string, badge?: string): Creature => ({
@@ -12,17 +13,17 @@ export const dinosaurs: Theme = {
   avatar: '🦖',
   profileColour: '#c8322f',
   creaturesWord: 'dinosaurs',
-  celebration: { critters: ['🦖', '🦕'] },
   flavourWords: [
     { id: 'roar', text: 'Roar' },
     { id: 'stomp', text: 'Stomp stomp' },
     { id: 'dino-mite', text: 'Dino-mite' },
   ],
-  playBreak: { floaters: ['🦖', '🦕', '🥚', '🌿', '🦕', '🦖'], pop: '💥' },
+  world: dinosaurWorld,
   egg: { glyph: '🥚', tint: '#f3e6c8' },
   hatchlingFamilies: [
     {
       id: 'leafbacks',
+      colours: { body: '#a9d95a', belly: '#fff3c9', accent: '#4fae5a' },
       name: 'the Leafbacks',
       members: [
         c('pip', 'Pip the Leafback', '🦕', '#cfe8c4', '🌿'),
@@ -33,6 +34,7 @@ export const dinosaurs: Theme = {
     },
     {
       id: 'stompers',
+      colours: { body: '#e3a877', belly: '#fff0d8', accent: '#c96a4f' },
       name: 'the Stompers',
       members: [
         c('boulder', 'Boulder the Stomper', '🦖', '#e6d5c3', '🪨'),
@@ -43,6 +45,7 @@ export const dinosaurs: Theme = {
     },
     {
       id: 'puddlewaders',
+      colours: { body: '#7fbfe8', belly: '#eefaff', accent: '#5f88f0' },
       name: 'the Puddlewaders',
       members: [
         c('reed', 'Reed the Puddlewader', '🦕', '#c9e2f0', '💧'),
@@ -53,6 +56,7 @@ export const dinosaurs: Theme = {
     },
     {
       id: 'sunbaskers',
+      colours: { body: '#f5c95a', belly: '#fff6d8', accent: '#ff8552' },
       name: 'the Sunbaskers',
       members: [
         c('sunny', 'Sunny the Sunbasker', '🦖', '#f6e6a8', '☀️'),

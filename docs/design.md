@@ -7,7 +7,7 @@ Status: settled. Nothing is built. Words in **bold** are defined in [CONTEXT.md]
 - Two **profiles** share one iPad: Rex 🦖 (age 5, kindergarten, red) and Sparkle 🦄 (age 7, grade 1, blue). These are nicknames.
 - A "Who's playing?" picker shows one big avatar card each, as in the earlier project.
 - The games are designed for a child playing alone. An adult view exists (section 5).
-- The games are original. Ten frames, number bonds, make-10 and bar models are generic teaching tools. Greg Tang's named puzzles and worksheet layouts are not recreated, and his name does not appear in the product. His transcripts, worksheets and community were read only to inform skill sequencing.
+- The games are original. Ten frames, number bonds, make-10 and bar models are generic teaching tools. Greg Tang's named puzzles and worksheet layouts are not recreated, and his name does not appear in the product. His transcripts, worksheets and community were read only to inform skill sequencing; copies the owner shares are kept in `reference/greg-tang/` for checking, never used in the product ([ADR 0005](adr/0005-original-games-no-greg-tang-recreation.md)).
 - Successor in spirit to the owner's earlier "afterschoolgames" project. An outside audit of that project drives many decisions here (section 8).
 
 ### First release: three games
@@ -81,6 +81,7 @@ There is one **skill model** per child across all games; games are views onto th
 ### Hub and session
 
 - The hub shows only games the skill model has unlocked, with one highlighted as today's suggestion. The child chooses freely among unlocked games.
+- Each game's tile on the hub is a place in the child's own world (Rex's or Sparkle's), under a sky of the game's own colour, with the game's name written along the bottom. A child who cannot read knows the games by colour and by the shape of the place; the name is there for whoever can read it (owner decision, [app.md](app.md), Interpretation 40).
 - No level numbers, ranks or scores on child screens. Each profile shows only its own progress.
 - A **session** is about 12 to 15 questions, one unscored **play break** at the midpoint, then a **rest card** with a keep-going button. There is no time limit and no daily cap (owner's decision).
 - Each session ends with one **off-screen prompt**: show it on your fingers, build it with real cubes, or say it to a grown-up. The app does not check speech or handwriting.
@@ -113,11 +114,12 @@ Modelled on what the children love in the earlier Rainbow Dragon game: a creatur
 
 - One shared world. The ten frame and counters look identical in every game. One colour means tens and another means ones, everywhere.
 - Creatures: dinosaurs for Rex, unicorns for Sparkle, for now. Later games may use different creatures.
-- The **theme** is a swappable layer, separate from the maths and the skill model.
+- The **theme** is a swappable layer, separate from the maths and the skill model. It gives each profile its own world (a scene behind every screen) and a drawn character that stands in it, calm during a question and cheering after a right answer (see [app.md](app.md), Interpretation 29).
+- The picture sits on a plain, calm panel, the largest thing on a question screen; the world behind it is soft and still.
 
 ## 4. Games and the skill model
 
-Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md), [Bond builder](teaching/bond-builder.md).
+Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md), [Bond builder](teaching/bond-builder.md), [Make-ten mover](teaching/make-ten-mover.md).
 
 ## 5. Adult side
 
@@ -165,7 +167,7 @@ Most of the numbers here are design judgement, not research findings. What was a
 - The 9-of-10 threshold.
 - The 1, 3 and 7 day gaps.
 - Any session length or daily cap.
-- Flash exposure durations. These rest on Greg Tang's practice.
+- Flash exposure durations. His material gives only two numbers: 1 second and half a second, with teen numbers, by the end of kindergarten, and not half a second at the start of the year ([rules](teaching/rules.md) R116). The teacher sets the time (R115). Our 3-second start and the steps between are ours (R118, judgement).
 - Predict-then-check at ages 5 to 7. Explain-prompts are shown to help from about age 8, and younger children's explanations are often empty. The Flash prototype is meant to test this.
 - Harm or benefit of timing at this age. The research is contested.
 

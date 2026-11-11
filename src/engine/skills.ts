@@ -25,6 +25,8 @@ export type SkillId =
   | 'k-see-to-5'
   | 'k-see-6-to-10'
   | 'k-more-to-10'
+  | 'k-join-to-5'
+  | 'k-join-to-10'
   | 'k-split-to-5'
   | 'k-split-to-10'
   | 'k-teens'
@@ -32,6 +34,8 @@ export type SkillId =
   | 'g1-see-to-20'
   | 'g1-add-across-10'
   | 'g1-subtract-across-10'
+  | 'g1-subtract-from-ten'
+  | 'g1-subtract-missing-part'
   | 'g1-next-ten'
   | 'g1-add-across-next-ten';
 
@@ -42,6 +46,13 @@ export interface SkillDef {
   readonly title: string;
   readonly game: GameId;
   readonly prerequisites: readonly SkillId[];
+  /**
+   * Which stage of each prerequisite must have passed its accuracy gate for this
+   * skill to open. `DEFAULTS.prerequisiteStage` (counters) unless set. A method
+   * that follows another method of the same sum waits until the one before is
+   * secure: every support stage through the gate, so `missing`.
+   */
+  readonly prerequisiteStage?: Stage;
   /** Stages that apply, in order. Includes `fast` exactly when `speed` is true. */
   readonly stages: readonly Stage[];
   /** Whether the speed stage applies (within 5 for K, within 10 for grade 1). */
@@ -88,14 +99,36 @@ export const SKILLS: readonly SkillDef[] = [
     frame: 'ten-frame',
     flashCounters: true,
   }),
+  // Two parts to the total come before a part and the total to the other part
+  // (docs/teaching/rules.md R103 to R105), in each range.
+  skill({
+    id: 'k-join-to-5',
+    grade: 'K',
+    title: 'Put two parts together: the total of two parts within 5',
+    game: 'bond-builder',
+    prerequisites: ['k-see-to-5'],
+    speed: false,
+    frame: 'five-frame',
+    flashCounters: false,
+  }),
   skill({
     id: 'k-split-to-5',
     grade: 'K',
     title: 'Split totals to 5 into two parts in several ways',
     game: 'bond-builder',
-    prerequisites: ['k-see-to-5'],
+    prerequisites: ['k-join-to-5'],
     speed: true,
     frame: 'five-frame',
+    flashCounters: false,
+  }),
+  skill({
+    id: 'k-join-to-10',
+    grade: 'K',
+    title: 'Put two parts together: the total of two parts from 6 to 10',
+    game: 'bond-builder',
+    prerequisites: ['k-join-to-5', 'k-see-6-to-10'],
+    speed: false,
+    frame: 'ten-frame',
     flashCounters: false,
   }),
   skill({
@@ -103,7 +136,7 @@ export const SKILLS: readonly SkillDef[] = [
     grade: 'K',
     title: 'Split totals 6 to 10 into two parts in several ways',
     game: 'bond-builder',
-    prerequisites: ['k-split-to-5', 'k-see-6-to-10'],
+    prerequisites: ['k-split-to-5', 'k-join-to-10'],
     speed: false,
     frame: 'ten-frame',
     flashCounters: false,
@@ -149,12 +182,36 @@ export const SKILLS: readonly SkillDef[] = [
     frame: 'two-ten-frames',
     flashCounters: false,
   }),
+  // Subtracting across 10, one method at a time (docs/teaching/rules.md R76 to R83). The id is
+  // kept from when the three methods were one skill: its progress is the make 10 strategy's.
   skill({
     id: 'g1-subtract-across-10',
     grade: '1',
-    title: 'Subtract across 10: take to ten, take from ten, or find the missing part',
+    title: 'Subtract across 10 by the make 10 strategy: take the ones to reach 10, then the rest from the ten',
     game: 'make-ten-mover',
     prerequisites: ['g1-add-across-10'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+  }),
+  skill({
+    id: 'g1-subtract-from-ten',
+    grade: '1',
+    title: 'Subtract across 10 from the ten: take it all from the ten, then add the ones left',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-subtract-across-10'],
+    prerequisiteStage: 'missing',
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+  }),
+  skill({
+    id: 'g1-subtract-missing-part',
+    grade: '1',
+    title: 'Subtract across 10 as a missing part: the total, one part, and the other part',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-subtract-from-ten'],
+    prerequisiteStage: 'missing',
     speed: false,
     frame: 'two-ten-frames',
     flashCounters: false,

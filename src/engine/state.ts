@@ -205,12 +205,13 @@ export function stageRecord(state: ChildState, skill: SkillId, stage: Stage): St
   return state.skills[skill]?.stages[stage];
 }
 
-/** A prerequisite is met once its DEFAULTS.prerequisiteStage has passed the accuracy gate. */
-export function prerequisiteMet(state: ChildState, skill: SkillId): boolean {
+/**
+ * A prerequisite is met once `stage` of it (DEFAULTS.prerequisiteStage unless the
+ * dependent skill sets its own `prerequisiteStage`) has passed the accuracy gate.
+ */
+export function prerequisiteMet(state: ChildState, skill: SkillId, stage: Stage = DEFAULTS.prerequisiteStage): boolean {
   const def = getSkill(skill);
-  const gateStage: Stage = def.stages.includes(DEFAULTS.prerequisiteStage)
-    ? DEFAULTS.prerequisiteStage
-    : (def.stages[def.stages.length - 1] as Stage);
+  const gateStage: Stage = def.stages.includes(stage) ? stage : (def.stages[def.stages.length - 1] as Stage);
   return stageRecord(state, skill, gateStage)?.gatePassedEver === true;
 }
 
@@ -224,7 +225,7 @@ export function refreshUnlocks(state: ChildState): ChildState {
   for (const def of skillsForGrade(state.grade)) {
     const rec = skills[def.id];
     if (!rec || skillIsOpen(rec) || rec.placement?.status === 'pending') continue;
-    if (!def.prerequisites.every((p) => prerequisiteMet(state, p))) continue;
+    if (!def.prerequisites.every((p) => prerequisiteMet(state, p, def.prerequisiteStage))) continue;
     const first = def.stages[0] as Stage;
     skills = {
       ...skills,

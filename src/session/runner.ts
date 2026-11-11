@@ -7,7 +7,8 @@
  *
  * Per question:
  *   present 0 .. k-1 (the game's presentation steps, if it declares any)
- *   -> ready -> flash (only when the question flashes) -> answer part 0 .. n-1
+ *   -> ready -> flash (only when the question flashes) -> answer part 0 .. n-1,
+ *      each later part after its own presentation steps, if any
  *   -> celebrate (right in the end) | moveOn (unhelped miss, or after a second miss)
  * Each part gets its own first try. A wrong first try on a helped question
  * reveals the model (`helped: true`) and the child fixes that part with it in
@@ -21,9 +22,13 @@
  *
  * A game may declare presentation steps for a question (`PresentSteps`): things
  * that happen while the question is being presented, before it is asked, such
- * as the child tapping the counters to split them. The runner only counts
- * them; the view decides what each one is and sends `presented` when it is done.
- * They depend only on the question, so a check walks the same steps as practice.
+ * as the child tapping the counters to split them. A game may also declare
+ * steps between two parts (`PartSteps`: a group moving to fill a ten after the
+ * child said how many fill it): they are walked whenever the question goes on
+ * to that part, after a right first try, a right fix, or a shown answer. The runner only
+ * counts them; the view decides what each one is and sends `presented` when it
+ * is done. They depend only on the question and the part, so a check walks the
+ * same steps as practice.
  */
 import type { Answer, PlanStep, QuestionSpec, QuestionStep, SessionPlan } from '../engine';
 
@@ -37,11 +42,22 @@ export type PresentStep =
 /** A game's presentation steps for a question. Read only from the question, never from meta. */
 export type PresentSteps = (question: QuestionSpec) => readonly PresentStep[];
 
+/**
+ * A game's steps between two answer parts: walked before later part `part` (1
+ * or more) is asked. Read only from the question and the part, never from meta.
+ */
+export type PartSteps = (question: QuestionSpec, part: number) => readonly PresentStep[];
+
 const NO_STEPS: PresentSteps = () => [];
+const NO_PART_STEPS: PartSteps = () => [];
 
 export type Phase =
-  /** Presentation step `step` of the game's steps for this question. The view sends `presented` when it is done. */
-  | { readonly kind: 'present'; readonly step: number }
+  /**
+   * Presentation step `step` of the game's steps for this question. The view
+   * sends `presented` when it is done. `part`: the answer part the steps come
+   * before, given only for a later part (steps between two parts).
+   */
+  | { readonly kind: 'present'; readonly step: number; readonly part?: number }
   /** The question is up, the picture not yet shown. The view says its "look" line, then sends `show`. */
   | { readonly kind: 'ready' }
   /** The picture is showing for `question.flashMs`; the view sends `flashEnded`. */
@@ -80,6 +96,8 @@ interface Progress {
   /** When the first part was asked. */
   readonly askedAt: number | null;
   readonly responseMs: number | null;
+  /** The furthest answer part the question has gone on to (0 until it goes on to a later one). */
+  readonly reached: number;
 }
 
 export interface RunnerState {
@@ -91,6 +109,8 @@ export interface RunnerState {
   readonly progress: Progress;
   /** The game's presentation steps, fixed for the session. */
   readonly presentSteps: PresentSteps;
+  /** The game's steps between answer parts, fixed for the session. */
+  readonly partSteps: PartSteps;
 }
 
 export interface StepResult {
@@ -99,11 +119,11 @@ export interface StepResult {
   readonly answer: Answer | null;
 }
 
-const FRESH: Progress = { firstTryCorrect: true, secondTryCorrect: null, muted: false, askedAt: null, responseMs: null };
+const FRESH: Progress = { firstTryCorrect: true, secondTryCorrect: null, muted: false, askedAt: null, responseMs: null, reached: 0 };
 
-function enter(plan: SessionPlan, index: number, now: number, presentSteps: PresentSteps): RunnerState {
+function enter(plan: SessionPlan, index: number, now: number, presentSteps: PresentSteps, partSteps: PartSteps): RunnerState {
   const st = plan.steps[index] ?? null;
-  const base = { plan, index, step: st, progress: FRESH, presentSteps };
+  const base = { plan, index, step: st, progress: FRESH, presentSteps, partSteps };
   if (!st) return { ...base, phase: { kind: 'finished' } };
   if (st.type === 'playBreak') return { ...base, phase: { kind: 'playBreak' } };
   if (presentSteps(st.question).length > 0) return { ...base, phase: { kind: 'present', step: 0 } };
@@ -116,15 +136,27 @@ function afterPresenting(state: RunnerState, st: QuestionStep, now: number): Run
   return { ...state, phase: { kind: 'answer', part: 0, helped: false }, progress: { ...state.progress, askedAt: now } };
 }
 
+/** Go on to a later answer part: its presentation steps first, if the game declares any. */
+function toPart(state: RunnerState, st: QuestionStep, part: number): RunnerState {
+  const progress = { ...state.progress, reached: part };
+  if (state.partSteps(st.question, part).length > 0) return { ...state, progress, phase: { kind: 'present', step: 0, part } };
+  return { ...state, progress, phase: { kind: 'answer', part, helped: false } };
+}
+
+/** The steps of the presentation the runner is in: before the question, or before a later part. */
+function stepsOf(state: RunnerState, question: QuestionSpec, part: number | undefined): readonly PresentStep[] {
+  return part === undefined ? state.presentSteps(question) : state.partSteps(question, part);
+}
+
 /** The presentation step the runner is on, or null when it is not presenting. */
 export function currentPresentStep(state: RunnerState): PresentStep | null {
   const st = state.step;
   if (state.phase.kind !== 'present' || st?.type !== 'question') return null;
-  return state.presentSteps(st.question)[state.phase.step] ?? null;
+  return stepsOf(state, st.question, state.phase.part)[state.phase.step] ?? null;
 }
 
-export function startSession(plan: SessionPlan, now: number, presentSteps: PresentSteps = NO_STEPS): RunnerState {
-  return enter(plan, 0, now, presentSteps);
+export function startSession(plan: SessionPlan, now: number, presentSteps: PresentSteps = NO_STEPS, partSteps: PartSteps = NO_PART_STEPS): RunnerState {
+  return enter(plan, 0, now, presentSteps, partSteps);
 }
 
 const same = (state: RunnerState): StepResult => ({ state, answer: null });
@@ -151,9 +183,7 @@ function endQuestion(state: RunnerState, st: QuestionStep, progress: Progress, p
 
 function afterPart(state: RunnerState, st: QuestionStep, progress: Progress, part: number): StepResult {
   // Each part gets its own first try (and, on a helped question, its own fix).
-  if (part + 1 < st.question.expected.length) {
-    return same({ ...state, progress, phase: { kind: 'answer', part: part + 1, helped: false } });
-  }
+  if (part + 1 < st.question.expected.length) return same(toPart({ ...state, progress }, st, part + 1));
   const right = progress.firstTryCorrect || progress.secondTryCorrect === true;
   return endQuestion(state, st, progress, right ? { kind: 'celebrate' } : { kind: 'moveOn' });
 }
@@ -185,8 +215,12 @@ export function step(state: RunnerState, event: RunnerEvent): StepResult {
   switch (event.type) {
     case 'presented': {
       if (phase.kind !== 'present' || st?.type !== 'question') return same(state);
+      const { part } = phase;
       const nextStep = phase.step + 1;
-      if (nextStep < state.presentSteps(st.question).length) return same({ ...state, phase: { kind: 'present', step: nextStep } });
+      if (nextStep < stepsOf(state, st.question, part).length) {
+        return same({ ...state, phase: part === undefined ? { kind: 'present', step: nextStep } : { kind: 'present', step: nextStep, part } });
+      }
+      if (part !== undefined) return same({ ...state, phase: { kind: 'answer', part, helped: false } });
       return same(afterPresenting(state, st, event.now));
     }
     case 'show':
@@ -219,11 +253,11 @@ export function step(state: RunnerState, event: RunnerEvent): StepResult {
     case 'next': {
       if (phase.kind === 'showAnswer' && st?.type === 'question') {
         const last = phase.part + 1 >= st.question.expected.length;
-        if (!last) return same({ ...state, phase: { kind: 'answer', part: phase.part + 1, helped: false } });
-        return same(enter(state.plan, state.index + 1, event.now, state.presentSteps));
+        if (!last) return same(toPart(state, st, phase.part + 1));
+        return same(enter(state.plan, state.index + 1, event.now, state.presentSteps, state.partSteps));
       }
       if (phase.kind === 'celebrate' || phase.kind === 'moveOn' || phase.kind === 'playBreak') {
-        return same(enter(state.plan, state.index + 1, event.now, state.presentSteps));
+        return same(enter(state.plan, state.index + 1, event.now, state.presentSteps, state.partSteps));
       }
       return same(state);
     }

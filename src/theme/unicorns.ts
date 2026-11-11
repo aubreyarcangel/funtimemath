@@ -1,4 +1,5 @@
-/** Unicorns (Sparkle's theme). Original names and simple emoji art. */
+/** Unicorns (Sparkle's theme). Original names; the world and creatures are drawn in unicorns-art.ts. */
+import { unicornWorld } from './unicorns-art';
 import type { Creature, Theme } from './types';
 
 const c = (id: string, name: string, glyph: string, tint: string, badge?: string): Creature => ({
@@ -12,17 +13,17 @@ export const unicorns: Theme = {
   avatar: '🦄',
   profileColour: '#2f5fc8',
   creaturesWord: 'unicorns',
-  celebration: { critters: ['🦄', '✨'] },
   flavourWords: [
     { id: 'sparkly', text: 'Sparkly' },
     { id: 'magic', text: 'Magic' },
     { id: 'shimmer', text: 'Shimmer shine' },
   ],
-  playBreak: { floaters: ['🦄', '⭐', '🌈', '🦄', '☁️', '🦄'], pop: '✨' },
+  world: unicornWorld,
   egg: { glyph: '🥚', tint: '#efe3f6' },
   hatchlingFamilies: [
     {
       id: 'moonhooves',
+      colours: { body: '#9fa8f0', belly: '#f1f4ff', accent: '#7c6cf0' },
       name: 'the Moonhooves',
       members: [
         c('glimmer', 'Glimmer the Moonhoof', '🦄', '#e3e4f7', '🌙'),
@@ -33,6 +34,7 @@ export const unicorns: Theme = {
     },
     {
       id: 'cloudmanes',
+      colours: { body: '#a9dcf7', belly: '#f6fcff', accent: '#3fb4ee' },
       name: 'the Cloudmanes',
       members: [
         c('dewdrop', 'Dewdrop the Cloudmane', '🦄', '#e4f1f8', '☁️'),
@@ -43,6 +45,7 @@ export const unicorns: Theme = {
     },
     {
       id: 'starhorns',
+      colours: { body: '#fbe29a', belly: '#fffae6', accent: '#ffa24d' },
       name: 'the Starhorns',
       members: [
         c('comet', 'Comet the Starhorn', '🦄', '#f6efd2', '⭐'),
@@ -53,6 +56,7 @@ export const unicorns: Theme = {
     },
     {
       id: 'petaltails',
+      colours: { body: '#fbbfd9', belly: '#fff1f7', accent: '#ff6fae' },
       name: 'the Petaltails',
       members: [
         c('petal', 'Petal the Petaltail', '🦄', '#f7e1ea', '🌸'),
@@ -68,7 +72,7 @@ export const unicorns: Theme = {
     c('m-crystalmane', 'Crystalmane', '🦄', '#ffe08a', '💎'),
     c('m-stardust', 'Stardust', '🦄', '#ffe08a', '🌟'),
     c('m-moonbeam', 'Moonbeam', '🦄', '#ffe08a', '🌙'),
-    c('m-prism', 'Prism the Rainbow', '🦄', '#ffe08a', '🌈'),
+    c('m-prism', 'Iris the Rainbow', '🦄', '#ffe08a', '🌈'),
     c('m-goldhoof', 'Goldhoof', '🦄', '#ffe08a', '🏆'),
     c('m-cometrider', 'Cometrider', '🦄', '#ffe08a', '☄️'),
     c('m-glowheart', 'Glowheart', '🦄', '#ffe08a', '✨'),

@@ -293,3 +293,84 @@ describe('session runner: presentation steps a game declares', () => {
     expect(currentPresentStep(startSession(plan(), T0, steps))).toBeNull();
   });
 });
+
+describe('session runner: presentation steps between the parts of a question', () => {
+  /** 8 + 6 at the counters stage: how many fill the ten, then the total. */
+  const add: QuestionSpec = {
+    skill: 'g1-add-across-10',
+    stage: 'counters',
+    itemKey: 'add:8+6',
+    fact: { kind: 'add', a: 8, b: 6 },
+    frame: 'two-ten-frames',
+    showCounters: true,
+    flashMs: null,
+    equation: 'none',
+    expected: [2, 14],
+    needsHearing: false,
+    makeTen: { split: 'second', toTen: 2, rest: 4 },
+  };
+  /** Nothing before the question; the group moves before the second part. */
+  const steps = (_question: QuestionSpec, part: number) => (part === 1 ? [{ kind: 'wait', ms: 600 } as const] : []);
+  const presented = (now: number): RunnerEvent => ({ type: 'presented', now });
+
+  it('a right first part walks the steps before the second part is asked; nothing can be answered meanwhile', () => {
+    let s = startSession(plan(q(add)), T0, undefined, steps);
+    expect(s.phase).toEqual({ kind: 'answer', part: 0, helped: false });
+    s = step(s, tap(2, T0 + 1000)).state;
+    expect(s.phase).toEqual({ kind: 'present', step: 0, part: 1 });
+    expect(currentPresentStep(s)).toEqual({ kind: 'wait', ms: 600 });
+    expect(step(s, tap(14)).state).toBe(s);
+    s = step(s, presented(T0 + 1600)).state;
+    expect(s.phase).toEqual({ kind: 'answer', part: 1, helped: false });
+    expect(currentPresentStep(s)).toBeNull();
+    const r = step(s, tap(14, T0 + 3000));
+    expect(r.state.phase).toEqual({ kind: 'celebrate' });
+    // Answer time is still from when the question was first asked to the first tap.
+    expect(r.answer).toMatchObject({ firstTryCorrect: true, responseMs: 1000 });
+  });
+
+  it('after a right fix, and after a wrong fix once the answer is shown, the steps still come before the next part', () => {
+    const fixed = run(startSession(plan(q(add)), T0, undefined, steps), [tap(3), tap(2)]).state;
+    expect(fixed.phase).toEqual({ kind: 'present', step: 0, part: 1 });
+    let s = run(startSession(plan(q(add)), T0, undefined, steps), [tap(3), tap(4)]).state;
+    expect(s.phase).toEqual({ kind: 'showAnswer', part: 0 });
+    s = step(s, next).state;
+    expect(s.phase).toEqual({ kind: 'present', step: 0, part: 1 });
+    s = step(s, presented(T0)).state;
+    expect(s.phase).toEqual({ kind: 'answer', part: 1, helped: false });
+    const r = run(s, [tap(14)]);
+    expect(r.state.phase).toEqual({ kind: 'moveOn' });
+    expect(r.answers[0]).toMatchObject({ firstTryCorrect: false, secondTryCorrect: false });
+  });
+
+  it('an unhelped question that misses its first part moves on: no steps, nothing moves', () => {
+    const r = run(startSession(plan(q(add, 'check')), T0, undefined, steps), [tap(3)]);
+    expect(r.state.phase).toEqual({ kind: 'moveOn' });
+    expect(r.answers[0]).toMatchObject({ firstTryCorrect: false, kind: 'check' });
+  });
+
+  it('says which part the question had reached, so a view can keep showing what was asked', () => {
+    const first = run(startSession(plan(q(add, 'check')), T0, undefined, steps), [tap(3)]).state;
+    expect(first.progress.reached).toBe(0);
+    const second = run(startSession(plan(q(add, 'check')), T0, undefined, steps), [tap(2)]).state;
+    expect(second.progress.reached).toBe(1);
+    const missed = run(second, [presented(T0), tap(13)]).state;
+    expect(missed.phase).toEqual({ kind: 'moveOn' });
+    expect(missed.progress.reached).toBe(1);
+    // A new question starts again from its first part.
+    expect(run(missed, [next]).state.progress.reached).toBe(0);
+  });
+
+  it('a check walks the same steps as practice after a right first part', () => {
+    const practice = run(startSession(plan(q(add)), T0, undefined, steps), [tap(2)]).state;
+    const check = run(startSession(plan(q(add, 'check')), T0, undefined, steps), [tap(2)]).state;
+    expect(check.phase).toEqual(practice.phase);
+  });
+
+  it('steps before the question are not walked between parts, nor the other way round', () => {
+    const before = () => [{ kind: 'tap' } as const];
+    const s = run(startSession(plan(q(flashed)), T0, before), [presented(T0), show, flashEnded, tap(7)]).state;
+    expect(s.phase).toEqual({ kind: 'answer', part: 1, helped: false });
+    expect(startSession(plan(q(add)), T0, undefined, steps).phase).toEqual({ kind: 'answer', part: 0, helped: false });
+  });
+});

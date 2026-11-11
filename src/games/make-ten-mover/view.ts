@@ -1,0 +1,80 @@
+/**
+ * The Make-ten mover view: draws a Presentation as DOM. It adds nothing of its
+ * own before an answer, so what the child sees is decided by present() alone.
+ * The only movements are the group filling the ten, between the two parts,
+ * and, when subtracting, the groups leaving, after the tap and before the question.
+ *
+ * A total above 20 is answered on the tens and ones pad, drawn here with
+ * nothing picked; the app listens to it (attachTensOnesPad) and starts it
+ * afresh for a fix and for the next question.
+ */
+import { renderMakeTen, renderTakeAcrossTen, renderTensAndOnes } from '../../pictures';
+import { h } from '../../ui/dom';
+import { NO_PICK } from '../shared/tens-ones-pad';
+import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
+import { renderCelebration, renderPad, renderToken, renderWork, type Decor } from '../shared/view';
+import { TENS_ONES, type Picture, type Presentation } from './present';
+
+function svgOf(doc: Document, p: Picture): SVGSVGElement {
+  if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state);
+  if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state);
+  return renderTensAndOnes(doc, p.layout, { counters: p.counters });
+}
+
+function picture(doc: Document, p: Picture): HTMLElement {
+  const drawn = h(doc, 'div', { class: `picture ${p.kind}` }, svgOf(doc, p));
+  // Subtracting: the whole is tapped to start, as in Bond builder; one big target, the picture itself.
+  return p.kind === 'take-across-ten' && p.tap
+    ? h(doc, 'button', { class: 'split-tap', type: 'button', 'data-present': '', 'aria-label': 'Start' }, drawn)
+    : drawn;
+}
+
+/** The model's place, kept hidden and empty while the model is not shown. */
+function place(doc: Document, p: Picture): HTMLElement {
+  return h(doc, 'div', { class: `picture ${p.kind} room`, 'aria-hidden': 'true' }, svgOf(doc, p));
+}
+
+/**
+ * Taller than two ten frames: within 100 the picture has a row of small tens on
+ * top, and the subtracting picture has the taken counters' place above its frames.
+ */
+const tall = (p: Picture | null) => p !== null && (p.kind !== 'make-ten' || p.layout.tens > 0);
+
+/**
+ * The equation, and beside it, once there is any, the work (the bond and the two
+ * steps), in the one panel: where there is no equation (the counters and blank
+ * stages) the work has the panel to itself, in the equation's place.
+ */
+function written(doc: Document, p: Presentation): HTMLElement {
+  const toks = (p.numerals ?? []).map((t) => renderToken(doc, t));
+  const labels = (p.numerals ?? []).some((t) => (t.kind === 'num' || t.kind === 'box') && t.label !== undefined);
+  const cls = ['numerals', labels ? 'labelled' : '', p.work || p.workPlace ? 'with-work' : ''].filter(Boolean).join(' ');
+  const work = (w: NonNullable<Presentation['work']>, place = false) => {
+    const el = renderWork(doc, w, `work${w.bond.labels ? ' labels' : ''}${place ? ' place' : ''}`);
+    if (place) el.setAttribute('aria-hidden', 'true');
+    return el;
+  };
+  // A written adding question keeps the work's place, hidden, from the start; the work, once shown,
+  // stands in the same place over it, so the panel never changes size and the equation never moves.
+  const slot = p.workPlace ? h(doc, 'div', { class: 'work-slot' }, work(p.workPlace, true), p.work ? work(p.work) : null) : p.work ? work(p.work) : null;
+  return h(doc, 'div', { class: cls }, ...toks, slot);
+}
+
+export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor): HTMLElement {
+  const cls = `mtm-stage${p.written ? ' written' : ''}${tall(p.picture ?? p.modelPlace) ? ' tall' : ''}`;
+  return h(
+    doc,
+    'div',
+    { class: 'make-ten-mover' },
+    h(
+      doc,
+      'div',
+      { class: cls },
+      p.picture ? picture(doc, p.picture) : p.modelPlace ? place(doc, p.modelPlace) : null,
+      p.numerals || p.work || p.workPlace ? written(doc, p) : null,
+      p.celebration ? renderCelebration(doc, p.celebration, decor) : null,
+    ),
+    // The tens and ones pad takes the 0 to 20 pad's place exactly, so it needs no slot.
+    p.pad === TENS_ONES ? renderTensOnesPad(doc, NO_PICK) : renderPad(doc, p.pad, p.room),
+  );
+}

@@ -55,7 +55,7 @@ describe('import scanning', () => {
 describe('module boundaries', () => {
   it('scans every game folder', () => {
     const scanned = ALL.map(rel);
-    for (const game of ['flash-frame', 'bond-builder', 'shared']) {
+    for (const game of ['flash-frame', 'bond-builder', 'make-ten-mover', 'shared']) {
       expect(scanned.filter((f) => f.startsWith(`games/${game}/`)).length, game).toBeGreaterThan(0);
     }
   });
@@ -70,7 +70,7 @@ describe('module boundaries', () => {
   });
 
   it('only src/app imports a concrete theme', () => {
-    const concrete = new Set(['theme/themes', 'theme/dinosaurs', 'theme/unicorns']);
+    const concrete = new Set(['theme/themes', 'theme/dinosaurs', 'theme/unicorns', 'theme/dinosaurs-art', 'theme/unicorns-art', 'theme/dinosaurs-places', 'theme/unicorns-places']);
     const bad = ALL.filter((f) => area(f) !== 'app' && area(f) !== 'theme').flatMap((f) =>
       imports(f)
         .filter((i) => concrete.has(i))
@@ -113,8 +113,40 @@ describe('product words', () => {
     expect(bad).toEqual([]);
   });
 
+  it('never uses the name of the earlier game’s dragon (ids stay as they were stored)', () => {
+    // Built from parts so this file does not trip its own check. The stored id m-prism is lower case and stays.
+    const dragon = new RegExp(`\\b${'Pri' + 'sm'}\\b`);
+    const bad = product.filter((f) => dragon.test(readFileSync(f, 'utf8'))).map((f) => relative(ROOT, f));
+    expect(bad).toEqual([]);
+  });
+
   it('never names the credited source', () => {
     const bad = [...product, ...ALL].filter((f) => !f.endsWith('boundaries.test.ts') && credited.test(readFileSync(f, 'utf8')));
     expect(bad.map((f) => relative(ROOT, f))).toEqual([]);
+  });
+});
+
+describe('"break apart" is only ever a verb in a spoken sentence (docs/originality/make-ten-mover.md, Breakapart)', () => {
+  it('appears in product code only as the spoken line\'s own name and its one sentence piece, "Break apart the", a verb with its object', () => {
+    const product = ALL.filter((p) => !/\.test\.ts$/.test(p) && !rel(p).endsWith('test-support.ts'));
+    const stripComments = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+    const ALLOWED = ['LINES.breakApart(', 'breakApart: (', "w('break-apart-the', 'Break apart the')"];
+    const uses: { file: string; text: string }[] = [];
+    for (const p of product) {
+      const text = stripComments(readFileSync(p, 'utf8'));
+      for (const m of text.matchAll(/break[\s_-]*apart/gi)) {
+        const at = m.index!;
+        const allowed = ALLOWED.find((a) => {
+          for (let j = text.indexOf(a); j !== -1; j = text.indexOf(a, j + 1)) if (j <= at && at < j + a.length) return true;
+          return false;
+        });
+        uses.push({ file: rel(p), text: allowed ?? text.slice(Math.max(0, at - 20), at + 30) });
+      }
+    }
+    expect(uses.some((u) => u.text.startsWith('w('))).toBe(true);
+    for (const u of uses) expect(ALLOWED, `${u.file}: ${u.text}`).toContain(u.text);
+    // The piece is defined once, in the catalogue.
+    expect([...new Set(uses.filter((u) => u.text.startsWith('w(')).map((u) => u.file))]).toEqual(['voice/catalogue.ts']);
+    expect(readFileSync(join(SRC, 'voice/catalogue.ts'), 'utf8').split(ALLOWED[2]!).length - 1).toBe(1);
   });
 });

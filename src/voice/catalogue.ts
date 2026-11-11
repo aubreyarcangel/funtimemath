@@ -22,14 +22,38 @@ export function nickname(profileId: string, text: string): Piece {
 
 export type OffScreenKind = 'fingers' | 'cubes' | 'grown-up';
 
-const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder' } as const;
+const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover' } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
 /** "counter" for one, "counters" otherwise. */
 const counterWord = (count: number): Piece => (count === 1 ? w('counter', 'counter') : w('counters', 'counters'));
 
-/** "5 is 2 and how many?": every number bond is asked this way. */
-const bondAsk = (total: number, part: number): Line => line('?', n(total), w('is', 'is'), n(part), w('and-how-many', 'and how many'));
+/**
+ * A missing part, as a number bond (rules R6, R7, R8, R13): "The total is 5. One
+ * part is 2. What's the other part?". Said only where the picture labels the
+ * total and the parts (R55). "total", never "whole" (R7, owner decision).
+ */
+const bondAsk = (total: number, part: number): Line[] => [
+  line('.', w('the-total-is', 'The total is'), n(total)),
+  line('.', w('one-part-is', 'One part is'), n(part)),
+  line('?', w('whats-the-other-part', "What's the other part")),
+];
+/** Two parts to the total (R6, R7, R103 to R105): "One part is 2. The other part is 3. What's the total?". */
+const joinAsk = (a: number, b: number): Line[] => [
+  line('.', w('one-part-is', 'One part is'), n(a)),
+  line('.', w('the-other-part-is', 'The other part is'), n(b)),
+  line('?', w('whats-the-total', "What's the total")),
+];
+/** "What goes with 8 to make 10?" (R2, R3). */
+const goesWith = (count: number, target: number): Line => line('?', w('what-goes-with', 'What goes with'), n(count), w('to-make', 'to make'), n(target));
+/**
+ * "a" or "an" before a number, as the number is said: "an 8", "an 11", "an 18",
+ * "an 80" to "an 89"; "a" before every other number.
+ */
+const article = (value: number): Piece =>
+  value === 8 || value === 11 || value === 18 || (value >= 80 && value <= 89) || (value >= 800 && value <= 899) ? w('an', 'an') : w('a', 'a');
+/** "A 10 and a 4", "A 10 and an 8" (R5). */
+const tenAndA = (ones: number): Piece[] => [w('a-ten-and', 'A 10 and'), article(ones), n(ones)];
 
 export const LINES = {
   whoIsPlaying: () => line('?', w('whos-playing', "Who's playing")),
@@ -40,39 +64,84 @@ export const LINES = {
   look: () => line('!', w('look', 'Look')),
   howMany: () => line('?', w('how-many', 'How many')),
   howManyMore: (target: number) => line('?', w('how-many-more-make', 'How many more make'), n(target)),
+  /**
+   * A full frame (an answer of 0), said naturally (judgement; his material is
+   * silent on it): "How many more do you need to make 10?", and then "You have
+   * 10 already. You need 0 more."
+   */
+  howManyMoreNeed: (target: number) => line('?', w('how-many-more-do-you-need-to-make', 'How many more do you need to make'), n(target)),
+  haveAlready: (count: number) => line('.', w('you-have', 'You have'), n(count), w('already', 'already')),
+  needZeroMore: () => line('.', w('you-need-0-more', 'You need 0 more')),
   whatNumber: () => line('?', w('what-number', 'What number is that')),
   /** Blank stage: the quantity is only spoken. */
   blankSee: (count: number, target: number): Utterance => [
     line('.', w('picture', 'Picture'), n(count), counterWord(count)),
-    line('?', w('how-many-more-make', 'How many more make'), n(target)),
+    count === target ? LINES.howManyMoreNeed(target) : line('?', w('how-many-more-make', 'How many more make'), n(target)),
   ],
+  /** "Picture a 10 and a 4. What number is that?" (R5, R23). */
   blankTeen: (ones: number): Utterance => [
-    line('.', w('picture-ten-and', 'Picture 10 and'), n(ones), w('more', 'more')),
+    line('.', w('picture-a-ten-and', 'Picture a 10 and'), article(ones), n(ones)),
     line('?', w('what-number', 'What number is that')),
   ],
   numeralsSee: (count: number, target: number): Utterance => [
     line('.', w('you-have', 'You have'), n(count)),
-    line('?', w('how-many-more-make', 'How many more make'), n(target)),
+    count === target ? LINES.howManyMoreNeed(target) : line('?', w('how-many-more-make', 'How many more make'), n(target)),
   ],
-  numeralsTeen: (ones: number): Utterance => [
-    line('.', w('ten-and', '10 and'), n(ones)),
-    line('?', w('what-number', 'What number is that')),
-  ],
-  missingSee: (count: number, target: number): Utterance => [
-    line('?', n(count), w('and-what-make', 'and what make'), n(target)),
-  ],
-  missingTeen: (ones: number): Utterance => [line('?', w('ten-and-what-make', '10 and what make'), n(10 + ones))],
+  /** "A 10 and a 4. What number is that?" (R5). */
+  numeralsTeen: (ones: number): Utterance => [line('.', ...tenAndA(ones)), line('?', w('what-number', 'What number is that'))],
+  /** 7 + ☐ = 10, and 65 + ☐ = 70: "What goes with 7 to make 10?" (R2, R3). */
+  missingSee: (count: number, target: number): Utterance => (count === target ? LINES.numeralsSee(count, target) : [goesWith(count, target)]),
+  /** 10 + ☐ = 14: "The total is 14. One part is 10. What's the other part?" (R8). */
+  missingTeen: (ones: number): Utterance => bondAsk(10 + ones, 10),
+  /** "What goes with 8 to make 10?", "What goes with 87 to make 90?" (R2, R3). */
+  goesWith: (count: number, target: number) => goesWith(count, target),
+  /** "A 10 and a 4 is called 14." (R5) */
+  tenIsCalled: (ones: number) => line('.', ...tenAndA(ones), w('is-called', 'is called'), n(10 + ones)),
+  /** "What's a 10 and a 4 called?" (R5) */
+  whatIsTenCalled: (ones: number) => line('?', w('whats-a-ten-and', "What's a 10 and"), article(ones), n(ones), w('called', 'called')),
+  /** "What's 8 plus 6?" (R9). */
+  whatsPlus: (a: number, b: number) => line('?', w('whats', "What's"), n(a), w('plus', 'plus'), n(b)),
+  /** One written step, said: "8 plus 2 is 10." or, for the second, "Then 10 plus 4 is 14." (R10). */
+  plusIs: (a: number, b: number, sum: number, then = false) =>
+    then ? line('.', w('then', 'Then'), n(a), w('plus', 'plus'), n(b), w('is', 'is'), n(sum)) : line('.', n(a), w('plus', 'plus'), n(b), w('is', 'is'), n(sum)),
+
+  /**
+   * His make-ten moves, said in the help after a wrong total (R9): "Break apart
+   * the 6 into 2 and 4.", "2 goes with 8.", "That makes a 10." (within 100:
+   * "That makes 90."). "Break apart" is only ever a verb in a spoken sentence,
+   * never a name, label or heading (docs/originality/make-ten-mover.md).
+   */
+  breakApart: (whole: number, fill: number, rest: number) =>
+    line('.', w('break-apart-the', 'Break apart the'), n(whole), w('into', 'into'), n(fill), w('and', 'and'), n(rest)),
+  goesWithIt: (fill: number, first: number) => line('.', n(fill), w('goes-with', 'goes with'), n(first)),
+  thatMakes: (ten: number) => (ten === 10 ? line('.', w('that-makes-a-ten', 'That makes a 10')) : line('.', w('that-makes', 'That makes'), n(ten))),
 
   /** Bond builder, counters stage: the whole, before it is split. */
   hereAre: (total: number) => (total === 1 ? line('.', w('here-is', 'Here is'), n(total)) : line('.', w('here-are', 'Here are'), n(total))),
-  bondAsk: (total: number, part: number): Utterance => [bondAsk(total, part)],
+  /** "One part is 2. The other part is 3. What's the total?" (R6, R105). */
+  joinAsk: (a: number, b: number): Utterance => joinAsk(a, b),
+  /** Blank stage of a join: "Picture 2 counters and 3 counters." and the question. */
+  blankJoin: (a: number, b: number): Utterance => [line('.', w('picture', 'Picture'), n(a), counterWord(a), w('and', 'and'), n(b), counterWord(b)), ...joinAsk(a, b)],
+  /** "The total is 5. One part is 2. What's the other part?" (R6, R8, R13). */
+  bondAsk: (total: number, part: number): Utterance => bondAsk(total, part),
   /** Blank stage: the total and the part are only spoken. */
-  blankBond: (total: number, part: number): Utterance => [
-    line('.', w('picture', 'Picture'), n(total), counterWord(total)),
-    bondAsk(total, part),
+  blankBond: (total: number, part: number): Utterance => [line('.', w('picture', 'Picture'), n(total), counterWord(total)), ...bondAsk(total, part)],
+  /** Equal parts, said as groups (no multiplication). There are always two. "Two groups of 3 is 6." (R14) */
+  groupsOf: (part: number, total: number) => line('.', w('two-groups-of', 'Two groups of'), n(part), w('is', 'is'), n(total)),
+
+  /** Subtracting across 10, the take methods: "14 take away 6. How many are left?" (R11). */
+  takeAwayHowMany: (total: number, take: number): Utterance => [
+    line('.', n(total), w('take-away', 'take away'), n(take)),
+    line('?', w('how-many-are-left', 'How many are left')),
   ],
-  /** Equal parts, said as groups (no multiplication). There are always two. */
-  groupsOf: (part: number, total: number) => line('.', w('two-groups-of', 'Two groups of'), n(part), w('make', 'make'), n(total)),
+  /** Subtracting across 10, the take methods' celebration, as the card shows it (14 − 6 = 8): "14 take away 6 is 8." */
+  takeAwayIs: (total: number, take: number, left: number) => line('.', n(total), w('take-away', 'take away'), n(take), w('is', 'is'), n(left)),
+  /** Make-ten mover, counters stage: both numbers, as the question starts. */
+  hereAreTwo: (a: number, b: number) => line('.', w('here-are', 'Here are'), n(a), w('and', 'and'), n(b)),
+  /** Blank stage: both numbers are only spoken. */
+  pictureTwo: (a: number, b: number) => line('.', w('picture', 'Picture'), n(a), w('and', 'and'), n(b)),
+  /** Make-ten mover's next ten, blank stage: "Picture 65." */
+  pictureNumber: (value: number) => line('.', w('picture', 'Picture'), n(value)),
 
   letsLookTogether: () => line('.', w('lets-look-together', "Let's look together")),
   lookAtEmptyBoxes: () => line('.', w('look-at-empty-boxes', 'Look at the empty boxes')),
@@ -93,21 +162,28 @@ export const LINES = {
   offScreen: (kind: OffScreenKind, fact: Fact): Utterance => {
     if (fact.kind === 'teen') {
       const total = 10 + fact.ones;
-      if (kind === 'cubes') return [line('!', w('build-with-cubes', 'Build 10 and'), n(fact.ones), w('with-real-cubes', 'with real cubes')), line('?', w('what-number', 'What number is that'))];
-      if (kind === 'fingers') return [line('!', w('show-a-grown-up', 'Show a grown-up'), n(total), w('with-fingers', 'with fingers')), line('!', w('ten-and', '10 and'), n(fact.ones), w('more', 'more'))];
-      return [line('?', w('tell-a-grown-up-what', 'Tell a grown-up what 10 and'), n(fact.ones), w('make', 'make'))];
+      if (kind === 'cubes') return [line('!', w('build-a-ten-and', 'Build a 10 and'), article(fact.ones), n(fact.ones), w('with-real-cubes', 'with real cubes')), line('?', w('what-number', 'What number is that'))];
+      if (kind === 'fingers') return [line('!', w('show-a-grown-up', 'Show a grown-up'), n(total), w('with-fingers', 'with fingers')), line('!', ...tenAndA(fact.ones))];
+      return [line('!', w('tell-a-grown-up-what-a-ten-and', 'Tell a grown-up what a 10 and'), article(fact.ones), n(fact.ones), w('is-called', 'is called'))];
+    }
+    if (fact.kind === 'join') {
+      const ask = joinAsk(fact.a, fact.b);
+      if (kind === 'fingers') return [line('!', w('show', 'Show'), n(fact.a), w('and', 'and'), n(fact.b), w('on-your-fingers', 'on your fingers')), ...ask];
+      if (kind === 'cubes') return [line('!', w('build', 'Build'), n(fact.a), w('and', 'and'), n(fact.b), w('with-real-cubes', 'with real cubes')), ...ask];
+      return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), ...ask];
     }
     if (fact.kind === 'bond') {
       const ask = bondAsk(fact.total, fact.part);
-      if (kind === 'fingers') return [line('!', w('show', 'Show'), n(fact.total), w('on-your-fingers', 'on your fingers')), ask];
-      if (kind === 'cubes') return [line('!', w('build', 'Build'), n(fact.total), w('with-real-cubes', 'with real cubes')), ask];
-      return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), ask];
+      if (kind === 'fingers') return [line('!', w('show', 'Show'), n(fact.total), w('on-your-fingers', 'on your fingers')), ...ask];
+      if (kind === 'cubes') return [line('!', w('build', 'Build'), n(fact.total), w('with-real-cubes', 'with real cubes')), ...ask];
+      return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), ...ask];
     }
     if (fact.kind !== 'see') return [line('!', w('tell-a-grown-up-game', 'Tell a grown-up about your game'))];
-    const ask = line('?', w('how-many-more-make', 'How many more make'), n(fact.target));
+    const full = fact.count === fact.target;
+    const ask = full ? LINES.howManyMoreNeed(fact.target) : line('?', w('how-many-more-make', 'How many more make'), n(fact.target));
     if (kind === 'fingers') return [line('!', w('show', 'Show'), n(fact.count), w('on-your-fingers', 'on your fingers')), ask];
     if (kind === 'cubes') return [line('!', w('build', 'Build'), n(fact.count), w('with-real-cubes', 'with real cubes')), ask];
-    return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), line('?', n(fact.count), w('and-how-many-more-make', 'and how many more make'), n(fact.target))];
+    return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), full ? ask : goesWith(fact.count, fact.target)];
   },
 } as const;
 
@@ -120,6 +196,7 @@ export function allSampleUtterances(): Utterance[] {
     [LINES.pickAGame()],
     [LINES.gameName('flash-frame')],
     [LINES.gameName('bond-builder')],
+    [LINES.gameName('make-ten-mover')],
     [LINES.look()],
     [LINES.howMany()],
     [LINES.whatNumber()],
@@ -140,6 +217,13 @@ export function allSampleUtterances(): Utterance[] {
       out.push(LINES.missingSee(count, target), [LINES.itIs(count)], [LINES.makes(count, target - count, target)]);
       for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'see', count, target }));
     }
+    out.push([LINES.howManyMoreNeed(target)], [LINES.haveAlready(target), LINES.needZeroMore()], [LINES.itIs(0), LINES.haveAlready(target)]);
+  }
+  for (let total = 2; total <= 10; total++) {
+    for (let a = 1; a < total; a++) {
+      out.push(LINES.joinAsk(a, total - a), LINES.blankJoin(a, total - a), [LINES.letsLookTogether(), ...LINES.joinAsk(a, total - a)]);
+      for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'join', a, b: total - a }));
+    }
   }
   for (let total = 1; total <= 10; total++) {
     out.push([LINES.hereAre(total)]);
@@ -149,8 +233,46 @@ export function allSampleUtterances(): Utterance[] {
       for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'bond', total, part }));
     }
   }
+  for (let a = 2; a <= 9; a++) {
+    out.push([LINES.goesWith(a, 10)], [LINES.lookAtEmptyBoxes(), LINES.goesWith(a, 10)]);
+    for (let b = 2; b <= 9; b++) {
+      if (a + b <= 10) continue;
+      const toTen = 10 - a;
+      const rest = b - toTen;
+      out.push([LINES.hereAreTwo(a, b), LINES.goesWith(a, 10)], [LINES.pictureTwo(a, b), LINES.whatsPlus(a, b)], [LINES.whatsPlus(a, b)], [LINES.whatIsTenCalled(rest)]);
+      out.push([LINES.makes(a, b, a + b)], [LINES.makes(a, toTen, 10)], [LINES.itIs(a + b), LINES.tenIsCalled(rest)], LINES.bondAsk(a + b, a));
+      out.push([LINES.plusIs(a, toTen, 10), LINES.plusIs(10, rest, a + b, true), LINES.plusIs(a, b, a + b)]);
+      const moves = [LINES.breakApart(b, toTen, rest), LINES.goesWithIt(toTen, a), LINES.thatMakes(10)];
+      out.push([LINES.letsLookTogether(), ...moves, LINES.whatIsTenCalled(rest)], [LINES.letsLookTogether(), ...moves, LINES.whatsPlus(a, b)]);
+    }
+  }
+  // Within 100: the next ten (65 → 70) and adding across it (87 + 7).
+  for (let value = 21; value <= 99; value++) {
+    if (value % 10 === 0) continue;
+    const ten = Math.ceil(value / 10) * 10;
+    const more = ten - value;
+    out.push([LINES.hereAre(value)], [LINES.pictureNumber(value), LINES.howManyMore(ten)], LINES.numeralsSee(value, ten), LINES.missingSee(value, ten));
+    out.push([LINES.itIs(more)], [LINES.makes(value, more, ten)], [LINES.goesWith(value, ten)]);
+    for (let b = more + 1; b <= 9 && value + b < 100; b++) {
+      out.push([LINES.hereAreTwo(value, b), LINES.goesWith(value, ten)], [LINES.pictureTwo(value, b), LINES.whatsPlus(value, b)], [LINES.whatsPlus(value, b)], [LINES.whatsPlus(ten, b - more)]);
+      out.push([LINES.makes(value, b, value + b)], [LINES.makes(ten, b - more, value + b)], LINES.bondAsk(value + b, value), [LINES.itIs(value + b)]);
+      out.push([LINES.plusIs(value, more, ten), LINES.plusIs(ten, b - more, value + b, true), LINES.plusIs(value, b, value + b)]);
+      const moves = [LINES.breakApart(b, more, b - more), LINES.goesWithIt(more, value), LINES.thatMakes(ten)];
+      out.push([LINES.letsLookTogether(), ...moves, LINES.whatsPlus(ten, b - more)], [LINES.letsLookTogether(), ...moves, LINES.whatsPlus(value, b)]);
+    }
+  }
+  // Subtracting across 10: totals 11 to 18, take 2 to 9, the difference under 10.
+  for (let total = 11; total <= 18; total++) {
+    out.push([LINES.hereAre(total)], [LINES.pictureNumber(total)]);
+    for (let take = total - 9; take <= 9; take++) {
+      const left = total - take;
+      out.push(LINES.takeAwayHowMany(total, take), LINES.bondAsk(total, take), LINES.bondAsk(total, left));
+      out.push([LINES.letsLookTogether(), ...LINES.takeAwayHowMany(total, take)], [LINES.pictureNumber(total), ...LINES.takeAwayHowMany(total, take)]);
+      out.push([LINES.itIs(left)], [LINES.itIs(take)], [LINES.makes(take, left, total)], [LINES.takeAwayIs(total, take, left)]);
+    }
+  }
   for (let ones = 1; ones <= 9; ones++) {
-    out.push(LINES.blankTeen(ones), LINES.numeralsTeen(ones), LINES.missingTeen(ones));
+    out.push(LINES.blankTeen(ones), LINES.numeralsTeen(ones), LINES.missingTeen(ones), [LINES.tenIsCalled(ones)], [LINES.itIs(10 + ones), LINES.tenIsCalled(ones)]);
     for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'teen', ones }));
   }
   return out;

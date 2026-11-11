@@ -10,7 +10,7 @@ import type { Fact, FrameKind, QuestionSpec } from '../../engine';
 import { isPictureKind, layoutFrame, type FrameLayout, type PictureKind } from '../../pictures';
 import type { RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
-import { eq, num, plus, type Pad, type Token } from '../shared/view';
+import { eq, labelled, num, plus, type Pad, type Token } from '../shared/view';
 
 export interface Presentation {
   readonly picture: { readonly layout: FrameLayout; readonly counters: 'shown' | 'hidden' } | null;
@@ -19,6 +19,18 @@ export interface Presentation {
   readonly prompt: Utterance | null;
   /** The number pad, sized for the question's range, or null when nothing is asked. */
   readonly pad: Pad | null;
+  /**
+   * The pad this question answers on, from the question alone: its place is
+   * kept at this size while nothing is asked, so the picture never moves.
+   */
+  readonly room: Pad | null;
+  /** Whether the question is written in numerals (the numerals and missing stages), in every state of it. */
+  readonly written: boolean;
+  /**
+   * On a written question with no picture of its own: the model's frame, empty.
+   * Its place is kept while the model is not shown, so nothing jumps when it appears.
+   */
+  readonly modelPlace: FrameLayout | null;
   /** The maths restated by a celebration. */
   readonly celebration: readonly Token[] | null;
 }
@@ -77,7 +89,10 @@ function numeralsFor(q: QuestionSpec & { fact: PlayableFact }): Token[] | null {
     return f.kind === 'see' ? [num(f.count), { kind: 'to' }, num(f.target)] : [num(10), plus, num(f.ones)];
   }
   if (q.equation === 'missing-part') {
-    return f.kind === 'see' ? [num(f.count), plus, { kind: 'box' }, eq, num(f.target)] : [num(10), plus, { kind: 'box' }, eq, num(10 + f.ones)];
+    // A teen's missing part is asked with "total" and "part" (R8), so the equation's numbers are labelled (R55).
+    return f.kind === 'see'
+      ? [num(f.count), plus, { kind: 'box' }, eq, num(f.target)]
+      : [labelled(num(10), 'part'), plus, labelled({ kind: 'box' }, 'part'), eq, labelled(num(10 + f.ones), 'total')];
   }
   return null;
 }
@@ -87,6 +102,7 @@ function ask(q: QuestionSpec & { fact: PlayableFact }, part: number): Utterance 
   const f = q.fact;
   if (q.showCounters) {
     if (part === 0) return [LINES.howMany()];
+    if (f.kind === 'see' && f.count === f.target) return [LINES.howManyMoreNeed(f.target)];
     return [LINES.howManyMore(f.kind === 'see' ? f.target : 20)];
   }
   if (f.kind === 'see') {
@@ -103,9 +119,22 @@ function ask(q: QuestionSpec & { fact: PlayableFact }, part: number): Utterance 
 function askAgain(q: QuestionSpec & { fact: PlayableFact }, part: number): Utterance {
   const f = q.fact;
   const asksMore = f.kind === 'see' && (part === 1 || !q.showCounters);
+  // A full frame has no empty boxes to look at (judgement).
+  if (asksMore && f.count === f.target) return [LINES.letsLookTogether(), LINES.howManyMoreNeed(f.target)];
   if (asksMore) return [LINES.lookAtEmptyBoxes(), LINES.howManyMore(f.target)];
   if (f.kind === 'teen' && q.equation === 'missing-part') return [LINES.letsLookTogether(), ...LINES.missingTeen(f.ones)];
   return [LINES.letsLookTogether(), f.kind === 'teen' ? LINES.whatNumber() : LINES.howMany()];
+}
+
+/**
+ * The maths restated: "7 and 3 make 10.", and a teen as "A 10 and a 4 is called 14." (R5).
+ * A full frame (an answer of 0) is said naturally (judgement): "You have 10 already. You need
+ * 0 more."; after a wrong fix, "It's 0." is followed by "You have 10 already." alone.
+ */
+function restate(f: PlayableFact, afterFix = false): Utterance {
+  const [a, b, t] = sum(f);
+  if (f.kind === 'see' && f.count === f.target) return afterFix ? [LINES.haveAlready(t)] : [LINES.haveAlready(t), LINES.needZeroMore()];
+  return [f.kind === 'teen' ? LINES.tenIsCalled(f.ones) : LINES.makes(a, b, t)];
 }
 
 /** a + b = total, as the maths is restated. */
@@ -119,9 +148,19 @@ function model(q: QuestionSpec & { fact: PlayableFact }, withMore: boolean): Pre
   return { layout: layoutFrame(modelFrame(q), total(f), more), counters: 'shown' };
 }
 
-const EMPTY: Presentation = { picture: null, numerals: null, prompt: null, pad: null, celebration: null };
+const EMPTY: Presentation = { picture: null, numerals: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, celebration: null };
 
 export function present(state: RunnerState): Presentation {
+  const shown = presentPhase(state);
+  const st = state.step;
+  if (!st || st.type !== 'question' || state.phase.kind === 'playBreak' || state.phase.kind === 'finished') return shown;
+  const q = st.question;
+  assertPlayable(q);
+  const written = numeralsFor(q) !== null;
+  return { ...shown, room: padFor(q, 0), written, modelPlace: written && q.frame === null ? layoutFrame(modelFrame(q), 0) : null };
+}
+
+function presentPhase(state: RunnerState): Presentation {
   const st = state.step;
   if (!st || st.type !== 'question') return EMPTY;
   const q = st.question;
@@ -150,12 +189,11 @@ export function present(state: RunnerState): Presentation {
     case 'showAnswer': {
       const answer = q.expected[phase.part]!;
       const asksCount = q.showCounters && phase.part === 0;
-      const [a, b, t] = sum(f);
       return {
         ...EMPTY,
         picture: model(q, !asksCount),
         numerals,
-        prompt: asksCount && f.kind === 'see' ? [LINES.itIs(answer)] : [LINES.itIs(answer), LINES.makes(a, b, t)],
+        prompt: asksCount && f.kind === 'see' ? [LINES.itIs(answer)] : [LINES.itIs(answer), ...restate(f, true)],
       };
     }
     case 'celebrate': {
@@ -163,7 +201,7 @@ export function present(state: RunnerState): Presentation {
       return {
         ...EMPTY,
         picture: model(q, true),
-        prompt: [LINES.makes(a, b, t)],
+        prompt: restate(f),
         celebration: [num(a), plus, num(b), eq, num(t)],
       };
     }

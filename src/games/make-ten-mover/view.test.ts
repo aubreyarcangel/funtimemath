@@ -1,0 +1,230 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { buildQuestion, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
+import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { partSteps, present, presentSteps } from './present';
+import { renderMakeTenMover } from './view';
+
+const T0 = 1_000;
+const add = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
+function runner(question: QuestionSpec): RunnerState {
+  const s: PlanStep = { type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
+  return startSession({ game: 'make-ten-mover', steps: [s] }, T0, presentSteps, partSteps);
+}
+const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const render = (s: RunnerState) => renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
+const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 });
+const moved: RunnerEvent = { type: 'presented', now: T0 };
+const keys = (el: Element) => [...el.querySelectorAll('.num-btn')].map((b) => Number(b.getAttribute('data-value')));
+/** The pad's kept place: the largest pad the question answers on. */
+const kept = (el: Element) => el.querySelector('.pad.off')?.getAttribute('data-size') ?? null;
+
+describe('Make-ten mover view', () => {
+  it('the first part: the picture, and the 0 to 10 pad standing in the 0 to 20 pad’s kept place', () => {
+    const el = render(runner(add(8, 6)));
+    expect(el.querySelectorAll('.picture.make-ten svg.make-ten')).toHaveLength(1);
+    expect(keys(el)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(kept(el)).toBe('21');
+    expect(el.querySelector('.moving')).toBeNull();
+  });
+
+  it('while the group moves, nothing can be answered and the pad’s place is kept; then the 0 to 20 pad', () => {
+    const moving = render(drive(runner(add(8, 6)), [tap(2)]));
+    expect(moving.querySelectorAll('.moving')).toHaveLength(1);
+    expect(keys(moving)).toEqual([]);
+    expect(kept(moving)).toBe('21');
+    const asked = render(drive(runner(add(8, 6)), [tap(2), moved]));
+    expect(asked.querySelector('.moving')).toBeNull();
+    expect(keys(asked)).toEqual(Array.from({ length: 21 }, (_, i) => i));
+    expect(asked.querySelector('.pad-slot')).toBeNull();
+    expect(asked.querySelectorAll('[data-cell="ten"]')).toHaveLength(10);
+  });
+
+  it('the picture is the same element shape, at one size, in every state of a question', () => {
+    const states = [[], [tap(2)], [tap(2), moved], [tap(2), moved, tap(14)]].map((e) => render(drive(runner(add(8, 6)), e)));
+    const boxes = states.map((el) => el.querySelector('.picture svg')!.getAttribute('viewBox'));
+    expect(new Set(boxes).size).toBe(1);
+    expect(states.map((el) => el.querySelector('.picture')!.className)).toEqual(Array(4).fill('picture make-ten'));
+  });
+
+  it('a celebration: the card with the work (the bond of 6 as 2 and 4, then 8 + 2 = 10 and 10 + 4 = 14), the made ten under it', () => {
+    const el = render(drive(runner(add(8, 6)), [tap(2), moved, tap(14)]));
+    // Was 8 + 6 = 14 alone on the card.
+    const bond = el.querySelector('.celebrate .work-bond svg.bond')!;
+    expect([...bond.querySelectorAll('[data-value]')].map((t) => t.textContent)).toEqual(['6', '2', '4']);
+    expect(bond.querySelectorAll('[data-line]')).toHaveLength(2);
+    expect([...el.querySelectorAll('.celebrate .work-steps .step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=14']);
+    expect(el.querySelectorAll('[data-cell="ten"]')).toHaveLength(10);
+  });
+
+  it('after a helped wrong total the work stands beside the equation, in the same panel', () => {
+    const el = render(drive(runner(add(8, 6, 'numerals')), [tap(13)]));
+    const panel = el.querySelector('.numerals')!;
+    expect(panel.querySelector('.tok.box')).not.toBeNull();
+    expect([...panel.querySelectorAll('.work:not(.place) .step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=']);
+    // Under it, in the same place, the work's kept place: hidden, as it is with the answer.
+    const place = panel.querySelector('.work-slot > .work.place')!;
+    expect(place.getAttribute('aria-hidden')).toBe('true');
+    expect([...place.querySelectorAll('.step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=14']);
+    // The counters stage has no equation: the work has the panel to itself, above the picture.
+    const counters = render(drive(runner(add(8, 6)), [tap(2), moved, tap(13)]));
+    expect(counters.querySelector('.numerals .work')).not.toBeNull();
+    expect(counters.querySelectorAll('.numerals > .tok')).toHaveLength(0);
+  });
+
+  it('a written question: the equation, and the model’s place kept hidden and empty until the model is shown', () => {
+    const el = render(runner(add(8, 6, 'missing')));
+    expect(el.querySelector('.mtm-stage')!.classList.contains('written')).toBe(true);
+    expect([...el.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('')).toBe('8+=14');
+    expect(el.querySelector('.numerals .work:not(.place)')).toBeNull();
+    // The work's place is kept, hidden from sight and from a screen reader.
+    expect(el.querySelector('.numerals .work-slot > .work.place')!.getAttribute('aria-hidden')).toBe('true');
+    const room = el.querySelector('.picture.room')!;
+    expect(room.getAttribute('aria-hidden')).toBe('true');
+    expect(room.querySelectorAll('[data-cell]')).toHaveLength(0);
+    expect(keys(el)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const helped = render(drive(runner(add(8, 6, 'missing')), [tap(5)]));
+    expect(helped.querySelector('.picture.room')).toBeNull();
+    expect(helped.querySelectorAll('.picture [data-cell="one"]')).toHaveLength(14);
+    expect(helped.querySelector('.picture')!.className).toBe('picture make-ten');
+  });
+
+  it('87 + 7: the total on the tens and ones pad, nothing picked, in the 0 to 20 pad’s place; the move keeps that place', () => {
+    const q = buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'counters', fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 });
+    const first = render(runner(q));
+    expect(keys(first)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(kept(first)).toBe('21');
+    expect(first.querySelectorAll('[data-small-ten]')).toHaveLength(8);
+    expect(kept(render(drive(runner(q), [tap(3)])))).toBe('21');
+    const asked = render(drive(runner(q), [tap(3), moved]));
+    const pad = asked.querySelector('.pad.tens-ones-pad:not(.off)')!;
+    expect(pad).not.toBeNull();
+    expect(pad.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
+    expect(asked.querySelectorAll('.num-btn[data-value]')).toHaveLength(0);
+    expect(asked.querySelectorAll('[data-small-ten]')).toHaveLength(9);
+    // The picture is one size throughout.
+    const boxes = [first, asked].map((el) => el.querySelector('.picture svg')!.getAttribute('viewBox'));
+    expect(new Set(boxes).size).toBe(1);
+  });
+
+  it('the next ten: the tens and ones picture; a written question keeps its empty place', () => {
+    const q = buildQuestion({ skill: 'g1-next-ten', stage: 'counters', fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 });
+    const el = render(runner(q));
+    expect(el.querySelectorAll('.picture.tens-and-ones svg.tens-and-ones')).toHaveLength(1);
+    expect(keys(el)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const m = buildQuestion({ skill: 'g1-next-ten', stage: 'missing', fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 });
+    const room = render(runner(m)).querySelector('.picture.tens-and-ones.room')!;
+    expect(room.getAttribute('aria-hidden')).toBe('true');
+    expect(room.querySelector('[data-counters]')!.getAttribute('visibility')).toBe('hidden');
+    expect(room.querySelectorAll('[data-cell="more"]')).toHaveLength(0);
+  });
+
+  it('within 100 the stage is marked tall (the stylesheet moves the equation and the card under the picture in landscape); 8 + 6 is not', () => {
+    const stage = (q: QuestionSpec) => render(runner(q)).querySelector('.mtm-stage')!.classList.contains('tall');
+    expect(stage(add(8, 6))).toBe(false);
+    expect(stage(add(8, 6, 'numerals'))).toBe(false);
+    for (const s of ['counters', 'blank', 'numerals', 'missing'] as const) {
+      expect(stage(buildQuestion({ skill: 'g1-add-across-next-ten', stage: s, fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 })), s).toBe(true);
+      expect(stage(buildQuestion({ skill: 'g1-next-ten', stage: s, fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 })), s).toBe(true);
+    }
+  });
+
+  it('subtracting: the whole is one tap target until tapped; then each group moves with nothing to answer; then the 0 to 10 pad', () => {
+    const q = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'counters', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }, flashMs: 3000 });
+    const states = [[], [moved], [moved, moved], [moved, moved, moved], [moved, moved, moved, tap(8)]].map((e) => render(drive(runner(q), e)));
+    const [before, first, second, asked, celebrated] = states as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    const target = before.querySelector('button[data-present]')!;
+    expect(target).not.toBeNull();
+    expect(target.querySelectorAll('.picture.take-across-ten svg.take-across-ten')).toHaveLength(1);
+    expect(keys(before)).toEqual([]);
+    for (const el of [first, second]) {
+      expect(el.querySelector('[data-present]')).toBeNull();
+      expect(el.querySelectorAll('.moving')).toHaveLength(1);
+      expect(keys(el)).toEqual([]);
+      expect(kept(el)).toBe('11');
+    }
+    expect(first.querySelector('.moving')!.getAttribute('data-from')).toBe('second');
+    expect(second.querySelector('.moving')!.getAttribute('data-from')).toBe('first');
+    expect(asked.querySelector('.moving')).toBeNull();
+    expect(asked.querySelectorAll('[data-cover]')).toHaveLength(1);
+    expect(keys(asked)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    // After the answer the cover lifts.
+    expect(celebrated.querySelectorAll('[data-cover]')).toHaveLength(0);
+    expect(celebrated.querySelector('.celebrate .maths')!.textContent).toBe('14−6=8');
+    // One picture at one size, and the stage marked tall, in every state.
+    expect(new Set(states.map((el) => el.querySelector('.picture svg')!.getAttribute('viewBox'))).size).toBe(1);
+    for (const el of states) expect(el.querySelector('.mtm-stage')!.classList.contains('tall')).toBe(true);
+  });
+
+  it('subtracting, written: the equation and the model’s place, kept hidden and empty', () => {
+    const q = buildQuestion({ skill: 'g1-subtract-from-ten', stage: 'missing', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-from-ten' }, flashMs: 3000 });
+    const el = render(runner(q));
+    expect(el.querySelector('.numerals')!.textContent).toBe('14−=8');
+    const room = el.querySelector('.picture.take-across-ten.room')!;
+    expect(room.getAttribute('aria-hidden')).toBe('true');
+    expect(room.querySelectorAll('[data-cell], circle')).toHaveLength(0);
+    const helped = render(drive(runner(q), [tap(5)]));
+    expect(helped.querySelector('.picture.room')).toBeNull();
+    expect(helped.querySelectorAll('.picture.take-across-ten [data-cover]')).toHaveLength(0);
+  });
+});
+
+describe('a hidden room shows nothing', () => {
+  const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
+
+  it('the model’s place, kept while a written question is asked, hides everything in it, even what its picture draws as visible', () => {
+    const written = [
+      add(8, 6, 'missing'),
+      add(8, 6, 'numerals'),
+      buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'numerals', fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 }),
+      buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'missing', fact: { kind: 'add-across', a: 22, b: 9 }, flashMs: 3000 }),
+      buildQuestion({ skill: 'g1-next-ten', stage: 'missing', fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 }),
+      buildQuestion({ skill: 'g1-subtract-missing-part', stage: 'numerals', fact: { kind: 'subtract', total: 14, take: 6, method: 'missing-part' }, flashMs: 3000 }),
+    ];
+    let visibleInRoom = 0;
+    for (const q of written) {
+      const room = render(runner(q)).querySelector('.picture.room');
+      expect(room, q.itemKey).not.toBeNull();
+      // A picture may mark parts of itself visible (8 + 6's dashed place does), which beats a hidden parent,
+      visibleInRoom += room!.querySelectorAll('[visibility="visible"]').length;
+    }
+    expect(visibleInRoom).toBeGreaterThan(0);
+    // so the stylesheet hides the room and everything in it: nothing in it can show itself.
+    expect(css).toMatch(/\.picture\.room, \.picture\.room \* \{ visibility: hidden; \}/);
+  });
+});
+
+describe('Make-ten mover view: the equation never moves when the work joins it (a layout test without a browser)', () => {
+  const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
+  /** The panel's shape: its classes, its equation tokens, and the work's kept place (what sizes the panel). */
+  const shape = (el: Element) => {
+    const panel = el.querySelector('.numerals')!;
+    const place = panel.querySelector(':scope > .work-slot > .work.place');
+    return {
+      cls: panel.className,
+      toks: [...panel.querySelectorAll(':scope > .tok')].map((t) => `${t.className}|${t.textContent}|${t.getAttribute('data-label') ?? ''}`),
+      place: place ? `${place.className}|${place.textContent}` : null,
+    };
+  };
+  it('every state of a written adding question has the same panel: the same equation and the same kept place for the work, the shown work standing over it', () => {
+    const across = (stage: Stage) => buildQuestion({ skill: 'g1-add-across-next-ten', stage, fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 });
+    for (const q of [add(8, 6, 'numerals'), add(8, 6, 'missing'), across('numerals'), across('missing')]) {
+      const wrong = q.expected[0]! - 1;
+      const states = [[], [tap(wrong)], [tap(wrong), tap(wrong)]].map((e) => render(drive(runner(q), e)));
+      const first = shape(states[0]!);
+      expect(first.place, q.itemKey).not.toBeNull();
+      for (const s of states) expect(shape(s), `${q.stage} ${q.itemKey}`).toEqual(first);
+      // Once shown, the work is in the same grid cell as its place, and labelled the same.
+      for (const s of states.slice(1)) {
+        const shown = s.querySelector('.numerals > .work-slot > .work:not(.place)')!;
+        expect(shown.classList.contains('labels'), q.itemKey).toBe(q.stage === 'missing');
+      }
+    }
+    expect(css).toMatch(/\.work-slot \{ display: grid; \}/);
+    expect(css).toMatch(/\.work-slot > \.work \{ grid-area: 1 \/ 1; \}/);
+    expect(css).toMatch(/\.work\.place, \.work\.place \* \{ visibility: hidden; \}/);
+  });
+});

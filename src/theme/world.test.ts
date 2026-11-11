@@ -1,0 +1,118 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest';
+import { dinosaurs } from './dinosaurs';
+import { pickerWorld } from './sky';
+import { creatureColours, hatchlingOrder, type Theme } from './types';
+import { unicorns } from './unicorns';
+
+const THEMES: Theme[] = [dinosaurs, unicorns];
+
+/** Parse markup the way the app does, and return the one root element. */
+function parse(markup: string): Element {
+  const t = document.createElement('template');
+  t.innerHTML = markup.trim();
+  expect(t.content.children).toHaveLength(1);
+  return t.content.children[0]!;
+}
+
+/** Nothing is fetched: no external images, links, fonts or scripts. */
+function selfContained(markup: string) {
+  expect(markup).not.toMatch(/https?:|<image|<script|<foreignObject|@import|xlink:href/i);
+  expect(markup).not.toMatch(/\bhref="(?!#)/);
+}
+
+describe.each(THEMES.map((t) => [t.id, t] as const))('the %s world', (_id, theme) => {
+  const { world } = theme;
+
+  it('has a sky of two colours and a scene of still, self-contained SVG layers', () => {
+    for (const c of world.sky) expect(c).toMatch(/^#[0-9a-f]{6}$/i);
+    for (const layer of [world.heavens, world.far, world.ground, world.left, world.right]) {
+      expect(parse(layer).tagName.toLowerCase()).toBe('svg');
+      selfContained(layer);
+      // The scene is still: nothing in it animates by itself.
+      expect(layer).not.toMatch(/<animate|<set\b/);
+    }
+  });
+
+  it('names the far land’s base colour: the band along the bottom of the far layer, edge to edge', () => {
+    // The app runs this colour on down behind the hills, so the sky never shows between the far land and the ground.
+    expect(world.farBase).toMatch(/^#[0-9a-f]{6}$/i);
+    const paths = [...world.far.matchAll(/<path[^>]*>/g)].map((m) => m[0]);
+    const last = paths.filter((t) => /fill="#/.test(t) && /d="M0 /.test(t)).at(-1)!;
+    // The last full-width shape starts at the left edge, reaches the right edge and closes along the bottom of the box.
+    expect(last).toMatch(/V360H0Z"/);
+    expect(last).toContain('1600');
+    expect(last).toContain(`fill="${world.farBase}"`);
+    expect(last).not.toMatch(/opacity/);
+  });
+
+  it('prefixes every id in its scene with the theme id, so two worlds can share a page', () => {
+    for (const layer of [world.heavens, world.far, world.ground, world.left, world.right]) {
+      for (const [, id] of layer.matchAll(/\bid="([^"]+)"/g)) expect(id!.startsWith(`${theme.id}-`)).toBe(true);
+    }
+  });
+
+  it('draws its character in a calm pose and a happy pose', () => {
+    const calm = world.character('calm');
+    const happy = world.character('happy');
+    expect(parse(calm).tagName.toLowerCase()).toBe('svg');
+    expect(parse(happy).tagName.toLowerCase()).toBe('svg');
+    expect(happy).not.toBe(calm);
+    selfContained(calm);
+    selfContained(happy);
+  });
+
+  it('draws characters and the egg with no outlines, and gradients of their own', () => {
+    for (const markup of [world.character('calm'), world.character('happy'), world.egg, world.left, world.right]) {
+      selfContained(markup);
+      const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]!);
+      // Every id is the theme's, and every gradient used is defined in the same drawing.
+      for (const id of ids) expect(id.startsWith(`${theme.id}-`)).toBe(true);
+      for (const [, ref] of markup.matchAll(/url\(#([^)]+)\)/g)) expect(ids).toContain(ref);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+    // The style has no outlines: no dark stroke goes round a shape.
+    for (const markup of [world.character('calm'), world.character('happy'), world.egg]) {
+      for (const [, colour] of markup.matchAll(/stroke="(#[0-9a-f]{6})"/gi)) {
+        const tag = markup.slice(markup.lastIndexOf('<', markup.indexOf(`stroke="${colour}"`)), markup.indexOf('>', markup.indexOf(`stroke="${colour}"`)));
+        expect(tag, 'a stroke is only a line inside a shape: fill="none"').toMatch(/fill="none"|<g fill="none"/);
+      }
+    }
+  });
+
+  it('draws a creature in the colours it is given, its tones made from them', () => {
+    for (const family of theme.hatchlingFamilies) {
+      const drawn = world.character('happy', family.colours);
+      expect(drawn).toContain(family.colours.body);
+      expect(drawn).toContain(family.colours.accent);
+      expect(drawn).not.toBe(world.character('happy'));
+      // None of the character's own body tones are left behind.
+      expect(drawn).not.toContain(world.colours.body);
+    }
+  });
+
+  it('gives every hatchling its family’s colours and every mastery creature the mastery colours', () => {
+    for (const family of theme.hatchlingFamilies) {
+      for (const c of family.members) expect(creatureColours(theme, c.id)).toEqual(family.colours);
+    }
+    for (const c of theme.masteryCreatures) expect(creatureColours(theme, c.id)).toEqual(world.masteryColours);
+    expect(creatureColours(theme, 'no-such-creature')).toBeUndefined();
+  });
+
+  it('gives each family colours of its own', () => {
+    const bodies = theme.hatchlingFamilies.map((f) => f.colours.body);
+    expect(new Set(bodies).size).toBe(bodies.length);
+    expect(hatchlingOrder(theme).length).toBeGreaterThan(12);
+  });
+});
+
+describe('the picker’s world', () => {
+  it('is the same kind of still, self-contained scene, with ids of its own', () => {
+    for (const c of pickerWorld.sky) expect(c).toMatch(/^#[0-9a-f]{6}$/i);
+    for (const layer of [pickerWorld.heavens, pickerWorld.ground]) {
+      expect(parse(layer).tagName.toLowerCase()).toBe('svg');
+      selfContained(layer);
+      for (const [, id] of layer.matchAll(/\bid="([^"]+)"/g)) expect(id!.startsWith('picker-')).toBe(true);
+    }
+  });
+});

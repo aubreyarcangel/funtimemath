@@ -11,7 +11,7 @@
  * under a plain, neutral cover, which belongs to the pictures, not to any theme.
  */
 import { capacity } from './layout';
-import { FRAME_FILL, FRAME_LINE, ONES_COLOUR } from './render';
+import { FRAME_LINE, ONES_COLOUR, board, counter, well } from './render';
 
 export type SplitFrame = 'five-frame' | 'ten-frame';
 export type SplitCell = 'one' | 'empty';
@@ -91,7 +91,7 @@ export function renderSplit(doc: Document, layout: SplitLayout, state: SplitStat
     if (!draw) return g;
     cells.forEach((row, r) =>
       row.forEach((cell, c) => {
-        if (cell === 'one') g.appendChild(el(doc, 'circle', { 'data-cell': 'one', cx: x0 + c * CELL + CELL / 2, cy: PAD + r * CELL + CELL / 2, r: CELL * 0.38, fill: ONES_COLOUR }));
+        if (cell === 'one') counter(doc, g, 'one', x0 + c * CELL + CELL / 2, PAD + r * CELL + CELL / 2, CELL * 0.36, ONES_COLOUR);
       }),
     );
     return g;
@@ -99,15 +99,13 @@ export function renderSplit(doc: Document, layout: SplitLayout, state: SplitStat
 
   // The part's own place, shown once the whole is split.
   svg.appendChild(
-    el(doc, 'rect', { 'data-tray': 'part', x: trayX, y: PAD, width: placeW, height: placeH, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 18, visibility: split ? 'visible' : 'hidden' }),
+    el(doc, 'rect', { 'data-tray': 'part', x: trayX, y: PAD, width: placeW, height: placeH, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 22, visibility: split ? 'visible' : 'hidden' }),
   );
   // The skill's frame, where the whole sits and the rest stays.
   const frame = el(doc, 'g', { 'data-frame': '' });
-  frame.appendChild(el(doc, 'rect', { x: frameX, y: PAD, width: placeW, height: placeH, fill: FRAME_FILL, stroke: FRAME_LINE, 'stroke-width': 8, rx: 6 }));
+  frame.appendChild(board(doc, frameX, PAD, placeW, placeH));
   for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < ROW; c++) {
-      frame.appendChild(el(doc, 'rect', { 'data-box': '', x: frameX + c * CELL, y: PAD + r * CELL, width: CELL, height: CELL, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4 }));
-    }
+    for (let c = 0; c < ROW; c++) frame.appendChild(well(doc, frameX + c * CELL, PAD + r * CELL, CELL));
   }
   svg.appendChild(frame);
 
@@ -118,7 +116,7 @@ export function renderSplit(doc: Document, layout: SplitLayout, state: SplitStat
   const covered = state.kind === 'covered' || state.kind === 'hidden';
   svg.appendChild(counters('rest', layout.covered, frameX, shown && !covered));
   if (covered) {
-    svg.appendChild(el(doc, 'rect', { 'data-cover': '', x: frameX - 6, y: PAD - 6, width: placeW + 12, height: placeH + 12, rx: 14, fill: COVER_COLOUR, visibility }));
+    svg.appendChild(el(doc, 'rect', { 'data-cover': '', x: frameX - 6, y: PAD - 6, width: placeW + 12, height: placeH + 12, rx: 26, fill: COVER_COLOUR, visibility }));
   }
   // The part is drawn last, so it is seen leaving the frame in front of the cover.
   const part = counters('part', layout.visible, trayX, shown);

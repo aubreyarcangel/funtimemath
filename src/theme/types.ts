@@ -4,8 +4,80 @@
  * game logic never import a concrete theme, only these types. The ten frame,
  * counters and the tens and ones colours are not part of a theme.
  */
+import type { GameId } from '../engine';
 
-/** Simple original art: an emoji on a tinted disc, with an optional small badge. */
+/**
+ * A game's place in the world: the scene on its hub tile, a destination in the
+ * child's own world (owner decision, app.md Interpretation 40). Given the game's
+ * own colour, it draws a complete, still <svg> filling a 300 × 250 box, with
+ * that colour as its sky and its key content above the bottom fifth, where the
+ * tile writes the game's name.
+ */
+export type Place = (sky: string) => string;
+
+/** How the theme's character stands: calm while a question is asked, happy when it cheers. */
+export type Pose = 'calm' | 'happy';
+
+/**
+ * The base colours a creature of the theme's kind is drawn in. Every other tone
+ * (highlights, rims, far limbs, eyes, mouth) is derived from these, so any
+ * family can be drawn in the same soft, outline-free style.
+ */
+export interface Colours {
+  readonly body: string;
+  /** Belly or muzzle. */
+  readonly belly: string;
+  /** Back plates, or mane and tail. */
+  readonly accent: string;
+}
+
+/**
+ * The world around the maths: original inline SVG, drawn behind everything and
+ * never over a picture. Every layer is a complete, still <svg> (nothing in it
+ * animates by itself; the stylesheet decides what may move, and when). Ids
+ * (gradients) are prefixed with the theme id; the app makes them unique for
+ * each copy on screen, so one creature can appear many times in many colours.
+ */
+export interface World {
+  /** The sky's top and horizon colours. */
+  readonly sky: readonly [string, string];
+  /**
+   * Whether the character is deeper or lighter than the world it stands in. A deeper
+   * character has light things behind it and a lighter one has deep things, so the
+   * app keeps each backdrop on the right side (the picker card's sky, the session's veil).
+   */
+  readonly stands: 'deeper' | 'lighter';
+  /** The upper sky: sun, clouds and the like. Drawn wide and cropped at the sides. */
+  readonly heavens: string;
+  /** Far away on the horizon, behind the hills. */
+  readonly far: string;
+  /**
+   * The colour of the far land's base: the band along the bottom of `far`. The
+   * app runs it on down behind the hills, so the sky never shows in between.
+   */
+  readonly farBase: string;
+  /** The hills and flowers along the bottom. */
+  readonly ground: string;
+  /** Plants at the left and right edges. */
+  readonly left: string;
+  readonly right: string;
+  /** The theme's star character; with colours, one of its kind (a hatchling). */
+  character(pose: Pose, colours?: Colours): string;
+  /** The character's own colours. */
+  readonly colours: Colours;
+  /** Every mastery creature's colours. */
+  readonly masteryColours: Colours;
+  /** The egg that hatches on the rest card. */
+  readonly egg: string;
+  /** Every game's place in this world: one for each game, so no game reaches the hub without its scene. */
+  readonly places: { readonly [G in GameId]: Place };
+}
+
+/**
+ * A creature's look: on screen it is drawn as one of the theme's kind (World.character)
+ * in its family's colours, on a disc of `tint`, with the optional badge. `glyph` is its
+ * emoji stand-in, kept as data; it is not drawn on child screens.
+ */
 export interface Art {
   readonly glyph: string;
   readonly tint: string;
@@ -23,20 +95,23 @@ export interface HatchlingFamily {
   readonly id: string;
   /** The family's name, e.g. "the Leafbacks". */
   readonly name: string;
+  /** The family's colours: each hatchling is drawn as one of the theme's kind in them. */
+  readonly colours: Colours;
   readonly members: readonly Creature[];
 }
 
 export interface Theme {
   readonly id: string;
+  /** A one-glyph stand-in for the character, where no picture fits (not shown on child screens). */
   readonly avatar: string;
   /** The profile's colour on the picker and hub. Never used for counters. */
   readonly profileColour: string;
   /** Spoken in the play break: "Tap the dinosaurs!" */
   readonly creaturesWord: string;
-  readonly celebration: { readonly critters: readonly string[] };
   /** Short spoken words before a celebration line. */
   readonly flavourWords: readonly { readonly id: string; readonly text: string }[];
-  readonly playBreak: { readonly floaters: readonly string[]; readonly pop: string };
+  readonly world: World;
+  /** The egg's tint: the soft disc it sits on. */
   readonly egg: Art;
   readonly hatchlingFamilies: readonly HatchlingFamily[];
   /** Rarer creatures, one per mastered skill. */
@@ -62,4 +137,11 @@ export function hatchlingOrder(theme: Theme): Creature[] {
 /** Find a creature (hatchling or mastery) by id. */
 export function findCreature(theme: Theme, id: string): Creature | undefined {
   return [...hatchlingOrder(theme), ...theme.masteryCreatures].find((c) => c.id === id);
+}
+
+/** The colours a creature is drawn in: its family's for a hatchling, the mastery colours for a mastery creature. */
+export function creatureColours(theme: Theme, id: string): Colours | undefined {
+  const family = theme.hatchlingFamilies.find((f) => f.members.some((c) => c.id === id));
+  if (family) return family.colours;
+  return theme.masteryCreatures.some((c) => c.id === id) ? theme.world.masteryColours : undefined;
 }

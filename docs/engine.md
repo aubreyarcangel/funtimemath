@@ -112,13 +112,17 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `k-see-to-5` | K | flash-frame | none | yes |
 | `k-see-6-to-10` | K | flash-frame | k-see-to-5 | no |
 | `k-more-to-10` | K | flash-frame | k-see-6-to-10 | no |
-| `k-split-to-5` | K | bond-builder | k-see-to-5 | yes |
-| `k-split-to-10` | K | bond-builder | k-split-to-5, k-see-6-to-10 | no |
+| `k-join-to-5` | K | bond-builder | k-see-to-5 | no |
+| `k-split-to-5` | K | bond-builder | k-join-to-5 | yes |
+| `k-join-to-10` | K | bond-builder | k-join-to-5, k-see-6-to-10 | no |
+| `k-split-to-10` | K | bond-builder | k-split-to-5, k-join-to-10 | no |
 | `k-teens` | K | flash-frame | k-more-to-10 | no |
 | `g1-pairs-to-10` | 1 | bond-builder | k-split-to-10 | yes |
 | `g1-see-to-20` | 1 | flash-frame | k-teens | no |
 | `g1-add-across-10` | 1 | make-ten-mover | g1-pairs-to-10, k-teens | no |
 | `g1-subtract-across-10` | 1 | make-ten-mover | g1-add-across-10 | no |
+| `g1-subtract-from-ten` | 1 | make-ten-mover | g1-subtract-across-10, all four support stages (`prerequisiteStage: 'missing'`) | no |
+| `g1-subtract-missing-part` | 1 | make-ten-mover | g1-subtract-from-ten, all four support stages (`prerequisiteStage: 'missing'`) | no |
 | `g1-next-ten` | 1 | make-ten-mover | g1-add-across-10 | no |
 | `g1-add-across-next-ten` | 1 | make-ten-mover | g1-next-ten | no |
 
@@ -136,6 +140,10 @@ How each stage shows a fact:
 
 When the picture is shown, a "see" item asks how many and then how many more make the target (`expected: [count, target − count]`). Otherwise it asks only how many more.
 
+A join (two parts, `a` and `b`) asks the total at every stage (`expected: [a + b]`).
+
+When the picture is shown, an addition across a ten (`add`, `add-across`) asks how many of the second number fill the ten and then the total (`expected: [toTen, a + b]`, with `toTen` as in `makeTen`). 8 + 6 expects `[2, 14]`; 87 + 7 expects `[3, 94]`. At blank and numerals it asks the total; at missing, the second number.
+
 ### Grade caps
 
 Each skill's items are a finite list of facts (`factsForSkill`). Tests check every fact at every stage, and 300 seeds per skill stage, against the caps:
@@ -143,7 +151,7 @@ Each skill's items are a finite list of facts (`factsForSkill`). Tests check eve
 - K: every number within 10. Teens appear only as 10 and n (11 to 19).
 - Grade 1: every number within 20. The exceptions are next-ten items (21–99 to the next ten, at most 100) and single-digit additions across the next ten (sum at most 100).
 
-Make-ten items split the second addend first: 8 + 6 shows `toTen: 2, rest: 4`.
+Make-ten items split the second addend first: 8 + 6 shows `toTen: 2, rest: 4`. At the counters stage `toTen` is also the first answer part, so `expected[0] + rest = b` (tested). `toTen` is 1 to 8, so the caps hold.
 
 ### Recording answers
 
@@ -169,7 +177,7 @@ Passing has these effects at once:
 - the next stage opens;
 - every skill whose prerequisites are now met opens at its first stage.
 
-A prerequisite is met once its counters stage has passed the gate. For example, Bond builder opens for a kindergarten child as soon as `k-see-to-5` passes counters. Progression does not wait for delayed checks.
+A prerequisite is met once its counters stage has passed the gate, unless the skill that depends on it names another stage (`SkillDef.prerequisiteStage`). For example, Bond builder opens for a kindergarten child as soon as `k-see-to-5` passes counters (with `k-join-to-5`). The later subtracting methods name `missing`: take from ten opens only once every support stage of take to ten has passed the gate, and the missing part likewise after take from ten. Progression does not wait for delayed checks.
 
 Practice answers on a stage already through the gate still roll through its window, but cannot change its status. Only a delayed check can send a stage back.
 
@@ -317,13 +325,14 @@ Where docs/design.md was silent or ambiguous, these choices were made.
    - see to 5: counts 1–5;
    - see 6 to 10: counts 6–10;
    - more to 10: counts 1–9;
+   - join to 5: two parts of 1 or more, totals 2–5; join to 10: the same, totals 6–10 (fact kind `join`, key `join:2+3=?`);
    - split to 5: totals 2–5, parts 1 to total−1;
    - split to 10: totals 6–10, parts 1 to total−1;
    - teens: 11–19;
    - pairs to 10: totals 1–10, parts 0 to total;
    - see to 20: counts 11–19;
    - add across 10: a and b from 2 to 9, with a + b ≥ 11;
-   - subtract across 10: totals 11–18, take 2–9, difference under 10, three methods;
+   - subtract across 10: totals 11–18, take 2–9, difference under 10, by take to ten; subtract from ten and subtract as a missing part: the same facts by their own method;
    - next ten: 21–99, not multiples of 10;
    - add across the next ten: a from 21 to 89, not a multiple of 10, b from 2 to 9, crossing the ten (ones of a + b ≥ 11).
 9. **"Within 100" means every number is at most 100.** The largest sum generated is 98. The design's example was 97 + 7 = 104, which is past the cap. The owner approved correcting it to 87 + 7 in docs/design.md.
@@ -351,6 +360,12 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 28. **Clock safety.** Future stored days are read as today when planning, and written back as today by `settleClock`, `recordAnswer` and `finishSession`. Reading them as today alone is not enough: the due day would move to tomorrow every day. The engine cannot write during `planSession` or `dueChecks`, which are pure queries, so the app should call `settleClock` when a profile opens.
 29. **Load normalises rather than rejects** wherever a field can take its new-record default. A save is rejected when it has no usable version, profile, grade or skills, or when a stage record is malformed or has an unknown status. A missing stage record is filled in.
 30. **Due checks on stages that are not offered wait.** `dueChecks` still lists them, so the adult view shows them, but `planSession` and `suggestedGame` ignore them until the stage is offered.
+31. **Adding across a ten with counters asks two parts (owner decision).** Make-ten mover's counters stage is predict, then move: how many of the second number fill the ten, then the total (`[toTen, a + b]`). It mirrors a "see" item with its picture. The engine still takes one `firstTryCorrect` per item; the app counts it right only if both parts were right first try ([app.md](app.md), Interpretation 1).
+
+32. **Subtracting across 10 is three skills, one method each (fidelity round 1, rules R76 to R83).** Take to ten ("the make 10 strategy") keeps the id `g1-subtract-across-10` and its progress; take from ten (`g1-subtract-from-ten`) and the missing part (`g1-subtract-missing-part`) follow in that order. "Secure" is the engine's own signal: the next method opens once every support stage of the one before has passed the accuracy gate (`prerequisiteStage: 'missing'`), so a child takes one method through counters, blank, numerals and missing before meeting the next. No new rule, no timing, no new count. The order after the first is inferred in the rule book and is **judgement**.
+33. **Two parts to the total before a missing part (fidelity round 1, rules R103 to R105).** `k-join-to-5` and `k-join-to-10` ask the total of two parts; each split skill of the same range opens once its join passes counters (the usual rule). A grade 1 profile places them like every kindergarten skill, so a new grade 1 child has four Bond builder placement sets (16 questions): a session holds 12 to 15, and the rest continue next session.
+34. **A double is never the first bond (rules R68, R137).** In every plan, the first question of a stage the child has never answered is not a double (equal parts), whatever its kind: grade 1 placement, warm-up padding, a delayed check or practice. "Never answered" means no scored answer and no delayed check on that stage, no placement answer if it is the skill's first stage, and no question of that stage earlier in the same plan. Such a question is redrawn until it is not a double (and not the item just before it), when the skill has any other fact; so a new grade 1 child's first Bond builder question is never 1 + 1. The one exception is an item brought back one stage lower after two misses: the child has met that very item already. Only the first question of such a stage; later questions are drawn as before. What this does not do: it does not order bonds from easy to odd (R68's "expanded form first" beyond doubles is not built). Tested by a seeded simulation through the planner and `recordAnswer` over new kindergarten and grade 1 children and saves from before the joins, a month of every game each ([joins.test.ts](../src/engine/joins.test.ts)).
+35. **Saves from before round 1.** They load without quarantine: the new skills are filled in by `ensureSkills` and opened at once if their prerequisites are already met (a kindergarten child past `k-see-to-5` counters gets `k-join-to-5`; a child already secure in take to ten gets take from ten); skills already open stay open; a grade 1 save places joins it never answered. A dropped item of take from ten or missing part stored under `g1-subtract-across-10` is no longer one of its facts and is dropped, as any invalid drop is. Tested in [methods.test.ts](../src/engine/methods.test.ts) and [joins.test.ts](../src/engine/joins.test.ts).
 
 ## Known limits
 

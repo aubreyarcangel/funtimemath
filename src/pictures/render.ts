@@ -10,8 +10,13 @@ import type { FrameLayout } from './layout';
 export const TENS_COLOUR = '#7a3fc2';
 /** Ones. The same everywhere. "How many more" counters are outlined in this colour. */
 export const ONES_COLOUR = '#0f8a7e';
-export const FRAME_LINE = '#2b2b30';
+export const FRAME_LINE = '#2a3150';
 export const FRAME_FILL = '#ffffff';
+/** Each box is a soft well inside the board, so the rows of five read at a glance. */
+export const WELL_FILL = '#edf1f8';
+export const WELL_LINE = '#bcc6da';
+/** A darker rim on each counter, in its own colour, so it reads as a solid piece. */
+const RIM: Readonly<Record<string, string>> = { [TENS_COLOUR]: '#55279a', [ONES_COLOUR]: '#08615a' };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
@@ -33,6 +38,29 @@ function el<K extends keyof SVGElementTagNameMap>(
   return node;
 }
 
+/** The board a frame's boxes sit in: rounded, with a firm outline. */
+export function board(doc: Document, x: number, y: number, width: number, height: number): SVGRectElement {
+  return el(doc, 'rect', { x, y, width, height, fill: FRAME_FILL, stroke: FRAME_LINE, 'stroke-width': 8, rx: 22 });
+}
+
+/** One box of a frame, drawn as a soft rounded well. */
+export function well(doc: Document, x: number, y: number, size: number): SVGRectElement {
+  const inset = size * 0.08;
+  return el(doc, 'rect', { 'data-box': '', x: x + inset, y: y + inset, width: size - 2 * inset, height: size - 2 * inset, rx: size * 0.16, fill: WELL_FILL, stroke: WELL_LINE, 'stroke-width': 3 });
+}
+
+/** A counter's rim, as a share of its radius; half of it lies outside the radius. */
+export const RIM_WIDTH = 0.1;
+
+/**
+ * A solid counter: its colour with a darker rim and a small shine. Only the
+ * circle carries `data-cell`; the shine is part of the same counter.
+ */
+export function counter(doc: Document, group: Element, cell: string, cx: number, cy: number, r: number, fill: string): void {
+  group.appendChild(el(doc, 'circle', { 'data-cell': cell, cx, cy, r, fill, stroke: RIM[fill] ?? fill, 'stroke-width': r * RIM_WIDTH }));
+  group.appendChild(el(doc, 'ellipse', { cx: cx - r * 0.32, cy: cy - r * 0.36, rx: r * 0.36, ry: r * 0.22, fill: '#ffffff', opacity: 0.45, transform: `rotate(-30 ${cx - r * 0.32} ${cy - r * 0.36})` }));
+}
+
 export function renderFrames(doc: Document, layout: FrameLayout, options: RenderOptions): SVGSVGElement {
   const rows = layout.frames[0]?.length ?? 1;
   const frameW = 5 * CELL;
@@ -44,26 +72,21 @@ export function renderFrames(doc: Document, layout: FrameLayout, options: Render
   const group = el(doc, 'g', { 'data-counters': '', visibility: options.counters === 'shown' ? 'visible' : 'hidden' });
   layout.frames.forEach((frame, f) => {
     const x0 = PAD + f * (frameW + GAP);
-    boxes.appendChild(
-      el(doc, 'rect', { x: x0, y: PAD, width: frameW, height: rows * CELL, fill: FRAME_FILL, stroke: FRAME_LINE, 'stroke-width': 8, rx: 6 }),
-    );
+    boxes.appendChild(board(doc, x0, PAD, frameW, rows * CELL));
     frame.forEach((row, r) => {
       row.forEach((cell, c) => {
         const x = x0 + c * CELL;
         const y = PAD + r * CELL;
-        boxes.appendChild(
-          el(doc, 'rect', { 'data-box': '', x, y, width: CELL, height: CELL, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4 }),
-        );
+        boxes.appendChild(well(doc, x, y, CELL));
         if (cell === 'empty') return;
         const cx = x + CELL / 2;
         const cy = y + CELL / 2;
         if (cell === 'more') {
           group.appendChild(
-            el(doc, 'circle', { 'data-cell': 'more', cx, cy, r: CELL * 0.33, fill: 'none', stroke: ONES_COLOUR, 'stroke-width': 10 }),
+            el(doc, 'circle', { 'data-cell': 'more', cx, cy, r: CELL * 0.31, fill: 'none', stroke: ONES_COLOUR, 'stroke-width': 10 }),
           );
         } else {
-          const fill = cell === 'ten' ? TENS_COLOUR : ONES_COLOUR;
-          group.appendChild(el(doc, 'circle', { 'data-cell': cell, cx, cy, r: CELL * 0.38, fill }));
+          counter(doc, group, cell, cx, cy, CELL * 0.36, cell === 'ten' ? TENS_COLOUR : ONES_COLOUR);
         }
       });
     });

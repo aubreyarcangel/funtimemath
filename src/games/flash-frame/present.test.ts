@@ -96,19 +96,22 @@ describe('Flash frame presentation', () => {
       { kind: 'op', text: '=' },
       { kind: 'num', value: 10 },
     ]);
-    expect(said(m)).toBe('7 and what make 10?');
+    // R2: "What goes with 7 to make 10?", not "7 and what make 10?".
+    expect(said(m)).toBe('What goes with 7 to make 10?');
   });
 
-  it('teens: two ten frames, the first full in tens; missing asks for the ones', () => {
+  it('teens: two ten frames, the first full in tens; missing asks for the ones as a bond, its numbers labelled (R8, R55)', () => {
     const p = present(drive(runner(teen), [{ type: 'show' }]));
     expect(p.picture?.layout.frames[0]!.flat()).toEqual(Array(10).fill('ten'));
-    expect(present(runner(teenMissing)).numerals).toEqual([
-      { kind: 'num', value: 10 },
+    const m = present(runner(teenMissing));
+    expect(m.numerals).toEqual([
+      { kind: 'num', value: 10, label: 'part' },
       { kind: 'op', text: '+' },
-      { kind: 'box' },
+      { kind: 'box', label: 'part' },
       { kind: 'op', text: '=' },
-      { kind: 'num', value: 14 },
+      { kind: 'num', value: 14, label: 'total' },
     ]);
+    expect(said(m)).toBe("The total is 14. One part is 10. What's the other part?");
     expect(padFor(teen, 0)).toEqual({ min: 0, max: 20 });
     expect(padFor(teenMissing, 0)).toEqual({ min: 0, max: 10 });
   });
@@ -140,7 +143,7 @@ describe('Flash frame presentation', () => {
     ]);
     expect(p.picture).toMatchObject({ counters: 'shown', layout: { count: 7, more: 3 } });
     expect(p.pad).toBeNull();
-    expect(said(present(drive(runner(teenMissing), [tap(4)])))).toBe('10 and 4 make 14.');
+    expect(said(present(drive(runner(teenMissing), [tap(4)])))).toBe('A 10 and a 4 is called 14.');
   });
 
   it('an unhelped miss moves on neutrally, without revealing the counters', () => {

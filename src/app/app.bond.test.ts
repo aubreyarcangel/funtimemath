@@ -9,7 +9,8 @@ const NOW = new Date(2026, 10, 10, 10).getTime();
 /** Rex with Bond builder open (k-see-to-5 counters passed), plus any skills given passed at counters. */
 function rexWithBond(...passed: SkillId[]) {
   const storage = createMemoryStorage();
-  const state = (['k-see-to-5', ...passed] as SkillId[]).reduce((s, skill) => passCounters(s, skill, NOW), createChildState('rex'));
+  // Bond builder's split skills open once the join before them passes counters (rules R105).
+  const state = (['k-see-to-5', 'k-join-to-5', ...passed] as SkillId[]).reduce((s, skill) => passCounters(s, skill, NOW), createChildState('rex'));
   storage.setItem('funtimemath:profile:rex', serialize(state));
   return storage;
 }
@@ -85,13 +86,14 @@ describe('Bond builder in the running app', () => {
   });
 
   describe('nothing on the page gives the covered part away before the answer', () => {
-    /** The page, tick by tick, from `from` ms after the session starts until the pad is up; the written total is left out. */
+    /** The page, tick by tick, from `from` ms after the session starts until the pad is up; the written total (in the bond) is left out. */
     async function pageTrace(q: QuestionSpec, tapAt: number | null, until = 4000): Promise<string[]> {
       const { root } = await openBond(q);
       const frames: string[] = [];
       for (let t = 0; t < until; t += 10) {
         if (t === tapAt) click(splitTarget(root));
-        const page = root.innerHTML.replace(/<div class="bb-total">\d+<\/div>/, '');
+        // The written total (in the bond's top circle and its description) may differ; nothing else may.
+        const page = root.innerHTML.replace(/(data-value="total"[^>]*>)\d+</g, '$1N<').replace(/number bond: total \d+/g, 'number bond: total N');
         if (t > (tapAt ?? -1) && frames.at(-1) !== page) frames.push(page);
         await vi.advanceTimersByTimeAsync(10);
       }
@@ -186,7 +188,7 @@ describe('Bond builder in the running app', () => {
       expect(waited).toBeLessThan(SPLIT_MOVE_MS + 50);
       expect(root.querySelector('.moving')).toBeNull();
       expect(coverOn(root)).toBe(true);
-      expect(said()).toEqual(['Here are 5.', '5 is 2 and how many?']);
+      expect(said()).toEqual(['Here are 5.', `The total is 5. One part is 2. What's the other part?`]);
     });
 
     it('with reduced motion the split appears in place and the question is asked at once', async () => {
@@ -201,7 +203,7 @@ describe('Bond builder in the running app', () => {
       const waited = await untilPad(app.root);
       expect(waited).toBeLessThan(5);
       expect(coverOn(app.root)).toBe(true);
-      expect(app.speech.log.slice(before).map((l) => l.text)).toEqual(['Here are 5.', '5 is 2 and how many?']);
+      expect(app.speech.log.slice(before).map((l) => l.text)).toEqual(['Here are 5.', `The total is 5. One part is 2. What's the other part?`]);
       await vi.advanceTimersByTimeAsync(1000);
       click(padButton(app.root, 3));
       // The question was asked at the tap: the answer is timed from there.
@@ -235,7 +237,7 @@ describe('Bond builder in the running app', () => {
       expect(root.querySelector('.num-btn')).toBeNull();
       click(splitTarget(root));
       await untilPad(root);
-      expect(lines().at(-1)!.text).toBe('5 is 2 and how many?');
+      expect(lines().at(-1)!.text).toBe(`The total is 5. One part is 2. What's the other part?`);
     });
 
     it('hidden while the part moves out: on return the move runs again in full, then the question is asked once', async () => {
@@ -251,7 +253,7 @@ describe('Bond builder in the running app', () => {
       const waited = await untilPad(root);
       expect(waited).toBeGreaterThanOrEqual(SPLIT_MOVE_MS);
       await vi.advanceTimersByTimeAsync(2000);
-      expect(said()).toEqual(['Here are 5.', '5 is 2 and how many?']);
+      expect(said()).toEqual(['Here are 5.', `The total is 5. One part is 2. What's the other part?`]);
     });
 
     it('a helped wrong first try lifts the cover for the fix; no buzzer and no "wrong"', async () => {
@@ -264,11 +266,11 @@ describe('Bond builder in the running app', () => {
       expect(splitVisible(root)).toBe(true);
       expect(root.querySelector('[data-group="rest"]')!.querySelectorAll('[data-cell]')).toHaveLength(5);
       await vi.advanceTimersByTimeAsync(2000);
-      expect(said().at(-1)).toBe("Let's look together. 7 is 2 and how many?");
+      expect(said().at(-1)).toBe("Let's look together. The total is 7. One part is 2. What's the other part?");
     });
 
     it('a wrong fix shows the answer with the model, and is saved as a second miss', async () => {
-      const storage = rexWithBond('k-split-to-5', 'k-see-6-to-10', 'k-split-to-10');
+      const storage = rexWithBond('k-split-to-5', 'k-see-6-to-10', 'k-join-to-10', 'k-split-to-10');
       const blank = bondQuestion({ total: 7, part: 2, stage: 'blank', showCounters: false, needsHearing: true });
       const { root, said } = await openBond(blank, 'practice', { storage });
       await vi.advanceTimersByTimeAsync(1500);
@@ -346,8 +348,8 @@ describe('Bond builder in the running app', () => {
       expect(splitTarget(root)).toBeNull();
       // The flash is timed from when the picture is painted, so it is on screen for the paint plus exactly flashMs.
       expect(await measureFlash(root)).toBe(PAINT_MS + fast.flashMs!);
-      expect(said()).toEqual(['Look!', '4 is 1 and how many?']);
-      expect(root.querySelector('.bb-total')!.textContent).toBe('4');
+      expect(said()).toEqual(['Look!', `The total is 4. One part is 1. What's the other part?`]);
+      expect(root.querySelector('.bond-numerals [data-value="total"]')!.textContent).toBe('4');
       const other = await openBond({ ...fast, flashMs: 500 }, 'practice', { lineMs: 300 });
       expect(await measureFlash(other.root)).toBe(PAINT_MS + 500);
     });
@@ -381,7 +383,7 @@ describe('Bond builder in the running app', () => {
     const blank = bondQuestion({ total: 5, part: 2, stage: 'blank', showCounters: false, needsHearing: true });
     const { root, said } = await openBond(blank, 'practice', { storage });
     await vi.advanceTimersByTimeAsync(1500);
-    expect(said()).toEqual(['Picture 5 counters. 5 is 2 and how many?']);
+    expect(said()).toEqual([`Picture 5 counters. The total is 5. One part is 2. What's the other part?`]);
     click(padButton(root, 3));
     expect(deserialize(storage.getItem('funtimemath:profile:rex')!).skills['k-split-to-5']!.stages.blank!.scoredAnswers).toBe(1);
   });
@@ -394,7 +396,7 @@ describe('Bond builder in the running app', () => {
     await vi.advanceTimersByTimeAsync(1000);
     click(padButton(root, 3));
     await vi.advanceTimersByTimeAsync(1000);
-    expect(said()).toEqual(['Here are 6.', '6 is 3 and how many?', 'Two groups of 3 make 6.']);
+    expect(said()).toEqual(['Here are 6.', `The total is 6. One part is 3. What's the other part?`, '3 and 3 make 6. Two groups of 3 is 6.']);
     expect(root.querySelector('.celebrate .maths')!.textContent).toBe('3+3=6');
   });
 
@@ -408,7 +410,7 @@ describe('Bond builder in the running app', () => {
     expect(none.root.querySelectorAll('[data-tray="part"]')).toHaveLength(1);
     click(padButton(none.root, 6));
     await vi.advanceTimersByTimeAsync(1000);
-    expect(none.said()).toEqual(['Here are 6.', '6 is 0 and how many?', '0 and 6 make 6.']);
+    expect(none.said()).toEqual(['Here are 6.', `The total is 6. One part is 0. What's the other part?`, '0 and 6 make 6.']);
 
     const all = await openBond(bondQuestion({ total: 6, part: 6, ...pairs }));
     await vi.advanceTimersByTimeAsync(1000);
@@ -419,7 +421,7 @@ describe('Bond builder in the running app', () => {
     click(padButton(all.root, 0));
     await vi.advanceTimersByTimeAsync(1000);
     expect(all.root.querySelector('[data-cover]')).toBeNull();
-    expect(all.said()).toEqual(['Here are 6.', '6 is 6 and how many?', '6 and 0 make 6.']);
+    expect(all.said()).toEqual(['Here are 6.', `The total is 6. One part is 6. What's the other part?`, '6 and 0 make 6.']);
   });
 });
 
@@ -430,17 +432,18 @@ describe('the hub and placement with Bond builder', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('shows both games, each with its own picture, for a profile that has both unlocked', async () => {
+  it('shows both games, each with its own place in his world, for a profile that has both unlocked', async () => {
     const storage = rexWithBond();
     const { root } = mountApp({ storage });
     click(root.querySelector('.card.rex'));
     const tiles = [...root.querySelectorAll<HTMLElement>('.tile')];
     expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder']);
-    // Each tile is named for its game, for a screen reader; nothing is written on it.
+    // Each tile is named for its game, for a screen reader; the name written on it is hidden from one, so it is said once.
     expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(['Flash frame', 'Bond builder']);
-    expect(tiles.map((t) => t.textContent)).toEqual(['', '']);
-    expect(tiles[0]!.querySelector('svg.frames')).not.toBeNull();
-    expect(tiles[1]!.querySelector('svg.split')).not.toBeNull();
+    expect(tiles.map((t) => t.textContent)).toEqual(['Flash frame', 'Bond builder']);
+    expect(tiles.map((t) => t.querySelector('.tile-name')!.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+    // Each picture is a different place in Rex's world (the dinosaurs theme's art).
+    expect(tiles.map((t) => t.querySelector('.tile-place > svg')!.getAttribute('data-place'))).toEqual(['peeking-cave', 'log-bridge']);
     // The highlight rule is unchanged: the engine's suggestion, which is shown.
     const state = deserialize(storage.getItem('funtimemath:profile:rex')!);
     expect(root.querySelectorAll('.tile.highlighted')).toHaveLength(1);
@@ -475,11 +478,14 @@ describe('the hub and placement with Bond builder', () => {
       if (go) click(go);
     }
     expect(root.querySelector('.rest')).not.toBeNull();
-    expect(splits).toBeGreaterThanOrEqual(12);
+    // Four kindergarten skills are placed here now, joins first (rules R105): 16 questions, so one
+    // session (12 to 15 questions) decides the first three; a split is tapped in each split question.
+    expect(splits).toBeGreaterThanOrEqual(4);
     const saved = deserialize(storage.getItem('funtimemath:profile:sparkle')!);
-    for (const skill of ['k-split-to-5', 'k-split-to-10'] as const) {
+    for (const skill of ['k-join-to-5', 'k-split-to-5', 'k-join-to-10'] as const) {
       expect(saved.skills[skill]!.placement!.status, skill).not.toBe('pending');
     }
+    expect(saved.skills['k-split-to-10']!.placement!.results.length).toBeLessThanOrEqual(3);
     expect(saved.sessionsFinished).toBe(1);
   });
 });

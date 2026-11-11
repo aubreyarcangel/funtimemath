@@ -5,6 +5,8 @@
  * behaves as in a browser: a line cut off by `cancel()` gets an error event.
  */
 import {
+  SKILLS,
+  buildQuestion,
   createChildState,
   createMemoryStorage,
   dayNumber,
@@ -12,6 +14,7 @@ import {
   serialize,
   type AnswerKind,
   type ChildState,
+  type GameId,
   type KeyValueStorage,
   type PlanStep,
   type QuestionSpec,
@@ -78,7 +81,7 @@ export function fakeSpeech(lineMs = 300) {
 
 export type Planner = (child: ChildState, now: number) => SessionPlan;
 
-export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; speaker?: Speaker; reducedMotion?: boolean } = {}) {
+export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; speaker?: Speaker; reducedMotion?: boolean; games?: readonly GameId[] } = {}) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.querySelector<HTMLElement>('#app')!;
   const storage = options.storage ?? createMemoryStorage();
@@ -92,6 +95,7 @@ export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; 
     rng: Math.random,
     reducedMotion: () => options.reducedMotion ?? false,
     ...(options.plan ? { plan: (child: ChildState, _game: string, now: number) => options.plan!(child, now) } : {}),
+    ...(options.games ? { games: options.games } : {}),
   });
   return { root, storage, speech };
 }
@@ -158,6 +162,11 @@ export function bondQuestion(over: Partial<QuestionSpec> & { total: number; part
   };
 }
 
+/** a + b across 10, as the engine builds it, at a stage. */
+export function addQuestion(a: number, b: number, stage: QuestionSpec['stage'] = 'counters'): QuestionSpec {
+  return buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
+}
+
 /** Whether the split picture's part is on screen (`[data-group="part"]`). */
 export function splitVisible(root: HTMLElement): boolean {
   return root.querySelector('[data-group="part"]')?.getAttribute('visibility') === 'visible';
@@ -180,6 +189,31 @@ export function passCounters(state: ChildState, skill: SkillId, now: number): Ch
     s = recordAnswer(s, { skill, stage: 'counters', itemKey: 'x', firstTryCorrect: true, kind: 'practice', muted: false, responseMs: 1 }, now).state;
   }
   return s;
+}
+
+/** Sparkle with adding across 10 open at the counters stage, so Make-ten mover is unlocked. */
+export function sparkleWithMakeTen(): string {
+  const raw = JSON.parse(serialize(createChildState('sparkle')));
+  const counters = raw.skills['g1-add-across-10'].stages.counters;
+  raw.skills['g1-add-across-10'].stages.counters = { ...counters, status: 'practice' };
+  return JSON.stringify(raw);
+}
+
+/**
+ * Sparkle with every skill of the other two games mastered (placements passed),
+ * and adding across 10 open at the counters stage: the planner suggests Make-ten mover.
+ */
+export function sparkleReadyForMakeTen(now: number): string {
+  const raw = JSON.parse(sparkleWithMakeTen());
+  const today = dayNumber(now);
+  for (const [id, skill] of Object.entries(raw.skills) as [string, { stages: Record<string, object>; placement?: unknown }][]) {
+    if (SKILLS.some((d) => d.id === id && d.game === 'make-ten-mover')) continue;
+    if (id.startsWith('k-')) skill.placement = { status: 'passed', results: [true, true, true, true, true], day: today - 20, track: 'mastered' };
+    for (const stage of Object.keys(skill.stages)) {
+      skill.stages[stage] = { ...skill.stages[stage], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 15, checksPassed: 3, masteredDay: today - 5 };
+    }
+  }
+  return JSON.stringify(raw);
 }
 
 /** Rex with every stage of k-see-to-5 mastered except the speed stage, whose third check is due today. */

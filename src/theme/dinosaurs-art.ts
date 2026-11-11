@@ -146,8 +146,8 @@ const egg = svg(
 const left = svg(
   '0 0 320 520',
   'xMinYMax meet',
-  `<path d="M24 520C28 400 60 258 132 146L152 156C86 262 58 404 52 520Z" fill="#e6cfa2"/>
-   <path d="M34 470l26-6M42 410l28-4M56 350l28-2M76 290l26 0M100 232l24 4" stroke="#cfb07c" stroke-width="6" stroke-linecap="round"/>
+  `<path d="M24 520C28 400 60 258 132 146L152 156C86 262 58 404 52 520Z" fill="#ecd8ad"/>
+   <path d="M34 470l26-6M42 410l28-4M56 350l28-2M76 290l26 0M100 232l24 4" stroke="#e0c794" stroke-width="6" stroke-linecap="round"/>
    <g fill="#b4da72">
      <path d="M140 150C110 110 60 100 10 120C60 112 100 128 140 150Z"/>
      <path d="M140 150C120 90 80 56 30 50C80 70 112 104 140 150Z"/>
@@ -167,15 +167,15 @@ const right = svg(
   'xMaxYMax meet',
   `<defs>${radial(`${P}-rock`, [[0, '#ded4cb'], [0.7, '#bfb1a6'], [1, '#a89a90']])}</defs>
    <path d="M150 520C130 470 150 440 210 430C280 420 320 460 320 520Z" fill="url(#${P}-rock)"/>
-   <path d="M210 434q30-10 54 0" fill="none" stroke="#48ab62" stroke-width="10" stroke-linecap="round"/>
-   <g fill="none" stroke="#2a8548" stroke-width="7" stroke-linecap="round"><path d="M300 520C280 400 240 320 170 260"/><path d="M320 520C320 400 300 300 260 220"/></g>
-   <g fill="#2f9150">
+   <path d="M210 434q30-10 54 0" fill="none" stroke="#7cc76e" stroke-width="10" stroke-linecap="round"/>
+   <g fill="none" stroke="#3f9a4c" stroke-width="7" stroke-linecap="round"><path d="M300 520C280 400 240 320 170 260"/><path d="M320 520C320 400 300 300 260 220"/></g>
+   <g fill="#4fae5a">
      ${[0, 1, 2, 3, 4, 5]
        .map((i) => {
          const t = i / 6;
          const x = 300 - 130 * t;
          const y = 520 - 260 * t;
-         return `<path d="M${x} ${y}q-40-20-56-4q22 14 56 4Z"/><path d="M${x} ${y}q10-40 34-46q-2 30-34 46Z" fill="#48ab62"/>`;
+         return `<path d="M${x} ${y}q-40-20-56-4q22 14 56 4Z"/><path d="M${x} ${y}q10-40 34-46q-2 30-34 46Z" fill="#7cc76e"/>`;
        })
        .join('')}
      ${[0, 1, 2, 3, 4]
@@ -215,12 +215,12 @@ export const dinosaurWorld: World = {
      <path d="M1060 132Q1100 118 1140 132Q1100 144 1060 132Z" fill="#ffb069"/>
      <path d="M1000 210L1040 130M1200 220L1160 130" stroke="#c4a8b8" stroke-width="10" stroke-linecap="round" opacity=".6"/>
      <g fill="#ffffff" opacity=".85"><circle cx="1096" cy="92" r="22"/><circle cx="1122" cy="64" r="28"/><circle cx="1160" cy="34" r="22"/><circle cx="1196" cy="20" r="14"/></g>
-     <path d="M0 330C200 290 420 300 640 320S1100 300 1300 312 1600 300 1600 300V360H0Z" fill="#d3eca6"/>`,
+     <path d="M0 330C200 290 420 300 640 320S1100 300 1300 312 1600 300 1600 300V360H0Z" fill="#d0ea90"/>`,
   ),
   ground: svg(
     '0 0 1600 400',
     'xMidYMax slice',
-    hills('#dcefb0', '#cbe896', '#bbdf80', '#eff9cf') +
+    hills('#dcf0a4', '#d0ea90', '#c4e67e', '#eaf7c4') +
       meadow(300, 390, ['#ffffff', '#ffc24a', '#ff8f6b', '#fff07a'], '#36802d') +
       // A nest of spotted eggs on the near hill.
       `<g transform="translate(1250 300)"><ellipse cx="0" cy="18" rx="60" ry="16" fill="#a8743f"/><ellipse cx="-20" cy="0" rx="18" ry="24" fill="#fff3dc"/><ellipse cx="16" cy="2" rx="17" ry="22" fill="#fbe9c8"/><circle cx="-24" cy="-6" r="5" fill="#a3e2a2"/><circle cx="20" cy="-4" r="4" fill="#ff9d92"/><ellipse cx="-26" cy="-10" rx="5" ry="3" fill="#ffffff" fill-opacity=".8"/><path d="M-60 18q60 22 120 0" fill="none" stroke="#8a5a2c" stroke-width="6" stroke-linecap="round"/></g>` +
@@ -231,6 +231,6 @@ export const dinosaurWorld: World = {
   right,
   character: dinosaur,
   colours: own,
-  masteryColours: { body: '#e886d6', belly: '#fff0f6', accent: '#ffc94d' },
+  masteryColours: { body: '#e886d6', belly: '#fff0f6', accent: '#fffdf2' },
   egg,
 };

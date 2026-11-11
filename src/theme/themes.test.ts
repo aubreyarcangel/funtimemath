@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
 import { dinosaurs } from './dinosaurs';
+import { pickerWorld } from './sky';
 import { hatchlingOrder, type Theme } from './types';
 import { unicorns } from './unicorns';
 
@@ -79,6 +80,15 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('creatures of theme %s', (_
     }
     // A mastery creature is the rarer reward: its colour is far from every family's and from the character's.
     for (const [name, body] of bodies) expect(apart(theme.world.masteryColours.body, body), `mastery / ${name}`).toBeGreaterThanOrEqual(90);
+    // Its accent (plates, mane) is checked too, against every family's body and accent, and so is its body against their accents.
+    const mastery = theme.world.masteryColours;
+    for (const f of theme.hatchlingFamilies) {
+      for (const [mine, m] of [['body', mastery.body], ['accent', mastery.accent]] as const) {
+        for (const [theirs, c] of [['body', f.colours.body], ['accent', f.colours.accent]] as const) {
+          expect(apart(m, c), `mastery ${mine} / ${f.name} ${theirs}`).toBeGreaterThanOrEqual(60);
+        }
+      }
+    }
   });
 });
 
@@ -105,5 +115,25 @@ describe('stored creature ids', () => {
     // Order matters too: the collection deals mastery creatures, and hatches hatchlings, in order.
     expect(hatchlings.slice(0, frozen.hatchlings.length)).toEqual(frozen.hatchlings);
     expect(theme.masteryCreatures.map((c) => c.id).slice(0, frozen.mastery.length)).toEqual(frozen.mastery);
+  });
+});
+
+describe('scene colours', () => {
+  /**
+   * The tens and ones colours mean tens and ones everywhere, so no colour of any
+   * world (sky, far land, hills, plants) may sit near either of them.
+   */
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const apart = (a: string, b: string) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]!));
+  const worlds = [
+    ...THEMES.map((t) => [t.id, [...t.world.sky, t.world.heavens, t.world.far, t.world.ground, t.world.left, t.world.right].join(' ')] as const),
+    ['picker', [...pickerWorld.sky, pickerWorld.heavens, pickerWorld.ground].join(' ')] as const,
+  ];
+
+  it.each(worlds)('%s: every scene colour keeps its distance from the tens and ones colours', (_id, markup) => {
+    const colours = [...new Set([...markup.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];
+    expect(colours.length).toBeGreaterThan(5);
+    const near = colours.filter((c) => apart(c, TENS_COLOUR) < 70 || apart(c, ONES_COLOUR) < 70);
+    expect(near).toEqual([]);
   });
 });

@@ -74,7 +74,7 @@ function unicorn(pose: Pose, c: Colours = own): string {
   const nearLeg = t('#efe8fc');
   const defs = `<defs>
     ${radial(id('body'), [[0, t('#ffffff')], [0.48, c.body], [0.86, rim], [1, t('#bdabef')]], { cx: 0.42, cy: 0.28, r: 0.76, fx: 0.32, fy: 0.14 })}
-    ${radial(id('head'), [[0, t('#ffffff')], [0.36, c.body], [0.86, t('#d3c5f6')], [1, t('#bfaef0')]], { cx: 0.4, cy: 0.32, r: 0.74, fx: 0.22, fy: 0.1 })}
+    ${radial(id('head'), [[0, t('#ffffff')], [0.36, c.body], [0.86, t('#e6dcfa')], [1, t('#d6caf6')]], { cx: 0.4, cy: 0.32, r: 0.74, fx: 0.22, fy: 0.1 })}
     ${legEdge(id('near'), nearLeg, t('#ddd2f8'))}
     ${legEdge(id('far'), farLeg, t('#d7cbf6'))}
     ${linear(id('neck'), [[0, t('#e9e2fd')], [0.5, t('#f4f0ff')], [1, t('#e0d6f9')]], { x1: 0, y1: 0, x2: 1, y2: 0.3 })}
@@ -149,13 +149,12 @@ const egg = svg(
 const left = svg(
   '0 0 320 520',
   'xMinYMax meet',
-  `<defs>${radial(`${P}-bloom`, [[0, '#bd7495'], [0.6, '#b0668b'], [1, '#98557a']], { cx: 0.42, cy: 0.35, r: 0.7, fx: 0.36, fy: 0.25 })}</defs>
+  `<defs>${radial(`${P}-bloom`, [[0, '#d58bb2'], [0.6, '#c46f9c'], [1, '#ad5c88']], { cx: 0.42, cy: 0.35, r: 0.7, fx: 0.36, fy: 0.25 })}</defs>
    <path d="M58 520C66 440 72 380 84 300H104C92 380 88 440 84 520Z" fill="#c49a84"/>
    <path d="M90 360q30-20 50-50" fill="none" stroke="#c49a84" stroke-width="14" stroke-linecap="round"/>
    <g fill="url(#${P}-bloom)"><circle cx="40" cy="250" r="70"/><circle cx="190" cy="300" r="50"/><circle cx="150" cy="230" r="80"/><circle cx="90" cy="170" r="80"/></g>
    <g fill="#ffffff" opacity=".75"><circle cx="70" cy="140" r="9"/><circle cx="130" cy="190" r="7"/><circle cx="40" cy="230" r="8"/><circle cx="170" cy="260" r="7"/><circle cx="110" cy="250" r="6"/></g>
-   ${twinkle(230, 170, 16, '#ffffff')}
-   ${flower(30, 470, 2.2, '#ffffff')}${flower(130, 488, 1.8, '#c9b6ff')}`,
+`,
 );
 
 /** Candy mushrooms and a flowering bush on the right: soft fills, no outlines. */
@@ -194,8 +193,8 @@ export const unicornWorld: World = {
   far: svg(
     '0 0 1600 360',
     'xMidYMax slice',
-    `<path d="M0 300C120 200 240 190 360 250S560 170 700 230 900 180 1040 240 1300 170 1600 250V360H0Z" fill="#7d74c9" opacity=".92"/>
-     <path d="M1060 330Q1180 230 1300 330Z" fill="#6cc194"/>
+    `<path d="M0 300C120 200 240 190 360 250S560 170 700 230 900 180 1040 240 1300 170 1600 250V360H0Z" fill="#7f93e0" opacity=".95"/>
+     <path d="M1060 330Q1180 230 1300 330Z" fill="#6cc484"/>
      <g transform="translate(1180 230)">
        <rect x="-46" y="-30" width="92" height="56" fill="#fff6fb"/><rect x="10" y="-30" width="36" height="56" fill="#efe4f7"/>
        <rect x="-62" y="-60" width="26" height="86" fill="#fff6fb"/><rect x="36" y="-60" width="26" height="86" fill="#efe4f7"/>
@@ -204,17 +203,17 @@ export const unicornWorld: World = {
        <path d="M-10 26v-20q10-12 20 0v20Z" fill="#cfaaff"/>
      </g>
      <path d="M1180 126v-24" stroke="#cfaaff" stroke-width="3"/><path d="M1180 102l20 7-20 7Z" fill="#ff86c4"/>
-     <path d="M0 330C200 290 420 300 640 320S1100 300 1300 312 1600 300 1600 300V360H0Z" fill="#3f9d6e"/>`,
+     <path d="M0 330C200 290 420 300 640 320S1100 300 1300 312 1600 300 1600 300V360H0Z" fill="#58b673"/>`,
   ),
   ground: svg(
     '0 0 1600 400',
     'xMidYMax slice',
-    hills('#58b385', '#449f72', '#389566', '#8fd9ae') + meadow(300, 390, ['#ffffff', '#ff9ccc', '#ffe27a', '#c9b6ff'], '#4f9e57'),
+    hills('#58b673', '#4aab63', '#46a456', '#62bd7a') + meadow(300, 390, ['#ffffff', '#ff9ccc', '#ffe27a', '#c9b6ff'], '#4f9e57'),
   ),
   left,
   right,
   character: unicorn,
   colours: own,
-  masteryColours: { body: '#7fe0a0', belly: '#f0fff9', accent: '#ffc94d' },
+  masteryColours: { body: '#7fe0a0', belly: '#f0fff9', accent: '#fffdf2' },
   egg,
 };

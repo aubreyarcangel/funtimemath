@@ -281,7 +281,7 @@ describe('games', () => {
 
   it('suggests a game with a pending placement first, even with fewer unfinished stages', () => {
     let s = createChildState('sparkle');
-    for (const skill of ['k-join-to-5', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10'] as const) {
+    for (const skill of ['k-join-to-5', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100'] as const) {
       s = play(s, skill, 'counters', miss(4), DAY0, 'placement').state;
     }
     // Only Flash frame still has placement pending, and it has fewer unfinished stages.
@@ -330,7 +330,7 @@ describe('games', () => {
     s = play(s, 'k-see-to-5', 'missing', miss(DEFAULTS.checkLength), at(2026, 11, 5), 'check').state;
     // Day 3: settle every other placement; Bond builder's k-join-to-5 passes counters, so its check is due on day 4.
     const day3 = at(2026, 11, 5, 18);
-    for (const skill of ['k-see-6-to-10', 'k-more-to-10', 'k-teens', 'k-join-to-5', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10'] as const) {
+    for (const skill of ['k-see-6-to-10', 'k-more-to-10', 'k-teens', 'k-see-21-to-50', 'k-see-51-to-100', 'k-join-to-5', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10'] as const) {
       s = play(s, skill, 'counters', miss(4), day3, 'placement').state;
     }
     s = passGate(s, 'k-join-to-5', 'counters', day3);

@@ -28,6 +28,8 @@ export type Fact =
   | { readonly kind: 'join'; readonly a: number; readonly b: number }
   /** A teen number as 10 and `ones`. */
   | { readonly kind: 'teen'; readonly ones: number }
+  /** A quantity past 20, `n`, seen as tens and ones (never a multiple of ten). */
+  | { readonly kind: 'quantity'; readonly n: number }
   /**
    * a + b across 10, by making ten. Without `split` the second number is broken to fill the
    * first number's ten (8 + 6: 6 as 2 and 4). `split: 'first'`, the other way (rules R72): the
@@ -110,6 +112,13 @@ function subtractFacts(method: SubtractMethod): Fact[] {
   );
 }
 
+/** Quantities from `from` to `to` that are not a multiple of ten. */
+function quantityFacts(from: number, to: number): Fact[] {
+  return range(from, to)
+    .filter((n) => n % 10 !== 0)
+    .map((n) => ({ kind: 'quantity', n }) as const);
+}
+
 function enumerateFacts(skill: SkillId): Fact[] {
   switch (skill) {
     case 'k-see-to-5':
@@ -132,6 +141,11 @@ function enumerateFacts(skill: SkillId): Fact[] {
       );
     case 'k-teens':
       return range(1, 9).map((ones) => ({ kind: 'teen', ones }));
+    // Tens and 1 to 9 ones, as a teen is 10 and 1 to 9: never a multiple of ten.
+    case 'k-see-21-to-50':
+      return quantityFacts(21, 49);
+    case 'k-see-51-to-100':
+      return quantityFacts(51, 99);
     case 'g1-pairs-to-10':
       return range(1, 10).flatMap((total) =>
         range(0, total).map((part) => ({ kind: 'bond', total, part }) as const),
@@ -200,6 +214,8 @@ export function factKey(f: Fact): string {
       return `join:${f.a}+${f.b}=?`;
     case 'teen':
       return `teen:10+${f.ones}`;
+    case 'quantity':
+      return `quantity:${f.n}`;
     case 'add':
       return f.split === 'first' ? `add:${f.a}+${f.b}:split-first` : `add:${f.a}+${f.b}`;
     case 'subtract':
@@ -224,6 +240,8 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       return [f.a + f.b];
     case 'teen':
       return stage === 'missing' ? [f.ones] : [10 + f.ones];
+    case 'quantity':
+      return stage === 'missing' ? [f.n % 10] : [f.n];
     case 'add':
     case 'add-across':
       if (f.kind === 'add' && f.split === 'first') {

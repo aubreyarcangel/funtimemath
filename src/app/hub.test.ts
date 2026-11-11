@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createChildState, recordAnswer, type ChildState, type GameId, type SkillId } from '../engine';
+import { createChildState, recordAnswer, skillsForGrade, type ChildState, type GameId, type SkillId } from '../engine';
 import { hubGames } from './hub';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
@@ -15,15 +15,31 @@ function passCounters(state: ChildState, skill: SkillId): ChildState {
 
 /** Pass counters on every Flash frame skill, so Bond builder is open. */
 function rexWithBondBuilder(): ChildState {
-  const skills: SkillId[] = ['k-see-to-5', 'k-see-6-to-10', 'k-more-to-10', 'k-teens'];
+  const skills: SkillId[] = ['k-see-to-5', 'k-see-6-to-10', 'k-more-to-10', 'k-teens', 'k-see-21-to-50', 'k-see-51-to-100'];
   return skills.reduce(passCounters, createChildState('rex'));
 }
 
-/** The same, with one Flash frame stage mastered, so Bond builder has the most unfinished stages. */
+/** Stages of Rex's skills in a game that are not mastered (what the suggestion counts). */
+function unfinishedIn(s: ChildState, game: GameId): number {
+  return skillsForGrade('K')
+    .filter((d) => d.game === game)
+    .reduce((n, d) => n + d.stages.filter((st) => s.skills[d.id]!.stages[st]!.status !== 'mastered').length, 0);
+}
+
+/**
+ * The same, with Flash frame stages mastered (last skill first) until Bond builder has the most
+ * unfinished stages, so the test holds whatever the skill list.
+ */
 function rexWithBondBuilderSuggested(): ChildState {
-  const s = rexWithBondBuilder();
-  const see = s.skills['k-see-to-5']!;
-  return { ...s, skills: { ...s.skills, 'k-see-to-5': { ...see, stages: { ...see.stages, counters: { ...see.stages.counters!, status: 'mastered' } } } } };
+  let s = rexWithBondBuilder();
+  for (const def of [...skillsForGrade('K')].reverse().filter((d) => d.game === 'flash-frame')) {
+    for (const st of [...def.stages].reverse()) {
+      if (unfinishedIn(s, 'flash-frame') < unfinishedIn(s, 'bond-builder')) return s;
+      const sk = s.skills[def.id]!;
+      s = { ...s, skills: { ...s.skills, [def.id]: { ...sk, stages: { ...sk.stages, [st]: { ...sk.stages[st]!, status: 'mastered' } } } } };
+    }
+  }
+  return s;
 }
 
 describe('the hub', () => {

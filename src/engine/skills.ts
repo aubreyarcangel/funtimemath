@@ -19,7 +19,7 @@ export const STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missi
 const SUPPORT_STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing'];
 
 /** The picture a skill uses when a frame is shown. */
-export type FrameKind = 'five-frame' | 'ten-frame' | 'two-ten-frames' | 'tens-and-ones';
+export type FrameKind = 'five-frame' | 'ten-frame' | 'two-ten-frames' | 'tens-and-ones' | 'frames-to-100';
 
 export type SkillId =
   | 'k-see-to-5'
@@ -30,6 +30,8 @@ export type SkillId =
   | 'k-split-to-5'
   | 'k-split-to-10'
   | 'k-teens'
+  | 'k-see-21-to-50'
+  | 'k-see-51-to-100'
   | 'g1-pairs-to-10'
   | 'g1-see-to-20'
   | 'g1-add-across-10'
@@ -61,6 +63,11 @@ export interface SkillDef {
   readonly frame: FrameKind;
   /** Whether the counters stage flashes the picture (Flash frame skills). */
   readonly flashCounters: boolean;
+  /**
+   * The shortest flash this skill steps down to, in ms: one of
+   * `DEFAULTS.flashDurationsMs`. The last of them unless set.
+   */
+  readonly shortestFlashMs?: number;
 }
 
 function skill(def: Omit<SkillDef, 'stages'>): SkillDef {
@@ -151,6 +158,30 @@ export const SKILLS: readonly SkillDef[] = [
     speed: false,
     frame: 'two-ten-frames',
     flashCounters: true,
+  }),
+  // Quantities past 20 at a glance, 20 to 50 and later 50 to 100 (rules R95, owner decision
+  // 2026-11-11, issue #13), on ten ten frames, flashed down to 1 second (R116), not shorter.
+  skill({
+    id: 'k-see-21-to-50',
+    grade: 'K',
+    title: 'See 21 to 50 at a glance on ten frames, as tens and ones',
+    game: 'flash-frame',
+    prerequisites: ['k-teens'],
+    speed: false,
+    frame: 'frames-to-100',
+    flashCounters: true,
+    shortestFlashMs: 1000,
+  }),
+  skill({
+    id: 'k-see-51-to-100',
+    grade: 'K',
+    title: 'See 51 to 100 at a glance on ten frames, as tens and ones',
+    game: 'flash-frame',
+    prerequisites: ['k-see-21-to-50'],
+    speed: false,
+    frame: 'frames-to-100',
+    flashCounters: true,
+    shortestFlashMs: 1000,
   }),
   // Grade 1 (Sparkle). The kindergarten skills above are placed first.
   skill({

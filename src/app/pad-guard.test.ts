@@ -243,6 +243,35 @@ describe('pad guard: a quick tap is held back only on the same spot', () => {
     expect(g.accepts(false)).toBe(false);
     expect(g.accepts(true)).toBe(false);
   });
+
+  it('a clock that steps backwards ends the guard: it cannot outlive its bound by the clock going back', () => {
+    const c = clock();
+    const g = createPadGuard(c.now);
+    g.pressed('key:Enter');
+    g.answered();
+    c.advance(-60 * 60 * 1000);
+    // Before the answer, by the clock: the guard and the held key are both stale.
+    expect(g.accepts()).toBe(true);
+    c.advance(60 * 60 * 1000 + 100);
+    expect(g.accepts()).toBe(true);
+  });
+
+  it('a press that, by the clock, began in the future is stale and holds nothing back', () => {
+    const c = clock();
+    const g = createPadGuard(c.now);
+    c.advance(10_000);
+    g.pressed('p1');
+    g.answered();
+    c.advance(-5_000);
+    g.pressed('p2');
+    g.answered();
+    c.advance(PAD_GUARD_MS);
+    // p1 (down "at" +10 s) is not the press behind a tap now; p2 is, and it began before this answer's guard ended.
+    expect(g.accepts(false)).toBe(false);
+    g.released('p2');
+    c.advance(PAD_GUARD_MS);
+    expect(g.accepts()).toBe(true);
+  });
 });
 
 describe('pad guard: the invariant over any events', () => {
@@ -257,7 +286,7 @@ describe('pad guard: the invariant over any events', () => {
   const IDS = ['pointer:1', 'pointer:2', 'pointer:3', 'key:Enter', 'key:Space', 'key:Digit5'];
   const SPOTS = [true, false, undefined];
 
-  it('from any reachable state, a new press that starts at least PAD_GUARD_MS after the last answer is accepted', () => {
+  it('from any reachable state, the clock stepping back included, a new press that starts at least PAD_GUARD_MS after the last answer is accepted, and nothing is held back past the bound', () => {
     for (let seed = 1; seed <= 500; seed++) {
       const r = rng(seed);
       const pick = <T,>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)]!;
@@ -285,8 +314,15 @@ describe('pad guard: the invariant over any events', () => {
           log.push('answered');
         } else if (roll < 0.85) {
           const k = pick(SPOTS);
-          g.accepts(k);
+          const ok = g.accepts(k);
           log.push(`accepts ${k}`);
+          // The hard bound: never held back before the last answer (the clock went back) or GUARD_AT_MOST_MS after it.
+          const t = c.now();
+          if (t < lastAnswer || t - lastAnswer >= GUARD_AT_MOST_MS) expect(ok, `seed ${seed}: ${log.join(', ')}`).toBe(true);
+        } else if (roll < 0.9) {
+          const ms = Math.floor(r() * (r() < 0.3 ? 20_000 : 800));
+          c.advance(-ms);
+          log.push(`-${ms}`);
         } else {
           const ms = Math.floor(r() * (r() < 0.2 ? 15_000 : 500));
           c.advance(ms);

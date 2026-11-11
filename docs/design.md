@@ -167,7 +167,7 @@ Most of the numbers here are design judgement, not research findings. What was a
 - The 9-of-10 threshold.
 - The 1, 3 and 7 day gaps.
 - Any session length or daily cap.
-- Flash exposure durations. These rest on Greg Tang's practice.
+- Flash exposure durations. His material gives only two numbers: 1 second and half a second, with teen numbers, by the end of kindergarten, and not half a second at the start of the year ([rules](teaching/rules.md) R116). The teacher sets the time (R115). Our 3-second start and the steps between are ours (R118, judgement).
 - Predict-then-check at ages 5 to 7. Explain-prompts are shown to help from about age 8, and younger children's explanations are often empty. The Flash prototype is meant to test this.
 - Harm or benefit of timing at this age. The research is contested.
 

@@ -18,9 +18,11 @@
  *   tap lands where the first did);
  * - any other tap is accepted: a press that began `PAD_GUARD_MS` or more after
  *   the answer, a quick tap on another key (a child who knows both numbers, or
- *   corrects at once), and a tap with no press behind it (an assistive click).
+ *   corrects at once), and a tap when no press is held (an assistive click
+ *   with no finger or key still down or just up).
  * Nothing is held back more than `GUARD_AT_MOST_MS` after the answer, whatever
- * is held.
+ * is held. If the clock steps back, the guard and any press that by the clock
+ * began in the future are taken as over, so the bound holds either way.
  *
  * The invariant, by construction: from any reachable state, a new deliberate
  * press that starts at least `PAD_GUARD_MS` after the last answer is accepted.
@@ -71,7 +73,9 @@ export function createPadGuard(now: () => number): PadGuard {
   /** The press behind a tap now: the most recently begun of those still down or just up. */
   const behind = (t: number): Press | null => {
     for (const [id, p] of presses) {
-      if (p.end !== null ? t - p.end >= PAD_GUARD_MS : t - p.start >= GUARD_AT_MOST_MS) presses.delete(id);
+      // A press that, by the clock, began (or ended) in the future is stale: the clock stepped back.
+      const stale = t < p.start || (p.end !== null && t < p.end);
+      if (stale || (p.end !== null ? t - p.end >= PAD_GUARD_MS : t - p.start >= GUARD_AT_MOST_MS)) presses.delete(id);
     }
     let latest: Press | null = null;
     for (const p of presses.values()) if (!latest || p.start >= latest.start) latest = p;
@@ -99,7 +103,8 @@ export function createPadGuard(now: () => number): PadGuard {
     accepts(sameSpot = true) {
       if (guardAt === null) return true;
       const t = now();
-      if (t - guardAt >= GUARD_AT_MOST_MS) {
+      // The bound holds whichever way the clock moves: a clock that stepped back to before the answer ends the guard too.
+      if (t < guardAt || t - guardAt >= GUARD_AT_MOST_MS) {
         guardAt = null;
         return true;
       }

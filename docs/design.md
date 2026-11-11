@@ -117,7 +117,7 @@ Modelled on what the children love in the earlier Rainbow Dragon game: a creatur
 
 ## 4. Games and the skill model
 
-Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). No per-game pages exist yet.
+Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md).
 
 ## 5. Adult side
 

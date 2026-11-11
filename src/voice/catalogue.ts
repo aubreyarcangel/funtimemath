@@ -1,0 +1,122 @@
+/**
+ * Every spoken line in the app, built from sentence pieces. Nothing else
+ * builds spoken text. Words that come from a theme (names, flavour words) are
+ * passed in as pieces made with `themed`.
+ */
+import type { Fact } from '../engine';
+import type { Line, Piece, Utterance } from './line';
+
+const w = (key: string, text: string): Piece => ({ key: `w:${key}`, text });
+const n = (value: number): Piece => ({ key: `n:${value}`, text: String(value) });
+const line = (end: Line['end'], ...pieces: Piece[]): Line => ({ pieces, end });
+
+/** A piece whose words come from a theme (a creature's name, a flavour word). */
+export function themed(themeId: string, id: string, text: string): Piece {
+  return { key: `theme:${themeId}:${id}`, text };
+}
+
+/** A profile's nickname as a piece. Nicknames only. */
+export function nickname(profileId: string, text: string): Piece {
+  return { key: `nick:${profileId}`, text };
+}
+
+export type OffScreenKind = 'fingers' | 'cubes' | 'grown-up';
+
+export const LINES = {
+  whoIsPlaying: () => line('?', w('whos-playing', "Who's playing")),
+  hello: (name: Piece) => line('!', w('hi', 'Hi'), name),
+  pickAGame: () => line('!', w('pick-a-game', 'Pick a game')),
+  gameName: (game: 'flash-frame') => line('!', w(`game-${game}`, 'Flash frame')),
+
+  look: () => line('!', w('look', 'Look')),
+  howMany: () => line('?', w('how-many', 'How many')),
+  howManyMore: (target: number) => line('?', w('how-many-more-make', 'How many more make'), n(target)),
+  whatNumber: () => line('?', w('what-number', 'What number is that')),
+  /** Blank stage: the quantity is only spoken. */
+  blankSee: (count: number, target: number): Utterance => [
+    line('.', w('picture', 'Picture'), n(count), w('counters', 'counters')),
+    line('?', w('how-many-more-make', 'How many more make'), n(target)),
+  ],
+  blankTeen: (ones: number): Utterance => [
+    line('.', w('picture-ten-and', 'Picture 10 and'), n(ones), w('more', 'more')),
+    line('?', w('what-number', 'What number is that')),
+  ],
+  numeralsSee: (count: number, target: number): Utterance => [
+    line('.', w('you-have', 'You have'), n(count)),
+    line('?', w('how-many-more-make', 'How many more make'), n(target)),
+  ],
+  numeralsTeen: (ones: number): Utterance => [
+    line('.', w('ten-and', '10 and'), n(ones)),
+    line('?', w('what-number', 'What number is that')),
+  ],
+  missingSee: (count: number, target: number): Utterance => [
+    line('?', n(count), w('and-what-make', 'and what make'), n(target)),
+  ],
+  missingTeen: (ones: number): Utterance => [line('?', w('ten-and-what-make', '10 and what make'), n(10 + ones))],
+
+  letsLookTogether: () => line('.', w('lets-look-together', "Let's look together")),
+  lookAtEmptyBoxes: () => line('.', w('look-at-empty-boxes', 'Look at the empty boxes')),
+  itIs: (value: number) => line('.', w('its', "It's"), n(value)),
+  makes: (a: number, b: number, total: number) => line('.', n(a), w('and', 'and'), n(b), w('make', 'make'), n(total)),
+  nextOne: () => line('.', w('next-one', 'Next one')),
+  flavour: (word: Piece) => line('!', word),
+
+  playTime: (creatures: Piece): Utterance => [line('!', w('play-time', 'Play time')), line('!', w('tap-the', 'Tap the'), creatures)],
+  backToGame: () => line('!', w('back-to-game', 'Back to the game')),
+
+  eggHatching: (): Utterance => [line('!', w('you-finished', 'You finished')), line('!', w('egg-hatching', 'Your egg is hatching'))],
+  meet: (name: Piece) => line('!', w('meet', 'Meet'), name),
+  specialFriend: (name: Piece) => line('!', w('special-friend', 'A special friend has come to stay'), name),
+
+  askAGrownUp: (): Utterance => [line('.', w('ask-a-grown-up', 'Please ask a grown-up to help'))],
+
+  offScreen: (kind: OffScreenKind, fact: Fact): Utterance => {
+    if (fact.kind === 'teen') {
+      const total = 10 + fact.ones;
+      if (kind === 'cubes') return [line('!', w('build-with-cubes', 'Build 10 and'), n(fact.ones), w('with-real-cubes', 'with real cubes')), line('?', w('what-number', 'What number is that'))];
+      if (kind === 'fingers') return [line('!', w('show-a-grown-up', 'Show a grown-up'), n(total), w('with-fingers', 'with fingers')), line('!', w('ten-and', '10 and'), n(fact.ones), w('more', 'more'))];
+      return [line('?', w('tell-a-grown-up-what', 'Tell a grown-up what 10 and'), n(fact.ones), w('make', 'make'))];
+    }
+    if (fact.kind !== 'see') return [line('!', w('tell-a-grown-up-game', 'Tell a grown-up about your game'))];
+    const ask = line('?', w('how-many-more-make', 'How many more make'), n(fact.target));
+    if (kind === 'fingers') return [line('!', w('show', 'Show'), n(fact.count), w('on-your-fingers', 'on your fingers')), ask];
+    if (kind === 'cubes') return [line('!', w('build', 'Build'), n(fact.count), w('with-real-cubes', 'with real cubes')), ask];
+    return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), line('?', n(fact.count), w('and-how-many-more-make', 'and how many more make'), n(fact.target))];
+  },
+} as const;
+
+/** A sample of every line shape, for checks over the whole catalogue. */
+export function allSampleUtterances(): Utterance[] {
+  const name = themed('test', 'x', 'Pip the Leafback');
+  const out: Utterance[] = [
+    [LINES.whoIsPlaying()],
+    [LINES.hello(nickname('rex', 'Rex'))],
+    [LINES.pickAGame()],
+    [LINES.gameName('flash-frame')],
+    [LINES.look()],
+    [LINES.howMany()],
+    [LINES.whatNumber()],
+    [LINES.letsLookTogether()],
+    [LINES.lookAtEmptyBoxes()],
+    [LINES.nextOne()],
+    [LINES.flavour(name)],
+    LINES.playTime(name),
+    [LINES.backToGame()],
+    LINES.eggHatching(),
+    [LINES.meet(name)],
+    [LINES.specialFriend(name)],
+    LINES.askAGrownUp(),
+  ];
+  for (const target of [5, 10, 20]) {
+    for (let count = 0; count <= target; count++) {
+      out.push([LINES.howManyMore(target)], LINES.blankSee(count, target), LINES.numeralsSee(count, target));
+      out.push(LINES.missingSee(count, target), [LINES.itIs(count)], [LINES.makes(count, target - count, target)]);
+      for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'see', count, target }));
+    }
+  }
+  for (let ones = 1; ones <= 9; ones++) {
+    out.push(LINES.blankTeen(ones), LINES.numeralsTeen(ones), LINES.missingTeen(ones));
+    for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'teen', ones }));
+  }
+  return out;
+}

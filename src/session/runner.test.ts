@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest';
+import type { AnswerKind, PlanStep, QuestionSpec, SessionPlan } from '../engine';
+import { startSession, step, type RunnerEvent, type RunnerState } from './runner';
+
+const T0 = 1_000_000;
+
+/** A two-part flashed question: 7 on a ten frame, then how many more make 10. */
+const flashed: QuestionSpec = {
+  skill: 'k-see-6-to-10',
+  stage: 'counters',
+  itemKey: 'see:7/10',
+  fact: { kind: 'see', count: 7, target: 10 },
+  frame: 'ten-frame',
+  showCounters: true,
+  flashMs: 3000,
+  equation: 'none',
+  expected: [7, 3],
+  needsHearing: false,
+  makeTen: null,
+};
+
+/** A one-part question with nothing flashed: the blank stage. */
+const blank: QuestionSpec = {
+  ...flashed,
+  stage: 'blank',
+  showCounters: false,
+  flashMs: null,
+  expected: [3],
+  needsHearing: true,
+};
+
+function q(question: QuestionSpec, kind: AnswerKind = 'practice'): PlanStep {
+  const helped = kind === 'practice' || kind === 'warmup';
+  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
+}
+
+function plan(...steps: PlanStep[]): SessionPlan {
+  return { game: 'flash-frame', steps };
+}
+
+/** Feed events in order; collect every answer produced. */
+function run(state: RunnerState, events: RunnerEvent[]) {
+  const answers = [];
+  let s = state;
+  for (const e of events) {
+    const r = step(s, e);
+    s = r.state;
+    if (r.answer) answers.push(r.answer);
+  }
+  return { state: s, answers };
+}
+
+const tap = (value: number, now = T0 + 2000): RunnerEvent => ({ type: 'tap', value, now });
+const next: RunnerEvent = { type: 'next', now: T0 + 5000 };
+const show: RunnerEvent = { type: 'show' };
+const flashEnded: RunnerEvent = { type: 'flashEnded', now: T0 + 1000 };
+
+describe('session runner: presenting a question', () => {
+  it('a flashed question waits for its picture, then asks the first part', () => {
+    let s = startSession(plan(q(flashed)), T0);
+    expect(s.phase).toEqual({ kind: 'ready' });
+    s = step(s, show).state;
+    expect(s.phase).toEqual({ kind: 'flash' });
+    s = step(s, flashEnded).state;
+    expect(s.phase).toEqual({ kind: 'answer', part: 0, helped: false });
+  });
+
+  it('a question with nothing flashed is asked straight away', () => {
+    expect(startSession(plan(q(blank)), T0).phase).toEqual({ kind: 'answer', part: 0, helped: false });
+  });
+
+  it('ignores taps before the question is asked', () => {
+    const s = startSession(plan(q(flashed)), T0);
+    expect(step(s, tap(7)).state).toBe(s);
+    const flashing = step(s, show).state;
+    expect(step(flashing, tap(7)).state).toBe(flashing);
+  });
+
+  it('an interruption before the first answer presents the question again', () => {
+    let s = run(startSession(plan(q(flashed)), T0), [show]).state;
+    s = step(s, { type: 'interrupted' }).state;
+    expect(s.phase).toEqual({ kind: 'ready' });
+    s = run(s, [show, flashEnded]).state;
+    expect(step(s, { type: 'interrupted' }).state.phase).toEqual({ kind: 'ready' });
+  });
+});
+
+describe('session runner: answers', () => {
+  it('right on every first try: asks each part in order, celebrates, and produces a first-try-correct answer', () => {
+    const start = startSession(plan(q(flashed), q(blank)), T0);
+    let r = run(start, [show, flashEnded, tap(7, T0 + 2500)]);
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: false });
+    r = run(r.state, [tap(3)]);
+    expect(r.state.phase).toEqual({ kind: 'celebrate' });
+    expect(r.answers).toEqual([
+      {
+        skill: 'k-see-6-to-10',
+        stage: 'counters',
+        itemKey: 'see:7/10',
+        firstTryCorrect: true,
+        kind: 'practice',
+        muted: false,
+        responseMs: 1500,
+      },
+    ]);
+  });
+
+  it('a multi-part question is first-try correct only if every part was right first time', () => {
+    const r = run(startSession(plan(q(flashed)), T0), [show, flashEnded, tap(7), tap(4), tap(3)]);
+    expect(r.answers[0]).toMatchObject({ firstTryCorrect: false, secondTryCorrect: true });
+  });
+
+  it('a wrong first try on a helped question reveals the model and lets the child fix it', () => {
+    let r = run(startSession(plan(q(flashed)), T0), [show, flashEnded, tap(6)]);
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 0, helped: true });
+    expect(r.answers).toEqual([]);
+    r = run(r.state, [tap(7)]);
+    // The next part gets its own first try.
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: false });
+    r = run(r.state, [tap(3)]);
+    expect(r.state.phase).toEqual({ kind: 'celebrate' });
+    expect(r.answers).toEqual([expect.objectContaining({ firstTryCorrect: false, secondTryCorrect: true })]);
+  });
+
+  it('a wrong fix is a second miss: the answer is shown with the model, then the question goes on', () => {
+    let r = run(startSession(plan(q(flashed)), T0), [show, flashEnded, tap(6), tap(5)]);
+    expect(r.state.phase).toEqual({ kind: 'showAnswer', part: 0 });
+    r = run(r.state, [next]);
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: false });
+    r = run(r.state, [tap(3)]);
+    expect(r.answers).toEqual([expect.objectContaining({ firstTryCorrect: false, secondTryCorrect: false })]);
+    expect(r.state.phase).toEqual({ kind: 'moveOn' });
+  });
+
+  it('each part gets its own first try and its own fix', () => {
+    // Part 0 wrong then fixed; part 1 wrong then fixed: not first-try correct, but every fix was right.
+    let r = run(startSession(plan(q(flashed)), T0), [show, flashEnded, tap(6), tap(7)]);
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: false });
+    r = run(r.state, [tap(4)]);
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 1, helped: true });
+    r = run(r.state, [tap(3)]);
+    expect(r.state.phase).toEqual({ kind: 'celebrate' });
+    expect(r.answers).toEqual([expect.objectContaining({ firstTryCorrect: false, secondTryCorrect: true })]);
+  });
+
+  it('a wrong fix on any part is a second miss', () => {
+    const r = run(startSession(plan(q(flashed)), T0), [show, flashEnded, tap(6), tap(7), tap(4), tap(5)]);
+    expect(r.state.phase).toEqual({ kind: 'showAnswer', part: 1 });
+    expect(r.answers).toEqual([expect.objectContaining({ firstTryCorrect: false, secondTryCorrect: false })]);
+  });
+
+  it('a second miss on the last part ends the question when the answer has been shown', () => {
+    const r = run(startSession(plan(q(blank)), T0), [tap(1), tap(2)]);
+    expect(r.state.phase).toEqual({ kind: 'showAnswer', part: 0 });
+    expect(r.answers).toEqual([expect.objectContaining({ firstTryCorrect: false, secondTryCorrect: false })]);
+  });
+
+  it('an unhelped question (check or placement) gets no reveal: a wrong first try moves on neutrally', () => {
+    for (const kind of ['check', 'placement'] as const) {
+      const r = run(startSession(plan(q(flashed, kind)), T0), [show, flashEnded, tap(6)]);
+      expect(r.state.phase).toEqual({ kind: 'moveOn' });
+      expect(r.answers).toEqual([expect.objectContaining({ kind, firstTryCorrect: false })]);
+      expect(r.answers[0]).not.toHaveProperty('secondTryCorrect');
+    }
+  });
+
+  it('a right check answer is played exactly like a right practice answer', () => {
+    const events = [show, flashEnded, tap(7), tap(3)];
+    const practice = run(startSession(plan(q(flashed)), T0), events);
+    const check = run(startSession(plan(q(flashed, 'check')), T0), events);
+    expect(check.state.phase).toEqual(practice.state.phase);
+    expect(check.answers).toEqual([{ ...practice.answers[0], kind: 'check' }]);
+  });
+
+  it('produces nothing for an unscored warm-up, but plays it the same', () => {
+    const r = run(startSession(plan(q(flashed, 'warmup')), T0), [show, flashEnded, tap(6)]);
+    expect(r.state.phase).toEqual({ kind: 'answer', part: 0, helped: true });
+    expect(run(r.state, [tap(7), tap(3)]).answers).toEqual([]);
+  });
+
+  it('marks the answer muted when speech failed for that question, and only that question', () => {
+    let r = run(startSession(plan(q(blank), q(blank)), T0), [{ type: 'speechFailed' }, tap(3), next]);
+    expect(r.answers[0]!.muted).toBe(true);
+    r = run(r.state, [tap(3)]);
+    expect(r.answers[0]!.muted).toBe(false);
+  });
+
+  it('clears muted when the prompt is heard later, before the answer', () => {
+    const r = run(startSession(plan(q(blank)), T0), [{ type: 'speechFailed' }, { type: 'speechHeard' }, tap(3)]);
+    expect(r.answers[0]!.muted).toBe(false);
+  });
+
+  it('records the time to the first tap, and never uses it', () => {
+    const fast = run(startSession(plan(q(blank)), T0), [tap(3, T0 + 100)]);
+    const slow = run(startSession(plan(q(blank)), T0), [tap(3, T0 + 60_000)]);
+    expect(fast.answers[0]!.responseMs).toBe(100);
+    expect(slow.answers[0]!.responseMs).toBe(60_000);
+    expect(slow.state.phase).toEqual(fast.state.phase);
+  });
+});
+
+describe('session runner: the walk through a session', () => {
+  it('goes question, play break, question, finished', () => {
+    let s = startSession(plan(q(blank), { type: 'playBreak' }, q(blank)), T0);
+    s = run(s, [tap(3), next]).state;
+    expect(s.phase).toEqual({ kind: 'playBreak' });
+    expect(s.index).toBe(1);
+    s = run(s, [tap(3)]).state;
+    expect(s.phase).toEqual({ kind: 'playBreak' });
+    s = run(s, [next]).state;
+    expect(s.phase).toEqual({ kind: 'answer', part: 0, helped: false });
+    s = run(s, [tap(3), next]).state;
+    expect(s.phase).toEqual({ kind: 'finished' });
+    expect(step(s, next).state).toBe(s);
+  });
+
+  it('an empty plan is finished at once', () => {
+    expect(startSession(plan(), T0).phase).toEqual({ kind: 'finished' });
+  });
+
+  it('exposes the current step to the view', () => {
+    const s = startSession(plan(q(blank, 'check')), T0);
+    expect(s.step).toEqual(q(blank, 'check'));
+  });
+});

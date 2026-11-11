@@ -151,7 +151,7 @@ Make-ten items split the second addend first: 8 + 6 shows `toTen: 2, rest: 4`.
 - **Voice gate**: an answer to a must-hear question (the blank stage) given while muted is not scored, and `scored` is false.
 - Which answers count:
   - practice: only for a stage that `isStageOffered`;
-  - check: only when that stage's check is due today;
+  - check: only when that stage's check is due today and the stage `isStageOffered`;
   - placement: only while placement is pending;
   - warm-up: never.
   Anything else returns `scored: false` and leaves progress unchanged.
@@ -207,7 +207,7 @@ A grade 1 profile places each kindergarten skill the child has never answered:
 - **Pass** (3 or more right): the support stages (counters, blank, numerals, missing) count as through the accuracy gate. Delayed checks run on one track per placed skill, on its `missing` stage, at +1, +3 and +7 days.
   - When the track's three checks pass, every support stage becomes mastered.
   - When a track check fails, the skill restarts at the counters stage, as if the placement had failed, and the slip is counted on the counters stage. Skills it already opened stay open.
-  - The speed stage, where it applies, opens for practice and is earned normally.
+  - The speed stage, where it applies, opens for practice and is earned normally. When a placed skill slips, the speed stage keeps all its progress (status, window, checks and flash duration). It is just not offered, and its own due check is not asked, until counters passes its gate again.
 - **Fail**: the skill opens for practice at the counters stage.
 
 Placing all six kindergarten skills brings six checks, not one per stage. Grade 1 skills open once their prerequisites are met. The adult summary shows the track (`placementTrack`).
@@ -263,8 +263,10 @@ Each skill also shows its placement status, its placement track, whether its mas
 - A save is the `ChildState` as JSON with `version: 1`.
 - `migrate(raw)` checks `version`, refuses saves from a newer app, and applies `MIGRATIONS[from]` one version at a time. Each step must raise `version` by exactly 1.
 - It then validates the profile and grade, and normalises every record against the shape of a new one:
-  - **Stage record**: each field is kept if valid, otherwise replaced by the new-record default. Unknown fields are dropped, and a non-object becomes a fresh locked record.
-    - A missing or unknown `status` makes the save `corrupt`, rather than guessing at progress.
+  - **Stage record**: each field is kept if valid, otherwise replaced by the new-record default. Unknown fields are dropped.
+    - A missing stage record (a stage added since the save was written) is filled in as a fresh locked record.
+    - A stage record that is present but not an object makes the save `corrupt`, rather than guessing at progress. So does a skill's `stages` that is present but not an object; a missing `stages` is filled in with fresh locked records.
+    - A missing or unknown `status` makes the save `corrupt`, for the same reason.
     - `awaitingChecks` with no valid gate day is degraded to `practice`, keeping `gatePassedEver`. The exception is the support stages that follow a passed placement's check track, which legitimately have no gate day.
   - **Placement**: an invalid placement becomes null. A pending placement already holding a full set is decided from its first 4 results, with the same outcome as when the last answer arrives, so it cannot get stuck.
   - **Item drops**: invalid entries are dropped and duplicates removed. A drop's fact is rebuilt from its item key and never trusted from the save.
@@ -274,7 +276,7 @@ Each skill also shows its placement status, its placement track, whether its mas
   | `reason` | Meaning | What the caller should do |
   | --- | --- | --- |
   | `unreadable` | Not JSON | `quarantine`, start fresh |
-  | `corrupt` | No version, unknown profile or grade, or no skills | `quarantine`, start fresh |
+  | `corrupt` | No version, unknown profile or grade, no skills, malformed stages or a malformed stage record, or an unknown stage status | `quarantine`, start fresh |
   | `wrong-profile` | Another profile's save stored under this key | `quarantine`, start fresh |
   | `newer-version` | Written by a newer app | Leave the save alone |
 
@@ -347,7 +349,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 26. **`finishSession` always emits `sessionFinished`,** even for a session with no answers.
 27. **Answers for a locked or not-offered stage are not scored.**
 28. **Clock safety.** Future stored days are read as today when planning, and written back as today by `settleClock`, `recordAnswer` and `finishSession`. Reading them as today alone is not enough: the due day would move to tomorrow every day. The engine cannot write during `planSession` or `dueChecks`, which are pure queries, so the app should call `settleClock` when a profile opens.
-29. **Load normalises rather than rejects** wherever a field can take its new-record default. A save is rejected when it has no usable version, profile, grade or skills, or when a stage has an unknown status.
+29. **Load normalises rather than rejects** wherever a field can take its new-record default. A save is rejected when it has no usable version, profile, grade or skills, or when a stage record is malformed or has an unknown status. A missing stage record is filled in.
 30. **Due checks on stages that are not offered wait.** `dueChecks` still lists them, so the adult view shows them, but `planSession` and `suggestedGame` ignore them until the stage is offered.
 
 ## Known limits
@@ -358,4 +360,4 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 - **Not decided or not built here:**
   - the hub's behaviour when everything under the cap is mastered (ADR 0001 leaves this open);
   - **transfer probes**, the adult gate and the grade-setting screens, which belong to the UI;
-  - rewards, creatures and theme; the engine only emits events.
+  - rewards, creatures and theme; the engine only emits events (they live in the app, see [app.md](app.md)).

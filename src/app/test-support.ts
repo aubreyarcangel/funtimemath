@@ -1,0 +1,211 @@
+/**
+ * Test support for whole-app tests (happy-dom, fake timers). Not used by the app.
+ *
+ * The fake speech engine sits behind the real device speaker, so cancelling
+ * behaves as in a browser: a line cut off by `cancel()` gets an error event.
+ */
+import {
+  createChildState,
+  createMemoryStorage,
+  dayNumber,
+  recordAnswer,
+  serialize,
+  type AnswerKind,
+  type ChildState,
+  type KeyValueStorage,
+  type PlanStep,
+  type QuestionSpec,
+  type SessionPlan,
+  type SkillId,
+} from '../engine';
+import { createDeviceSpeaker, utteranceText, type SpeakResult, type Speaker, type SpeechLike, type UtteranceLike } from '../voice';
+import { createApp } from './app';
+
+export interface SpokenLine {
+  readonly text: string;
+  /** How it ended: played to the end, cut off by cancel(), or still speaking. */
+  outcome: 'ended' | 'cancelled' | 'speaking';
+}
+
+/** A speech engine that starts each line at once and ends it after `lineMs`. */
+export function fakeSpeech(lineMs = 300) {
+  const log: SpokenLine[] = [];
+  let active: { u: UtteranceLike; line: SpokenLine; timer: ReturnType<typeof setTimeout> } | null = null;
+  let failing = false;
+  const synth: SpeechLike = {
+    get speaking() {
+      return active !== null;
+    },
+    pending: false,
+    paused: false,
+    speak(u) {
+      const line: SpokenLine = { text: u.text, outcome: 'speaking' };
+      log.push(line);
+      if (u.text === '') return; // the unlock line
+      if (failing) {
+        line.outcome = 'cancelled';
+        setTimeout(() => u.onerror?.(), 0);
+        return;
+      }
+      const timer = setTimeout(() => {
+        line.outcome = 'ended';
+        active = null;
+        u.onend?.();
+      }, lineMs);
+      active = { u, line, timer };
+      u.onstart?.();
+    },
+    cancel() {
+      if (!active) return;
+      const { u, line, timer } = active;
+      clearTimeout(timer);
+      line.outcome = 'cancelled';
+      active = null;
+      u.onerror?.();
+    },
+    resume() {},
+    getVoices: () => [],
+  };
+  const make = (text: string): UtteranceLike => ({ text, lang: '', rate: 1, pitch: 1, voice: null, onstart: null, onend: null, onerror: null });
+  return {
+    log,
+    speaker: createDeviceSpeaker({ synth, makeUtterance: make }),
+    texts: () => log.map((l) => l.text).filter((t) => t !== ''),
+    /** From now on every line errors, as on a device whose speech is broken. */
+    setFailing: (on: boolean) => void (failing = on),
+  };
+}
+
+export type Planner = (child: ChildState, now: number) => SessionPlan;
+
+export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; speaker?: Speaker } = {}) {
+  document.body.innerHTML = '<div id="app"></div>';
+  const root = document.querySelector<HTMLElement>('#app')!;
+  const storage = options.storage ?? createMemoryStorage();
+  const speech = fakeSpeech(options.lineMs);
+  createApp({
+    doc: document,
+    root,
+    storage: () => storage,
+    speaker: options.speaker ?? speech.speaker,
+    now: () => Date.now(),
+    rng: Math.random,
+    ...(options.plan ? { plan: (child: ChildState, _game: string, now: number) => options.plan!(child, now) } : {}),
+  });
+  return { root, storage, speech };
+}
+
+export function click(el: Element | null | undefined): void {
+  if (!el) throw new Error('nothing to click');
+  (el as HTMLElement).click();
+}
+
+export function setHidden(hidden: boolean): void {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+/** The pad buttons on screen, by value. */
+export function padButton(root: HTMLElement, value: number): HTMLElement | null {
+  return root.querySelector<HTMLElement>(`.num-btn[data-value="${value}"]`);
+}
+
+export function countersVisible(root: HTMLElement): boolean {
+  return root.querySelector('[data-counters]')?.getAttribute('visibility') === 'visible';
+}
+
+// ---- Questions and plans
+
+export function seeQuestion(over: Partial<QuestionSpec> & { count: number; target?: number }): QuestionSpec {
+  const { count, target = 5, ...rest } = over;
+  return {
+    skill: 'k-see-to-5',
+    stage: 'counters',
+    itemKey: `see:${count}/${target}`,
+    fact: { kind: 'see', count, target },
+    frame: target === 5 ? 'five-frame' : 'ten-frame',
+    showCounters: true,
+    flashMs: 3000,
+    equation: 'none',
+    expected: [count, target - count],
+    needsHearing: false,
+    makeTen: null,
+    ...rest,
+  };
+}
+
+export function blankQuestion(count: number): QuestionSpec {
+  return seeQuestion({ count, stage: 'blank', showCounters: false, flashMs: null, expected: [5 - count], needsHearing: true });
+}
+
+export function qstep(question: QuestionSpec, kind: AnswerKind = 'practice'): PlanStep {
+  const helped = kind === 'practice' || kind === 'warmup';
+  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
+}
+
+export function planOf(...steps: PlanStep[]): SessionPlan {
+  return { game: 'flash-frame', steps };
+}
+
+// ---- Saved states
+
+export function passCounters(state: ChildState, skill: SkillId, now: number): ChildState {
+  let s = state;
+  for (let i = 0; i < 10; i++) {
+    s = recordAnswer(s, { skill, stage: 'counters', itemKey: 'x', firstTryCorrect: true, kind: 'practice', muted: false, responseMs: 1 }, now).state;
+  }
+  return s;
+}
+
+/** Rex with every stage of k-see-to-5 mastered except the speed stage, whose third check is due today. */
+export function rexOneCheckFromMastery(now: number): string {
+  const raw = JSON.parse(serialize(createChildState('rex')));
+  const today = dayNumber(now);
+  const stages = raw.skills['k-see-to-5'].stages;
+  for (const stage of ['counters', 'blank', 'numerals', 'missing']) {
+    stages[stage] = { ...stages[stage], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 9, checksPassed: 3, masteredDay: today - 2 };
+  }
+  stages.fast = { ...stages.fast, status: 'awaitingChecks', gatePassedEver: true, gatePassedDay: today - 7, checksPassed: 2, lastCheckDay: today - 3, flashIndex: 4 };
+  return JSON.stringify(raw);
+}
+
+/** Six fast-stage check questions on k-see-to-5. */
+export function fastChecks(): PlanStep[] {
+  return [1, 2, 3, 4, 2, 3].map((count) => qstep(seeQuestion({ count, stage: 'fast', flashMs: 500 }), 'check'));
+}
+
+/**
+ * A speaker like some devices: a line in flight when the page is hidden ends
+ * "unheard" rather than "cancelled", and stop() does nothing. Lines end after `lineMs`.
+ */
+export function unheardWhenHiddenSpeaker(lineMs = 300) {
+  const said: { text: string; outcome: SpeakResult['outcome'] | 'speaking' }[] = [];
+  let unlocks = 0;
+  const speaker: Speaker = {
+    available: true,
+    say(u) {
+      const line = { text: utteranceText(u), outcome: 'speaking' as SpeakResult['outcome'] | 'speaking' };
+      said.push(line);
+      return new Promise((resolve) => {
+        const end = (outcome: SpeakResult['outcome']) => {
+          if (line.outcome !== 'speaking') return;
+          line.outcome = outcome;
+          document.removeEventListener('visibilitychange', onHide);
+          resolve({ outcome });
+        };
+        const onHide = () => {
+          if (document.hidden) end('unheard');
+        };
+        document.addEventListener('visibilitychange', onHide);
+        setTimeout(() => end('heard'), lineMs);
+      });
+    },
+    stop() {},
+    unlock() {
+      unlocks++;
+    },
+    resume() {},
+    hasStarted: () => said.length > 0,
+  };
+  return { speaker, said, unlocks: () => unlocks };
+}

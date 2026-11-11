@@ -1,0 +1,187 @@
+/**
+ * The session runner: a pure, game-agnostic state machine that walks one
+ * session plan and produces the Answer objects for recordAnswer.
+ *
+ * No DOM, no timers: the view tells it when the picture was shown and hidden,
+ * when a tap happened and when to move on, and passes the clock in each event.
+ *
+ * Per question:
+ *   ready -> flash (only when the question flashes) -> answer part 0 .. n-1
+ *   -> celebrate (right in the end) | moveOn (unhelped miss, or after a second miss)
+ * Each part gets its own first try. A wrong first try on a helped question
+ * reveals the model (`helped: true`) and the child fixes that part with it in
+ * view. A wrong fix shows the answer (`showAnswer`) and the question goes on.
+ * firstTryCorrect: every part right first time. secondTryCorrect false: some fix was wrong. An unhelped question (check,
+ * placement) moves on neutrally after a wrong first try.
+ *
+ * The plan step's meta is read only as docs/engine.md allows: `kind` is sent
+ * back, `hints` decides reveal-and-fix after a wrong first try, and `scored`
+ * false skips producing an answer. Nothing before the first answer depends on it.
+ */
+import type { Answer, PlanStep, QuestionStep, SessionPlan } from '../engine';
+
+export type Phase =
+  /** The question is up, the picture not yet shown. The view says its "look" line, then sends `show`. */
+  | { readonly kind: 'ready' }
+  /** The picture is showing for `question.flashMs`; the view sends `flashEnded`. */
+  | { readonly kind: 'flash' }
+  /** Waiting for a tap on answer part `part`. `helped`: the model is in view after a wrong first try. */
+  | { readonly kind: 'answer'; readonly part: number; readonly helped: boolean }
+  /** After a second miss: the answer to `part` is shown with the model. `next` goes on. */
+  | { readonly kind: 'showAnswer'; readonly part: number }
+  /** The question ended right. A short celebration; `next` goes on. */
+  | { readonly kind: 'celebrate' }
+  /** The question ended without a celebration; `next` goes on. */
+  | { readonly kind: 'moveOn' }
+  | { readonly kind: 'playBreak' }
+  | { readonly kind: 'finished' };
+
+export type RunnerEvent =
+  | { readonly type: 'show' }
+  | { readonly type: 'flashEnded'; readonly now: number }
+  | { readonly type: 'tap'; readonly value: number; readonly now: number }
+  | { readonly type: 'next'; readonly now: number }
+  /** Speech was unavailable or failed for this question's prompt (the voice gate). */
+  | { readonly type: 'speechFailed' }
+  /** The question's prompt was heard (for example on a repeat): clears an earlier `speechFailed`. */
+  | { readonly type: 'speechHeard' }
+  /** The page was hidden before the first answer: the flash may not have been seen. */
+  | { readonly type: 'interrupted' };
+
+interface Progress {
+  /** Every part so far was right on its first try. */
+  readonly firstTryCorrect: boolean;
+  /** Every fix so far was right; null when no fix was needed. */
+  readonly secondTryCorrect: boolean | null;
+  readonly muted: boolean;
+  /** When the first part was asked. */
+  readonly askedAt: number | null;
+  readonly responseMs: number | null;
+}
+
+export interface RunnerState {
+  readonly plan: SessionPlan;
+  readonly index: number;
+  /** The current plan step, or null when finished. */
+  readonly step: PlanStep | null;
+  readonly phase: Phase;
+  readonly progress: Progress;
+}
+
+export interface StepResult {
+  readonly state: RunnerState;
+  /** An answer to record, produced when a scored question ends. */
+  readonly answer: Answer | null;
+}
+
+const FRESH: Progress = { firstTryCorrect: true, secondTryCorrect: null, muted: false, askedAt: null, responseMs: null };
+
+function enter(plan: SessionPlan, index: number, now: number): RunnerState {
+  const st = plan.steps[index] ?? null;
+  const base = { plan, index, step: st, progress: FRESH };
+  if (!st) return { ...base, phase: { kind: 'finished' } };
+  if (st.type === 'playBreak') return { ...base, phase: { kind: 'playBreak' } };
+  if (st.question.flashMs !== null) return { ...base, phase: { kind: 'ready' } };
+  return { ...base, phase: { kind: 'answer', part: 0, helped: false }, progress: { ...FRESH, askedAt: now } };
+}
+
+export function startSession(plan: SessionPlan, now: number): RunnerState {
+  return enter(plan, 0, now);
+}
+
+const same = (state: RunnerState): StepResult => ({ state, answer: null });
+
+function answerFor(st: QuestionStep, p: Progress): Answer | null {
+  if (!st.meta.scored) return null;
+  const q = st.question;
+  return {
+    skill: q.skill,
+    stage: q.stage,
+    itemKey: q.itemKey,
+    firstTryCorrect: p.firstTryCorrect,
+    ...(p.firstTryCorrect || p.secondTryCorrect === null ? {} : { secondTryCorrect: p.secondTryCorrect }),
+    kind: st.meta.kind,
+    muted: p.muted,
+    responseMs: p.responseMs ?? 0,
+  };
+}
+
+/** The question is over: produce its answer and show the ending phase. */
+function endQuestion(state: RunnerState, st: QuestionStep, progress: Progress, phase: Phase): StepResult {
+  return { state: { ...state, progress, phase }, answer: answerFor(st, progress) };
+}
+
+function afterPart(state: RunnerState, st: QuestionStep, progress: Progress, part: number): StepResult {
+  // Each part gets its own first try (and, on a helped question, its own fix).
+  if (part + 1 < st.question.expected.length) {
+    return same({ ...state, progress, phase: { kind: 'answer', part: part + 1, helped: false } });
+  }
+  const right = progress.firstTryCorrect || progress.secondTryCorrect === true;
+  return endQuestion(state, st, progress, right ? { kind: 'celebrate' } : { kind: 'moveOn' });
+}
+
+function onTap(state: RunnerState, st: QuestionStep, value: number, now: number): StepResult {
+  const { phase } = state;
+  if (phase.kind !== 'answer') return same(state);
+  let progress = state.progress;
+  if (progress.responseMs === null && progress.askedAt !== null) {
+    progress = { ...progress, responseMs: Math.max(0, now - progress.askedAt) };
+  }
+  const right = value === st.question.expected[phase.part];
+  if (phase.helped) {
+    if (right) return afterPart(state, st, { ...progress, secondTryCorrect: progress.secondTryCorrect ?? true }, phase.part);
+    progress = { ...progress, secondTryCorrect: false };
+    const last = phase.part + 1 >= st.question.expected.length;
+    const shown: Phase = { kind: 'showAnswer', part: phase.part };
+    return last ? endQuestion(state, st, progress, shown) : same({ ...state, progress, phase: shown });
+  }
+  if (right) return afterPart(state, st, progress, phase.part);
+  progress = { ...progress, firstTryCorrect: false };
+  if (!st.meta.hints) return endQuestion(state, st, progress, { kind: 'moveOn' });
+  return same({ ...state, progress, phase: { kind: 'answer', part: phase.part, helped: true } });
+}
+
+export function step(state: RunnerState, event: RunnerEvent): StepResult {
+  const st = state.step;
+  const { phase } = state;
+  switch (event.type) {
+    case 'show':
+      return phase.kind === 'ready' ? same({ ...state, phase: { kind: 'flash' } }) : same(state);
+    case 'flashEnded':
+      if (phase.kind !== 'flash') return same(state);
+      return same({
+        ...state,
+        phase: { kind: 'answer', part: 0, helped: false },
+        progress: { ...state.progress, askedAt: event.now },
+      });
+    case 'tap':
+      return st?.type === 'question' ? onTap(state, st, event.value, event.now) : same(state);
+    case 'speechFailed':
+      return st?.type === 'question' && !state.progress.muted
+        ? same({ ...state, progress: { ...state.progress, muted: true } })
+        : same(state);
+    case 'speechHeard':
+      return st?.type === 'question' && state.progress.muted
+        ? same({ ...state, progress: { ...state.progress, muted: false } })
+        : same(state);
+    case 'interrupted': {
+      if (st?.type !== 'question' || st.question.flashMs === null) return same(state);
+      const untouched = state.progress.responseMs === null;
+      const early = phase.kind === 'ready' || phase.kind === 'flash' || (phase.kind === 'answer' && phase.part === 0 && !phase.helped);
+      return untouched && early && phase.kind !== 'ready'
+        ? same({ ...state, phase: { kind: 'ready' }, progress: { ...FRESH, muted: state.progress.muted } })
+        : same(state);
+    }
+    case 'next': {
+      if (phase.kind === 'showAnswer' && st?.type === 'question') {
+        const last = phase.part + 1 >= st.question.expected.length;
+        if (!last) return same({ ...state, phase: { kind: 'answer', part: phase.part + 1, helped: false } });
+        return same(enter(state.plan, state.index + 1, event.now));
+      }
+      if (phase.kind === 'celebrate' || phase.kind === 'moveOn' || phase.kind === 'playBreak') {
+        return same(enter(state.plan, state.index + 1, event.now));
+      }
+      return same(state);
+    }
+  }
+}

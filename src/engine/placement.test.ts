@@ -99,6 +99,19 @@ describe('grade 1 placement of the kindergarten skills', () => {
     expect(rec.stages.fast).toEqual(fastBefore);
   });
 
+  it('a check answer on a stage that is not offered is not scored', () => {
+    // After the slip the speed stage's check is still due, but the stage is not offered.
+    let s = play(fresh, 'k-see-to-5', 'counters', ok(4), NOW, 'placement').state;
+    s = passGate(s, 'k-see-to-5', 'fast', NOW);
+    s = trackCheck(s, 'k-see-to-5', ok(DEFAULTS.checkLength), 11).state;
+    s = trackCheck(s, 'k-see-to-5', miss(DEFAULTS.checkLength), 13).state;
+    const day = at(2026, 11, 13, 18);
+    expect(dueChecks(s, day).map((d) => d.stage)).toEqual(['fast']);
+    const r = play(s, 'k-see-to-5', 'fast', ok(DEFAULTS.checkLength), day, 'check');
+    expect(r.scored).toBe(0);
+    expect(r.state).toEqual(s);
+  });
+
   it('a failed track check slips the skill back to practice at the counters stage', () => {
     let s = play(fresh, 'k-split-to-10', 'counters', ok(4), NOW, 'placement').state;
     expect(s.skills['g1-pairs-to-10']!.stages.counters!.status).toBe('practice');

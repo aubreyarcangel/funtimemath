@@ -56,7 +56,7 @@ export {
   type SessionPlan,
 } from './plan';
 export { tryOutState } from './tryout';
-export { adultSummary, type SkillRating, type SkillSummary, type StageSummary } from './summary';
+export { adultSummary, type AdultSummary, type SkillRating, type SkillSummary, type StageSummary } from './summary';
 export {
   MIGRATIONS,
   SaveLoadError,

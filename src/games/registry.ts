@@ -10,9 +10,6 @@ import { bondBuilder } from './bond-builder';
 import { flashFrame } from './flash-frame';
 import type { Decor } from './shared/view';
 
-/** What a theme adds around a game: the creature shown with a celebration. */
-export type GameDecor = Decor;
-
 export interface GameModule {
   readonly id: GameId;
   /** The spoken name, for the hub. */
@@ -26,7 +23,7 @@ export interface GameModule {
   readonly presentSteps?: PresentSteps;
   /** What to say on entering the runner's current state; also what the repeat button says. */
   prompt(runner: RunnerState): Utterance | null;
-  render(doc: Document, runner: RunnerState, decor: GameDecor): HTMLElement;
+  render(doc: Document, runner: RunnerState, decor: Decor): HTMLElement;
 }
 
 export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder];

@@ -12,8 +12,6 @@ import type { RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
 import { eq, num, plus, type Pad, type Token } from '../shared/view';
 
-export type { Token };
-
 export interface Presentation {
   readonly picture: { readonly layout: FrameLayout; readonly counters: 'shown' | 'hidden' } | null;
   readonly numerals: readonly Token[] | null;

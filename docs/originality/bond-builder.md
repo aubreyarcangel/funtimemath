@@ -46,6 +46,10 @@ What ours shows: at the counters stage a five or ten frame full of teal counters
 
 Nothing here needs a decision. If the owner wants more distance from the one shared picture, it is the numerals-stage bond (circle over two circles) against Mystery Numbers (`kindergarten-worksheets/02tt30.pdf` p6). That shape is the standard number bond and the ADR allows it. What ours already does differently: no joining lines, no finger pictures, total given and a part missing, one at a time.
 
+## Breakapart (checked 2026-11-11 from four screenshots)
+
+See [make-ten-mover.md](make-ten-mover.md) for what the screenshots show. Against Bond builder: his game breaks a number apart inside a written sum, to use a strategy, by picking from four tiles against a clock. Bond builder shows a total and its parts as counters and as one joined bond, and asks for the total or a part on an open pad, untimed. Name: clear. Mechanic: **generic overlap only** (splitting a number into two parts). Layout: clear (his bond is two square boxes under a number in an equation; ours is a round bond on its own, with the total on top).
+
 ## What this page could not check
 
 His online games (Breakapart, Math Limbo and any others) are not in the material and were not checked. The material has no screen of any online bond tool of his.

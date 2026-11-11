@@ -49,6 +49,19 @@ The one pair to look at: **our adding-across-10 counters stage against his "Shif
 - Why it is flagged anyway: his lessons put the same steps in the same order, and we never see their screens, so layout cannot be compared.
 - No change is suggested. If the owner looks at his Shift lessons and finds the frames, highlighting or wording close, the places to vary are the counters stage's look and wording.
 
+## Breakapart (checked 2026-11-11 from four screenshots)
+
+The owner shared four screenshots: `reference/greg-tang/online-games/breakapart-*.png` (the mode list, the addition strategies, and one Doubles question at two moments). No Make 10 question was seen; its screen is assumed to be the same form with other labels.
+
+| | His game, as the screenshots show it | Make-ten mover | Verdict |
+| --- | --- | --- | --- |
+| Name | Breakapart | Make-ten mover | clear. "Break apart" is also his ordinary teaching phrase, and from 2026-11-11 our spoken lines may say it as a verb (rule book R9). It is never a title or a label in the product, and must not become one |
+| What the child does | A written sum (8 + 9 = box) with a bond hanging under the second number: two boxes with word labels. The child fills the boxes in order, then the total, each time by picking one of four number tiles. Strategies: Doubles, Make 10, Make 100, Partial Sums, each at two difficulties; also subtraction, multiplication and division | Counters on a ten frame and a second number beside it. The child answers "What goes with 8 to make 10?" on a full number pad, the group moves, then the child gives the total. Later stages: blank frame, numerals, missing part | **generic overlap only** in the idea (break the second number apart to make ten, then add the rest: make-10, which ADR 0005 allows). The play is different: his is symbols and a choice of four, ours is counters and an open pad |
+| Time and scoring | A running clock; a wrong pick or a hint adds 5 seconds; five problems a round | Untimed; no score; no penalty; no fixed round | clear |
+| Layout | Equation across the top, the bond's two square boxes directly under the second number with a caret joining them, four large tiles in a row, a hint button | A picture panel; from fidelity round 1 a round joined bond and two written steps stand beside each other in the celebration and in help, shown to the child, not filled in | **close: keep it different.** Ours shows the same bond-and-steps idea. It is not his layout today, because the bond is round, sits beside the steps, is not filled in by the child, and there are no choice tiles |
+
+**A limit this sets on future work.** Rule R56 of the rule book would put the bond directly under the number that is broken apart. Doing that with boxes the child fills in order, or with a row of answer choices, would recreate this game's screen. If the bond is ever moved under the number, it stays a drawn bond that the app shows, with the open number pad, and this page is checked again first.
+
 ## What this page could not check
 
 His online games (Minus Mania, Numskill, Breakapart, Funny Numbers and any others) are not in the material and were not checked. The Shift lessons and his place value tools are described aloud only. Subtraction methods are compared with what he demonstrates in the transcripts, not with a worksheet, because no worksheet in the material subtracts across ten.

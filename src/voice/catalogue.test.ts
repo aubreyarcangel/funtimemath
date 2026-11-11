@@ -24,6 +24,20 @@ describe('spoken line catalogue', () => {
     expect(utteranceText(LINES.offScreen('grown-up', { kind: 'bond', total: 5, part: 2 }))).toBe('Tell a grown-up. 5 is 2 and how many?');
   });
 
+  it('Make-ten mover’s facts get the general off-screen prompt, every kind (app.md, Interpretations 34, 36 and 38)', () => {
+    const facts = [
+      { kind: 'add', a: 8, b: 6 },
+      { kind: 'next-ten', n: 65 },
+      { kind: 'add-across', a: 87, b: 7 },
+      { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' },
+    ] as const;
+    for (const fact of facts) {
+      for (const kind of ['fingers', 'cubes', 'grown-up'] as const) {
+        expect(utteranceText(LINES.offScreen(kind, fact)), `${fact.kind} ${kind}`).toBe('Tell a grown-up about your game!');
+      }
+    }
+  });
+
   it('says adding across 10 by making ten', () => {
     expect(utteranceText([LINES.gameName('make-ten-mover')])).toBe('Make-ten mover!');
     expect(utteranceText([LINES.hereAreTwo(8, 6)])).toBe('Here are 8 and 6.');

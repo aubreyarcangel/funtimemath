@@ -65,10 +65,11 @@ describe('Make-ten mover view', () => {
     const panel = el.querySelector('.numerals')!;
     expect(panel.querySelector('.tok.box')).not.toBeNull();
     expect([...panel.querySelectorAll('.work:not(.place) .step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=']);
-    // Under it, in the same place, the work's kept place: hidden, as it is with the answer.
+    // Under it, in the same place, the work's kept place: hidden, the work's shape with the answer's room,
+    // every digit a figure space, so no number is in it.
     const place = panel.querySelector('.work-slot > .work.place')!;
     expect(place.getAttribute('aria-hidden')).toBe('true');
-    expect([...place.querySelectorAll('.step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=14']);
+    expect([...place.querySelectorAll('.step')].map((s) => s.textContent)).toEqual([' + =  ', '  + =  ']);
     // The counters stage has no equation: the work has the panel to itself, above the picture.
     const counters = render(drive(runner(add(8, 6)), [tap(2), moved, tap(13)]));
     expect(counters.querySelector('.numerals .work')).not.toBeNull();
@@ -194,6 +195,24 @@ describe('a hidden room shows nothing', () => {
     expect(visibleInRoom).toBeGreaterThan(0);
     // so the stylesheet hides the room and everything in it: nothing in it can show itself.
     expect(css).toMatch(/\.picture\.room, \.picture\.room \* \{ visibility: hidden; \}/);
+  });
+
+  it('the work’s kept place holds no number: the answer is nowhere in the page until the work is shown', () => {
+    const across = (stage: Stage, a: number, b: number) => buildQuestion({ skill: 'g1-add-across-next-ten', stage, fact: { kind: 'add-across', a, b }, flashMs: 3000 });
+    for (const q of [add(8, 6, 'numerals'), add(8, 6, 'missing'), across('numerals', 87, 7), across('missing', 22, 9)]) {
+      const panel = render(runner(q)).querySelector('.numerals')!;
+      const place = panel.querySelector('.work-slot > .work.place')!;
+      expect(place, q.itemKey).not.toBeNull();
+      // Every piece of text in the panel, and everything it would say, as whole numbers.
+      const texts = [...panel.querySelectorAll('*')].flatMap((e) => [
+        ...[...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? ''),
+        e.getAttribute('aria-label') ?? '',
+      ]);
+      const numbers = texts.flatMap((t) => t.match(/\d+/g) ?? []);
+      expect(numbers, q.itemKey).not.toContain(String(q.expected[0]));
+      expect(place.textContent, q.itemKey).not.toMatch(/\d/);
+      expect(place.querySelector('[aria-label]'), q.itemKey).toBeNull();
+    }
   });
 });
 

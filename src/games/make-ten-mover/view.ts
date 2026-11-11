@@ -35,6 +35,20 @@ function place(doc: Document, p: Picture): HTMLElement {
 }
 
 /**
+ * Empties the work's kept place: every digit becomes a figure space (a digit's
+ * width), and nothing in it is labelled, so it keeps the work's size but holds
+ * no number, and the answer is not in the page before the work is shown.
+ */
+function blank(el: HTMLElement): HTMLElement {
+  el.setAttribute('aria-hidden', 'true');
+  for (const e of [el, ...el.querySelectorAll('*')]) {
+    e.removeAttribute('aria-label');
+    for (const n of e.childNodes) if (n.nodeType === 3) n.textContent = (n.textContent ?? '').replace(/\d/g, '\u2007');
+  }
+  return el;
+}
+
+/**
  * Taller than two ten frames: within 100 the picture has a row of small tens on
  * top, and the subtracting picture has the taken counters' place above its frames.
  */
@@ -51,7 +65,7 @@ function written(doc: Document, p: Presentation): HTMLElement {
   const cls = ['numerals', labels ? 'labelled' : '', p.work || p.workPlace ? 'with-work' : ''].filter(Boolean).join(' ');
   const work = (w: NonNullable<Presentation['work']>, place = false) => {
     const el = renderWork(doc, w, `work${w.bond.labels ? ' labels' : ''}${place ? ' place' : ''}`);
-    if (place) el.setAttribute('aria-hidden', 'true');
+    if (place) blank(el);
     return el;
   };
   // A written adding question keeps the work's place, hidden, from the start; the work, once shown,

@@ -5,6 +5,7 @@
  * baby proportions, the big shiny eyes, freckles on his back and coral plates.
  */
 import { deep, relative } from './colour';
+import { dinosaurPlaces } from './dinosaurs-places';
 import { cloud, hills, linear, meadow, radial, sparkle, sun, svg, tuft, twinkle } from './sky';
 import type { Colours, Pose, World } from './types';
 
@@ -234,4 +235,5 @@ export const dinosaurWorld: World = {
   colours: own,
   masteryColours: { body: '#e886d6', belly: '#fff0f6', accent: '#fffdf2' },
   egg,
+  places: dinosaurPlaces,
 };

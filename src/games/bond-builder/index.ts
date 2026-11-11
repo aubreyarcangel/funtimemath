@@ -1,5 +1,4 @@
 /** Bond builder: a total split into two parts; say the missing part. See docs/teaching/bond-builder.md. */
-import { layoutSplit, renderSplit } from '../../pictures';
 import type { RunnerState } from '../../session';
 import { LINES } from '../../voice';
 import type { GameModule } from '../registry';
@@ -9,7 +8,7 @@ import { renderBondBuilder } from './view';
 export const bondBuilder: GameModule = {
   id: 'bond-builder',
   name: [LINES.gameName('bond-builder')],
-  tile: (doc) => renderSplit(doc, layoutSplit('ten-frame', 8, 3), { kind: 'uncovered' }),
+  colour: { sky: '#e8559c', ink: '#9b1f58' },
   presentSteps,
   canPresent,
   prompt: (runner: RunnerState) => present(runner).prompt,

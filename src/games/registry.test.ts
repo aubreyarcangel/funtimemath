@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill, type GameId } from '../engine';
+import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
 import { BUILT_GAMES, GAME_MODULES, IN_PROGRESS_GAMES, gameModule } from './registry';
 
 /** Every question the engine can build for a game's skills: each fact at each stage. */
@@ -43,5 +44,56 @@ describe('game registry', () => {
 
   it('every module has its own id', () => {
     expect(new Set(GAME_MODULES.map((g) => g.id)).size).toBe(GAME_MODULES.length);
+  });
+});
+
+describe('each game’s own colour', () => {
+  const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const hue = (hex: string) => {
+    const [r, g, b] = channels(hex) as [number, number, number];
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+  const hueGap = (a: string, b: string) => {
+    const d = Math.abs(hue(a) - hue(b));
+    return Math.min(d, 360 - d);
+  };
+  /** WCAG relative luminance and contrast ratio. */
+  const luminance = (hex: string) => {
+    const [r, g, b] = channels(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  it('every game has one: a sky for its hub tile and an ink for its name, and no two games share a sky', () => {
+    for (const g of GAME_MODULES) {
+      expect(g.colour.sky, g.id).toMatch(/^#[0-9a-f]{6}$/);
+      expect(g.colour.ink, g.id).toMatch(/^#[0-9a-f]{6}$/);
+    }
+    const skies = GAME_MODULES.map((g) => g.colour.sky);
+    expect(new Set(skies).size).toBe(skies.length);
+    // Three games: three hues well apart (orange, pink, blue), so colour alone already tells them apart.
+    for (const [i, a] of GAME_MODULES.entries()) {
+      for (const b of GAME_MODULES.slice(i + 1)) expect(hueGap(a.colour.sky, b.colour.sky), `${a.id} / ${b.id}`).toBeGreaterThanOrEqual(45);
+    }
+  });
+
+  it('keeps its sky clear of the tens and ones colours, as the profile colours are', () => {
+    for (const g of GAME_MODULES) {
+      expect(hueGap(g.colour.sky, TENS_COLOUR), g.id).toBeGreaterThanOrEqual(40);
+      expect(hueGap(g.colour.sky, ONES_COLOUR), g.id).toBeGreaterThanOrEqual(40);
+    }
+  });
+
+  it('writes its name in an ink that reads on the white name pill (at least 7:1) and is its own hue', () => {
+    for (const g of GAME_MODULES) {
+      expect(contrast(g.colour.ink, '#ffffff'), g.id).toBeGreaterThanOrEqual(7);
+      expect(hueGap(g.colour.ink, g.colour.sky), g.id).toBeLessThanOrEqual(15);
+    }
   });
 });

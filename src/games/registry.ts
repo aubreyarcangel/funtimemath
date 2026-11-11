@@ -15,12 +15,24 @@ import { flashFrame } from './flash-frame';
 import { makeTenMover } from './make-ten-mover';
 import type { Decor } from './shared/view';
 
+/**
+ * A game's own colour, the same in every world: part of what the game is, so a
+ * child who cannot read knows it by its colour as well as by its place (the
+ * theme draws the place; app.md, Interpretation 40). Kept clear of the tens and
+ * ones colours and of the highlight's gold (tested).
+ */
+export interface GameColour {
+  /** The sky of the game's place on its hub tile. */
+  readonly sky: string;
+  /** The game's written name, on the tile's white name pill. */
+  readonly ink: string;
+}
+
 export interface GameModule {
   readonly id: GameId;
-  /** The spoken name, for the hub. */
+  /** The spoken name, for the hub; also the name written on its tile. */
   readonly name: Utterance;
-  /** The hub tile's picture. */
-  tile(doc: Document): Element;
+  readonly colour: GameColour;
   /** Whether the game can present this question. A built game can present every question of its skills. */
   canPresent(question: QuestionSpec): boolean;
   /**

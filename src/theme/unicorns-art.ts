@@ -6,6 +6,7 @@
  * flower tucked behind her ear.
  */
 import { deep, relative } from './colour';
+import { unicornPlaces } from './unicorns-places';
 import { cloud, flower, hills, linear, meadow, radial, rainbow, sparkle, sun, svg, twinkle } from './sky';
 import type { Colours, Pose, World } from './types';
 
@@ -217,4 +218,5 @@ export const unicornWorld: World = {
   colours: own,
   masteryColours: { body: '#7fe0a0', belly: '#f0fff9', accent: '#fffdf2' },
   egg,
+  places: unicornPlaces,
 };

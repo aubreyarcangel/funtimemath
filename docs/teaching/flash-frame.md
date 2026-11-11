@@ -54,12 +54,23 @@ Rule numbers are from [rules.md](rules.md); the source codes are its.
 | Never rush | R119 to R121 | KE "should they be rushed? Never" | Answers untimed; the flash is a display time only |
 | Position words: top and bottom, never left and right | R16, R139 | SC, PD | No line says left or right (tested) |
 
-Deliberate differences (each needs the owner's agreement; none is agreed yet):
+Deliberate differences, **owner agreed, 2026-11-11**:
 
-- **The flash starts at 3 seconds** and steps down to 0.5 s; he gives nothing above 1 s (R118). Judgement, recorded in the engine.
-- **One form for 1 to 5**, the one-row five frame; his kindergarten sheets use both a strip of five and a two-row frame (R41). Judgement.
-- **Teens and seeing to 100**: he has kindergarten see quantities to 100 over the year (R95); our kindergarten stops at teens (ADR 0001 cap, to widen when built).
-- **Comparing two quantities side by side** (R48, R90, R97) is not in this game.
+- **"Were you right?" is not asked after the reveal** (R22, R127). After a wrong first try the model appears and the child fixes the answer; nothing asks them to say whether they were right.
+- **16 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+
+Differences not yet agreed (judgement, for the owner):
+
+- **The flash starts at 3 seconds** and steps down to 0.5 s; he gives nothing above 1 s (R118). Recorded in the engine.
+- **One form for 1 to 5**, the one-row five frame; his kindergarten sheets use both a strip of five and a two-row frame (R41).
+
+Not built yet (open, not agreed differences):
+
+- **Quantities to 100 in kindergarten** (R95): the owner decided on 2026-11-11 that kindergarten sees quantities to 100, as he places it; our kindergarten stops at teens until it is built (the ADR 0001 cap widens then).
+- **Comparing two quantities side by side** (R15, R48, R90, R97).
+- **Showing the picture again on request** (R117): a first miss shows the model and lets it stay, but the child cannot ask for the flash again.
+- **A teen's go-to bond as expanded form** (R61), said as a bond.
+- **"Show me" and "How do you know?"** (R17, R18).
 
 ## Sources
 

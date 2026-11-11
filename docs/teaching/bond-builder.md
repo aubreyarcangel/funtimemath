@@ -27,9 +27,7 @@ Bond builder opens for a kindergarten child once `k-see-to-5` passes its counter
 
 Help, a wrong fix ("It's 5. 2 and 3 make 5."), the celebration ("2 and 3 make 5.", equal parts "3 and 3 make 6. Two groups of 3 is 6.") and delayed checks are as for a split, below.
 
-## Splitting a total (the missing part)
-
-## What the child does, and why
+## Splitting a total (the missing part): what the child does, and why
 
 | Stage | What the child sees and hears | Answer | Why |
 | --- | --- | --- | --- |
@@ -63,22 +61,36 @@ Rule numbers are from [rules.md](rules.md); the source codes (KE, PD, SC, BW, DT
 | Never "5 plus what equals 6", "5 and what make 6" | R8, R140 | KE "instead of five plus what equals six" | Not said anywhere (tested over every skill and stage) |
 | The bond drawn: total on top, parts below, joined, parts smaller | R52, R53, R54 | K 02tt30 p.6 (shape); PD "parts are drawn smaller", "I standardize on that symbol" | One bond symbol, the same in every game |
 | Label part, part, total while learning; unknown as a question mark | R55 | KE "label things part, part, total", "question mark is fine" | The bond's circles are labelled; a missing-part equation's numbers are labelled under them; the unknown is "?" in the bond, a box in an equation |
-| Show the views together | R27, R28 | PD "doing it all at the same time" | The bond stands with the counters on every picture stage |
+| Show the views together | R27; R28 partly | PD "doing it all at the same time" | The bond stands with the counters on every picture stage. Partly R28: the missing stage shows the equation without the bond, the counters show only with the model after a wrong first try on a written stage, and the equation is never shown with the counters |
 | Every way to make a number | R66 | SC "all the ways to make a nine" | Every split of each total is an item |
-| A double is not the first bond | R68, R137 | PD "expanded form by a mile"; KE "maybe you don't pick a double" | Never the first question of an unanswered stage |
+| A double is not the first bond | R137; R68 partly | PD "expanded form by a mile"; KE "maybe you don't pick a double" | Never the first question of a stage the child has not answered, in placement, warm-ups, checks and practice (R137). Partly R68: the rest of it (expanded form first, easy bonds before odd ones) is not built (below) |
 | Equal groups said as groups | R14, R89 | DT "two groups of four" | "3 and 3 make 6. Two groups of 3 is 6.": the parts as the card shows them, then the groups |
 | Groups, not ones; no scattered counters | R43, R44 | SC "I don't want to be working in ones" | Counters in rows of five; the part moves as one group |
-| Predict, then check | R36, R127 | PD "we always predict then we do it" | The counters stage's tap, split and cover; the cover lifts after the answer |
+| Predict, then check | R36; R127 partly | PD "we always predict then we do it" | The counters stage's tap, split and cover; the cover lifts after the answer. Partly R127: "Were you right?" is not asked (an agreed difference, below) |
 | Never rush | R119, R120 | KE "should they be rushed? Never" | Answers untimed; only the fast stage's picture flashes |
 
-Deliberate differences (each needs the owner's agreement; none is agreed yet):
+Deliberate differences, **owner agreed, 2026-11-11**:
 
-- **The joins as their own skills.** His material gives the order (inferred) but no split into skills; we made the total-from-parts form a skill of its own in each range so it gets the whole counters-to-missing path before the split. Judgement.
-- **A missing-part equation is labelled under its numbers**, not drawn as a bond beside it. R55 says to label the bond; we label the equation's numbers so the missing stage stays an equation. Judgement.
-- **The ten is not drawn in a ring** anywhere in Bond builder (no make-ten move here); R50 does not apply.
-- **The blank stage shows the bond with no numbers**, so the numbers stay only spoken (the voice gate). Judgement.
-- **The off-screen prompt says "total" and "part"** with no picture in front of the child; the words were labelled on screen during the session. R55 asks for the labels while learning. Judgement.
+- **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts, the cover lifts, and nothing asks them to say whether they were right.
+- **16 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+
+Differences not yet agreed (judgement, for the owner):
+
+- **The joins as their own skills.** His material gives the order (inferred) but no split into skills; we made the total-from-parts form a skill of its own in each range so it gets the whole counters-to-missing path before the split.
+- **A missing-part equation is labelled under its numbers**, not drawn as a bond beside it. R55 says to label the bond; we label the equation's numbers so the missing stage stays an equation.
+- **The blank stage shows the bond with no numbers**, so the numbers stay only spoken (the voice gate).
+- **The off-screen prompt says "total" and "part"** with no picture in front of the child; the words were labelled on screen during the session. R55 asks for the labels while learning.
 - **Predict, then check, at age 5** (R36) is his, but he says it to adults; whether it works at 5 is open (Q9).
+
+Not a difference: **the ten is not drawn in a ring** anywhere in Bond builder; there is no make-ten move here, so R50 does not apply.
+
+Not built yet (open, not agreed differences):
+
+- **The four equations of one bond** (R59), and showing a frame as equal groups both ways (R62).
+- **A teen's go-to bond as expanded form** (R61) and **moving one counter to find another split** (R67).
+- **"Expanded form first, easy bonds before odd ones"** (R68), beyond the guard that a double is never the first question of a stage.
+- **The child moving the part themselves** (R33, R34): the child taps and the app moves the group.
+- **"Show me" and "How do you know?"** (R17, R18).
 
 ## Sources
 

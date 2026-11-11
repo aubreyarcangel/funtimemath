@@ -233,3 +233,46 @@ describe('a collection from a newer app', () => {
     expect(storage.getItem('funtimemath:collection:rex')).toBe(newer);
   });
 });
+
+describe('a collection whose storage cannot be reached', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it('gets no mastery creatures restored from the skill model, so none is shown again on every rest card', async () => {
+    const inner = createMemoryStorage();
+    const raw = JSON.parse(rexOneCheckFromMastery(NOW));
+    raw.skills['k-see-to-5'].stages.fast.status = 'mastered';
+    raw.skills['k-see-to-5'].masteryAwarded = true;
+    inner.setItem('funtimemath:profile:rex', JSON.stringify(raw));
+    const blocked = (key: string) => key.startsWith('funtimemath:collection:');
+    const touched: string[] = [];
+    const storage: KeyValueStorage = {
+      getItem: (key) => {
+        if (blocked(key)) throw new Error('SecurityError');
+        return inner.getItem(key);
+      },
+      setItem: (key, value) => {
+        if (blocked(key)) {
+          touched.push(key);
+          throw new Error('SecurityError');
+        }
+        inner.setItem(key, value);
+      },
+      removeItem: (key) => {
+        if (blocked(key)) throw new Error('SecurityError');
+        inner.removeItem(key);
+      },
+    };
+    const { root } = await openRestCard(storage);
+    for (let round = 0; round < 2; round++) {
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(root.querySelector('.rest')).not.toBeNull();
+      expect(root.querySelector('.friend')).toBeNull();
+      click(root.querySelector('.rest-actions .big-btn'));
+    }
+    expect(touched).toEqual([]);
+  });
+});

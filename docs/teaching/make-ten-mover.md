@@ -1,8 +1,8 @@
 # Make-ten mover
 
-Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (being built). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
+Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (adding across 10 built; the game is not in the hub until all four skills are, [app.md](../app.md) Interpretation 30). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
 
-Status: the adding-across-10 skill is settled and is built first. The other three skills are written here as the plan; points marked "not decided yet" are open, and every choice not marked **owner decision** is judgement the owner may overrule.
+Status: the adding-across-10 skill is settled and built, as described below; how the app carries it out is in [app.md](../app.md), Interpretations 30 to 35. The other three skills are written here as the plan; points marked "not decided yet" are open, and every choice not marked **owner decision** is judgement the owner may overrule.
 
 ## Skills and stages it views
 

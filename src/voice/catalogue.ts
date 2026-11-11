@@ -55,6 +55,13 @@ const article = (value: number): Piece =>
 /** "A 10 and a 4", "A 10 and an 8" (R5). */
 const tenAndA = (ones: number): Piece[] => [w('a-ten-and', 'A 10 and'), article(ones), n(ones)];
 
+/** A quantity past 20 as tens and ones, in expanded form: 37 as 30 and 7. */
+const tensOnes = (value: number): [number, number] => [value - (value % 10), value % 10];
+const tensAndOnes = (value: number): Piece[] => {
+  const [tens, ones] = tensOnes(value);
+  return [n(tens), w('and', 'and'), n(ones)];
+};
+
 export const LINES = {
   whoIsPlaying: () => line('?', w('whos-playing', "Who's playing")),
   hello: (name: Piece) => line('!', w('hi', 'Hi'), name),
@@ -93,6 +100,12 @@ export const LINES = {
   missingSee: (count: number, target: number): Utterance => (count === target ? LINES.numeralsSee(count, target) : [goesWith(count, target)]),
   /** 10 + ☐ = 14: "The total is 14. One part is 10. What's the other part?" (R8). */
   missingTeen: (ones: number): Utterance => bondAsk(10 + ones, 10),
+  /** Quantities to 100, blank stage: "Picture 30 and 7. What number is that?" (as the teens' "Picture a 10 and a 4"). */
+  blankQuantity: (value: number): Utterance => [line('.', w('picture', 'Picture'), ...tensAndOnes(value)), line('?', w('what-number', 'What number is that'))],
+  /** Quantities to 100, numerals stage (30 + 7): "30 and 7. What number is that?". */
+  numeralsQuantity: (value: number): Utterance => [line('.', ...tensAndOnes(value)), line('?', w('what-number', 'What number is that'))],
+  /** 30 + ☐ = 37: "The total is 37. One part is 30. What's the other part?" (R8). */
+  missingQuantity: (value: number): Utterance => bondAsk(value, tensOnes(value)[0]),
   /** "What goes with 8 to make 10?", "What goes with 87 to make 90?" (R2, R3). */
   goesWith: (count: number, target: number) => goesWith(count, target),
   /** "A 10 and a 4 is called 14." (R5) */
@@ -165,6 +178,12 @@ export const LINES = {
       if (kind === 'cubes') return [line('!', w('build-a-ten-and', 'Build a 10 and'), article(fact.ones), n(fact.ones), w('with-real-cubes', 'with real cubes')), line('?', w('what-number', 'What number is that'))];
       if (kind === 'fingers') return [line('!', w('show-a-grown-up', 'Show a grown-up'), n(total), w('with-fingers', 'with fingers')), line('!', ...tenAndA(fact.ones))];
       return [line('!', w('tell-a-grown-up-what-a-ten-and', 'Tell a grown-up what a 10 and'), article(fact.ones), n(fact.ones), w('is-called', 'is called'))];
+    }
+    if (fact.kind === 'quantity') {
+      // As the teens' prompts are, with the number in expanded form (30 and 7).
+      if (kind === 'cubes') return [line('!', w('build', 'Build'), ...tensAndOnes(fact.n), w('with-real-cubes', 'with real cubes')), line('?', w('what-number', 'What number is that'))];
+      if (kind === 'fingers') return [line('!', w('show-a-grown-up', 'Show a grown-up'), n(fact.n), w('with-fingers', 'with fingers')), line('!', ...tensAndOnes(fact.n))];
+      return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), ...LINES.numeralsQuantity(fact.n)];
     }
     if (fact.kind === 'join') {
       const ask = joinAsk(fact.a, fact.b);
@@ -270,6 +289,14 @@ export function allSampleUtterances(): Utterance[] {
       out.push([LINES.letsLookTogether(), ...LINES.takeAwayHowMany(total, take)], [LINES.pictureNumber(total), ...LINES.takeAwayHowMany(total, take)]);
       out.push([LINES.itIs(left)], [LINES.itIs(take)], [LINES.makes(take, left, total)], [LINES.takeAwayIs(total, take, left)]);
     }
+  }
+  // Quantities to 100: 21 to 99, never a multiple of ten.
+  for (let value = 21; value <= 99; value++) {
+    if (value % 10 === 0) continue;
+    const [tens, ones] = tensOnes(value);
+    out.push(LINES.blankQuantity(value), LINES.numeralsQuantity(value), LINES.missingQuantity(value), [LINES.letsLookTogether(), ...LINES.missingQuantity(value)]);
+    out.push([LINES.makes(tens, ones, value)], [LINES.itIs(value), LINES.makes(tens, ones, value)], [LINES.itIs(ones), LINES.makes(tens, ones, value)]);
+    for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'quantity', n: value }));
   }
   for (let ones = 1; ones <= 9; ones++) {
     out.push(LINES.blankTeen(ones), LINES.numeralsTeen(ones), LINES.missingTeen(ones), [LINES.tenIsCalled(ones)], [LINES.itIs(10 + ones), LINES.tenIsCalled(ones)]);

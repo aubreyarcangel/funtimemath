@@ -68,7 +68,7 @@ Differences not yet agreed (judgement, for the owner):
 
 Not built yet (open, not agreed differences):
 
-- **"How many more make 40?" after a quantity past 20.** His demonstration asks it ("how many more do you need to make 70?", said of 63). Not decided by the owner; left out of the first slice of quantities to 100 (below).
+- **"How many more make 40?" after a quantity past 20.** His demonstration asks it ("how many more do you need to make? 70?", as the captions have it, said of 63). Not decided by the owner; left out of the first slice of quantities to 100 (below).
 - **Comparing two quantities side by side** (R15, R48, R90, R97).
 - **Showing the picture again on request** (R117): a first miss shows the model and lets it stay, but the child cannot ask for the flash again.
 - **A teen's go-to bond as expanded form** (R61), said as a bond.
@@ -78,7 +78,7 @@ Not built yet (open, not agreed differences):
 
 Two kindergarten skills after the teens: `k-see-21-to-50`, then `k-see-51-to-100` (owner decision, 2026-11-11). The kindergarten **grade cap** widened for them by the [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md) amendment ([design.md §2](../design.md#grade-caps)). Each opens when the one before passes its counters stage. A grade 1 profile places both, like every kindergarten skill.
 
-What the reference says comes from one transcript, PD (`PD_K-2_Intervention_and_Enrichment_AM_transcript.md`). Its captions are auto-generated and garbled in places; the quotes below are the captions' words, not a checked transcript. The ranges come from a custom range setting in his subitizing tool, in a passage that names no grade and where he picks circles, not ten frames; the ten frames and the full top row come from flashes of 63 and 82 shown to adults. Kindergarten rests on "we subitize in K up to 100" and "you can certainly do it by the end of K". In the same transcript he lists subitizing lessons and says "This is all in grade one and we subitize starting in K." It leaves unclear which grade's lessons hold the 20 to 50 and 50 to 100 ranges, and whether the range setting he shows is a kindergarten one.
+What the reference says comes from one transcript, PD (`PD_K-2_Intervention_and_Enrichment_AM_transcript.md`). Its captions are auto-generated and garbled in places; the quotes below are the captions' words, not a checked transcript. The ranges come from a custom range setting in his subitizing tool, in a passage that names no grade and where he picks circles, not ten frames; the ten frames and the full top row come from flashes of 63 and 82 shown to adults. The 82 flash, and "did you know the top row was full?" said of it, come after "It is now later in the year first grade I'd say, can you write me an equation?", so that flash is framed as grade 1 later in the year, not kindergarten. Kindergarten rests on "we subitize in K up to 100" and "you can certainly do it by the end of K". In the same transcript he lists subitizing lessons and says "This is all in grade one and we subitize starting in K." It leaves unclear which grade's lessons hold the 20 to 50 and 50 to 100 ranges, and whether the range setting he shows is a kindergarten one.
 
 ### His design, and where ours is judgement
 

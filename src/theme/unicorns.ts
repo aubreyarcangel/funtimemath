@@ -23,7 +23,7 @@ export const unicorns: Theme = {
   hatchlingFamilies: [
     {
       id: 'moonhooves',
-      colours: { body: '#b9c8fb', belly: '#f1f4ff', accent: '#8c7cf2' },
+      colours: { body: '#9fa8f0', belly: '#f1f4ff', accent: '#7c6cf0' },
       name: 'the Moonhooves',
       members: [
         c('glimmer', 'Glimmer the Moonhoof', '🦄', '#e3e4f7', '🌙'),
@@ -34,7 +34,7 @@ export const unicorns: Theme = {
     },
     {
       id: 'cloudmanes',
-      colours: { body: '#bfe3fa', belly: '#f6fcff', accent: '#4fc1f5' },
+      colours: { body: '#a9dcf7', belly: '#f6fcff', accent: '#3fb4ee' },
       name: 'the Cloudmanes',
       members: [
         c('dewdrop', 'Dewdrop the Cloudmane', '🦄', '#e4f1f8', '☁️'),
@@ -72,7 +72,7 @@ export const unicorns: Theme = {
     c('m-crystalmane', 'Crystalmane', '🦄', '#ffe08a', '💎'),
     c('m-stardust', 'Stardust', '🦄', '#ffe08a', '🌟'),
     c('m-moonbeam', 'Moonbeam', '🦄', '#ffe08a', '🌙'),
-    c('m-prism', 'Aurora the Rainbow', '🦄', '#ffe08a', '🌈'),
+    c('m-prism', 'Iris the Rainbow', '🦄', '#ffe08a', '🌈'),
     c('m-goldhoof', 'Goldhoof', '🦄', '#ffe08a', '🏆'),
     c('m-cometrider', 'Cometrider', '🦄', '#ffe08a', '☄️'),
     c('m-glowheart', 'Glowheart', '🦄', '#ffe08a', '✨'),

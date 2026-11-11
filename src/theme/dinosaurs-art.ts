@@ -223,6 +223,6 @@ export const dinosaurWorld: World = {
   right,
   character: dinosaur,
   colours: own,
-  masteryColours: { body: '#ffc94d', belly: '#fff6d8', accent: '#ff8fc4' },
+  masteryColours: { body: '#e886d6', belly: '#fff0f6', accent: '#ffc94d' },
   egg,
 };

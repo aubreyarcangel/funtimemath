@@ -60,3 +60,50 @@ describe('the tens and ones colours', () => {
     expect(hue(unicorns.profileColour)).toBeLessThan(240);
   });
 });
+
+describe.each(THEMES.map((t) => [t.id, t] as const))('creatures of theme %s', (_id, theme) => {
+  const all = [...hatchlingOrder(theme), ...theme.masteryCreatures];
+
+  it('no two creatures share a first name', () => {
+    const first = all.map((c) => c.name.split(' ')[0]!);
+    expect(first.filter((n, i) => first.indexOf(n) !== i)).toEqual([]);
+  });
+
+  it('every family and the mastery creatures have colours clearly their own', () => {
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const apart = (a: string, b: string) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]!));
+    const families = theme.hatchlingFamilies.map((f) => [f.name, f.colours.body] as const);
+    const bodies = [...families, ['the character', theme.world.colours.body] as const];
+    for (const [i, [nameA, a]] of bodies.entries()) {
+      for (const [nameB, b] of bodies.slice(i + 1)) expect(apart(a, b), `${nameA} / ${nameB}`).toBeGreaterThanOrEqual(40);
+    }
+    // A mastery creature is the rarer reward: its colour is far from every family's and from the character's.
+    for (const [name, body] of bodies) expect(apart(theme.world.masteryColours.body, body), `mastery / ${name}`).toBeGreaterThanOrEqual(90);
+  });
+});
+
+describe('stored creature ids', () => {
+  /**
+   * These ids are saved in children's collections on their devices. An id that
+   * is renamed or removed silently loses that creature from a saved collection,
+   * so the list is frozen here: names and art may change, ids may only be added.
+   */
+  const FROZEN: Record<string, { hatchlings: string[]; mastery: string[] }> = {
+    dinosaurs: {
+      hatchlings: ['pip', 'fern', 'basil', 'juniper', 'boulder', 'cobble', 'clay', 'rumble', 'reed', 'ripple', 'splash', 'drizzle', 'sunny', 'marigold', 'ember', 'honey'],
+      mastery: ['m-thunderfoot', 'm-skysail', 'm-crystalback', 'm-starclaw', 'm-moonstride', 'm-rainbowhorn', 'm-goldcrest', 'm-cometail', 'm-auroraneck', 'm-volcanoheart', 'm-glimmerscale', 'm-echoroar'],
+    },
+    unicorns: {
+      hatchlings: ['glimmer', 'frost', 'velvet', 'silver', 'dewdrop', 'breeze', 'wisp', 'puff', 'comet', 'lumen', 'twinkle', 'nova', 'petal', 'rosie', 'clover', 'poppy'],
+      mastery: ['m-aurora', 'm-skydancer', 'm-crystalmane', 'm-stardust', 'm-moonbeam', 'm-prism', 'm-goldhoof', 'm-cometrider', 'm-glowheart', 'm-dreamwing', 'm-opal', 'm-harmony'],
+    },
+  };
+
+  it.each(THEMES.map((t) => [t.id, t] as const))('%s: every stored id is still there, in its place', (id, theme) => {
+    const frozen = FROZEN[id]!;
+    const hatchlings = theme.hatchlingFamilies.flatMap((f) => f.members.map((c) => c.id));
+    // Order matters too: the collection deals mastery creatures, and hatches hatchlings, in order.
+    expect(hatchlings.slice(0, frozen.hatchlings.length)).toEqual(frozen.hatchlings);
+    expect(theme.masteryCreatures.map((c) => c.id).slice(0, frozen.mastery.length)).toEqual(frozen.mastery);
+  });
+});

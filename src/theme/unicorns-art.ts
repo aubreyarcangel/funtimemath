@@ -208,6 +208,6 @@ export const unicornWorld: World = {
   right,
   character: unicorn,
   colours: own,
-  masteryColours: { body: '#ffd97a', belly: '#fff8e4', accent: '#ff9fcf' },
+  masteryColours: { body: '#7fe0a0', belly: '#f0fff9', accent: '#ffc94d' },
   egg,
 };

@@ -180,6 +180,7 @@ function expectedFor(f: Fact, stage: Stage): number[] {
     case 'add':
     case 'add-across':
       // With the picture: how many of b fill the ten, then the total (owner decision).
+      // In practice that is the counters stage: these skills have no speed stage (tested).
       if (showsPicture) return [toTenFor(f.a), f.a + f.b];
       return stage === 'missing' ? [f.b] : [f.a + f.b];
     case 'subtract':

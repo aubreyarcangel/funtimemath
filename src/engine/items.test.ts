@@ -157,7 +157,9 @@ describe('item generators', () => {
         for (const stage of stages) {
           const q = generateQuestion(skill, stage, () => 0, 3000, fact);
           if (stage === 'counters') {
-            expect(q.expected).toEqual([q.makeTen!.toTen, fact.a + fact.b]);
+            // How many fill the ten, worked out here rather than taken from the question.
+            const toTen = 10 - (fact.a % 10);
+            expect(q.expected).toEqual([toTen, fact.a + fact.b]);
             expect(q.expected[0]! + q.makeTen!.rest).toBe(fact.b);
           } else if (stage === 'missing') {
             expect(q.expected).toEqual([fact.b]);
@@ -166,6 +168,16 @@ describe('item generators', () => {
           }
         }
       }
+    }
+  });
+
+  it('no skill whose facts add across a ten has a speed stage, so the two-part answer with the picture is only ever at counters', () => {
+    // expectedFor asks two parts whenever the picture is shown (counters or fast); these skills never reach fast.
+    const adding = SKILLS.filter((s) => factsForSkill(s.id).some((f) => f.kind === 'add' || f.kind === 'add-across'));
+    expect(adding.map((s) => s.id)).toEqual(['g1-add-across-10', 'g1-add-across-next-ten']);
+    for (const s of adding) {
+      expect(s.speed, s.id).toBe(false);
+      expect(s.stages, s.id).not.toContain('fast');
     }
   });
 

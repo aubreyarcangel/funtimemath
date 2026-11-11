@@ -224,6 +224,8 @@ describe('the hub’s tiles', () => {
       for (const g of GAME_MODULES) {
         for (let i = 0; i < 2; i++) document.body.append(fromMarkup(document, theme.world.places[g.id](g.colour.sky)));
       }
+      // The sticker places are flat and carry no ids of their own; the characters beside them on the hub do.
+      for (let i = 0; i < 2; i++) document.body.append(fromMarkup(document, theme.world.character('calm')));
     }
     expect(document.body.querySelectorAll('svg[data-place]')).toHaveLength(THEMES.length * GAME_MODULES.length * 2);
     idsOwn(document.body, 'repeated places');

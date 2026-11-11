@@ -70,7 +70,7 @@ describe('module boundaries', () => {
   });
 
   it('only src/app imports a concrete theme', () => {
-    const concrete = new Set(['theme/themes', 'theme/dinosaurs', 'theme/unicorns', 'theme/dinosaurs-art', 'theme/unicorns-art', 'theme/dinosaurs-places', 'theme/unicorns-places']);
+    const concrete = new Set(['theme/themes', 'theme/dinosaurs', 'theme/unicorns', 'theme/dinosaurs-art', 'theme/unicorns-art', 'theme/dinosaurs-places', 'theme/unicorns-places', 'theme/dinosaurs-drawn', 'theme/unicorns-drawn']);
     const bad = ALL.filter((f) => area(f) !== 'app' && area(f) !== 'theme').flatMap((f) =>
       imports(f)
         .filter((i) => concrete.has(i))

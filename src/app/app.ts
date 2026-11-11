@@ -35,7 +35,7 @@ import {
   type Hatched,
 } from '../rewards';
 import { currentPresentStep, type RunnerEvent } from '../session';
-import { creatureColours, findCreature, pickerWorld, type Creature, type Theme } from '../theme';
+import { drawCreature, findCreature, pickerWorld, type Creature, type Theme } from '../theme';
 import { h } from '../ui/dom';
 import {
   LINES,
@@ -229,7 +229,7 @@ export function createApp(deps: AppDeps): void {
         'data-stands': theme?.world.stands,
         'data-mood': 'calm',
         'data-motion': reducedMotion() ? 'reduced' : 'full',
-        style: theme ? `--profile:${theme.profileColour}` : undefined,
+        style: theme ? `--profile:${theme.profileColour};--calm:${theme.world.calm}` : undefined,
       },
       renderScene(doc, theme ? theme.world : pickerWorld),
       ...children,
@@ -266,13 +266,13 @@ export function createApp(deps: AppDeps): void {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     return el;
   };
-  /** A hatchling or mastery creature: one of the theme's kind, in its own colours, on its tinted disc. */
+  /** A hatchling or mastery creature, on its tinted disc: one of the theme's kind in its own colours, or a newcomer in its own shape. */
   const creatureArt = (theme: Theme, c: Creature, cls: string) =>
     h(
       doc,
       'div',
       { class: cls, style: `--tint:${c.art.tint}`, 'aria-hidden': 'true' },
-      renderCreature(doc, theme.world, creatureColours(theme, c.id)),
+      fromMarkup(doc, drawCreature(theme, c.id)),
       c.art.badge ? h(doc, 'span', { class: 'badge' }, c.art.badge) : null,
     );
 

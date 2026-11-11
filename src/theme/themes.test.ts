@@ -137,6 +137,20 @@ describe('stored creature ids', () => {
     },
   };
 
+  /** The newcomers (owner's choice, issue #19): hatched after every family's members, in this order. */
+  const NEWCOMERS: Record<string, [string, string][]> = {
+    dinosaurs: [['bramble', 'Bramble the Thornfrill'], ['maple', 'Maple the Treetopper'], ['kite', 'Kite the Cliffswooper'], ['clonk', 'Clonk the Acorntail']],
+    unicorns: [['button', 'Button the Daisyfoal'], ['feather', 'Feather the Skyhoof'], ['splish', 'Splish the Shellfin'], ['skip', 'Skip the Meadowhorn']],
+  };
+
+  it.each(THEMES.map((t) => [t.id, t] as const))('%s: the four newcomers hatch after every earlier hatchling, in their fixed order', (id, theme) => {
+    const order = hatchlingOrder(theme);
+    expect(order.slice(0, FROZEN[id]!.hatchlings.length).map((c) => c.id).sort()).toEqual([...FROZEN[id]!.hatchlings].sort());
+    expect(order.slice(FROZEN[id]!.hatchlings.length).map((c) => [c.id, c.name])).toEqual(NEWCOMERS[id]);
+    // Named as every hatchling is: "Given name the Kind".
+    for (const [, name] of NEWCOMERS[id]!) expect(name).toMatch(/^[A-Z][a-z]+ the [A-Z][a-z]+$/);
+  });
+
   it.each(THEMES.map((t) => [t.id, t] as const))('%s: every stored id is still there, in its place', (id, theme) => {
     const frozen = FROZEN[id]!;
     const hatchlings = theme.hatchlingFamilies.flatMap((f) => f.members.map((c) => c.id));
@@ -157,6 +171,16 @@ describe('scene colours', () => {
     ...THEMES.map((t) => [t.id, [...t.world.sky, t.world.heavens, t.world.far, t.world.ground, t.world.left, t.world.right].join(' ')] as const),
     ['picker', [...pickerWorld.sky, pickerWorld.heavens, pickerWorld.ground].join(' ')] as const,
   ];
+
+  const drawn = THEMES.map(
+    (t) => [t.id, [t.world.character('calm'), t.world.character('happy'), t.world.egg, ...Object.values(t.world.kinds)].join(' ')] as const,
+  );
+
+  it.each(drawn)('%s: every colour of the character, the egg and the newcomers keeps its distance from the tens and ones colours', (_id, markup) => {
+    const colours = [...new Set([...markup.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];
+    expect(colours.length).toBeGreaterThan(5);
+    expect(colours.filter((c) => apart(c, TENS_COLOUR) < 70 || apart(c, ONES_COLOUR) < 70)).toEqual([]);
+  });
 
   it.each(worlds)('%s: every scene colour keeps its distance from the tens and ones colours', (_id, markup) => {
     const colours = [...new Set([...markup.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];

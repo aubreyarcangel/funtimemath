@@ -42,6 +42,11 @@ export interface World {
   /** The sky's top and horizon colours. */
   readonly sky: readonly [string, string];
   /**
+   * The flat, calm colour behind every question (owner's choice, issue #19): no
+   * world on a question screen, so the maths picture is the loudest thing there.
+   */
+  readonly calm: string;
+  /**
    * Whether the character is deeper or lighter than the world it stands in. A deeper
    * character has light things behind it and a lighter one has deep things, so the
    * app keeps each backdrop on the right side (the picker card's sky, the session's veil).
@@ -69,6 +74,11 @@ export interface World {
   readonly masteryColours: Colours;
   /** The egg that hatches on the rest card. */
   readonly egg: string;
+  /**
+   * The newcomers' drawings (Theme.newcomers), by creature id: each is a kind of
+   * its own, so it is drawn in its own shape and colours, not as the character.
+   */
+  readonly kinds: { readonly [creatureId: string]: string };
   /** Every game's place in this world: one for each game, so no game reaches the hub without its scene. */
   readonly places: { readonly [G in GameId]: Place };
 }
@@ -114,13 +124,19 @@ export interface Theme {
   /** The egg's tint: the soft disc it sits on. */
   readonly egg: Art;
   readonly hatchlingFamilies: readonly HatchlingFamily[];
+  /**
+   * Hatchlings each of a kind of its own (owner's choice, issue #19), hatched
+   * after every family's members, in this order. Each has a drawing in World.kinds.
+   */
+  readonly newcomers: readonly Creature[];
   /** Rarer creatures, one per mastered skill. */
   readonly masteryCreatures: readonly Creature[];
 }
 
 /**
  * Every hatchling in hatching order: one from each family in turn, so eggs
- * keep hatching something new. The order depends on nothing but the theme.
+ * keep hatching something new, then the newcomers in their fixed order. The
+ * order depends on nothing but the theme.
  */
 export function hatchlingOrder(theme: Theme): Creature[] {
   const out: Creature[] = [];
@@ -131,7 +147,7 @@ export function hatchlingOrder(theme: Theme): Creature[] {
       if (c) out.push(c);
     }
   }
-  return out;
+  return [...out, ...theme.newcomers];
 }
 
 /** Find a creature (hatchling or mastery) by id. */
@@ -144,4 +160,12 @@ export function creatureColours(theme: Theme, id: string): Colours | undefined {
   const family = theme.hatchlingFamilies.find((f) => f.members.some((c) => c.id === id));
   if (family) return family.colours;
   return theme.masteryCreatures.some((c) => c.id === id) ? theme.world.masteryColours : undefined;
+}
+
+/**
+ * A creature, drawn: a newcomer in its own shape, any other as one of the
+ * theme's kind (the character) in its colours. Happy unless asked otherwise.
+ */
+export function drawCreature(theme: Theme, id: string, pose: Pose = 'happy'): string {
+  return theme.world.kinds[id] ?? theme.world.character(pose, creatureColours(theme, id));
 }

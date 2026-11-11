@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { dinosaurs } from './dinosaurs';
 import { pickerWorld } from './sky';
-import { creatureColours, hatchlingOrder, type Theme } from './types';
+import { hexToHsl } from './colour';
+import { INK } from './sticker';
+import { creatureColours, drawCreature, hatchlingOrder, type Theme } from './types';
 import { unicorns } from './unicorns';
 
 const THEMES: Theme[] = [dinosaurs, unicorns];
@@ -62,22 +64,47 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('the %s world', (_id, theme
     selfContained(happy);
   });
 
-  it('draws characters and the egg with no outlines, and gradients of their own', () => {
-    for (const markup of [world.character('calm'), world.character('happy'), world.egg, world.left, world.right]) {
+  const drawings = () => [world.character('calm'), world.character('happy'), world.egg, ...Object.values(world.kinds)];
+
+  it('draws characters, the egg and the newcomers with ids, gradients and filters of their own', () => {
+    for (const markup of [...drawings(), world.left, world.right]) {
       selfContained(markup);
       const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]!);
-      // Every id is the theme's, and every gradient used is defined in the same drawing.
+      // Every id is the theme's, and every gradient or filter used is defined in the same drawing.
       for (const id of ids) expect(id.startsWith(`${theme.id}-`)).toBe(true);
       for (const [, ref] of markup.matchAll(/url\(#([^)]+)\)/g)) expect(ids).toContain(ref);
       expect(new Set(ids).size).toBe(ids.length);
     }
-    // The style has no outlines: no dark stroke goes round a shape.
-    for (const markup of [world.character('calm'), world.character('happy'), world.egg]) {
+  });
+
+  it('draws them as bold stickers: shapes outlined in the ink, on a white sticker edge (owner’s choice, issue #19)', () => {
+    for (const markup of drawings()) {
+      // The ink line round the shapes.
+      expect(markup).toContain(`stroke="${INK}"`);
+      // The white edge, under a soft drop.
+      expect(markup).toMatch(/fill="#fff" stroke="#fff" stroke-width="17"/);
+      expect(markup).toContain('<feDropShadow');
+      // Every outline is the ink: no other dark colour goes round a shape.
       for (const [, colour] of markup.matchAll(/stroke="(#[0-9a-f]{6})"/gi)) {
-        const tag = markup.slice(markup.lastIndexOf('<', markup.indexOf(`stroke="${colour}"`)), markup.indexOf('>', markup.indexOf(`stroke="${colour}"`)));
-        expect(tag, 'a stroke is only a line inside a shape: fill="none"').toMatch(/fill="none"|<g fill="none"/);
+        if (colour!.toLowerCase() === INK) continue;
+        const [, , l] = hexToHsl(colour!);
+        expect(l, colour).toBeGreaterThan(45);
       }
     }
+  });
+
+  it('draws every newcomer in a shape of its own, and nothing else in World.kinds', () => {
+    expect(Object.keys(world.kinds).sort()).toEqual(theme.newcomers.map((c) => c.id).sort());
+    const shapes = Object.values(world.kinds);
+    expect(new Set(shapes).size).toBe(shapes.length);
+    for (const c of theme.newcomers) {
+      expect(parse(world.kinds[c.id]!).tagName.toLowerCase()).toBe('svg');
+      expect(drawCreature(theme, c.id)).toBe(world.kinds[c.id]);
+      expect(creatureColours(theme, c.id)).toBeUndefined();
+    }
+    // Everyone else is drawn as one of the theme's kind in their colours.
+    const pip = theme.hatchlingFamilies[0]!.members[0]!;
+    expect(drawCreature(theme, pip.id)).toBe(world.character('happy', theme.hatchlingFamilies[0]!.colours));
   });
 
   it('draws a creature in the colours it is given, its tones made from them', () => {

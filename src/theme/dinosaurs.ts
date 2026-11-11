@@ -66,6 +66,14 @@ export const dinosaurs: Theme = {
       ],
     },
   ],
+  // Each a kind of its own, hatched after every family's members, in this order (owner's choice, issue #19).
+  // Drawn in their own shapes (World.kinds), with no badge over them.
+  newcomers: [
+    c('bramble', 'Bramble the Thornfrill', '🦖', '#ffe6cc'),
+    c('maple', 'Maple the Treetopper', '🦕', '#d9efff'),
+    c('kite', 'Kite the Cliffswooper', '🦖', '#ffe0e8'),
+    c('clonk', 'Clonk the Acorntail', '🦖', '#ece2ff'),
+  ],
   masteryCreatures: [
     c('m-thunderfoot', 'Thunderfoot the Great', '🦖', '#ffe08a', '👑'),
     c('m-skysail', 'Skysail the Glider', '🦕', '#ffe08a', '🪽'),

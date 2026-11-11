@@ -7,6 +7,7 @@ describe('spoken line catalogue', () => {
     expect(utteranceText([LINES.howManyMore(10)])).toBe('How many more make 10?');
     expect(utteranceText([LINES.makes(7, 3, 10)])).toBe('7 and 3 make 10.');
     expect(utteranceText(LINES.blankSee(7, 10))).toBe('Picture 7 counters. How many more make 10?');
+    expect(utteranceText(LINES.blankSee(1, 10))).toBe('Picture 1 counter. How many more make 10?');
     expect(utteranceText(LINES.missingTeen(4))).toBe('10 and what make 14?');
   });
 

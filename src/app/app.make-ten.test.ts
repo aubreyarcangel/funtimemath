@@ -73,11 +73,45 @@ describe('Make-ten mover in the running app', () => {
     click(padButton(root, 14));
     expect(root.querySelector('.celebrate')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(10);
-    expect(said().at(-1)).toBe('8 plus 2 is 10. Then 10 plus 4 is 14.');
+    expect(said().at(-1)).toBe('8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14.');
     await vi.advanceTimersByTimeAsync(20_000);
     expect(root.querySelector('.rest')).not.toBeNull();
     const saved = deserialize(storage.getItem('funtimemath:profile:sparkle')!);
     expect(saved.skills['g1-add-across-10']!.stages.counters!.window).toEqual([true]);
+  });
+
+  it('"break apart" is said after a wrong total, and never shown: no visible text or accessible name in any state carries it', async () => {
+    const { root, said } = await openMakeTen([addQuestion(8, 6), addQuestion(8, 6, 'numerals')]);
+    const readable = () =>
+      [
+        root.textContent ?? '',
+        ...[...root.querySelectorAll('*')].flatMap((e) => ['aria-label', 'title', 'alt', 'data-label'].map((a) => e.getAttribute(a) ?? '')),
+        ...[...root.querySelectorAll('title, desc')].map((e) => e.textContent ?? ''),
+      ].join(' ');
+    const seen: string[] = [];
+    const look = () => seen.push(readable());
+    await until(() => padButton(root, 0) !== null);
+    look();
+    click(padButton(root, 2));
+    await until(() => keys(root).length === 21);
+    look();
+    click(padButton(root, 13));
+    await vi.advanceTimersByTimeAsync(10);
+    look();
+    expect(said().at(-1)).toMatch(/^Let's look together\. Break apart the 6 into 2 and 4\./);
+    click(padButton(root, 12));
+    await vi.advanceTimersByTimeAsync(10);
+    look();
+    await until(() => root.querySelector('.numerals') !== null && padButton(root, 0) !== null, 20_000);
+    look();
+    click(padButton(root, 13));
+    await vi.advanceTimersByTimeAsync(10);
+    look();
+    expect(said().filter((t) => /Break apart/.test(t))).toHaveLength(2);
+    click(padButton(root, 14));
+    await vi.advanceTimersByTimeAsync(10);
+    look();
+    for (const text of seen) expect(text).not.toMatch(/break[\s_-]*apart/i);
   });
 
   it('with reduced motion nothing slides: the made ten appears and the total is asked at once', async () => {

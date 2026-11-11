@@ -92,7 +92,7 @@ Smaller differences, lower priority:
 | 75 | "Two groups of 3 make 6" | "Two groups of 3 is 6" (he says "is" and "equals") | R14 |
 | 91 | "8 and 6 make how many?" | "What's 8 plus 6?" (he says "what's eight plus seven") | R9 |
 
-Lines that already match: "How many" (41), "How many more make N" (42, 47, 55), "What number is that" (43, 51, 59), "14 take away 6 is 8" (80), "Picture ..." (46, 50), "Here are N" (67). No spoken line says "part", "total", "number bond", "break apart" or "shift a ten" yet.
+Lines that already match: "How many" (41), "How many more make N" (42, 47, 55), "What number is that" (43, 51, 59), "14 take away 6 is 8" (80), "Picture ..." (46, 50), "Here are N" (67). No spoken line says "part", "total", "number bond", "break apart" or "shift a ten" yet. (The tables above record the lines as they were on 2026-11-11, before fidelity round 1; most have since been replaced, and Make-ten mover's help now says "break apart" and "That makes a 10": [make-ten-mover.md](make-ten-mover.md).)
 
 ---
 

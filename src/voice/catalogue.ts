@@ -97,6 +97,17 @@ export const LINES = {
   plusIs: (a: number, b: number, sum: number, then = false) =>
     then ? line('.', w('then', 'Then'), n(a), w('plus', 'plus'), n(b), w('is', 'is'), n(sum)) : line('.', n(a), w('plus', 'plus'), n(b), w('is', 'is'), n(sum)),
 
+  /**
+   * His make-ten moves, said in the help after a wrong total (R9): "Break apart
+   * the 6 into 2 and 4.", "2 goes with 8.", "That makes a 10." (within 100:
+   * "That makes 90."). "Break apart" is only ever a verb in a spoken sentence,
+   * never a name, label or heading (docs/originality/make-ten-mover.md).
+   */
+  breakApart: (whole: number, fill: number, rest: number) =>
+    line('.', w('break-apart-the', 'Break apart the'), n(whole), w('into', 'into'), n(fill), w('and', 'and'), n(rest)),
+  goesWithIt: (fill: number, first: number) => line('.', n(fill), w('goes-with', 'goes with'), n(first)),
+  thatMakes: (ten: number) => (ten === 10 ? line('.', w('that-makes-a-ten', 'That makes a 10')) : line('.', w('that-makes', 'That makes'), n(ten))),
+
   /** Bond builder, counters stage: the whole, before it is split. */
   hereAre: (total: number) => (total === 1 ? line('.', w('here-is', 'Here is'), n(total)) : line('.', w('here-are', 'Here are'), n(total))),
   /** "One part is 2. The other part is 3. What's the total?" (R6, R105). */
@@ -220,7 +231,9 @@ export function allSampleUtterances(): Utterance[] {
       const rest = b - toTen;
       out.push([LINES.hereAreTwo(a, b), LINES.goesWith(a, 10)], [LINES.pictureTwo(a, b), LINES.whatsPlus(a, b)], [LINES.whatsPlus(a, b)], [LINES.whatIsTenCalled(rest)]);
       out.push([LINES.makes(a, b, a + b)], [LINES.makes(a, toTen, 10)], [LINES.itIs(a + b), LINES.tenIsCalled(rest)], LINES.bondAsk(a + b, a));
-      out.push([LINES.plusIs(a, toTen, 10), LINES.plusIs(10, rest, a + b, true)], [LINES.letsLookTogether(), LINES.whatIsTenCalled(rest)]);
+      out.push([LINES.plusIs(a, toTen, 10), LINES.plusIs(10, rest, a + b, true), LINES.plusIs(a, b, a + b)]);
+      const moves = [LINES.breakApart(b, toTen, rest), LINES.goesWithIt(toTen, a), LINES.thatMakes(10)];
+      out.push([LINES.letsLookTogether(), ...moves, LINES.whatIsTenCalled(rest)], [LINES.letsLookTogether(), ...moves, LINES.whatsPlus(a, b)]);
     }
   }
   // Within 100: the next ten (65 → 70) and adding across it (87 + 7).
@@ -233,7 +246,9 @@ export function allSampleUtterances(): Utterance[] {
     for (let b = more + 1; b <= 9 && value + b < 100; b++) {
       out.push([LINES.hereAreTwo(value, b), LINES.goesWith(value, ten)], [LINES.pictureTwo(value, b), LINES.whatsPlus(value, b)], [LINES.whatsPlus(value, b)], [LINES.whatsPlus(ten, b - more)]);
       out.push([LINES.makes(value, b, value + b)], [LINES.makes(ten, b - more, value + b)], LINES.bondAsk(value + b, value), [LINES.itIs(value + b)]);
-      out.push([LINES.plusIs(value, more, ten), LINES.plusIs(ten, b - more, value + b, true)]);
+      out.push([LINES.plusIs(value, more, ten), LINES.plusIs(ten, b - more, value + b, true), LINES.plusIs(value, b, value + b)]);
+      const moves = [LINES.breakApart(b, more, b - more), LINES.goesWithIt(more, value), LINES.thatMakes(ten)];
+      out.push([LINES.letsLookTogether(), ...moves, LINES.whatsPlus(ten, b - more)], [LINES.letsLookTogether(), ...moves, LINES.whatsPlus(value, b)]);
     }
   }
   // Subtracting across 10: totals 11 to 18, take 2 to 9, the difference under 10.

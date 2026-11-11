@@ -132,7 +132,7 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       click(tensKey(root, 'ones', 4));
       expect([...root.querySelectorAll('.celebrate .work-steps .step')].map((e) => e.textContent)).toEqual(['87+3=90', '90+4=94']);
       await vi.advanceTimersByTimeAsync(10);
-      expect(said().at(-1)).toBe('87 plus 3 is 90. Then 90 plus 4 is 94.');
+      expect(said().at(-1)).toBe('87 plus 3 is 90. Then 90 plus 4 is 94. 87 plus 7 is 94.');
       expect(saved(storage).skills['g1-add-across-next-ten']!.stages.counters!.window).toEqual([true]);
     });
 
@@ -145,7 +145,7 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       click(tensKey(root, 'tens', 90));
       expect(picked(root)).toEqual([]);
       await vi.advanceTimersByTimeAsync(10);
-      expect(said().at(-1)).toBe("Let's look together. What's 90 plus 4?");
+      expect(said().at(-1)).toBe("Let's look together. Break apart the 7 into 3 and 4. 3 goes with 87. That makes 90. What's 90 plus 4?");
       click(tensKey(root, 'tens', 80));
       click(tensKey(root, 'ones', 4));
       await vi.advanceTimersByTimeAsync(10);
@@ -249,7 +249,7 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       expect(root.querySelector('[data-cell="more"]')).toBeNull();
       expect(keys(root)).toHaveLength(21);
       await vi.advanceTimersByTimeAsync(1500);
-      expect(said()).not.toContain("Let's look together. What's a 10 and a 4 called?");
+      expect(said().some((t) => t.startsWith("Let's look together."))).toBe(false);
       // Answers are untimed: once the guard has passed, a tap answers as usual, however long it takes.
       tap(padButton(root, 14));
       expect(root.querySelector('.celebrate')).not.toBeNull();

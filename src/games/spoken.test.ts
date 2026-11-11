@@ -169,7 +169,9 @@ describe('his forms, for sample facts of every skill and stage', () => {
     const counters = said('g1-add-across-10', 'counters', f);
     expect(counters).toContain('Here are 8 and 6. What goes with 8 to make 10?');
     expect(counters).toContain("What's a 10 and a 4 called?");
-    expect(counters).toContain('8 plus 2 is 10. Then 10 plus 4 is 14.');
+    expect(counters).toContain('8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14.');
+    // His make-ten moves in the help after a wrong total (R9): "break apart", "That makes a 10".
+    expect(said('g1-add-across-10', 'counters', f, [2, 13, 14])).toContain("Let's look together. Break apart the 6 into 2 and 4. 2 goes with 8. That makes a 10. What's a 10 and a 4 called?");
     expect(said('g1-add-across-10', 'blank', f)).toContain("Picture 8 and 6. What's 8 plus 6?");
     expect(said('g1-add-across-10', 'numerals', f)).toContain("What's 8 plus 6?");
     expect(said('g1-add-across-10', 'missing', f)).toContain(BOND(14, 8));
@@ -180,7 +182,7 @@ describe('his forms, for sample facts of every skill and stage', () => {
     const f = { kind: 'add-across', a: 87, b: 7 } as const;
     expect(said('g1-add-across-next-ten', 'counters', f)).toContain('Here are 87 and 7. What goes with 87 to make 90?');
     expect(said('g1-add-across-next-ten', 'counters', f)).toContain("What's 90 plus 4?");
-    expect(said('g1-add-across-next-ten', 'counters', f)).toContain('87 plus 3 is 90. Then 90 plus 4 is 94.');
+    expect(said('g1-add-across-next-ten', 'counters', f)).toContain('87 plus 3 is 90. Then 90 plus 4 is 94. 87 plus 7 is 94.');
     expect(said('g1-add-across-next-ten', 'missing', f)).toContain(BOND(94, 87));
     expect(said('g1-next-ten', 'counters', { kind: 'next-ten', n: 65 })).toContain('Here are 65. How many more make 70?');
     expect(said('g1-next-ten', 'missing', { kind: 'next-ten', n: 65 })).toContain('What goes with 65 to make 70?');

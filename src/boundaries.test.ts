@@ -125,3 +125,28 @@ describe('product words', () => {
     expect(bad.map((f) => relative(ROOT, f))).toEqual([]);
   });
 });
+
+describe('"break apart" is only ever a verb in a spoken sentence (docs/originality/make-ten-mover.md, Breakapart)', () => {
+  it('appears in product code only as the spoken line\'s own name and its one sentence piece, "Break apart the", a verb with its object', () => {
+    const product = ALL.filter((p) => !/\.test\.ts$/.test(p) && !rel(p).endsWith('test-support.ts'));
+    const stripComments = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+    const ALLOWED = ['LINES.breakApart(', 'breakApart: (', "w('break-apart-the', 'Break apart the')"];
+    const uses: { file: string; text: string }[] = [];
+    for (const p of product) {
+      const text = stripComments(readFileSync(p, 'utf8'));
+      for (const m of text.matchAll(/break[\s_-]*apart/gi)) {
+        const at = m.index!;
+        const allowed = ALLOWED.find((a) => {
+          for (let j = text.indexOf(a); j !== -1; j = text.indexOf(a, j + 1)) if (j <= at && at < j + a.length) return true;
+          return false;
+        });
+        uses.push({ file: rel(p), text: allowed ?? text.slice(Math.max(0, at - 20), at + 30) });
+      }
+    }
+    expect(uses.some((u) => u.text.startsWith('w('))).toBe(true);
+    for (const u of uses) expect(ALLOWED, `${u.file}: ${u.text}`).toContain(u.text);
+    // The piece is defined once, in the catalogue.
+    expect([...new Set(uses.filter((u) => u.text.startsWith('w(')).map((u) => u.file))]).toEqual(['voice/catalogue.ts']);
+    expect(readFileSync(join(SRC, 'voice/catalogue.ts'), 'utf8').split(ALLOWED[2]!).length - 1).toBe(1);
+  });
+});

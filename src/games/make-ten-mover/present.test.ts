@@ -64,8 +64,8 @@ describe('Make-ten mover: the counters stage, predict then check', () => {
   it('a right total: the celebration shows the work, the bond of 6 as 2 and 4 and the two steps, and says the steps in order (R56 to R58, R10)', () => {
     const p = present(drive(runner(add(8, 6)), [tap(2), moved, tap(14)]));
     expect(shown(p)).toEqual({ kind: 'made' });
-    // Was "8 and 6 make 14." with 8 + 6 = 14 on the card.
-    expect(said(p)).toBe('8 plus 2 is 10. Then 10 plus 4 is 14.');
+    // Was "8 and 6 make 14." with 8 + 6 = 14 on the card; the fact itself is said last (owner decision, 2026-11-11).
+    expect(said(p)).toBe('8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14.');
     expect(workText(p.celebration)).toEqual({ bond: [6, 2, 4], steps: ['8 + 2 = 10', '10 + 4 = 14'] });
     expect(p.pad).toBeNull();
   });
@@ -95,7 +95,7 @@ describe('Make-ten mover: the counters stage, predict then check', () => {
   it('a wrong total, helped: the made ten and the rest stay in view for the fix; a wrong fix says "It\'s 14. A 10 and a 4 is called 14."', () => {
     const s = drive(runner(add(8, 6)), [tap(2), moved, tap(13)]);
     expect(shown(present(s))).toEqual({ kind: 'made' });
-    expect(said(present(s))).toBe("Let's look together. What's a 10 and a 4 called?");
+    expect(said(present(s))).toBe("Let's look together. Break apart the 6 into 2 and 4. 2 goes with 8. That makes a 10. What's a 10 and a 4 called?");
     expect(present(s).pad).toEqual({ min: 0, max: 20 });
     const wrong = present(drive(s, [tap(12)]));
     expect(said(wrong)).toBe("It's 14. A 10 and a 4 is called 14.");
@@ -144,7 +144,7 @@ describe('Make-ten mover: the other stages', () => {
     for (const stage of ['blank', 'numerals'] as const) {
       const p = present(drive(runner(add(8, 6, stage)), [tap(13)]));
       expect(shown(p), stage).toEqual({ kind: 'made' });
-      expect(said(p), stage).toBe("Let's look together. What's 8 plus 6?");
+      expect(said(p), stage).toBe("Let's look together. Break apart the 6 into 2 and 4. 2 goes with 8. That makes a 10. What's 8 plus 6?");
       expect(said(present(drive(runner(add(8, 6, stage)), [tap(13), tap(12)]))), stage).toBe("It's 14. A 10 and a 4 is called 14.");
       // The work comes with the model, the total asked still a box.
       expect(workText(present(drive(runner(add(8, 6, stage)), [tap(13)])).work), stage).toEqual({ bond: [6, 2, 4], steps: ['8 + 2 = 10', '10 + 4 = ☐'] });
@@ -167,12 +167,12 @@ describe('Make-ten mover: the other stages', () => {
     expect(said(present(drive(runner(add(8, 6, 'missing')), [tap(5), tap(7)])))).toBe("It's 6. 8 and 6 make 14.");
   });
 
-  it('every stage celebrates the same way: the made ten, the work, and "8 plus 2 is 10. Then 10 plus 4 is 14."', () => {
+  it('every stage celebrates the same way: the made ten, the work, and "8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14."', () => {
     for (const stage of ['blank', 'numerals', 'missing'] as const) {
       const q = add(8, 6, stage);
       const p = present(drive(runner(q), [tap(q.expected[0]!)]));
       expect(shown(p), stage).toEqual({ kind: 'made' });
-      expect(said(p), stage).toBe('8 plus 2 is 10. Then 10 plus 4 is 14.');
+      expect(said(p), stage).toBe('8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14.');
       expect(workText(p.celebration), stage).toEqual({ bond: [6, 2, 4], steps: ['8 + 2 = 10', '10 + 4 = 14'] });
       expect(p.numerals, stage).toBeNull();
     }
@@ -370,7 +370,7 @@ describe('Make-ten mover: adding across the next ten (87 + 7)', () => {
     expect(asked.pad).toBe(TENS_ONES);
     expect(asked.room).toEqual({ min: 0, max: 20 });
     const done = present(drive(moving, [moved, tap(94)]));
-    expect(said(done)).toBe('87 plus 3 is 90. Then 90 plus 4 is 94.');
+    expect(said(done)).toBe('87 plus 3 is 90. Then 90 plus 4 is 94. 87 plus 7 is 94.');
     expect(workText(done.celebration)).toEqual({ bond: [7, 3, 4], steps: ['87 + 3 = 90', '90 + 4 = 94'] });
     expect(shown(done)).toEqual({ kind: 'made' });
   });
@@ -380,7 +380,7 @@ describe('Make-ten mover: adding across the next ten (87 + 7)', () => {
     expect(shown(present(drive(runner(across(87, 7)), [tap(4)])))).toEqual({ kind: 'before', more: true });
     expect(said(present(drive(runner(across(87, 7)), [tap(4), tap(5)])))).toBe("It's 3. 87 and 3 make 90.");
     const total = drive(runner(across(87, 7)), [tap(3), moved, tap(93)]);
-    expect(said(present(total))).toBe("Let's look together. What's 90 plus 4?");
+    expect(said(present(total))).toBe("Let's look together. Break apart the 7 into 3 and 4. 3 goes with 87. That makes 90. What's 90 plus 4?");
     expect(present(total).pad).toBe(TENS_ONES);
     expect(said(present(drive(total, [tap(95)])))).toBe("It's 94. 90 and 4 make 94.");
   });
@@ -400,7 +400,7 @@ describe('Make-ten mover: adding across the next ten (87 + 7)', () => {
     expect(said(m)).toBe("The total is 94. One part is 87. What's the other part?");
     expect(m.pad).toEqual({ min: 0, max: 10 });
     expect(m.room).toEqual({ min: 0, max: 10 });
-    expect(said(present(drive(runner(across(87, 7, 'numerals')), [tap(93)])))).toBe("Let's look together. What's 87 plus 7?");
+    expect(said(present(drive(runner(across(87, 7, 'numerals')), [tap(93)])))).toBe("Let's look together. Break apart the 7 into 3 and 4. 3 goes with 87. That makes 90. What's 87 plus 7?");
     expect(said(present(drive(runner(across(87, 7, 'numerals')), [tap(93), tap(84)])))).toBe("It's 94. 90 and 4 make 94.");
     expect(said(present(drive(runner(across(87, 7, 'missing')), [tap(6), tap(8)])))).toBe("It's 7. 87 and 7 make 94.");
   });

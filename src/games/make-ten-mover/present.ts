@@ -8,11 +8,11 @@
  *   beside it in its own place. At the counters stage the child first says how
  *   many of the 6 fill the ten (2); then those 2 move as one group and fill the
  *   frame, the full ten turns the tens colour, and only then is the total asked
- *   ("10 and 4 make how many?").
+ *   ("What's a 10 and a 4 called?").
  * - Adding across the next ten (`g1-add-across-next-ten`), 87 + 7: the same,
  *   on the working frame of the tens and ones picture, with eight small tens
- *   above it. 3 move, the working frame becomes one more small ten, and "90 and
- *   4 make how many?" is answered on the tens and ones pad (totals above 20).
+ *   above it. 3 move, the working frame becomes one more small ten, and "What's
+ *   90 plus 4?" is answered on the tens and ones pad (totals above 20).
  * - The next ten (`g1-next-ten`), 65: six small tens and 5 on the working
  *   frame. "How many more make 70?", one answer on the 0 to 10 pad, as Flash
  *   frame asks how many more make 10.
@@ -306,9 +306,12 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
     case 'answer': {
       const pad = padFor(q, phase.part);
       if (!phase.helped) return { ...asked(phase.part), prompt: ask(phase.part), pad };
+      // A wrong total: his make-ten moves, said over the work (R9): "Break apart the 6 into 2 and 4.
+      // 2 goes with 8. That makes a 10." A missing number keeps the question alone: the 6 is what is asked.
+      const moves: Utterance = s === 'missing' ? [] : [LINES.breakApart(b, toTen, rest), LINES.goesWithIt(toTen, a), LINES.thatMakes(nextTen)];
       const again: Utterance = fillsTen(phase.part)
         ? [LINES.lookAtEmptyBoxes(), LINES.goesWith(a, nextTen)]
-        : [LINES.letsLookTogether(), ...(s === 'counters' || s === 'blank' ? askTotal() : ask(0))];
+        : [LINES.letsLookTogether(), ...moves, ...(s === 'counters' || s === 'blank' ? askTotal() : ask(0))];
       const helpWork = fillsTen(phase.part) ? null : work(s === 'missing' ? 'b' : 'sum');
       return { ...asked(phase.part), picture: model(phase.part), work: helpWork, prompt: again, pad };
     }
@@ -321,8 +324,14 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
       return { ...asked(phase.part), picture: model(phase.part), work: fillsTen(phase.part) ? null : work(null), prompt };
     }
     case 'celebrate':
-      // The made ten in view; the card shows the work, and the two steps are said in order (R10, R58).
-      return { ...EMPTY, picture: made, prompt: [LINES.plusIs(a, toTen, nextTen), LINES.plusIs(nextTen, rest, sum, true)], celebration: work(null) };
+      // The made ten in view; the card shows the work, and the two steps are said in order (R10, R58),
+      // then the fact itself (owner decision, 2026-11-11): "8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14."
+      return {
+        ...EMPTY,
+        picture: made,
+        prompt: [LINES.plusIs(a, toTen, nextTen), LINES.plusIs(nextTen, rest, sum, true), LINES.plusIs(a, b, sum)],
+        celebration: work(null),
+      };
     case 'moveOn': {
       // An unhelped miss reveals nothing and moves nothing: the picture stays as it was asked.
       const part = state.progress.reached;

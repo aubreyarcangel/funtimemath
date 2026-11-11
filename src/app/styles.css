@@ -12,6 +12,8 @@
  * on the question, so :active styles are allowed; the maths picture never moves.
  */
 :root {
+  /* --ink, --ink-soft, --btn-edge, --panel-edge, --glow and --lift are the plain, soft look that the grown-ups'
+     screens (the try-out list here, and grown-up.css) keep on purpose: they stay defined through the restyle. */
   --font: ui-rounded, "SF Pro Rounded", "Nunito", "Arial Rounded MT Bold", "Avenir Next Rounded", system-ui, -apple-system, sans-serif;
   --ink: #23345c;
   --ink-soft: #5b6a8c;

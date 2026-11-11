@@ -267,7 +267,7 @@ Each skill also shows its placement status, its placement track, whether its mas
 - slips, and date of the last slip;
 - current flash duration and number of scored answers.
 
-The summary is `{ gradeComplete, skills }`, with the skills above in `skills`. `gradeComplete` is true when every skill of the profile's grade is solid, so every stage of every one of them is mastered. ADR 0001 asks for it: promotion is an adult action, and this tells the adult when the grade is done.
+The summary is `{ gradeComplete, skills }`, with the skills above in `skills`. `gradeComplete` is true when every skill of the profile's grade is solid, so every stage of every one of them is mastered. ADR 0001 asks for it: promotion is an adult action, and this reports when the grade is done. No screen shows it yet.
 
 - It uses the same skills as the ratings: the kindergarten skills for a kindergarten profile, and every skill, placed kindergarten skills included, for a grade 1 profile. Grade 1 records kept on a profile set back to kindergarten are ignored (Interpretation 15). Each skill's stages are its own, so `fast` counts only where the speed stage applies.
 - It reuses the mastery rules: a stage counts once its three delayed checks have passed. One stage still in practice or awaiting checks makes it false. So does a **slip**, because a failed check sends the stage back to practice (on a placed skill's check track, all four support stages restart at counters). A stage mastered again after a slip counts; the slip count is history.

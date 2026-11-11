@@ -52,7 +52,7 @@ _Avoid_: Review, quiz, test
 A skill that has passed all three delayed checks. Only then does the mastery creature arrive.
 
 **Grade complete**:
-Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The adult view shows it so the adult knows to promote; the engine never promotes.
+Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote (no screen shows it yet); the engine never promotes.
 _Avoid_: Level up, finished, graduated
 
 **Slip**:

@@ -113,7 +113,7 @@ describe('Bond builder presentation: the other stages', () => {
   it('numerals: the number bond, labelled: the total above, the given part and a question mark below (R52 to R55)', () => {
     const p = present(runner(numerals(8, 3)));
     expect(p.picture).toBeNull();
-    expect(p.bond).toEqual({ total: { kind: 'num', value: 8 }, parts: [{ kind: 'num', value: 3 }, { kind: 'unknown' }], labels: true });
+    expect(p.bond).toEqual({ total: { kind: 'num', value: 8 }, parts: [{ kind: 'num', value: 3 }, { kind: 'unknown' }], labels: 'total-and-parts' });
     expect(p.numerals).toBeNull();
     expect(said(p)).toBe(`The total is 8. One part is 3. What's the other part?`);
   });
@@ -138,7 +138,7 @@ describe('Bond builder presentation: the other stages', () => {
     expect(said(ready)).toBe('Look!');
     expect(ready.picture).toMatchObject({ state: { kind: 'hidden' } });
     // The total is written, in the labelled bond (where the written total stood before).
-    expect(ready.bond).toEqual({ total: { kind: 'num', value: 5 }, parts: [{ kind: 'num', value: 2 }, { kind: 'unknown' }], labels: true });
+    expect(ready.bond).toEqual({ total: { kind: 'num', value: 5 }, parts: [{ kind: 'num', value: 2 }, { kind: 'unknown' }], labels: 'total-and-parts' });
     s = drive(s, [{ type: 'show' }]);
     expect(present(s).picture).toMatchObject({ state: { kind: 'covered', moveMs: null } });
     s = drive(s, [{ type: 'flashEnded', now: T0 }]);
@@ -238,7 +238,7 @@ describe('Bond builder presentation: two parts to the total, asked first (rules 
     expect(p.picture).toMatchObject({ state: { kind: 'uncovered' }, layout: { total: 5, part: 2, rest: 3 } });
     expect(said(p)).toBe("One part is 2. The other part is 3. What's the total?");
     expect([p.bond!.total, ...p.bond!.parts].map(B)).toEqual(['?', 2, 3]);
-    expect(p.bond!.labels).toBe(true);
+    expect(p.bond!.labels).toBe('total-and-parts');
     expect(p.pad).toEqual({ min: 0, max: 5 });
   });
 

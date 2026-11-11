@@ -65,10 +65,11 @@ describe('Make-ten mover view', () => {
     const panel = el.querySelector('.numerals')!;
     expect(panel.querySelector('.tok.box')).not.toBeNull();
     expect([...panel.querySelectorAll('.work:not(.place) .step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=']);
-    // Under it, in the same place, the work's kept place: hidden, as it is with the answer.
+    // Under it, in the same place, the work's kept place: hidden, the work's shape with the answer's room,
+    // every digit a figure space, so no number is in it.
     const place = panel.querySelector('.work-slot > .work.place')!;
     expect(place.getAttribute('aria-hidden')).toBe('true');
-    expect([...place.querySelectorAll('.step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=14']);
+    expect([...place.querySelectorAll('.step')].map((s) => s.textContent)).toEqual([' + =  ', '  + =  ']);
     // The counters stage has no equation: the work has the panel to itself, above the picture.
     const counters = render(drive(runner(add(8, 6)), [tap(2), moved, tap(13)]));
     expect(counters.querySelector('.numerals .work')).not.toBeNull();
@@ -194,6 +195,59 @@ describe('a hidden room shows nothing', () => {
     expect(visibleInRoom).toBeGreaterThan(0);
     // so the stylesheet hides the room and everything in it: nothing in it can show itself.
     expect(css).toMatch(/\.picture\.room, \.picture\.room \* \{ visibility: hidden; \}/);
+  });
+
+  it('the work’s kept place holds no number: the answer is nowhere in the page until the work is shown', () => {
+    const across = (stage: Stage, a: number, b: number) => buildQuestion({ skill: 'g1-add-across-next-ten', stage, fact: { kind: 'add-across', a, b }, flashMs: 3000 });
+    for (const q of [add(8, 6, 'numerals'), add(8, 6, 'missing'), across('numerals', 87, 7), across('missing', 22, 9)]) {
+      const panel = render(runner(q)).querySelector('.numerals')!;
+      const place = panel.querySelector('.work-slot > .work.place')!;
+      expect(place, q.itemKey).not.toBeNull();
+      // Every piece of text in the panel, and everything it would say, as whole numbers.
+      const texts = [...panel.querySelectorAll('*')].flatMap((e) => [
+        ...[...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? ''),
+        e.getAttribute('aria-label') ?? '',
+      ]);
+      const numbers = texts.flatMap((t) => t.match(/\d+/g) ?? []);
+      expect(numbers, q.itemKey).not.toContain(String(q.expected[0]));
+      expect(place.textContent, q.itemKey).not.toMatch(/\d/);
+      expect(place.querySelector('[aria-label]'), q.itemKey).toBeNull();
+    }
+  });
+});
+
+describe('Make-ten mover view: "total" is labelled once, on the equation (owner decision)', () => {
+  it('at the missing stage the equation labels part, part, total and the work\'s bond only part, part, in help and with the answer', () => {
+    const labelsIn = (el: Element | null) => (el ? [...el.querySelectorAll('[data-label]')].map((t) => t.getAttribute('data-label')) : null);
+    const across = buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'missing', fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 });
+    for (const q of [add(8, 6, 'missing'), across]) {
+      const wrong = q.expected[0]! - 1;
+      for (const events of [[tap(wrong)], [tap(wrong), tap(wrong)]]) {
+        const el = render(drive(runner(q), events));
+        expect([...el.querySelectorAll('.numerals > .tok')].map((t) => t.getAttribute('data-label')), q.itemKey).toEqual(['part', null, 'part', null, 'total']);
+        expect(labelsIn(el.querySelector('.numerals > .work-slot > .work:not(.place) svg.bond')), q.itemKey).toEqual(['part', 'part']);
+        expect(labelsIn(el.querySelector('.numerals > .work-slot > .work.place svg.bond')), q.itemKey).toEqual(['part', 'part']);
+      }
+    }
+  });
+});
+
+describe('Make-ten mover view, subtracting: "total" is labelled once, on the equation (owner decision, 2026-11-11)', () => {
+  const sub = (method: 'take-to-ten' | 'take-from-ten' | 'missing-part', stage: Stage) => {
+    const skill = { 'take-to-ten': 'g1-subtract-across-10', 'take-from-ten': 'g1-subtract-from-ten', 'missing-part': 'g1-subtract-missing-part' }[method] as 'g1-subtract-across-10';
+    return buildQuestion({ skill, stage, fact: { kind: 'subtract', total: 14, take: 6, method }, flashMs: 3000 });
+  };
+  it('a labelled equation\'s question shows one "total", on the equation, in help and with the answer; the picture\'s bond labels part, part', () => {
+    const cases = [sub('take-to-ten', 'missing'), sub('take-from-ten', 'missing'), sub('missing-part', 'missing'), sub('missing-part', 'numerals')];
+    for (const q of cases) {
+      const wrong = q.expected[0]! + 1;
+      for (const events of [[], [tap(wrong)], [tap(wrong), tap(wrong)]]) {
+        const el = render(drive(runner(q), events));
+        const at = `${q.itemKey} ${q.stage} after ${events.length}`;
+        expect([...el.querySelectorAll('[data-label="total"]')].map((t) => (t.closest('svg') ? 'bond' : 'equation')), at).toEqual(['equation']);
+        if (events.length > 0) expect([...el.querySelectorAll('.picture svg [data-label]')].map((t) => t.getAttribute('data-label')), at).toEqual(['part', 'part']);
+      }
+    }
   });
 });
 

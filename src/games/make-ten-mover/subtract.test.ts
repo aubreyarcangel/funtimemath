@@ -315,33 +315,74 @@ describe('Subtracting across 10: the method\'s work, drawn in the picture (rules
   it('take to ten: the bond of the 6 taken, 4 and 2, and 14 − 4 = 10, 10 − 2 = 8; the number asked is a box in help', () => {
     const q = sub(14, 6, 'take-to-ten', 'numerals');
     const helped = present(drive(runner(q), [tap(7)]));
-    expect(items(workOf(helped))).toEqual({ bond: [6, 4, 2], steps: ['14 − 4 = 10', '10 − 2 = box'], labels: false });
+    expect(items(workOf(helped))).toEqual({ bond: [6, 4, 2], steps: ['14 − 4 = 10', '10 − 2 = box'], labels: 'none' });
     const done = present(drive(runner(q), [tap(8)]));
-    expect(items(workOf(done))).toEqual({ bond: [6, 4, 2], steps: ['14 − 4 = 10', '10 − 2 = 8'], labels: false });
+    expect(items(workOf(done))).toEqual({ bond: [6, 4, 2], steps: ['14 − 4 = 10', '10 − 2 = 8'], labels: 'none' });
     // Asked, before any answer: no work, nothing given away.
     expect(workOf(present(runner(sub(14, 6, 'take-to-ten', 'counters'))))).toBeUndefined();
   });
 
-  it('the missing stage asks for the 6 taken: its bond keeps it a question mark in help, labelled, since its question says "total" and "part" (R55)', () => {
+  it('the missing stage asks for the 6 taken: its bond keeps it a question mark in help, its parts labelled "part", since its question says "total" and "part" (R55); "total" only on the equation (owner decision)', () => {
     const helped = present(drive(runner(sub(14, 6, 'take-to-ten', 'missing')), [tap(5)]));
-    expect(items(workOf(helped))).toEqual({ bond: ['?', 4, 2], steps: ['14 − 4 = 10', '10 − 2 = 8'], labels: true });
+    expect(items(workOf(helped))).toEqual({ bond: ['?', 4, 2], steps: ['14 − 4 = 10', '10 − 2 = 8'], labels: 'parts' });
     const fromTen = present(drive(runner(sub(14, 6, 'take-from-ten', 'missing')), [tap(5)]));
-    expect(workOf(fromTen)!.bond.labels).toBe(true);
+    expect(workOf(fromTen)!.bond.labels).toBe('parts');
     // Where the question does not say those words, the bond is not labelled.
-    expect(workOf(present(drive(runner(sub(14, 6, 'take-from-ten', 'numerals')), [tap(7)])))!.bond.labels).toBe(false);
+    expect(workOf(present(drive(runner(sub(14, 6, 'take-from-ten', 'numerals')), [tap(7)])))!.bond.labels).toBe('none');
   });
 
   it('take from ten: the bond of 14 as 10 and 4, and 10 − 6 = 4, 4 + 4 = 8', () => {
     const done = present(drive(runner(sub(14, 6, 'take-from-ten', 'numerals')), [tap(8)]));
-    expect(items(workOf(done))).toEqual({ bond: [14, 10, 4], steps: ['10 − 6 = 4', '4 + 4 = 8'], labels: false });
+    expect(items(workOf(done))).toEqual({ bond: [14, 10, 4], steps: ['10 − 6 = 4', '4 + 4 = 8'], labels: 'none' });
   });
 
   it('missing part: the labelled bond, in the picture from the moment it is asked, since its question says "total" and "part" (R55)', () => {
     const asked = present(drive(runner(sub(14, 6, 'missing-part', 'counters')), [{ type: 'presented', now: 0 }]));
-    expect(items(workOf(asked))).toEqual({ bond: [14, 6, '?'], steps: [], labels: true });
+    expect(items(workOf(asked))).toEqual({ bond: [14, 6, '?'], steps: [], labels: 'total-and-parts' });
     const blank = present(runner(sub(14, 6, 'missing-part', 'blank')));
-    expect(items(workOf(blank))).toEqual({ bond: ['', '', '?'], steps: [], labels: true });
+    expect(items(workOf(blank))).toEqual({ bond: ['', '', '?'], steps: [], labels: 'total-and-parts' });
     const done = present(drive(runner(sub(14, 6, 'missing-part', 'counters')), [{ type: 'presented', now: 0 }, tap(8)]));
-    expect(items(workOf(done))).toEqual({ bond: [14, 6, 8], steps: [], labels: true });
+    expect(items(workOf(done))).toEqual({ bond: [14, 6, 8], steps: [], labels: 'total-and-parts' });
+  });
+});
+
+describe('Subtracting across 10: "total" is labelled once, on the equation (owner decision, 2026-11-11)', () => {
+  /** How many "total" labels a presentation shows: on the equation's numbers, and on the bond in its picture. */
+  const totals = (p: Presentation) => {
+    const onEquation = (p.numerals ?? []).filter((t) => (t.kind === 'num' || t.kind === 'box') && t.label === 'total').length;
+    const onBond = workOf(p)?.bond.labels === 'total-and-parts' ? 1 : 0;
+    return { onEquation, onBond };
+  };
+  /** Every written question whose equation labels "total": the missing stage of each method, and the missing part's numerals stage. */
+  const labelled = [
+    ...METHODS.map((m) => [m, 'missing'] as const),
+    ['missing-part', 'numerals'] as const,
+  ];
+
+  it('in help and with the answer shown, the equation carries the one "total" and the work\'s bond only "part", "part"', () => {
+    for (const [method, stage] of labelled) {
+      const q = sub(14, 6, method, stage);
+      const wrong = q.expected[0]! + 1;
+      for (const events of [[], [tap(wrong)], [tap(wrong), tap(wrong)]]) {
+        const p = present(drive(runner(q), events));
+        const at = `${method} ${stage} after ${events.length}`;
+        expect(totals(p), at).toEqual({ onEquation: 1, onBond: 0 });
+        if (events.length > 0) expect(workOf(p)!.bond.labels, at).toBe('parts');
+      }
+    }
+  });
+
+  it('where the bond is the only thing carrying "total", it keeps it: the missing part asked in its picture, and every celebration with a labelled bond', () => {
+    for (const stage of ['counters', 'blank'] as const) {
+      const q = sub(14, 6, 'missing-part', stage);
+      const states = [asked(q), drive(asked(q), [tap(9)]), drive(asked(q), [tap(9), tap(9)]), drive(asked(q), [tap(8)])];
+      for (const [i, s] of states.entries()) expect(totals(present(s)), `${stage} ${i}`).toEqual({ onEquation: 0, onBond: 1 });
+    }
+    for (const [method, stage] of labelled) {
+      const q = sub(14, 6, method, stage);
+      const p = present(drive(runner(q), [tap(q.expected[0]!)]));
+      expect(p.numerals, `${method} ${stage}`).toBeNull();
+      expect(totals(p), `${method} ${stage}`).toEqual({ onEquation: 0, onBond: 1 });
+    }
   });
 });

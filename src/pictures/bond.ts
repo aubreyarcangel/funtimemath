@@ -23,11 +23,16 @@ export type BondCell =
   /** Nothing written (the number is only said, or not yet known). */
   | { readonly kind: 'blank' };
 
+/**
+ * Which circles of a bond are labelled (R55): none; the two parts only ("part", "part"), where an
+ * equation beside the bond already labels its total; or the total and the parts ("total", "part", "part").
+ */
+export type BondLabels = 'none' | 'parts' | 'total-and-parts';
+
 export interface Bond {
   readonly total: BondCell;
   readonly parts: readonly [BondCell, BondCell];
-  /** Label the circles "total", "part", "part" (R55). */
-  readonly labels: boolean;
+  readonly labels: BondLabels;
 }
 
 export const bondNum = (value: number): BondCell => ({ kind: 'num', value });
@@ -70,7 +75,7 @@ const PART_R = 38;
 const LABEL_FONT = 40;
 
 /** Where everything of a bond sits, in its own units (0 to width, 0 to height). */
-export function layoutBond(labels: boolean): BondGeometry {
+export function layoutBond(labels: Bond['labels']): BondGeometry {
   const total: Circle = { cx: 150, cy: 8 + TOTAL_R, r: TOTAL_R };
   const partY = total.cy + 100;
   const parts: [Circle, Circle] = [
@@ -83,17 +88,16 @@ export function layoutBond(labels: boolean): BondGeometry {
     const d = Math.hypot(dx, dy);
     return { x1: from.cx + (dx / d) * from.r, y1: from.cy + (dy / d) * from.r, x2: to.cx - (dx / d) * to.r, y2: to.cy - (dy / d) * to.r };
   };
-  const out: BondLabel[] = labels
-    ? [
-        { text: 'total', x: total.cx + total.r + 10, y: total.cy + LABEL_FONT * 0.35, anchor: 'start' },
-        { text: 'part', x: parts[0].cx, y: partY + PART_R + 8 + LABEL_FONT * 0.8, anchor: 'middle' },
-        { text: 'part', x: parts[1].cx, y: partY + PART_R + 8 + LABEL_FONT * 0.8, anchor: 'middle' },
-      ]
-    : [];
-  const height = labels ? partY + PART_R + 8 + LABEL_FONT + 6 : partY + PART_R + 8;
+  const partLabels: BondLabel[] = [
+    { text: 'part', x: parts[0].cx, y: partY + PART_R + 8 + LABEL_FONT * 0.8, anchor: 'middle' },
+    { text: 'part', x: parts[1].cx, y: partY + PART_R + 8 + LABEL_FONT * 0.8, anchor: 'middle' },
+  ];
+  const totalLabel: BondLabel = { text: 'total', x: total.cx + total.r + 10, y: total.cy + LABEL_FONT * 0.35, anchor: 'start' };
+  const out: BondLabel[] = labels === 'total-and-parts' ? [totalLabel, ...partLabels] : labels === 'parts' ? partLabels : [];
+  const height = labels !== 'none' ? partY + PART_R + 8 + LABEL_FONT + 6 : partY + PART_R + 8;
   // Labels at a size that reads well where the bond is drawn small (about 16 px or more at the iPad
   // sizes): the drawing widens on the right for "total" beside the top circle.
-  const width = labels ? Math.ceil(out[0]!.x + 'total'.length * LABEL_FONT * 0.6 + 2) : 300;
+  const width = labels === 'total-and-parts' ? Math.ceil(totalLabel.x + 'total'.length * LABEL_FONT * 0.6 + 2) : 300;
   return {
     width,
     height,

@@ -7,6 +7,8 @@
 import {
   createKeyValueAdapter,
   dayNumber,
+  getSkill,
+  tryOutState,
   type ChildState,
   type EngineEvent,
   type Fact,
@@ -15,6 +17,7 @@ import {
   type ProfileId,
   type Rng,
   type SkillId,
+  type Stage,
 } from '../engine';
 import { BUILT_GAMES, gameModule } from '../games/registry';
 import { NO_PICK } from '../games/shared/tens-ones-pad';
@@ -22,6 +25,7 @@ import { attachTensOnesPad, type TensOnesPadControl } from '../games/shared/tens
 import {
   applyEvents,
   createCollectionStore,
+  emptyCollection,
   markMasteryShown,
   unshownMastery,
   type Collection,
@@ -51,6 +55,7 @@ import { advancePlay, beginPlay, type Play, type Planner } from './play';
 import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles';
 import { CELEBRATION_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, pickOffScreen } from './rest';
 import { openCollection, openProfile, saveQuietly } from './store';
+import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
 
 export interface AppDeps {
   readonly doc: Document;
@@ -82,6 +87,17 @@ interface Current {
   readonly collectionCanSave: boolean;
   /** The hatchling the last finished session earned, for its rest card. */
   justHatched: Hatched | null;
+  /**
+   * Set only in a grown-up's try-out: then `child` and `collection` are
+   * throwaway and both saves are off (`canSave`, `collectionCanSave` false).
+   */
+  readonly tryOut: TryOut | null;
+}
+
+/** The skill stage a grown-up chose to try. */
+interface TryOut {
+  readonly skill: SkillId;
+  readonly stage: Stage;
 }
 
 export function createApp(deps: AppDeps): void {
@@ -218,6 +234,33 @@ export function createApp(deps: AppDeps): void {
   };
   /** The child's name tag, in their colour. */
   const nameTag = (p: AppProfile) => h(doc, 'span', { class: 'who' }, p.nickname);
+  /** Shown in the top bar of every try-out screen: nothing here is saved. */
+  const tryOutMark = () => h(doc, 'span', { class: 'tryout-mark' }, 'Try-out');
+  /**
+   * The grown-up's way in: `open` runs once the element has been pressed and held
+   * for GROWN_UP_HOLD_MS on this screen. A short tap, a hold released early, a
+   * finger moved off it or a cancelled touch does nothing. No visible hint.
+   */
+  const holdToOpen = (el: HTMLElement, open: () => void) => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const cancel = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+    };
+    el.dataset.hold = '';
+    el.addEventListener('pointerdown', () => {
+      cancel();
+      const my = token;
+      timer = setTimeout(() => {
+        timer = null;
+        if (my === token && !doc.hidden) open();
+      }, GROWN_UP_HOLD_MS);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, cancel);
+    // No callout, menu or text selection on a long press.
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    return el;
+  };
   /** A hatchling or mastery creature: one of the theme's kind, in its own colours, on its tinted disc. */
   const creatureArt = (theme: Theme, c: Creature, cls: string) =>
     h(
@@ -308,9 +351,21 @@ export function createApp(deps: AppDeps): void {
   function pickProfile(id: ProfileId) {
     const profile = appProfile(id);
     const hello = LINES.hello(nickname(profile.id, profile.nickname));
-    const opened = openProfile(id, adapter, now());
-    if (opened.kind === 'newer-version') return showAskGrownUp(profile, hello);
-    const col = openCollection(id, collections);
+    if (!openFromStorage(profile)) return showAskGrownUp(profile, hello);
+    showHub(hello);
+  }
+
+  /**
+   * Open the profile's skill model and collection from storage as `current`.
+   * False for a save from a newer app, which is not played.
+   */
+  function openFromStorage(profile: AppProfile): boolean {
+    const opened = openProfile(profile.id, adapter, now());
+    if (opened.kind === 'newer-version') {
+      current = null;
+      return false;
+    }
+    const col = openCollection(profile.id, collections);
     current = {
       profile,
       child: opened.state,
@@ -318,9 +373,10 @@ export function createApp(deps: AppDeps): void {
       collection: col.collection,
       collectionCanSave: col.canSave,
       justHatched: null,
+      tryOut: null,
     };
     restoreMastery(current);
-    showHub(hello);
+    return true;
   }
 
   function showAskGrownUp(profile: AppProfile, hello: Line) {
@@ -339,6 +395,11 @@ export function createApp(deps: AppDeps): void {
 
   /** Every arrival at the hub says its prompt; arriving from the picker greets the child first. */
   function showHub(greeting?: Line) {
+    // The hub never shows a try-out's throwaway state: the profile is opened again from storage.
+    if (current?.tryOut) {
+      const profile = current.profile;
+      if (!openFromStorage(profile)) return showAskGrownUp(profile, LINES.hello(nickname(profile.id, profile.nickname)));
+    }
     const cur = current;
     if (!cur) return showPicker();
     const { games, highlighted } = hubGames(cur.child, now(), deps.games ?? BUILT_GAMES);
@@ -363,7 +424,7 @@ export function createApp(deps: AppDeps): void {
         'div',
         { class: 'topbar' },
         iconButton('icon-btn', 'Who is playing', ICONS.back, showPicker),
-        nameTag(cur.profile),
+        holdToOpen(nameTag(cur.profile), showTryOuts),
         h(doc, 'span', { class: 'spacer' }),
         repeatButton(() => [LINES.pickAGame()]),
       ),
@@ -405,8 +466,11 @@ export function createApp(deps: AppDeps): void {
         doc,
         'div',
         { class: 'topbar' },
-        iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()),
+        cur.tryOut
+          ? iconButton('icon-btn', 'Back to the try-out list', ICONS.home, leaveTryOut)
+          : iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()),
         nameTag(cur.profile),
+        cur.tryOut ? tryOutMark() : null,
         h(doc, 'span', { class: 'spacer' }),
         iconButton('icon-btn repeat', 'Say it again', ICONS.speaker, () => {
           const u = promptNow();
@@ -658,6 +722,88 @@ export function createApp(deps: AppDeps): void {
     saveCollection(cur);
   }
 
+  // ---------- The grown-up's try-out
+
+  /**
+   * The try-out list: every skill of every built game, a button per stage.
+   * Plain text and buttons; nothing is said.
+   */
+  function showTryOuts() {
+    const cur = current;
+    if (!cur || cur.tryOut) return leaveTryOut();
+    speaker.stop();
+    const games = tryOutChoices(deps.games ?? BUILT_GAMES).map(({ game, skills }) => {
+      const name = gameModule(game)!.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
+      return h(
+        doc,
+        'section',
+        { class: 'tryout-game', 'data-game': game },
+        h(doc, 'h2', {}, name),
+        ...skills.map(({ skill, title, stages }) =>
+          h(
+            doc,
+            'div',
+            { class: 'tryout-skill' },
+            h(doc, 'p', {}, title),
+            h(
+              doc,
+              'div',
+              { class: 'tryout-stages' },
+              ...stages.map((stage) => {
+                const b = button('tryout-stage', `${title}: ${STAGE_NAMES[stage]}`, STAGE_NAMES[stage], () => startTryOut(skill, stage));
+                b.dataset.skill = skill;
+                b.dataset.stage = stage;
+                return b;
+              }),
+            ),
+          ),
+        ),
+      );
+    });
+    screen(
+      'tryouts',
+      cur.profile.theme,
+      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.back, () => showHub()), nameTag(cur.profile), tryOutMark(), h(doc, 'span', { class: 'spacer' })),
+      h(
+        doc,
+        'div',
+        { class: 'tryout-list' },
+        h(doc, 'h1', {}, 'Grown-up: try a game'),
+        h(doc, 'p', { class: 'tryout-note' }, 'Progress is not saved in a try-out. Choose a stage to play a session of that skill.'),
+        ...games,
+      ),
+    );
+  }
+
+  /**
+   * A session of the skill's game, planned by the real planner on the engine's
+   * throwaway skill model (tryOutState), with a throwaway collection and both
+   * saves off. The child's real state stays in storage, untouched.
+   */
+  function startTryOut(skill: SkillId, stage: Stage) {
+    const cur = current;
+    if (!cur) return showPicker();
+    current = {
+      profile: cur.profile,
+      child: tryOutState(cur.profile.id, skill, stage, now()),
+      canSave: false,
+      // A try-out's rewards stay in its own throwaway collection, carried from one try-out session to the next.
+      collection: cur.tryOut ? cur.collection : emptyCollection(cur.profile.id),
+      collectionCanSave: false,
+      justHatched: null,
+      tryOut: { skill, stage },
+    };
+    startGame(getSkill(skill).game);
+  }
+
+  /** Leave a try-out: the profile is opened again from storage, never from the throwaway in memory. */
+  function leaveTryOut() {
+    const profile = current?.profile;
+    if (!profile) return showPicker();
+    if (!openFromStorage(profile)) return showAskGrownUp(profile, LINES.hello(nickname(profile.id, profile.nickname)));
+    showTryOuts();
+  }
+
   // ---------- Rest card
 
   async function showRest(play: Play) {
@@ -679,16 +825,25 @@ export function createApp(deps: AppDeps): void {
     const name = h(doc, 'div', { class: 'name' });
     const friends = h(doc, 'div', { class: 'friends' });
     const offRow = h(doc, 'div', { class: 'offscreen hidden' }, repeatButton(() => offLine), h(doc, 'span', { class: 'off-art', 'aria-hidden': 'true' }, offScreenArt(off.kind, off.fact)));
+    const tryOut = cur.tryOut;
     const actions = h(
       doc,
       'div',
       { class: 'rest-actions hidden' },
-      iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()),
-      iconButton('big-btn', 'Keep going', ICONS.play, () => startGame(play.game)),
+      tryOut
+        ? iconButton('icon-btn', 'Back to the try-out list', ICONS.home, leaveTryOut)
+        : iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()),
+      // In a try-out, keep going stays in it: the same skill and stage, still unsaved.
+      iconButton('big-btn', 'Keep going', ICONS.play, () => (tryOut ? startTryOut(tryOut.skill, tryOut.stage) : startGame(play.game))),
     );
     // The character stands beside the egg and cheers when it hatches.
     const hatch = h(doc, 'div', { class: 'hatch' }, egg, name);
-    const my = screen('rest', theme, h(doc, 'div', { class: 'rest-card' }, h(doc, 'div', { class: 'hatch-row' }, renderCharacter(doc, theme.world), hatch), friends, offRow, actions));
+    const my = screen(
+      'rest',
+      theme,
+      tryOut ? h(doc, 'div', { class: 'topbar' }, tryOutMark()) : null,
+      h(doc, 'div', { class: 'rest-card' }, h(doc, 'div', { class: 'hatch-row' }, renderCharacter(doc, theme.world), hatch), friends, offRow, actions),
+    );
     const live = () => my === token;
 
     // Each step waits for the page to be visible, so hatch, reveal and prompt each happen once, seen.

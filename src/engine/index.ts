@@ -55,6 +55,7 @@ export {
   type QuestionStep,
   type SessionPlan,
 } from './plan';
+export { tryOutState } from './tryout';
 export { adultSummary, type SkillRating, type SkillSummary, type StageSummary } from './summary';
 export {
   MIGRATIONS,

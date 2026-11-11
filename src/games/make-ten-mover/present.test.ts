@@ -167,15 +167,15 @@ describe('Make-ten mover: the other stages', () => {
     expect(said(present(drive(runner(add(8, 6, 'missing')), [tap(5), tap(7)])))).toBe("It's 6. 8 and 6 make 14.");
   });
 
-  it('the work\'s bond is labelled "total" and "part" wherever the question says those words: the missing stage, not in the celebration (R55)', () => {
+  it('the work\'s bond labels its parts "part" wherever the question says those words: the missing stage, not in the celebration (R55); "total" only on the equation (owner decision)', () => {
     const labels = (p: Presentation) => (p.work ? p.work.bond.labels : null);
     const missing = add(8, 6, 'missing');
-    expect(labels(present(drive(runner(missing), [tap(5)])))).toBe(true);
-    expect(labels(present(drive(runner(missing), [tap(5), tap(7)])))).toBe(true);
+    expect(labels(present(drive(runner(missing), [tap(5)])))).toBe('parts');
+    expect(labels(present(drive(runner(missing), [tap(5), tap(7)])))).toBe('parts');
     const celebrated = present(drive(runner(missing), [tap(6)])).celebration;
-    expect(celebrated && !Array.isArray(celebrated) && (celebrated as NonNullable<Presentation['work']>).bond.labels).toBe(false);
-    for (const stage of ['blank', 'numerals'] as const) expect(labels(present(drive(runner(add(8, 6, stage)), [tap(13)]))), stage).toBe(false);
-    expect(labels(present(drive(runner(add(8, 6)), [tap(2), moved, tap(13)])))).toBe(false);
+    expect(celebrated && !Array.isArray(celebrated) && (celebrated as NonNullable<Presentation['work']>).bond.labels).toBe('none');
+    for (const stage of ['blank', 'numerals'] as const) expect(labels(present(drive(runner(add(8, 6, stage)), [tap(13)]))), stage).toBe('none');
+    expect(labels(present(drive(runner(add(8, 6)), [tap(2), moved, tap(13)])))).toBe('none');
   });
 
   it('a written adding question keeps the work\'s place from the start, the same shape as the work, so the equation never moves when it joins (none elsewhere)', () => {
@@ -186,7 +186,7 @@ describe('Make-ten mover: the other stages', () => {
       for (const events of [[], [tap(1)], [tap(1), tap(2)]]) {
         const p = present(drive(runner(q), events));
         expect(workText(p.workPlace), stage).toEqual({ bond: [6, 2, 4], steps: ['8 + 2 = 10', '10 + 4 = 14'] });
-        expect(p.workPlace!.bond.labels, stage).toBe(stage === 'missing');
+        expect(p.workPlace!.bond.labels, stage).toBe(stage === 'missing' ? 'parts' : 'none');
         if (p.work) expect(p.work.bond.labels, stage).toBe(p.workPlace!.bond.labels);
       }
     }

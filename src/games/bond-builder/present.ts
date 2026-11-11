@@ -159,7 +159,7 @@ function presentPhase(state: RunnerState): Presentation {
       : {
           total: spoken ? BOND_BLANK : bondNum(total),
           parts: [other === 'blank' || spoken ? BOND_BLANK : bondNum(part), other === 'answer' ? bondNum(rest) : other === 'unknown' ? BOND_UNKNOWN : BOND_BLANK],
-          labels: true,
+          labels: 'total-and-parts',
         };
   // What the question itself shows while it is asked, before any reveal.
   const base: Presentation = {
@@ -178,7 +178,7 @@ function presentPhase(state: RunnerState): Presentation {
   const again: Utterance = LINES.bondAsk(total, part);
   const ask: Utterance = spoken ? LINES.blankBond(total, part) : again;
   // Once the answer is shown, the bond shows it too, every number written.
-  const answered = (b: Bond | null): Bond | null => (b === null ? null : { total: bondNum(total), parts: [bondNum(part), bondNum(rest)], labels: true });
+  const answered = (b: Bond | null): Bond | null => (b === null ? null : { total: bondNum(total), parts: [bondNum(part), bondNum(rest)], labels: 'total-and-parts' });
   // Equal parts: first the parts, as the card (3 + 3 = 6) and the bond show them, then the same as groups (R6, R14).
   const restated: Utterance = part === rest ? [LINES.makes(part, rest, total), LINES.groupsOf(part, total)] : [LINES.makes(part, rest, total)];
 
@@ -230,7 +230,7 @@ function presentJoin(state: RunnerState, q: QuestionSpec, f: JoinFact): Presenta
   const bond = (answer: boolean): Bond => ({
     total: answer ? bondNum(total) : BOND_UNKNOWN,
     parts: spoken && !answer ? [BOND_BLANK, BOND_BLANK] : [bondNum(a), bondNum(b)],
-    labels: true,
+    labels: 'total-and-parts',
   });
   const base: Presentation = {
     ...EMPTY,

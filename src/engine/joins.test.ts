@@ -68,6 +68,17 @@ describe('a double is not the first bond a child meets (R68, R137)', () => {
     }
   });
 
+  it('still plans, with no double first, when the random source only ever draws a double', () => {
+    const alwaysFirst = () => 0; // the first k-join-to-5 fact is 1 + 1
+    expect(isDouble(factsForSkill('k-join-to-5')[0]!)).toBe(true);
+    const rex = passGate(createChildState('rex'), 'k-see-to-5', 'counters', NOW);
+    for (const s of [rex, createChildState('sparkle')]) {
+      const plan = planSession(s, 'bond-builder', NOW, alwaysFirst);
+      const first = plan.steps.find((st) => st.type === 'question' && st.question.skill === 'k-join-to-5');
+      expect(first?.type === 'question' && isDouble(first.question.fact), s.grade).toBe(false);
+    }
+  });
+
   /**
    * A seeded simulation through the real planner and recordAnswer: many new
    * kindergarten and grade 1 children, and old saves, play sessions of every

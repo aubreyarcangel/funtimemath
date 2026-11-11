@@ -18,8 +18,11 @@ Each rule has a number (R1, R2 ...). Other docs and tests cite the number.
 | PD | `transcripts/PD_K-2_Intervention_and_Enrichment_AM_transcript.md` |
 | SC | `transcripts/PD_Manipulatives_and_Models_Short_Clip_transcript.md` |
 | K 02tt10 p.6 | `kindergarten-worksheets/02tt10.pdf`, page 6 (same form for the other worksheets, `grade-1-worksheets/` as G1) |
+| OG | `online-games/`, one game screenshot, cited by its file name |
 
 Each source cell gives the file code and a short phrase to find the place. The phrases are locators, not quotes to reuse.
+
+The twelve screenshots in `online-games/` are cited in section 9 only. Each image was opened and looked at in full (the README label "full text read" is used for them in the same sense: the whole source was seen). A screenshot is one still picture of a moving game, so almost every rule there is **shown once** or **inferred**, and nothing in section 9 says how he explains it in words.
 
 **Labels.** The label is the README label ([README](README.md)): every source here is **full text read**, and a rule that no source supports is **judgement**. A second word says how clear he is:
 
@@ -281,6 +284,44 @@ These are open. Do not treat any answer as his rule.
 | Q14 | How are tens drawn within 100 (stick, frame, disc), and should a ten look bigger? | PD says discs of equal size after the first pictures; nothing about our screens. |
 | Q15 | Which are the four easy word-problem types for kindergarten? | KE points to a chart with a K mark; the captions do not list them. |
 | Q16 | What do he and his tools say for rewards, delayed checks, covers, voice? | Silent. These stay as designed (ADR 0010). |
+| Q17 | In his bond game, what do Level 1 and Level 2 of each addition strategy ask? Is the menu order (Doubles, Make 10, Make 100, Partial Sums) a teaching order? What are the strategies for subtraction, multiplication and division? | OG `breakapart-2-addition-strategies.png` lists them with an empty choice under each level and no play screen for any but Doubles. The operation of that screen is known only from its file name. A menu order is not a stated order, so it does not change R68 or R137. |
+| Q18 | In his subitizing game, what other modes exist, what is said to the child, how long does a picture show, and what are the grey bars at the top? | OG `math-limbo-1-subitize-start.png` shows one mode name only. The other three show a picture and the numerals together, so a still cannot show a flash. Some bars are missing and one is red (OG `math-limbo-2-nine.png`, `math-limbo-3-seven.webp`, `math-limbo-4-eight.png`); no caption says why. |
+| Q19 | Why do some numerals vanish from the answer set in that game? | All ten are there in `math-limbo-2-nine.png`; 9 is gone in `math-limbo-3-seven.webp`; 1, 3, 7 and 9 are gone in `math-limbo-4-eight.png`. Whether they are used up, removed after a miss, or a limit is not shown. |
+| Q20 | What exactly does the numerals-only game ask, and what do its colours mean? | OG `numskill-1-one-set.webp`, `numskill-2-three-sets.png`, `numskill-3-two-sets-filled.png` show no prompt. R161 is read from two filled sets. The tiles in the first screen allow more than one triple (1, 7, 8 and 2, 8, 10). A number changes colour from screen to screen (7 orange in the first, blue in the second; 2 green, then red), so a colour does not belong to a number. |
+| Q21 | In his ten frame game, what is the number to show, what does the lock do, must cells be filled in order, what is the range of "every number"? | OG `ten-frame-mania-tutorial.png`: a red 4 on the maze (target or ball is not clear), a lock beside the frame, one finger on one cell. |
+| Q22 | Is the bond drawn with the total on top, as R52 says? | His bond game's menu mark (OG `breakapart-1-modes.png`) has a total on top and two parts below, joined. The play screens (OG `breakapart-3-doubles-first-box.png`, `breakapart-4-doubles-total.png`) draw two lines meeting above two part boxes, and the total is the number in the equation, with no total box. R52 stays; the play form is recorded in R152. |
+| Q23 | His games run a clock (R155, R164) and use pictures of animals and cars in the frame (R159). ADR 0010 says there is "no conflict" on time because he says never to rush; R42 and R130 say circles, not glossy pictures. How do these fit? | The screenshots show the facts; none says why. His workshop statements (R119, R144, R130) are unchanged. Answers stay untimed as the owner decided; the owner may want to look at this again. |
+| Q24 | Are there screenshots of his "Shift left" lessons or of his quick-looks (flash) tool? | None in `reference/greg-tang/` (checked 2026-11-11 by file name, by text in the nine worksheet PDFs and the transcripts, and by reading all twelve screenshots). Q1 and Q3 stay open on those. The only subitizing screens are the picture-and-numeral game of R158 to R160. |
+
+---
+
+## 9. What his game screenshots show
+
+Added from `online-games/`. These are screens of his games, not his teaching in words, so none is **plain**. They record what a picture shows. Where it breaks with an earlier rule, the earlier rule is not changed; the break is in the "not settled" table above (Q17 to Q24). His screens' look and text are not copied: only the short names of modes and strategies are given.
+
+| # | Rule | Source | Label |
+| --- | --- | --- | --- |
+| **Bond game, four operations** | | | |
+| R150 | One bond game has four modes: addition, subtraction, multiplication, division, in that order. | OG `breakapart-1-modes.png` | shown once |
+| R151 | The addition strategies it offers are Doubles, Make 10, Make 100 and Partial Sums, each at Level 1 and Level 2. | OG `breakapart-2-addition-strategies.png` | shown once; that this is the addition screen is from the file name; what the levels differ in is not shown |
+| R152 | The Doubles strategy, as played: the sum is written horizontally (8 + 9 = box), and under it the second number is broken into two boxes joined by two lines, named "Double" and "The rest". For 8 + 9 the double is 8 and the rest is 1, so the double equals the first number. | OG `breakapart-3-doubles-first-box.png`, `breakapart-4-doubles-total.png` | shown once; the bond sits under the second number as R56 says |
+| R153 | The boxes are filled in order, one at a time, and only the box marked with a question mark can be filled. The double part is first. The total is last, after both parts are in. | OG `breakapart-1-modes.png` (the rule on the screen), `breakapart-3-doubles-first-box.png`, `breakapart-4-doubles-total.png` | shown once; that "the rest" is second is inferred |
+| R154 | Each box is filled by picking one of four numerals. A wrong pick is refused and not entered. A hint takes away one wrong numeral. | OG `breakapart-1-modes.png`; `breakapart-3-doubles-first-box.png` | shown once |
+| R155 | His game runs a clock that counts up, and each wrong pick or hint adds 5 seconds to the final time. This is the fact only. Our games stay untimed (R120, ADR 0010). | OG `breakapart-1-modes.png`; clock in `breakapart-3-doubles-first-box.png`, `breakapart-4-doubles-total.png` | shown once |
+| R156 | A round is five problems. | OG `breakapart-3-doubles-first-box.png`, `breakapart-4-doubles-total.png` | shown once |
+| R157 | The four numerals offered are four consecutive numbers, in no order (6, 7, 8, 9 for the double; 15, 16, 17, 18 for the total of 8 + 9). They include the number in the sum and the double's own total (8 + 8). | OG `breakapart-3-doubles-first-box.png`, `breakapart-4-doubles-total.png` | shown once on the consecutive numbers; that the others are the likely wrong answers is inferred (R126) |
+| **Subitizing game** | | | |
+| R158 | It names its mode by the skill and the range: Subitize, within 10. | OG `math-limbo-1-subitize-start.png` | shown once; no other mode is shown |
+| R159 | The picture is a ten frame of two rows of five, with the top row full before the bottom row starts: 9 is five and four, 7 is five and two, 8 is five and three. This agrees with R38 to R40 and R63. Every cell holds the same kind of picture (cats, cars, bats), and the kind changes from question to question. The pictures are animals and vehicles, not plain circles. | OG `math-limbo-2-nine.png`, `math-limbo-3-seven.webp`, `math-limbo-4-eight.png` | shown once, in three screens; R42 and R130 are about circles (Q23) |
+| R160 | The child answers by choosing a numeral. In one question screen all ten, 1 to 10, are offered together. | OG `math-limbo-2-nine.png` | shown once; later screens offer fewer (Q19) |
+| **Numerals-only game** | | | |
+| R161 | There are no objects and no ten frame. Six numeral tiles sit under sets of three boxes labelled Set 1, Set 2, Set 3 (one set in the first screen, three in the other two). In the two filled sets the third number is the sum of the first two (2, 5, 7 and 2, 7, 9), and the same tile (2, and 7) is used in both. So a set is two parts and their total, and a tile can be used again. | OG `numskill-1-one-set.webp`, `numskill-2-three-sets.png`, `numskill-3-two-sets-filled.png` | inferred from two filled sets; no prompt is shown (Q20) |
+| R162 | A numeral placed in a box keeps the colour of its tile. | OG `numskill-3-two-sets-filled.png` | shown once; what the colours mean is not settled (Q20) |
+| **Ten frame game** | | | |
+| R163 | The child shows a number by touching cells of an empty ten frame, two rows of five laid horizontally. The tutorial's finger is on a cell of the top row. | OG `ten-frame-mania-tutorial.png` | shown once; this is his on-screen form of "show me" (R17); fill order is not shown |
+| R164 | The number has to be shown before a moving ball finishes a path, so the time is the ball's. This is the fact only. Our games stay untimed (R120, ADR 0010). | OG `ten-frame-mania-tutorial.png` | shown once |
+
+Already in the book and confirmed by these screens, so not repeated: the ten frame in two rows with the top row first (R38 to R40, R63), the bond written under the second number of an addition (R56), the equation written horizontally (R57), a part and a total with a question mark for the unknown (R55), and the bond drawn joined (R52, but see Q22).
 
 ---
 

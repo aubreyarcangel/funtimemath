@@ -16,7 +16,7 @@
 import { dueChecks } from './checks';
 import { DEFAULTS } from './config';
 import { SHORTEST_FLASH_INDEX, flashDurationMs } from './flash';
-import { buildQuestion, factsForSkill, generateQuestion, isDouble, type AnswerKind, type QuestionSpec } from './items';
+import { buildQuestion, factKey, factsForSkill, generateQuestion, isDouble, type AnswerKind, type Fact, type QuestionSpec } from './items';
 import { pick, randomInt, type Rng } from './rng';
 import { GAMES, getSkill, skillsForGrade, type GameId, type SkillDef, type SkillId, type Stage } from './skills';
 import { isStageOffered, stageRecord, type ChildState } from './state';
@@ -218,9 +218,7 @@ function practiceStep(
     q = generateQuestion(skill, stage, rng, flashMs);
   }
   // A double is never the first bond a child meets in a stage (rules R68, R137).
-  if (firstOfStage && isDouble(q.fact) && factsForSkill(skill).some((f) => !isDouble(f))) {
-    while (isDouble(q.fact)) q = generateQuestion(skill, stage, rng, flashMs);
-  }
+  if (firstOfStage) q = notADouble(q, rng, flashMs, undefined);
   return step(q, 'practice');
 }
 
@@ -235,12 +233,26 @@ function answeredBefore(state: ChildState, skill: SkillId, stage: Stage): boolea
   return stage === getSkill(skill).stages[0] && (placement?.results.length ?? 0) > 0;
 }
 
-/** The question, or one of the same skill and stage that is not a double (and not the previous item). */
+/** How many times a double is redrawn before the first fact that is not one is taken instead. */
+const MAX_DOUBLE_REDRAWS = 50;
+
+/**
+ * The question, or one of the same skill and stage that is not a double (and
+ * not the previous item). After MAX_DOUBLE_REDRAWS draws that are all doubles
+ * (only a broken random source does that), the skill's first fact that is not
+ * a double and not the previous item is taken, so planning always ends.
+ */
 function notADouble(q: QuestionSpec, rng: Rng, flashMs: number, previous: QuestionSpec | undefined): QuestionSpec {
-  if (!isDouble(q.fact) || !factsForSkill(q.skill).some((f) => !isDouble(f))) return q;
+  const notDoubles = factsForSkill(q.skill).filter((f) => !isDouble(f));
+  if (!isDouble(q.fact) || notDoubles.length === 0) return q;
+  const ms = q.flashMs ?? flashMs;
   let next = q;
   for (let tries = 0; isDouble(next.fact) || (tries < 5 && previous && next.itemKey === previous.itemKey); tries++) {
-    next = generateQuestion(q.skill, q.stage, rng, q.flashMs ?? flashMs);
+    if (tries >= MAX_DOUBLE_REDRAWS) {
+      const fact = notDoubles.find((f) => factKey(f) !== previous?.itemKey) ?? (notDoubles[0] as Fact);
+      return generateQuestion(q.skill, q.stage, rng, ms, fact);
+    }
+    next = generateQuestion(q.skill, q.stage, rng, ms);
   }
   return next;
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BOND_BLANK, BOND_UNKNOWN, bondNum, drawStep, layoutBond, renderBond, stepWidth } from './bond';
 
 describe('the number bond (rules R52 to R55)', () => {
-  for (const labels of [false, true]) {
+  for (const labels of ['none', 'total-and-parts', 'parts'] as const) {
     it(`total on top, two smaller parts below, each joined to the total by a line (labels ${labels})`, () => {
       const g = layoutBond(labels);
       for (const p of g.parts) {
@@ -36,19 +36,28 @@ describe('the number bond (rules R52 to R55)', () => {
   }
 
   it('R55: labelled "total", "part", "part" only when asked to be', () => {
-    expect(layoutBond(false).labels).toEqual([]);
-    expect(layoutBond(true).labels.map((l) => l.text)).toEqual(['total', 'part', 'part']);
+    expect(layoutBond('none').labels).toEqual([]);
+    expect(layoutBond('total-and-parts').labels.map((l) => l.text)).toEqual(['total', 'part', 'part']);
+  });
+
+  it('R55: the parts alone labelled "part", "part", where an equation beside the bond already says "total"', () => {
+    const g = layoutBond('parts');
+    expect(g.labels.map((l) => l.text)).toEqual(['part', 'part']);
+    // No room is made on the right for a "total" label that is not drawn; the parts' labels are where they always are.
+    expect(g.width).toBe(layoutBond('none').width);
+    expect(g.height).toBe(layoutBond('total-and-parts').height);
+    expect(g.labels).toEqual(layoutBond('total-and-parts').labels.slice(1));
   });
 
   it('writes numbers, a question mark for the unknown, and nothing in a blank circle', () => {
-    const svg = renderBond(document, { total: bondNum(14), parts: [bondNum(6), BOND_UNKNOWN], labels: true });
+    const svg = renderBond(document, { total: bondNum(14), parts: [bondNum(6), BOND_UNKNOWN], labels: 'total-and-parts' });
     expect(svg.querySelectorAll('[data-line]').length).toBe(2);
     expect(svg.querySelector('[data-value="total"]')?.textContent).toBe('14');
     expect(svg.querySelector('[data-value="part-0"]')?.textContent).toBe('6');
     expect(svg.querySelector('[data-value="part-1"]')?.textContent).toBe('?');
     expect([...svg.querySelectorAll('[data-label]')].map((t) => t.textContent)).toEqual(['total', 'part', 'part']);
     expect(svg.getAttribute('aria-label')).toBe('number bond: total 14, parts 6 and what');
-    const blank = renderBond(document, { total: BOND_BLANK, parts: [BOND_BLANK, BOND_UNKNOWN], labels: true });
+    const blank = renderBond(document, { total: BOND_BLANK, parts: [BOND_BLANK, BOND_UNKNOWN], labels: 'total-and-parts' });
     expect(blank.querySelector('[data-value="total"]')).toBeNull();
     expect(blank.querySelector('[data-value="part-0"]')).toBeNull();
     expect(blank.querySelectorAll('[data-circle]').length).toBe(3);

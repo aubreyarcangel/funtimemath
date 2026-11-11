@@ -523,12 +523,26 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .session:has(.tens-ones-pad) { --char-bottom: 186px; --char-h: min(19vh, 170px); }
 @media (orientation: portrait) { .session:has(.tens-ones-pad) { --char-h: min(19vh, 220px); } }
 
-/* ---------- Subtracting across 10 (src/pictures/take-across-ten-render.ts; not on a screen yet). The place
-   sits above the first frame, so the picture is as wide as Bond builder's (1056 by 456 units); it is never
-   wider than the panel's height allows, so the panel hugs it. Each group moves as one: it lifts a little
+/* ---------- Subtracting across 10 (src/pictures/take-across-ten-render.ts). The place sits above the first
+   frame, so the picture is as wide as Bond builder's (1056 by 456 units) and twice as tall; it is never
+   wider than the panel's height allows, so the panel hugs it. In portrait it is as wide as the screen
+   allows, as Bond builder's is (boxes 63 px at 744×1133). In landscape the 46vh cap is lifted for this
+   picture only: the stage keeps the character's corner clear on the left instead of underneath, so the
+   picture stands beside the character, from just under the top bar, as wide as the rest of the stage
+   (100cqw) and never so tall that less than 180px is left under it; the equation and the celebration card
+   stand in that band, centred under the picture. Measured in Chromium: boxes 87 px at 1180×820 and 74 px
+   at 1024×768 (the width beside the character is the limit; over the character's corner the picture
+   would have to stop above it, 81 and 73 px). Each group moves as one: it lifts a little
    with a soft shadow under it, travels, and settles, every counter on the group's one timing (--move-ms)
    from its own offset (--dx, --dy) and by the group's lift (--lift), all set by the renderer. */
 .picture.take-across-ten svg { width: min(calc(100vw - 80px), 1100px, calc(46vh * 1056 / 456)); }
+@media (orientation: landscape) {
+  .mtm-stage.tall:has(.picture.take-across-ten) { justify-content: flex-start; padding: 8px 0 0 calc(var(--char-h) - 6px); }
+  .mtm-stage.tall .picture.take-across-ten svg { max-height: none; width: min(calc(100cqw - 44px), 1100px, calc((100cqh - 180px) * 1056 / 456)); }
+  .mtm-stage.tall:has(.picture.take-across-ten) .numerals, .mtm-stage.tall:has(.picture.take-across-ten) .celebrate {
+    left: calc(50% + (var(--char-h) - 6px) / 2); bottom: 70px;
+  }
+}
 .take-across-ten .moving .piece { animation-name: take-lift; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
 .take-across-ten .moving .shadow { animation-name: take-shadow; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
 @keyframes take-lift {

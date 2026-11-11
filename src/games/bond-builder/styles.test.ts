@@ -31,6 +31,10 @@ describe('the stylesheet and the split picture move the part together', () => {
     expect(rule(css.slice(at), '.split .moving')).toMatch(/animation: none/);
   });
 
+  it('Bond builder’s celebration sits in the stage’s flow, above the picture, not over it', () => {
+    expect(rule(css, '.bb-stage .celebrate')).toMatch(/position: static/);
+  });
+
   it('the part rests in its place: only the animation moves it', () => {
     expect(rule(css, '.split .moving')).toMatch(/animation-name: split-out/);
     expect(rule(css, '.split .moving')).not.toMatch(/transform/);

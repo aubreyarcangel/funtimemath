@@ -59,6 +59,16 @@ describe('Bond builder presentation: counters stage, predict then check', () => 
     expect(asked.pad).toEqual({ min: 0, max: 5 });
   });
 
+  it('a celebration shows only the model and the maths restated, at every stage (as Flash frame does)', () => {
+    for (const q of [numerals(8, 3), missing(8, 3), fast(4, 1)]) {
+      const events = q.flashMs !== null ? [...flashed, tap(q.expected[0]!)] : [tap(q.expected[0]!)];
+      const p = present(drive(runner(q), events));
+      expect(p.celebration, q.stage).not.toBeNull();
+      expect(p.picture, q.stage).toMatchObject({ kind: 'split', cover: 'off', counters: 'shown' });
+      expect([p.bond, p.numerals, p.total], q.stage).toEqual([null, null, null]);
+    }
+  });
+
   it('right first try: the cover lifts and the celebration restates the maths', () => {
     const p = present(drive(runner(bond(5, 2)), [...split, tap(3)]));
     expect(p.picture).toMatchObject({ kind: 'split', cover: 'off' });

@@ -161,7 +161,8 @@ export function present(state: RunnerState): Presentation {
     case 'showAnswer':
       return { ...base, picture: model, prompt: [LINES.itIs(rest), LINES.makes(part, rest, total)] };
     case 'celebrate':
-      return { ...base, picture: model, prompt: [restated], celebration: [num(part), plus, num(rest), eq, num(total)] };
+      // Only the model and the maths restated, as in Flash frame: the numerals give way to the celebration.
+      return { ...EMPTY, picture: model, prompt: [restated], celebration: [num(part), plus, num(rest), eq, num(total)] };
     case 'moveOn': {
       // After a fix the model was already in view; an unhelped miss reveals nothing.
       const fixed = state.progress.secondTryCorrect !== null;

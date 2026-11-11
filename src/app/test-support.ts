@@ -204,6 +204,18 @@ export function passCounters(state: ChildState, skill: SkillId, now: number): Ch
   return s;
 }
 
+/**
+ * Rex part-way through kindergarten: every skill's counters stage through its gate,
+ * except "split numbers 6 to 10", which is open but never tried.
+ */
+export function rexMidway(now: number): ChildState {
+  let s = createChildState('rex');
+  for (const skill of ['k-see-to-5', 'k-see-6-to-10', 'k-join-to-5', 'k-more-to-10', 'k-split-to-5', 'k-join-to-10', 'k-teens'] as SkillId[]) {
+    s = passCounters(s, skill, now);
+  }
+  return s;
+}
+
 /** Sparkle with adding across 10 open at the counters stage, so Make-ten mover is unlocked. */
 export function sparkleWithMakeTen(): string {
   const raw = JSON.parse(serialize(createChildState('sparkle')));

@@ -1,8 +1,10 @@
 /** Helpers shared by the engine tests. Not part of the public API. */
 import { factsForSkill, factKey, type AnswerKind } from './items';
-import { recordAnswer, type Answer, type EngineEvent } from './record';
-import type { SkillId, Stage } from './skills';
-import type { ChildState } from './state';
+import { planSession, type SessionPlan } from './plan';
+import { finishSession, recordAnswer, type Answer, type EngineEvent } from './record';
+import { seededRng } from './rng';
+import type { GameId, SkillId, Stage } from './skills';
+import { createChildState, type ChildState } from './state';
 
 /** A local wall-clock instant (month is 1-12). */
 export function at(year: number, month: number, day: number, hour = 10, minute = 0): number {
@@ -72,6 +74,49 @@ export function passGate(state: ChildState, skill: SkillId, stage: Stage, now: n
     s = recordAnswer(s, answer(skill, stage, true, { itemKey: anyKey(skill, i) }), now).state;
   }
   throw new Error(`gate never passed for ${skill}/${stage}`);
+}
+
+export interface SimulatedChild {
+  /** Which game to play on a day. */
+  readonly choose: (state: ChildState, now: number) => GameId;
+  /** Chance of a right first try; a wrong first try is fixed on the second. */
+  readonly p: number;
+  /** Seeds planning uses `seed`, answers `seed + 1_000_003`, so every rule gets the same k-th answer draw. */
+  readonly seed: number;
+  readonly days: number;
+  /** The moment of day `day` (1-based). Defaults to 4 pm on 2026-01-01 + day. */
+  readonly at?: (day: number) => number;
+  /** Called before each session with the state, the game and its plan. */
+  readonly beforeSession?: (state: ChildState, now: number, game: GameId, plan: SessionPlan) => void;
+  /** Called after each session; return true to stop. */
+  readonly afterSession?: (state: ChildState, now: number, day: number) => boolean;
+}
+
+/**
+ * One child playing one session a day of the chosen game, every question
+ * answered. Returns the final state and the number of days played.
+ */
+export function simulateChild(child: SimulatedChild): { state: ChildState; days: number } {
+  const planRng = seededRng(child.seed);
+  const answerRng = seededRng(child.seed + 1_000_003);
+  const at = child.at ?? ((day: number) => new Date(2026, 0, 1 + day, 16).getTime());
+  let s = createChildState('sparkle');
+  for (let day = 1; day <= child.days; day++) {
+    const now = at(day);
+    const game = child.choose(s, now);
+    const plan = planSession(s, game, now, planRng);
+    child.beforeSession?.(s, now, game, plan);
+    for (const step of plan.steps) {
+      if (step.type !== 'question') continue;
+      const q = step.question;
+      const right = child.p >= 1 || answerRng() < child.p;
+      const fix = right ? {} : { secondTryCorrect: true };
+      s = recordAnswer(s, { ...answer(q.skill, q.stage, right, fix), itemKey: q.itemKey, kind: step.meta.kind }, now).state;
+    }
+    s = finishSession(s, game, now).state;
+    if (child.afterSession?.(s, now, day)) return { state: s, days: day };
+  }
+  return { state: s, days: child.days };
 }
 
 /** Pass the accuracy gate at every stage of a skill, in order, on one day. */

@@ -13,10 +13,17 @@ function passCounters(state: ChildState, skill: SkillId): ChildState {
   return s;
 }
 
-/** Pass counters on every Flash frame skill, so Bond builder is open and holds the least-advanced skill. */
+/** Pass counters on every Flash frame skill, so Bond builder is open. */
 function rexWithBondBuilder(): ChildState {
   const skills: SkillId[] = ['k-see-to-5', 'k-see-6-to-10', 'k-more-to-10', 'k-teens'];
   return skills.reduce(passCounters, createChildState('rex'));
+}
+
+/** The same, with one Flash frame stage mastered, so Bond builder has the most unfinished stages. */
+function rexWithBondBuilderSuggested(): ChildState {
+  const s = rexWithBondBuilder();
+  const see = s.skills['k-see-to-5']!;
+  return { ...s, skills: { ...s.skills, 'k-see-to-5': { ...see, stages: { ...see.stages, counters: { ...see.stages.counters!, status: 'mastered' } } } } };
 }
 
 describe('the hub', () => {
@@ -29,8 +36,8 @@ describe('the hub', () => {
   });
 
   it('highlights the engine’s suggestion when it is built and unlocked', () => {
-    const s = rexWithBondBuilder();
-    // Bond builder holds the least-advanced skill, so the engine suggests it.
+    const s = rexWithBondBuilderSuggested();
+    // Bond builder has the most unfinished stages, so the engine suggests it.
     expect(hubGames(s, NOW, ['flash-frame', 'bond-builder']).highlighted).toBe('bond-builder');
   });
 

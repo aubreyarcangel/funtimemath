@@ -251,7 +251,10 @@ Every plan for every unlocked game has 12 to 15 questions. This is tested for bo
 ### Games
 
 - `unlockedGames`: a game is open when any of its skills, in the profile's grade, has an offered stage or a pending placement. Make-ten mover has no kindergarten skills, so it never opens for kindergarten.
-- `suggestedGame`: the first open game, in game order, with a due check or pending placement. Otherwise, the game holding the least-advanced open skill, measured as the share of the skill's stages through the gate. Ties go to game order.
+- `suggestedGame`, in three steps ([issue #25](https://github.com/aubreyarcangel/funtimemath/issues/25); measured under [Simulated children: the suggested game](#simulated-children-the-suggested-game)):
+  1. the first open game, in game order, with a pending placement;
+  2. otherwise the game with the most overdue due check (the earliest due day), counting only checks on offered stages. Ties go to game order, so a check in Make-ten mover that has waited longer comes before a newer one in Flash frame;
+  3. otherwise the open game with the most unfinished stages: stages of the grade's skills in that game, locked ones included, that are not mastered. Ties go to game order.
 
 ### Adult summary
 
@@ -320,6 +323,49 @@ The no-slip column matches the binomial expectation. A check passes with probabi
 - A 70% child still gets through the 9-of-10 window fairly often, but rarely passes the three checks without slipping. With daily retries, about a quarter reach mastered within four weeks.
 - A 90% child nearly always does.
 
+## Simulated children: the suggested game
+
+[suggestion.sim.test.ts](../src/engine/suggestion.sim.test.ts) compares rules for `suggestedGame` (issue #25). A new grade 1 child plays one session a day of the suggested game, at 4 pm, until grade complete or day 600. Each answer is right on the first try with probability 85% (40 children, seeds 7919 × 1 to 40), or always (one child, seed 1, up to day 400); a wrong first try is fixed on the second. Planning and answers draw from separate seeded streams, so the k-th answer of every rule uses the same draw.
+
+**Days late** is the day a delayed check is first asked minus its due day. Each check (a stage's first, second or third, per gate pass) counts once. Each lateness cell is n / median / 90th percentile / max (nearest rank).
+
+| Rule | Always right: grade complete on day | 85%: grade complete by day 600 | 85%: mean day, of those | 85%: Make-ten mover share of sessions | 85%: days late, all games | Always right: days late, all games |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before #25: placement or a due check first, in game order; then least-advanced skill | 133 | 5 of 40 | 312.2 | 23% | 11119 / 1 / 4 / 62 | 129 / 5 / 12 / 14 |
+| Placement, then most unfinished stages | 133 | 40 of 40 | 351.6 | 40% | 11510 / 2 / 20 / 166 | 129 / 10 / 29 / 77 |
+| Placement, then most unfinished stages, a due check breaks ties | 133 | 40 of 40 | 361.5 | 40% | 11834 / 2 / 20 / 189 | 129 / 10 / 29 / 77 |
+| Placement, then the next check due soonest, then most unfinished | 133 | 40 of 40 | 360.9 | 39% | 11801 / 1 / 5 / 9 | 129 / 9 / 12 / 14 |
+| Placement, then a check 3 or more days overdue, then most unfinished | 133 | 40 of 40 | 353.1 | 40% | 11608 / 3 / 5 / 9 | 129 / 8 / 12 / 14 |
+| **The rule now:** placement, then the most overdue check, then most unfinished | 133 | 40 of 40 | 352.4 | 39% | 11687 / 1 / 5 / 10 | 129 / 9 / 12 / 14 |
+
+Days late per game (n / median / p90 / max):
+
+| Rule | 85%: Flash frame | 85%: Bond builder | 85%: Make-ten mover | Always right: Flash frame | Always right: Bond builder | Always right: Make-ten mover |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before #25 | 3198 / 1 / 3 / 8 | 3175 / 1 / 3 / 62 | 4746 / 2 / 4 / 26 | 27 / 4 / 6 / 6 | 30 / 3 / 5 / 6 | 72 / 9 / 12 / 14 |
+| Most unfinished stages | 3210 / 2 / 26 / 166 | 3451 / 1 / 21 / 129 | 4849 / 2 / 18 / 79 | 27 / 19 / 56 / 71 | 30 / 14 / 62 / 77 | 72 / 9 / 16 / 26 |
+| Most unfinished, a due check breaks ties | 3312 / 2 / 26 / 189 | 3645 / 1 / 18 / 153 | 4877 / 2 / 17 / 63 | 27 / 19 / 56 / 71 | 30 / 14 / 62 / 77 | 72 / 9 / 16 / 26 |
+| Next check due soonest | 3200 / 2 / 5 / 9 | 3693 / 1 / 4 / 9 | 4908 / 1 / 4 / 9 | 27 / 9 / 12 / 13 | 30 / 9 / 13 / 14 | 72 / 9 / 12 / 14 |
+| A check 3+ days overdue first | 3181 / 3 / 6 / 9 | 3562 / 3 / 5 / 9 | 4865 / 3 / 5 / 8 | 27 / 9 / 12 / 13 | 30 / 9 / 13 / 14 | 72 / 7 / 11 / 11 |
+| **The rule now** | 3249 / 1 / 5 / 9 | 3554 / 1 / 4 / 9 | 4884 / 2 / 5 / 10 | 27 / 9 / 12 / 13 | 30 / 9 / 13 / 14 | 72 / 9 / 12 / 14 |
+
+- Under the rule before #25, a day with any check due in Flash frame or Bond builder went to that game, as they come first in game order, so Make-ten mover was suggested only on days neither had one. Make-ten mover got 23% of sessions and 35 of 40 children had not finished by day 600.
+- Most unfinished stages alone finished all 40 but, ignoring checks, left them late: for the always-right child a median of 10 days and up to 77.
+- The rule now finishes all 40 with Make-ten mover at 39% of sessions, and keeps checks about as late as before #25: for the 85% child about a day later at the 90th percentile and much better at worst (5 and 10 days against 4 and 62); for the always-right child the same (12 and 14 against 12 and 14). Its median for the always-right child is 9 days against 5: the queue of checks is shared out among the games by how long each has waited, where before #25 Flash frame and Bond builder went first and Make-ten mover waited. Next check due soonest is as good on lateness but finished 8.5 days later on average and reads future due days; a 3-day threshold adds a number to the rule for no clear gain.
+
+The normal suite runs two of these simulations with `suggestedGame` and asserts their outcomes:
+
+- the always-right child (seed 1): grade complete by day 133, and no check more than 14 days late;
+- three 85% children (seeds 7919 × 1 to 3): each reaches grade complete by day 600, Make-ten mover gets over 30% of their sessions, and no check is more than 14 days late. The rule before #25 fails this (none of the three finishes); so does most unfinished stages alone (a check 102 days late).
+
+The full table takes about 30 seconds and is opt-in:
+
+```sh
+SUGGESTION_SIM=1 npx vitest run src/engine/suggestion.sim.test.ts --silent=false
+```
+
+`SUGGESTION_SIM_N=1,2,5` adds the "a check N or more days overdue first" rule for each N listed.
+
 ## Interpretations
 
 Where docs/design.md was silent or ambiguous, these choices were made.
@@ -362,7 +408,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 20. **Check weaving.** Check questions alternate with other questions from the start, with the first slot chosen at random. A check is no longer kept before the play break; it may run past it.
 21. **Warm-ups.** When a game has nothing open to practise yet, warm-ups fill the session. They are helped, unscored counters questions on the skills being placed.
 22. **Focus and review.** The focus is the furthest skill's lowest practice stage. Review is every 3rd practice question, drawn uniformly from the game's other open stages.
-23. **`suggestedGame`** prefers due checks or placement, then the least-advanced open skill by share of stages through the gate.
+23. **`suggestedGame`** prefers pending placement, then the game with the most overdue check, then the game with the most unfinished stages; ties go to game order (issue #25).
 24. **When `skillMastered` fires.** It needs every stage mastered, and fires once per skill per profile.
 25. **Adult summary** definitions are as above. A grade is complete when every skill the profile's grade shows is solid; for grade 1 that includes the placed kindergarten skills.
 26. **`finishSession` always emits `sessionFinished`,** even for a session with no answers.
@@ -380,7 +426,8 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 
 ## Known limits
 
-- **Checks are asked only in the game they belong to.** A due Bond builder check waits until Bond builder is played. `suggestedGame` mitigates this by suggesting a game with due checks first.
+- **Checks are asked only in the game they belong to.** A due Bond builder check waits until Bond builder is played. `suggestedGame` mitigates this by suggesting the game with the most overdue check first.
+- **Checks still come late when many fall due.** A session asks at most one check, so checks queue. In the simulation a child who answers everything right has half its checks 9 or more days past their due day (5 under the rule before #25, which served Flash frame and Bond builder first and left Make-ten mover's waiting); a child right 85% of the time has 1 day at the median and 10 at worst. Checks at +1, +3 and +7 days are the design; these are later than that.
 - **Part-finished checks restart at midnight.** Answers toward a check carry over only within the calendar day they were given.
 - **One visible difference.** A speed-stage check flashes at 500 ms, which can differ from that stage's current practice duration.
 - **Not decided or not built here:**

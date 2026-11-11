@@ -267,30 +267,35 @@ export function unlockedGames(state: ChildState): GameId[] {
 }
 
 /**
- * Today's suggestion: the first unlocked game with due checks or pending
- * placement; otherwise the game holding the least-advanced open skill
- * (fewest stages through the gate, as a share of its stages). Ties go to game order.
+ * Today's suggestion, in three steps (issue #25):
+ * 1. the first unlocked game, in game order, with pending placement;
+ * 2. otherwise the game of the most overdue askable check (earliest due day;
+ *    ties to game order), so a game with an older check comes first whatever
+ *    its place in game order;
+ * 3. otherwise the unlocked game with the most unfinished stages (stages of
+ *    the grade's skills in that game, locked ones included, that are not
+ *    mastered); ties to game order.
  */
 export function suggestedGame(state: ChildState, now: number): GameId | null {
   const games = unlockedGames(state);
   if (games.length === 0) return null;
-  const due = askableChecks(state, now);
-  const withChecks = games.find((g) =>
-    gameSkills(state, g).some((def) => placementPending(state, def.id) || due.some((d) => d.skill === def.id)),
-  );
-  if (withChecks) return withChecks;
+  const placing = games.find((g) => gameSkills(state, g).some((def) => placementPending(state, def.id)));
+  if (placing) return placing;
+  const due = askableChecks(state, now).filter((d) => games.includes(getSkill(d.skill).game));
+  if (due.length > 0) {
+    const oldest = Math.min(...due.map((d) => d.dueDay));
+    return games.find((g) => due.some((d) => d.dueDay === oldest && getSkill(d.skill).game === g)) as GameId;
+  }
   let best: GameId = games[0] as GameId;
-  let bestScore = Infinity;
+  let bestCount = -1;
   for (const game of games) {
-    for (const def of gameSkills(state, game)) {
-      const open = def.stages.some((st) => isStageOffered(state, def.id, st));
-      if (!open) continue;
-      const passed = def.stages.filter((st) => stageRecord(state, def.id, st)?.gatePassedEver).length;
-      const score = passed / def.stages.length;
-      if (score < bestScore) {
-        bestScore = score;
-        best = game;
-      }
+    const count = gameSkills(state, game).reduce(
+      (n, def) => n + def.stages.filter((st) => stageRecord(state, def.id, st)?.status !== 'mastered').length,
+      0,
+    );
+    if (count > bestCount) {
+      bestCount = count;
+      best = game;
     }
   }
   return best;

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RunnerState } from '../session';
 import { hexToHsl } from '../theme/colour';
 import { INK } from '../theme/sticker';
+import { dinosaurs, unicorns } from '../theme/themes';
 import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
 import { CONFETTI, poseFor } from './scene';
 import { click, mountApp, padButton, planOf, qstep, seeQuestion } from './test-support';
@@ -276,6 +277,40 @@ describe('the stylesheet keeps a question still', () => {
     const off = rules(css).filter((r) => /animation\s*:\s*none\s*!important/.test(r.body));
     expect(off.some((r) => r.media.includes('prefers-reduced-motion') && r.selector.includes('*'))).toBe(true);
     expect(off.some((r) => r.selector.includes('[data-motion="reduced"]') && r.selector.includes('*'))).toBe(true);
+  });
+});
+
+describe('contrast on the flat question screens (issue #19)', () => {
+  /** WCAG relative luminance and contrast ratio, as the game registry's test measures a game's name. */
+  const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const luminance = (hex: string) => {
+    const [r, g, b] = channels(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const cssInk = /--ink:\s*(#[0-9a-f]{6})/i.exec(css)![1]!;
+  const calm = [dinosaurs, unicorns].map((t) => [t.id, t.world.calm] as const);
+
+  it('the flat colours are the two the owner chose', () => {
+    expect(calm).toEqual([
+      ['dinosaurs', '#fff6e4'],
+      ['unicorns', '#fdf0f5'],
+    ]);
+  });
+
+  it.each(calm)('%s: the ink reads as text does on the game name pills (at least 7:1)', (_id, flat) => {
+    expect(contrast(INK, flat)).toBeGreaterThanOrEqual(7);
+    expect(contrast(cssInk, flat)).toBeGreaterThanOrEqual(7);
+  });
+
+  // The app has no contrast limit of its own for counters or other pictures: these hold the tens and
+  // ones colours to WCAG's 3:1 for graphical objects (1.4.11). Neither colour is text on this colour.
+  it.each(calm)('%s: the tens and ones colours stand out from it as pictures (at least 3:1)', (_id, flat) => {
+    expect(contrast(TENS_COLOUR, flat)).toBeGreaterThanOrEqual(3);
+    expect(contrast(ONES_COLOUR, flat)).toBeGreaterThanOrEqual(3);
   });
 });
 

@@ -16,7 +16,7 @@ Owner's standing instruction:
 - Give every game a page in [docs/teaching/](docs/teaching/README.md), with sources labelled by how they were checked.
 - Get an independent review before anything merges to `main`. `main` deploys to Vercel.
 - Work on a feature branch and open a pull request.
-- Push only after the owner says go for that push.
+- Push to the feature branch without asking, once the tests, typecheck and build pass and the push conflicts with nothing (owner, 2026-11-11). Say what was pushed. Opening a pull request and merging to `main` still need the owner's go, an independent review, and the originality and fidelity records.
 
 ## The reference
 

@@ -64,7 +64,7 @@ function written(doc: Document, p: Presentation): HTMLElement {
   const labels = (p.numerals ?? []).some((t) => (t.kind === 'num' || t.kind === 'box') && t.label !== undefined);
   const cls = ['numerals', labels ? 'labelled' : '', p.work || p.workPlace ? 'with-work' : ''].filter(Boolean).join(' ');
   const work = (w: NonNullable<Presentation['work']>, place = false) => {
-    const el = renderWork(doc, w, `work${w.bond.labels ? ' labels' : ''}${place ? ' place' : ''}`);
+    const el = renderWork(doc, w, `work${w.bond.labels !== 'none' ? ' labels' : ''}${place ? ' place' : ''}`);
     if (place) blank(el);
     return el;
   };

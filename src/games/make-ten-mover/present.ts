@@ -252,7 +252,7 @@ function addWork(q: QuestionSpec, f: AddFact, asked: 'sum' | 'b' | null, celebra
   const { a, b } = f;
   const { toTen, rest, nextTen } = layoutMakeTen(a, b);
   return {
-    bond: { total: asked === 'b' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(toTen), bondNum(rest)], labels: !celebrating && shape(q) === 'missing' ? 'parts' : false },
+    bond: { total: asked === 'b' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(toTen), bondNum(rest)], labels: !celebrating && shape(q) === 'missing' ? 'parts' : 'none' },
     steps: [
       [num(a), plus, num(toTen), eq, num(nextTen)],
       [num(nextTen), plus, num(rest), eq, asked === 'sum' ? box : num(a + b)],
@@ -436,7 +436,7 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
       const ones = total - 10;
       return {
         // Labelled where the question says "total" and "part": the missing stage (R55).
-        bond: { total: hide && asksTake ? BOND_UNKNOWN : bondNum(take), parts: [bondNum(ones), bondNum(take - ones)], labels: asksTake },
+        bond: { total: hide && asksTake ? BOND_UNKNOWN : bondNum(take), parts: [bondNum(ones), bondNum(take - ones)], labels: asksTake ? 'total-and-parts' : 'none' },
         steps: [
           [total, '−', ones, '=', 10],
           [10, '−', take - ones, '=', L],
@@ -445,7 +445,7 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
     }
     if (method === 'take-from-ten') {
       return {
-        bond: { total: bondNum(total), parts: [bondNum(10), bondNum(total - 10)], labels: asksTake },
+        bond: { total: bondNum(total), parts: [bondNum(10), bondNum(total - 10)], labels: asksTake ? 'total-and-parts' : 'none' },
         steps: [
           [10, '−', T(take), '=', 10 - take],
           [10 - take, '+', total - 10, '=', L],
@@ -460,7 +460,7 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
     const otherValue = asksTake ? take : left;
     const o = other === 'answer' ? bondNum(otherValue) : other === 'unknown' ? BOND_UNKNOWN : BOND_BLANK;
     const parts: [Bond['parts'][0], Bond['parts'][1]] = asksTake ? [o, bondNum(given)] : [bondNum(given), o];
-    return { total: bondNum(total), parts, labels: true };
+    return { total: bondNum(total), parts, labels: 'total-and-parts' };
   }
   /** The model: what was asked with the covers lifted, so the method shows with every counter in view, and its work beside it. */
   const model = picture({ kind: 'uncovered', work: workOf(false) });
@@ -486,7 +486,7 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
       s === 'counters'
         ? picture({ kind: 'covered', ...(missingPart ? { work: { bond: missingBond('unknown'), steps: [] } } : {}) })
         : s === 'blank'
-          ? picture({ kind: 'empty', ...(missingPart ? { work: { bond: { total: BOND_BLANK, parts: [BOND_BLANK, BOND_UNKNOWN], labels: true }, steps: [] } } : {}) })
+          ? picture({ kind: 'empty', ...(missingPart ? { work: { bond: { total: BOND_BLANK, parts: [BOND_BLANK, BOND_UNKNOWN], labels: 'total-and-parts' }, steps: [] } } : {}) })
           : null,
     numerals,
   };

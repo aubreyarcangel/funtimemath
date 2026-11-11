@@ -23,14 +23,16 @@ export type BondCell =
   /** Nothing written (the number is only said, or not yet known). */
   | { readonly kind: 'blank' };
 
+/**
+ * Which circles of a bond are labelled (R55): none; the two parts only ("part", "part"), where an
+ * equation beside the bond already labels its total; or the total and the parts ("total", "part", "part").
+ */
+export type BondLabels = 'none' | 'parts' | 'total-and-parts';
+
 export interface Bond {
   readonly total: BondCell;
   readonly parts: readonly [BondCell, BondCell];
-  /**
-   * Label the circles "total", "part", "part" (R55); `'parts'`: the two parts only, where an
-   * equation beside the bond already labels its total.
-   */
-  readonly labels: boolean | 'parts';
+  readonly labels: BondLabels;
 }
 
 export const bondNum = (value: number): BondCell => ({ kind: 'num', value });
@@ -91,11 +93,11 @@ export function layoutBond(labels: Bond['labels']): BondGeometry {
     { text: 'part', x: parts[1].cx, y: partY + PART_R + 8 + LABEL_FONT * 0.8, anchor: 'middle' },
   ];
   const totalLabel: BondLabel = { text: 'total', x: total.cx + total.r + 10, y: total.cy + LABEL_FONT * 0.35, anchor: 'start' };
-  const out: BondLabel[] = labels === true ? [totalLabel, ...partLabels] : labels === 'parts' ? partLabels : [];
-  const height = labels ? partY + PART_R + 8 + LABEL_FONT + 6 : partY + PART_R + 8;
+  const out: BondLabel[] = labels === 'total-and-parts' ? [totalLabel, ...partLabels] : labels === 'parts' ? partLabels : [];
+  const height = labels !== 'none' ? partY + PART_R + 8 + LABEL_FONT + 6 : partY + PART_R + 8;
   // Labels at a size that reads well where the bond is drawn small (about 16 px or more at the iPad
   // sizes): the drawing widens on the right for "total" beside the top circle.
-  const width = labels === true ? Math.ceil(totalLabel.x + 'total'.length * LABEL_FONT * 0.6 + 2) : 300;
+  const width = labels === 'total-and-parts' ? Math.ceil(totalLabel.x + 'total'.length * LABEL_FONT * 0.6 + 2) : 300;
   return {
     width,
     height,

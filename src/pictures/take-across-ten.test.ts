@@ -221,6 +221,13 @@ describe('subtracting across 10: the pictures', () => {
 
   it('laid out with the place in line to the left of the first frame, no moving counter passes over a counter in view', () => {
     // Boxes are 1 apart; the place sits `gap` boxes left of the first frame, the second frame `gap` boxes right of it.
+    let exactChecks = 0;
+    const segmentDistance = (a: readonly number[], b: readonly number[], q: readonly number[]) => {
+      const [dx, dy] = [b[0]! - a[0]!, b[1]! - a[1]!];
+      const len2 = dx * dx + dy * dy;
+      const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((q[0]! - a[0]!) * dx + (q[1]! - a[1]!) * dy) / len2));
+      return Math.hypot(a[0]! + dx * t - q[0]!, a[1]! + dy * t - q[1]!);
+    };
     for (const gap of [0, 0.6, 2]) {
       const x0: Record<TakeFrame | 'taken', number> = { taken: -(5 + gap), first: 0, second: 5 + gap };
       const pos = (where: TakeFrame | 'taken', b: Box) => [x0[where] + b.col, b.row] as const;
@@ -252,11 +259,18 @@ describe('subtracting across 10: the pictures', () => {
               for (const q of still) closest = Math.min(closest, Math.hypot(p[0]! - q[0], p[1]! - q[1]));
             }
             expect(closest, `${l.total} − ${l.take} by ${l.method}, gap ${gap}`).toBeGreaterThanOrEqual(1 - 1e-9);
+            // And exactly, not only at the sampled points: the closest any point of the straight path comes.
+            for (const q of still) {
+              expect(segmentDistance(a, b, q), `${l.total} − ${l.take} by ${l.method}, gap ${gap}, exact`).toBeGreaterThanOrEqual(1 - 1e-9);
+              exactChecks++;
+            }
           }
           prev = g.after;
         }
       }
     }
+    // The check is not empty: counters in view are passed on many paths.
+    expect(exactChecks).toBeGreaterThan(1000);
   });
 
   it('refuses what is not taking a single digit across 10', () => {

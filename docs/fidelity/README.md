@@ -22,7 +22,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 
 **He is silent on:** delayed checks, covers, the voice gate, rewards, the hub, play breaks, tap pads, and our 3-second starting flash (he gives only 1 s and 0.5 s for teens by the end of kindergarten, and says half a second is not for the start of the year).
 
-**Cannot settle from this material.** Whether two ten frames sit stacked or side by side (one workshop says "move up from the bottom", a lesson title says "shift left"). His tool screens. His kindergarten sequence. Whether predict-then-check works at age 5. His online games.
+**Cannot settle from this material.** Whether two ten frames sit stacked or side by side (one workshop says "take two from the bottom and move it up", a lesson title says "shift left"). His tool screens. His kindergarten sequence. Whether predict-then-check works at age 5. His online games.
 
 ## 1. Ten frames
 
@@ -44,7 +44,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | --- | --- | --- | --- |
 | Wording | "A 10 and a 2 is called 12" (DT, BW, PD) | "A 10 and a 4 is called 14", "What's a 10 and a 4 called?" (was "10 and 4 make 14", changed in round 1) | Matches |
 | Colour of the ten | Same colour for tens, another for ones (PD, BW); only PD says a multicoloured ten is "not unitizing" | Full ten purple, ones teal, everywhere | Matches |
-| Two frames | "Move it up from the bottom" (BW) but lesson title "Shift left" (PD; the title only, no screens of it are in the material, rules Q24); a grade 1 card stacks them | Ten on the left, ones on the right | Cannot tell; his material points both ways |
+| Two frames | "Take two from the bottom and move it up" (BW) but lesson title "Shift left" (PD; the title only, no screens of it are in the material, rules Q24); a grade 1 card stacks them | Ten on the left, ones on the right | Cannot tell; his material points both ways |
 | Mastery | Teens without counting by end of K | Same | Matches |
 
 ## 3. Number bonds
@@ -69,7 +69,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | Bond under the number | Written: 6 as 2 and 4; circle the ten | Since round 1 the bond of 6 as 2 and 4 beside the steps (not under the 6), with the model and on the celebration card; the ten is not circled | Matches the bond; differs on its place and the circle (teaching page) |
 | Equations | Two steps: 8 + 2 = 10, then 10 + 5 = 15 | Since round 1 both steps are written and said in order in the celebration, and written with the model after a helped wrong try | Matches |
 | Two-part question | "What goes with 8?", move, then "10 and n"; "we always predict, then we do it" | Same order, predict first | Matches |
-| His "Shift left" lessons | Two grade 1 lessons in his "add to 20" unit, "Shift left with 10 frames" and then "Shift left with a number bond", known only from what he says while clicking through them. The first: "What goes with eight?", a prompt to add how many to make 10, the ten fills, then the rest: "10 plus one, it's called 11". The second: "What goes with seven to make 10?", circle the ten, write the equation. Source: PD near "Shift left with 10 frames" (**full text read**; the second title is garbled in the captions, but he names the two lessons "10 frames, number bonds") | Adding across 10 (`g1-add-across-10`): the same make-ten in the same order. Nothing to build | Matches on the make-ten and its order; the ten is not circled (row "Bond under the number"). That these lessons are the make-ten is **inferred** from his narration. No screens of them have been supplied (rules Q24), so their look cannot be compared |
+| His "Shift left" lessons | Two grade 1 lessons in his "add to 20" unit, "Shift left with 10 frames" and then "Shift left with a number bond", known only from what he says while clicking through them. The first: "What goes with eight?", a prompt to add how many to make 10, the ten fills, then the rest: "10 plus one, it's called 11". The second: "What goes with seven to make 10?", circle the ten, write the equation. Source: PD near "Shift left with 10 frames" (**full text read**; the second title is garbled in the captions, but he names the two lessons "10 frames, number bonds") | Adding across 10 (`g1-add-across-10`): the same make-ten in the same order. Nothing new to build for these two lessons; ours breaks the second number only, which differs from his fuller grade 1 set (section 4, "Which number breaks") | Matches on the make-ten and its order; the ten is not circled (row "Bond under the number"). That these lessons are the make-ten is **inferred** from his narration. No screens of them have been supplied (rules Q24), so their look cannot be compared |
 | Concrete, pictorial, abstract | All three shown together in a lesson; visualise with eyes closed, then check | Counters, blank frame, numerals, missing part, one after another; since round 1 the bond and the steps join the counters model | Partly matches |
 | Real objects first | Real cubes and frames on the desk at first | Screen only, with an off-screen prompt | Differs, partly bridged |
 
@@ -94,7 +94,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | Tens | One colour for tens, another for ones | Small purple ten frames and a working frame | Matches on colour; small frames are ours |
 | Answering | Expanded form first (30 and 1) | Tens row and ones row; "90 and 4" | Matches in thinking |
 
-**Two things called "shift".** He uses the word for two skills. "Shift left" (section 4) is the make-ten within 20, which adding across 10 builds. Shift a ten (above) is regrouping within 100, which nothing builds. Only the word links the two names. Reading "Shift left" as the make-ten is an inference from what he says while demonstrating; no screens of those lessons have been supplied (rules Q24).
+**Two things called "shift".** He uses the word for two skills. "Shift left" (section 4) is the make-ten within 20, which adding across 10 builds. Shift a ten (above) is regrouping within 100, which nothing builds. That these are two separate skills, linked only by his use of the word "shift", is an inference: he uses the word broadly (PD: "Shifting. So shifting is everything"), and the rule book gives no statement of his that separates them. Reading "Shift left" as the make-ten is also an inference, from what he says while demonstrating. No screens of those lessons have been supplied (rules Q24).
 
 ## 7. Sequence
 

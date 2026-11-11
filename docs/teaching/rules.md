@@ -268,7 +268,7 @@ These are open. Do not treat any answer as his rule.
 
 | # | Question | What the material says |
 | --- | --- | --- |
-| Q1 | Are two ten frames stacked or side by side for a teen or a make-ten? | BW "move it up from the bottom"; PD lesson titled "shift left"; G1 02tt11 p.4 stacks two frames; KE "two 10 frames" with no direction. |
+| Q1 | Are two ten frames stacked or side by side for a teen or a make-ten? | BW "take two from the bottom and move it up"; PD lesson titled "shift left"; G1 02tt11 p.4 stacks two frames; KE "two 10 frames" with no direction. |
 | Q2 | What is his kindergarten sequence before make ten? | PD says there is a progression "starting in pre-K"; none is shown. |
 | Q3 | What do his tool screens look like? | Only narrated, never shown in the captions. |
 | Q4 | When is a child "ready" to leave counting, or to move from concrete to picture? | No measure is given. He says only that strong children spend less time at concrete. |

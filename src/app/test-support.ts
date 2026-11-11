@@ -175,10 +175,16 @@ export function fastChecks(): PlanStep[] {
 }
 
 /**
- * A speaker like some devices: a line in flight when the page is hidden ends
- * "unheard" rather than "cancelled", and stop() does nothing. Lines end after `lineMs`.
+ * How a speaker treats a line in flight when the page is hidden (stop() does nothing):
+ * - `unheard-at-hide`: the line ends "unheard" at once, while the page is hidden;
+ * - `unheard-at-end`: it is marked unheard but its result arrives only when it
+ *   would have ended, which may be after the page is visible again;
+ * - `heard-anyway`: it carries on and ends "heard", even while the page is hidden.
  */
-export function unheardWhenHiddenSpeaker(lineMs = 300) {
+export type HidingMode = 'unheard-at-hide' | 'unheard-at-end' | 'heard-anyway';
+
+/** A speaker like some devices, where hiding the page does not cancel a line. Lines end after `lineMs`. */
+export function hidingSpeaker(lineMs = 300, mode: HidingMode = 'unheard-at-hide') {
   const said: { text: string; outcome: SpeakResult['outcome'] | 'speaking' }[] = [];
   let unlocks = 0;
   const speaker: Speaker = {
@@ -187,6 +193,7 @@ export function unheardWhenHiddenSpeaker(lineMs = 300) {
       const line = { text: utteranceText(u), outcome: 'speaking' as SpeakResult['outcome'] | 'speaking' };
       said.push(line);
       return new Promise((resolve) => {
+        let missed = false;
         const end = (outcome: SpeakResult['outcome']) => {
           if (line.outcome !== 'speaking') return;
           line.outcome = outcome;
@@ -194,10 +201,12 @@ export function unheardWhenHiddenSpeaker(lineMs = 300) {
           resolve({ outcome });
         };
         const onHide = () => {
-          if (document.hidden) end('unheard');
+          if (!document.hidden || mode === 'heard-anyway') return;
+          if (mode === 'unheard-at-hide') end('unheard');
+          else missed = true;
         };
         document.addEventListener('visibilitychange', onHide);
-        setTimeout(() => end('heard'), lineMs);
+        setTimeout(() => end(missed ? 'unheard' : 'heard'), lineMs);
       });
     },
     stop() {},

@@ -660,3 +660,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   background: #fff; color: var(--ink); font-size: 18px; font-weight: 800;
 }
 .tryout-stage:active { background: #eef2fa; }
+
+/* ---------- Ten ten frames, for kindergarten quantities to 100 (src/pictures/frames-to-100-render.ts;
+   Flash frame, issue #13). Two rows of five full-size ten frames, as wide as two ten frames are drawn,
+   and placed on the stage as they are: just above the character's corner in landscape, centred in
+   portrait. The answer pad is the tens and ones pad above (its own rules). */
+.picture.frames-to-100 svg { width: min(calc(100vw - 80px), 1100px); }
+.ff-stage:not(.written):has(.picture.frames-to-100) { justify-content: flex-end; padding-bottom: calc(var(--char-h) + 6px); }
+@media (orientation: portrait) { .ff-stage:not(.written):has(.picture.frames-to-100) { justify-content: center; padding-bottom: 0; } }
+@media (orientation: landscape) { .ff-stage.written .picture.frames-to-100 svg { width: min(88vw, 1100px); } }
+/* ---------- end of ten ten frames */

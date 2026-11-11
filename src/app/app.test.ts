@@ -74,6 +74,7 @@ describe('the off-screen prompt\'s card', () => {
     expect(offScreenArt('cubes', { kind: 'join', a: 2, b: 3 })).toBe('🧊 2 + 3 = ?');
     expect(offScreenArt('fingers', { kind: 'bond', total: 5, part: 2 })).toBe('🖐️ 5 = 2 + ?');
     expect(offScreenArt('grown-up', { kind: 'teen', ones: 4 })).toBe('🗣️ 10 + 4');
+    expect(offScreenArt('cubes', { kind: 'quantity', n: 37 })).toBe('🧊 30 + 7');
     expect(offScreenArt('fingers', { kind: 'see', count: 7, target: 10 })).toBe('🖐️ 7 → 10');
   });
 });

@@ -180,6 +180,22 @@ describe('his forms, for sample facts of every skill and stage', () => {
     expect(said('k-teens', 'missing', teen, [3, 3])).toContain("It's 4. A 10 and a 4 is called 14.");
   });
 
+  it('Flash frame quantities to 100: "How many?" after the flash, "Picture 30 and 7. What number is that?", the missing part as a bond, "30 and 7 make 37." (expanded form; "is called" is for teens only, R5)', () => {
+    const f = { kind: 'quantity', n: 37 } as const;
+    expect(said('k-see-21-to-50', 'counters', f)).toBe('Look! How many? 30 and 7 make 37.');
+    expect(said('k-see-21-to-50', 'counters', f, [36, 36])).toBe("Look! How many? Let's look together. What number is that? It's 37. 30 and 7 make 37.");
+    expect(said('k-see-21-to-50', 'blank', f)).toBe('Picture 30 and 7. What number is that? 30 and 7 make 37.');
+    expect(said('k-see-21-to-50', 'numerals', f)).toBe('30 and 7. What number is that? 30 and 7 make 37.');
+    expect(said('k-see-21-to-50', 'missing', f)).toBe(`${BOND(37, 30)} 30 and 7 make 37.`);
+    expect(said('k-see-21-to-50', 'missing', f, [6, 6])).toContain(`Let's look together. ${BOND(37, 30)}`);
+    expect(said('k-see-51-to-100', 'blank', { kind: 'quantity', n: 84 })).toBe('Picture 80 and 4. What number is that? 80 and 4 make 84.');
+    const all = factsForSkill('k-see-51-to-100').flatMap((x) => getSkillStages('k-see-51-to-100').flatMap((st) => walks(question('k-see-51-to-100', st, x)))).join(' ');
+    expect(all).not.toMatch(/is called|How many more/);
+    expect(utteranceText(LINES.offScreen('cubes', f))).toBe('Build 30 and 7 with real cubes! What number is that?');
+    expect(utteranceText(LINES.offScreen('fingers', f))).toBe('Show a grown-up 37 with fingers! 30 and 7!');
+    expect(utteranceText(LINES.offScreen('grown-up', f))).toBe('Tell a grown-up. 30 and 7. What number is that?');
+  });
+
   it('Bond builder: every stage asks "The total is 5. One part is 2. What\'s the other part?" (R6, R8)', () => {
     for (const skill of ['k-split-to-5', 'g1-pairs-to-10'] as const) {
       for (const stage of ['counters', 'blank', 'numerals', 'missing', 'fast'] as const) {

@@ -33,7 +33,7 @@ Verdict words: **follows closely** (same teaching and same play, as far as the m
 
 | His item | Where | Compare | Verdict |
 | --- | --- | --- | --- |
-| "Shift left with 10 frames", "Shift left with a number bond", "Shift within 50", "Shift 10 pro" | the two transcripts named above | His word for moving counters between two parts is "shift". Ours is "mover". "Make 10" is the ordinary name of the strategy, which he uses as everyone does. | not reproduced |
+| "Shift left with 10 frames", "Shift left with a number bond", "Shift within 50", "Shift 10 pro" | the two transcripts named above | His word "shift" names two different skills: "Shift left" (make-ten within 20, which ours follows) and "Shift within 50" and "Shift 10 pro" (regrouping, not built; see the fidelity record, section 6). Ours is "mover". "Make 10" is the ordinary name of the strategy, which he uses as everyone does. | not reproduced |
 | Snake, and every worksheet title | PDF covers and headings | No title contains "make", "ten" or "mover". | not reproduced |
 | Breakapart, Numskill | screenshots | Ours is "Make-ten mover". "Break apart" is his ordinary teaching phrase; our spoken help says it as a verb (rule book R9). It is never a title or a label in the product. | not reproduced |
 | Minus Mania, Funny Numbers and his other online games | not in the material | Not mentioned in any file, so not checked. | cannot tell from this material (would be settled by seeing the list of his games) |

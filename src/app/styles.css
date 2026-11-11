@@ -231,7 +231,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
  * In landscape the numerals are a little smaller so all of it fits above the character's corner
  * and below the top bar; the model's counters stay 50 px or more across.
  */
-.picture.room { visibility: hidden; }
+/* Everything in it too: a picture may mark a part of itself visible (8 + 6's dashed place), which beats a hidden parent. */
+.picture.room, .picture.room * { visibility: hidden; }
 .ff-stage.written { justify-content: flex-start; padding-top: calc(clamp(64px, 10vmin, 104px) + 34px); }
 .bb-stage.written .bond-numerals, .bb-stage.written .numerals { order: -1; }
 @media (orientation: landscape) {

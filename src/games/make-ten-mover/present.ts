@@ -2,13 +2,18 @@
  * What Make-ten mover shows and says for each state of the session runner.
  * Pure: no DOM, no theme, no timers. See docs/teaching/make-ten-mover.md.
  *
- * All four of its skills are built.
+ * All its skills are built.
  *
  * - Adding across 10 (`g1-add-across-10`), 8 + 6: 8 on a ten frame and 6
  *   beside it in its own place. At the counters stage the child first says how
  *   many of the 6 fill the ten (2); then those 2 move as one group and fill the
  *   frame, the full ten turns the tens colour, and only then is the total asked
  *   ("What's a 10 and a 4 called?").
+ * - Adding across 10 the other way (`g1-add-across-10-other-way`, rules R72),
+ *   9 + 6: the same, with the two numbers' parts swapped. 9 in its own place
+ *   and 6 on the ten frame; "What goes with 6 to make 10?"; 4 of the 9 move and
+ *   fill the 6's ten; "What's a 10 and a 5 called?". The missing stage asks the
+ *   number broken: ☐ + 6 = 15.
  * - Adding across the next ten (`g1-add-across-next-ten`), 87 + 7: the same,
  *   on the working frame of the tens and ones picture, with eight small tens
  *   above it. 3 move, the working frame becomes one more small ten, and "What's
@@ -129,6 +134,7 @@ function shapeOf(q: QuestionSpec): Shape | null {
 /** The fact kind each skill asks, and the range of its first number (the total, when subtracting). */
 const BUILT: Readonly<Record<string, { kind: Fact['kind']; from: number; to: number }>> = {
   'g1-add-across-10': { kind: 'add', from: 2, to: 9 },
+  'g1-add-across-10-other-way': { kind: 'add', from: 2, to: 9 },
   'g1-subtract-across-10': { kind: 'subtract', from: 11, to: 18 },
   'g1-subtract-from-ten': { kind: 'subtract', from: 11, to: 18 },
   'g1-subtract-missing-part': { kind: 'subtract', from: 11, to: 18 },
@@ -143,6 +149,13 @@ const METHOD_OF: Readonly<Record<string, SubtractFact['method']>> = {
   'g1-subtract-missing-part': 'missing-part',
 };
 
+/**
+ * Which number is broken: the second (b fills a's ten), or, adding across 10 the other way, the
+ * first (a fills b's ten). One way per skill.
+ */
+const splitOf = (f: AddFact): 'first' | 'second' => (f.kind === 'add' && f.split === 'first' ? 'first' : 'second');
+const SPLIT_OF: Readonly<Record<string, 'first' | 'second'>> = { 'g1-add-across-10-other-way': 'first' };
+
 /** The next ten after n: 70 for 65. */
 const nextTenOf = (n: number) => Math.ceil(n / 10) * 10;
 
@@ -151,8 +164,10 @@ function expectedFor(shape: Shape, f: MoverFact): number[] {
   if (f.kind === 'next-ten') return [nextTenOf(f.n) - f.n];
   // One answer, the difference; the missing stage asks for the number taken.
   if (f.kind === 'subtract') return shape === 'missing' ? [f.take] : [f.total - f.take];
-  if (shape === 'counters') return [10 - (f.a % 10), f.a + f.b];
-  return shape === 'missing' ? [f.b] : [f.a + f.b];
+  // How many of the number broken fill the other's ten, then the total; the missing stage asks the number broken.
+  const other = splitOf(f) === 'first';
+  if (shape === 'counters') return [other ? 10 - f.b : 10 - (f.a % 10), f.a + f.b];
+  return shape === 'missing' ? [other ? f.a : f.b] : [f.a + f.b];
 }
 
 /** Whether Make-ten mover can present this question. Anything else is a bug in the plan or the game. */
@@ -162,6 +177,10 @@ export function canPresent(q: QuestionSpec): boolean {
   if (!built || f.kind !== built.kind || (f.kind !== 'add' && f.kind !== 'add-across' && f.kind !== 'next-ten' && f.kind !== 'subtract')) return false;
   // Each subtracting skill is one method (rules R76 to R79).
   if (f.kind === 'subtract' && METHOD_OF[q.skill] !== f.method) return false;
+  // Each adding skill is one way (rules R72): the first way never asks the other's move, nor the other the first's.
+  // A double is not the other way: there both ways are one move.
+  if ((f.kind === 'add' || f.kind === 'add-across') && splitOf(f) !== (SPLIT_OF[q.skill] ?? 'second')) return false;
+  if (f.kind === 'add' && f.split === 'first' && f.a === f.b) return false;
   const first = f.kind === 'next-ten' ? f.n : f.kind === 'subtract' ? f.total : f.a;
   if (first < built.from || first > built.to || first % 10 === 0) return false;
   const shape = shapeOf(q);
@@ -172,7 +191,7 @@ export function canPresent(q: QuestionSpec): boolean {
   try {
     if (f.kind === 'next-ten') layoutTensAndOnes(f.n, nextTenOf(f.n) - f.n);
     else if (f.kind === 'subtract') layoutTakeAcrossTen(f.total, f.take, f.method);
-    else layoutMakeTen(f.a, f.b);
+    else layoutMakeTen(f.a, f.b, splitOf(f));
     return true;
   } catch {
     return false;
@@ -237,24 +256,28 @@ export function present(state: RunnerState): Presentation {
       ? { kind: 'tens-and-ones', layout: layoutTensAndOnes(f.n), counters: 'hidden' }
       : f.kind === 'subtract'
         ? { kind: 'take-across-ten', layout: layoutTakeAcrossTen(f.total, f.take, f.method), state: { kind: 'empty' }, tap: false }
-        : { kind: 'make-ten', layout: layoutMakeTen(f.a, f.b), state: { kind: 'empty' } };
+        : { kind: 'make-ten', layout: layoutMakeTen(f.a, f.b, splitOf(f)), state: { kind: 'empty' } };
   return { ...shown, room, written, modelPlace, workPlace: written && shown.numerals !== null && (f.kind === 'add' || f.kind === 'add-across') ? addWork(q, f, null) : null };
 }
 
 /**
- * The work of adding by making ten (R56 to R58): b broken into the part that fills the ten and the
- * rest, then a + toTen = the ten and the ten + rest = the sum. `asked`: which number is being asked
- * for, written as a box (or a question mark in the bond). The bond's parts are labelled "part" (R55)
- * at the missing stage, whose question says those words; not in the celebration, which does not.
- * "total" is labelled only on the equation beside it, not on the bond too (owner decision).
+ * The work of adding by making ten (R56 to R58): the number broken (b; the other way, a) as the part
+ * that fills the ten and the rest, then the other number + toTen = the ten and the ten + rest = the
+ * sum (8 + 6: 6 as 2 and 4, 8 + 2 = 10, 10 + 4 = 14; the other way, 9 + 6: 9 as 4 and 5, 6 + 4 = 10,
+ * 10 + 5 = 15). `asked`: which number is being asked for, written as a box (or a question mark in the
+ * bond). The bond's parts are labelled "part" (R55) at the missing stage, whose question says those
+ * words; not in the celebration, which does not. "total" is labelled only on the equation beside it,
+ * not on the bond too (owner decision).
  */
-function addWork(q: QuestionSpec, f: AddFact, asked: 'sum' | 'b' | null, celebrating = false): Work {
+function addWork(q: QuestionSpec, f: AddFact, asked: 'sum' | 'broken' | null, celebrating = false): Work {
   const { a, b } = f;
-  const { toTen, rest, nextTen } = layoutMakeTen(a, b);
+  const way = splitOf(f);
+  const { toTen, rest, nextTen } = layoutMakeTen(a, b, way);
+  const [filled, broken] = way === 'first' ? [b, a] : [a, b];
   return {
-    bond: { total: asked === 'b' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(toTen), bondNum(rest)], labels: !celebrating && shape(q) === 'missing' ? 'parts' : 'none' },
+    bond: { total: asked === 'broken' ? BOND_UNKNOWN : bondNum(broken), parts: [bondNum(toTen), bondNum(rest)], labels: !celebrating && shape(q) === 'missing' ? 'parts' : 'none' },
     steps: [
-      [num(a), plus, num(toTen), eq, num(nextTen)],
+      [num(filled), plus, num(toTen), eq, num(nextTen)],
       [num(nextTen), plus, num(rest), eq, asked === 'sum' ? box : num(a + b)],
     ],
   };
@@ -269,11 +292,17 @@ function presentPhase(state: RunnerState): Presentation {
   return f.kind === 'next-ten' ? presentNextTen(state, q, f) : f.kind === 'subtract' ? presentSubtract(state, q, f) : presentAdd(state, q, f);
 }
 
-/** Adding across 10 (8 + 6) and across the next ten (87 + 7): the same two parts, the same move. */
+/**
+ * Adding across 10 (8 + 6), the other way (9 + 6) and across the next ten (87 + 7): the same two
+ * parts, the same move. `filled` is the number whose ten is filled, `broken` the number broken: a and
+ * b, or (the other way) b and a.
+ */
 function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentation {
   const { a, b } = f;
-  const layout = layoutMakeTen(a, b);
+  const way = splitOf(f);
+  const layout = layoutMakeTen(a, b, way);
   const { toTen, rest, nextTen } = layout;
+  const [filled, broken] = way === 'first' ? [b, a] : [a, b];
   const sum = a + b;
   const s = shape(q);
   const picture = (state: MakeTenState): Picture => ({ kind: 'make-ten', layout, state });
@@ -286,9 +315,11 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
     s === 'numerals'
       ? [num(a), plus, num(b), eq, box]
       : s === 'missing'
-        ? [labelled(num(a), 'part'), plus, labelled(box, 'part'), eq, labelled(num(sum), 'total')]
+        ? way === 'first'
+          ? [labelled(box, 'part'), plus, labelled(num(b), 'part'), eq, labelled(num(sum), 'total')]
+          : [labelled(num(a), 'part'), plus, labelled(box, 'part'), eq, labelled(num(sum), 'total')]
         : null;
-  const work = (asked: 'sum' | 'b' | null, celebrating = false): Work => addWork(q, f, asked, celebrating);
+  const work = (asked: 'sum' | 'broken' | null, celebrating = false): Work => addWork(q, f, asked, celebrating);
   /** What the question shows on answer part `part`, before any help. */
   const asked = (part: number): Presentation => ({
     ...EMPTY,
@@ -298,12 +329,12 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
   const askTotal = (): Utterance => (s === 'counters' ? [teen ? LINES.whatIsTenCalled(rest) : LINES.whatsPlus(nextTen, rest)] : [LINES.whatsPlus(a, b)]);
   /** The question for answer part `part`, as first asked. */
   const ask = (part: number): Utterance => {
-    if (s === 'counters') return part === 0 ? [LINES.hereAreTwo(a, b), LINES.goesWith(a, nextTen)] : askTotal();
+    if (s === 'counters') return part === 0 ? [LINES.hereAreTwo(a, b), LINES.goesWith(filled, nextTen)] : askTotal();
     if (s === 'blank') return [LINES.pictureTwo(a, b), LINES.whatsPlus(a, b)];
     if (s === 'numerals') return [LINES.whatsPlus(a, b)];
-    return LINES.bondAsk(sum, a);
+    return LINES.bondAsk(sum, filled);
   };
-  /** The model a helped part shows: the empty boxes outlined, a and the unsplit b, or the made ten and the rest. */
+  /** The model a helped part shows: the empty boxes outlined, both numbers with neither broken, or the made ten and the rest. */
   const model = (part: number): Picture => (s === 'counters' && part === 0 ? picture({ kind: 'before', more: true }) : s === 'missing' ? before : made);
   /** Whether answer part `part` is how many fill the ten (no work: the work would give it away). */
   const fillsTen = (part: number) => s === 'counters' && part === 0;
@@ -322,18 +353,18 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
       if (!phase.helped) return { ...asked(phase.part), prompt: ask(phase.part), pad };
       // A wrong total: his make-ten moves, said over the work (R9): "Break apart the 6 into 2 and 4.
       // 2 goes with 8. That makes a 10." A missing number keeps the question alone: the 6 is what is asked.
-      const moves: Utterance = s === 'missing' ? [] : [LINES.breakApart(b, toTen, rest), LINES.goesWithIt(toTen, a), LINES.thatMakes(nextTen)];
+      const moves: Utterance = s === 'missing' ? [] : [LINES.breakApart(broken, toTen, rest), LINES.goesWithIt(toTen, filled), LINES.thatMakes(nextTen)];
       const again: Utterance = fillsTen(phase.part)
-        ? [LINES.lookAtEmptyBoxes(), LINES.goesWith(a, nextTen)]
+        ? [LINES.lookAtEmptyBoxes(), LINES.goesWith(filled, nextTen)]
         : [LINES.letsLookTogether(), ...moves, ...(s === 'counters' || s === 'blank' ? askTotal() : ask(0))];
-      const helpWork = fillsTen(phase.part) ? null : work(s === 'missing' ? 'b' : 'sum');
+      const helpWork = fillsTen(phase.part) ? null : work(s === 'missing' ? 'broken' : 'sum');
       return { ...asked(phase.part), picture: model(phase.part), work: helpWork, prompt: again, pad };
     }
     case 'showAnswer': {
       const prompt: Utterance = fillsTen(phase.part)
-        ? [LINES.itIs(toTen), LINES.makes(a, toTen, nextTen)]
+        ? [LINES.itIs(toTen), LINES.makes(filled, toTen, nextTen)]
         : s === 'missing'
-          ? [LINES.itIs(b), LINES.makes(a, b, sum)]
+          ? [LINES.itIs(broken), LINES.makes(a, b, sum)]
           : [LINES.itIs(sum), teen ? LINES.tenIsCalled(rest) : LINES.makes(nextTen, rest, sum)];
       return { ...asked(phase.part), picture: model(phase.part), work: fillsTen(phase.part) ? null : work(null), prompt };
     }
@@ -343,7 +374,7 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
       return {
         ...EMPTY,
         picture: made,
-        prompt: [LINES.plusIs(a, toTen, nextTen), LINES.plusIs(nextTen, rest, sum, true), LINES.plusIs(a, b, sum)],
+        prompt: [LINES.plusIs(filled, toTen, nextTen), LINES.plusIs(nextTen, rest, sum, true), LINES.plusIs(a, b, sum)],
         celebration: work(null, true),
       };
     case 'moveOn': {

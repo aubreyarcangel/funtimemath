@@ -248,6 +248,47 @@ describe('Bond builder in the running app', () => {
       expect(said().at(-1)).toBe("Let's look together. 7 is 2 and how many?");
     });
 
+    it('a wrong fix shows the answer with the model, and is saved as a second miss', async () => {
+      const storage = rexWithBond('k-split-to-5', 'k-see-6-to-10', 'k-split-to-10');
+      const blank = bondQuestion({ total: 7, part: 2, stage: 'blank', showCounters: false, needsHearing: true });
+      const { root, said } = await openBond(blank, 'practice', { storage });
+      await vi.advanceTimersByTimeAsync(1500);
+      click(padButton(root, 4));
+      await vi.advanceTimersByTimeAsync(1500);
+      click(padButton(root, 1));
+      expect(root.querySelector('.num-btn')).toBeNull();
+      expect(root.querySelector('[data-cover]')).toBeNull();
+      expect(root.querySelectorAll('[data-group="rest"] [data-cell]')).toHaveLength(5);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(said().at(-1)).toBe("It's 5. 2 and 5 make 7.");
+      // The engine keeps a second miss (secondTryCorrect: false) as the item shown one stage lower.
+      const saved = deserialize(storage.getItem('funtimemath:profile:rex')!);
+      expect(saved.skills['k-split-to-10']!.stages.blank!.window).toEqual([false]);
+      expect(saved.itemDrops).toEqual([{ skill: 'k-split-to-10', itemKey: 'bond:7=2+?', fact: { kind: 'bond', total: 7, part: 2 }, homeStage: 'blank', shownAt: 'counters' }]);
+    });
+
+    it('leaving the session while the part moves out leaves no timer or speech behind', async () => {
+      /** Leave from the session (after splitting, or not); returns the timers pending at once, and what is said after. */
+      async function leave(split: boolean) {
+        const { root, speech } = await openBond(bondQuestion({ total: 5, part: 2 }));
+        await vi.advanceTimersByTimeAsync(1000);
+        if (split) click(splitTarget(root));
+        await vi.advanceTimersByTimeAsync(100);
+        if (split) expect(root.querySelectorAll('.moving')).toHaveLength(1);
+        click(root.querySelector('[aria-label="Back to the games"]'));
+        const pending = vi.getTimerCount();
+        const left = speech.log.length;
+        // Long enough for the speaker's own per-line safety timeouts to run out too.
+        await vi.advanceTimersByTimeAsync(20_000);
+        expect(root.querySelector('.hub')).not.toBeNull();
+        expect(speech.log.slice(left).map((l) => `${l.text}:${l.outcome}`)).toEqual(['Pick a game!:ended']);
+        expect(vi.getTimerCount()).toBe(0);
+        return pending;
+      }
+      // Leaving mid-move keeps nothing more pending than leaving before the tap (only speech's own timers).
+      expect(await leave(true)).toBe(await leave(false));
+    });
+
     it('an unhelped wrong first try reveals nothing: "Next one."', async () => {
       const { root, said } = await openBond(bondQuestion({ total: 7, part: 2 }), 'check');
       await vi.advanceTimersByTimeAsync(1000);

@@ -72,6 +72,9 @@ export function formatCheckDate(iso: string): string {
   return `${DAYS[new Date(y, m - 1, d).getDay()]} ${d} ${MONTHS[m - 1]}`;
 }
 
+/** A kindergarten skill whose quick questions (grade 1 placement) are still to be asked. */
+export const QUICK_QUESTIONS_WAITING = 'Quick questions waiting';
+
 export interface WorkingOn {
   /** The parent name of the furthest open stage, or null when the line is a state of its own. */
   readonly stage: string | null;
@@ -81,9 +84,9 @@ export interface WorkingOn {
 /** The furthest open stage not yet mastered, and whether it is being practised or waiting for its checks. */
 export function workingOn(s: SkillSummary): WorkingOn {
   if (s.rating === 'solid') return { stage: null, how: 'All steps done' };
-  if (s.placement === 'pending') return { stage: null, how: 'Quick check waiting' };
+  if (s.placement === 'pending') return { stage: null, how: QUICK_QUESTIONS_WAITING };
   const open = s.stages.filter((t) => t.status !== 'locked');
-  if (open.length === 0) return { stage: null, how: 'Not open yet' };
+  if (open.length === 0) return { stage: null, how: 'Comes later' };
   const last = [...open].reverse().find((t) => t.status !== 'mastered') ?? open[open.length - 1]!;
   const how = last.status === 'awaitingChecks' ? 'checking' : last.status === 'mastered' ? 'done' : 'practising';
   return { stage: PARENT_STAGE_NAMES[last.stage], how };
@@ -190,9 +193,10 @@ export function gradeChange(state: ChildState, nick: string, built: readonly Gam
     const opened = g1Skills.filter((id) => isOpen(after, id));
     const n = g1Skills.length;
     let g1Line = added ? `${n} grade 1 skills are added.` : `${n} grade 1 skills come back where ${nick} left them.`;
-    const rule = 'as the skills before them get far enough along.';
-    if (opened.length === 0) g1Line += ` They open one by one, ${rule}`;
-    else if (opened.length < n) g1Line += ` ${opened.length} open${opened.length === 1 ? 's' : ''} now (${names(opened)}); the others open one by one, ${rule}`;
+    // A skill can be played once the counters stage of each skill it builds on has passed its accuracy gate.
+    const rule = 'as the skills they build on are going well.';
+    if (opened.length === 0) g1Line += ` They follow one by one, ${rule}`;
+    else if (opened.length < n) g1Line += ` ${opened.length} can be played now (${names(opened)}); the others follow one by one, ${rule}`;
 
     const q = DEFAULTS.placementLength;
     const partly = pendingAfter.some((id) => (after.skills[id]!.placement!.results.length ?? 0) > 0);
@@ -206,7 +210,7 @@ export function gradeChange(state: ChildState, nick: string, built: readonly Gam
     const tried = kSkills.some((id) => !placedNow.includes(id) && state.skills[id]?.placement?.status !== 'pending');
     const notYet = built
       .filter((g) => !gamesAfter.includes(g) && SKILLS.some((d) => d.game === g && d.grade === '1'))
-      .map((g) => `${gameName(g)} joins the games once its first skill opens.`);
+      .map((g) => `${gameName(g)} joins the games once its first skill can be played.`);
     return {
       to,
       title: `Move ${nick} up to grade 1?`,

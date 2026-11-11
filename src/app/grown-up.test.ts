@@ -77,10 +77,10 @@ describe('the progress screen’s rows: only what adultSummary returns', () => {
     expect(v.groups.map((g) => g.rows.length)).toEqual([8, 8]);
     for (const r of v.groups[0]!.rows) {
       expect(r.rating).toBe('untouched');
-      expect(r.workingOn).toEqual({ stage: null, how: 'Quick check waiting' });
+      expect(r.workingOn).toEqual({ stage: null, how: 'Quick questions waiting' });
       expect(r.nextCheck).toEqual({ text: null, due: false });
     }
-    for (const r of v.groups[1]!.rows) expect(r.workingOn).toEqual({ stage: null, how: 'Not open yet' });
+    for (const r of v.groups[1]!.rows) expect(r.workingOn).toEqual({ stage: null, how: 'Comes later' });
     expect(v.note).toBe(`Nothing played yet. Grade 1 starts with ${DEFAULTS.placementLength} quick questions on each kindergarten skill, to see what is known already.`);
   });
 
@@ -90,7 +90,7 @@ describe('the progress screen’s rows: only what adultSummary returns', () => {
     expect(v.groups[0]!.heading).toBeNull();
     expect(v.groups[0]!.rows.map((r) => r.skill)).toEqual(skillsForGrade('K').map((d) => d.id));
     expect(v.groups[0]!.rows[0]!.workingOn).toEqual({ stage: 'With counters', how: 'practising' });
-    expect(v.groups[0]!.rows[1]!.workingOn).toEqual({ stage: null, how: 'Not open yet' });
+    expect(v.groups[0]!.rows[1]!.workingOn).toEqual({ stage: null, how: 'Comes later' });
     expect(v.note).toBe('Nothing played yet.');
   });
 
@@ -147,9 +147,9 @@ describe('the grade panel’s lines are worked out from the real state, and are 
     expect(c.confirm).toBe('Yes, move up');
     expect(c.stays).toEqual(['Everything Rex has done so far.', 'Kindergarten skills Rex has tried carry on as they are.', 'Eggs and creatures Rex has earned.']);
     expect(c.changes).toEqual([
-      '8 grade 1 skills are added. 1 opens now (See numbers to 20 on two frames); the others open one by one, as the skills before them get far enough along.',
+      '8 grade 1 skills are added. 1 can be played now (See numbers to 20 on two frames); the others follow one by one, as the skills they build on are going well.',
       `1 kindergarten skill Rex has not tried yet starts with ${DEFAULTS.placementLength} quick questions, to see if Rex knows it already (Split numbers 6 to 10).`,
-      'Make-ten mover joins the games once its first skill opens.',
+      'Make-ten mover joins the games once its first skill can be played.',
       'Numbers go up to 20, and to 100 in the next-ten skills.',
     ]);
     expect(c.after).toBeNull();
@@ -174,11 +174,11 @@ describe('the grade panel’s lines are worked out from the real state, and are 
     const c = gradeChange(createChildState('rex'), 'Rex', built, gameName);
     expect(c.stays).toEqual(['Everything Rex has done so far.', 'Eggs and creatures Rex has earned.']);
     expect(c.changes).toEqual([
-      '8 grade 1 skills are added. They open one by one, as the skills before them get far enough along.',
+      '8 grade 1 skills are added. They follow one by one, as the skills they build on are going well.',
       `Rex has not tried any kindergarten skill yet: each starts with ${DEFAULTS.placementLength} quick questions, to see what Rex knows already.`,
       // A new Rex has only Flash frame; Bond builder's quick questions open it at once.
       'Bond builder joins the games now.',
-      'Make-ten mover joins the games once its first skill opens.',
+      'Make-ten mover joins the games once its first skill can be played.',
       'Numbers go up to 20, and to 100 in the next-ten skills.',
     ]);
     const after = setGrade(createChildState('rex'), '1');

@@ -251,7 +251,7 @@ Every plan for every unlocked game has 12 to 15 questions. This is tested for bo
 ### Games
 
 - `unlockedGames`: a game is open when any of its skills, in the profile's grade, has an offered stage or a pending placement. Make-ten mover has no kindergarten skills, so it never opens for kindergarten.
-- `suggestedGame`: the first open game, in game order, with a due check or pending placement. Otherwise, the game holding the least-advanced open skill, measured as the share of the skill's stages through the gate. Ties go to game order.
+- `suggestedGame`: the first open game, in game order, with a pending placement. Otherwise, the open game with the most unfinished stages: stages of the grade's skills in that game, locked ones included, that are not mastered. Ties go to game order. Due checks play no part, so checks due in an earlier game cannot keep a later game from being suggested ([issue #25](https://github.com/aubreyarcangel/funtimemath/issues/25); measured under [Simulated children: the suggested game](#simulated-children-the-suggested-game)).
 
 ### Adult summary
 
@@ -320,6 +320,25 @@ The no-slip column matches the binomial expectation. A check passes with probabi
 - A 70% child still gets through the 9-of-10 window fairly often, but rarely passes the three checks without slipping. With daily retries, about a quarter reach mastered within four weeks.
 - A 90% child nearly always does.
 
+## Simulated children: the suggested game
+
+[suggestion.sim.test.ts](../src/engine/suggestion.sim.test.ts) compares rules for `suggestedGame` (issue #25). A new grade 1 child plays one session a day of the suggested game, at 4 pm, until grade complete or day 600. Each answer is right on the first try with probability 85% (or always, for the always-right child); a wrong first try is fixed on the second. Planning and answers draw from separate seeded streams, so the k-th answer of every rule uses the same draw. Seeds are 7919 × 1 to 40.
+
+| Rule | Always right: grade complete on day | 85%: grade complete by day 600 | 85%: mean day, of those | 85%: Make-ten mover share of sessions |
+| --- | --- | --- | --- | --- |
+| Before #25: due check or placement first, then least-advanced skill | 133 | 5 of 40 | 312.2 | 23% |
+| Most unfinished stages (the rule now) | 133 | 40 of 40 | 351.6 | 40% |
+| Most unfinished stages, a due check breaks ties | 133 | 40 of 40 | 361.5 | 40% |
+| Next delayed check due soonest | 133 | 40 of 40 | 360.9 | 39% |
+
+Every rule but the first puts pending placement first. Under the old rule a child who slips kept getting checks due in Flash frame and Bond builder, so Make-ten mover was suggested only on days neither had one. Letting a due check break ties was no better: grade complete came 9.9 days later on average, seed for seed (standard error 6.3 days), so the rule leaves due checks out.
+
+The normal suite asserts the always-right child (by day 133) and three of the 85% seeds (all complete, Make-ten mover over 30% of sessions). The full table takes about 20 seconds and is opt-in:
+
+```sh
+SUGGESTION_SIM=1 npx vitest run src/engine/suggestion.sim.test.ts --silent=false
+```
+
 ## Interpretations
 
 Where docs/design.md was silent or ambiguous, these choices were made.
@@ -362,14 +381,14 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 20. **Check weaving.** Check questions alternate with other questions from the start, with the first slot chosen at random. A check is no longer kept before the play break; it may run past it.
 21. **Warm-ups.** When a game has nothing open to practise yet, warm-ups fill the session. They are helped, unscored counters questions on the skills being placed.
 22. **Focus and review.** The focus is the furthest skill's lowest practice stage. Review is every 3rd practice question, drawn uniformly from the game's other open stages.
-23. **`suggestedGame`** prefers due checks or placement, then the least-advanced open skill by share of stages through the gate.
+23. **`suggestedGame`** prefers pending placement, then the game with the most unfinished stages; ties go to game order. It does not look at due checks (issue #25).
 24. **When `skillMastered` fires.** It needs every stage mastered, and fires once per skill per profile.
 25. **Adult summary** definitions are as above. A grade is complete when every skill the profile's grade shows is solid; for grade 1 that includes the placed kindergarten skills.
 26. **`finishSession` always emits `sessionFinished`,** even for a session with no answers.
 27. **Answers for a locked or not-offered stage are not scored.**
 28. **Clock safety.** Future stored days are read as today when planning, and written back as today by `settleClock`, `recordAnswer` and `finishSession`. Reading them as today alone is not enough: the due day would move to tomorrow every day. The engine cannot write during `planSession` or `dueChecks`, which are pure queries, so the app should call `settleClock` when a profile opens.
 29. **Load normalises rather than rejects** wherever a field can take its new-record default. A save is rejected when it has no usable version, profile, grade or skills, or when a stage record is malformed or has an unknown status. A missing stage record is filled in.
-30. **Due checks on stages that are not offered wait.** `dueChecks` still lists them, so the adult view shows them, but `planSession` and `suggestedGame` ignore them until the stage is offered.
+30. **Due checks on stages that are not offered wait.** `dueChecks` still lists them, so the adult view shows them, but `planSession` ignores them until the stage is offered.
 31. **Adding across a ten with counters asks two parts (owner decision).** Make-ten mover's counters stage is predict, then move: how many of the second number fill the ten, then the total (`[toTen, a + b]`). It mirrors a "see" item with its picture. The engine still takes one `firstTryCorrect` per item; the app counts it right only if both parts were right first try ([app.md](app.md), Interpretation 1).
 
 32. **Subtracting across 10 is three skills, one method each (fidelity round 1, rules R76 to R83).** Take to ten ("the make 10 strategy") keeps the id `g1-subtract-across-10` and its progress; take from ten (`g1-subtract-from-ten`) and the missing part (`g1-subtract-missing-part`) follow in that order. "Secure" is the engine's own signal: the next method opens once every support stage of the one before has passed the accuracy gate (`prerequisiteStage: 'missing'`), so a child takes one method through counters, blank, numerals and missing before meeting the next. No new rule, no timing, no new count. The order after the first is inferred in the rule book and is **judgement**.
@@ -380,7 +399,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 
 ## Known limits
 
-- **Checks are asked only in the game they belong to.** A due Bond builder check waits until Bond builder is played. `suggestedGame` mitigates this by suggesting a game with due checks first.
+- **Checks are asked only in the game they belong to.** A due Bond builder check waits until Bond builder is played. `suggestedGame` does not look at due checks, so the check waits until Bond builder is suggested or chosen.
 - **Part-finished checks restart at midnight.** Answers toward a check carry over only within the calendar day they were given.
 - **One visible difference.** A speed-stage check flashes at 500 ms, which can differ from that stage's current practice duration.
 - **Not decided or not built here:**

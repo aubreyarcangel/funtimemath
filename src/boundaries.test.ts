@@ -53,6 +53,13 @@ describe('import scanning', () => {
 });
 
 describe('module boundaries', () => {
+  it('scans every game folder', () => {
+    const scanned = ALL.map(rel);
+    for (const game of ['flash-frame', 'bond-builder', 'shared']) {
+      expect(scanned.filter((f) => f.startsWith(`games/${game}/`)).length, game).toBeGreaterThan(0);
+    }
+  });
+
   it('outside src/engine, the engine is imported only through its barrel', () => {
     const bad = ALL.filter((f) => area(f) !== 'engine').flatMap((f) =>
       imports(f)

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { SKILLS } from '../engine';
 import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
+import { applyEvents, emptyCollection } from '../rewards';
 import { dinosaurs } from './dinosaurs';
 import { pickerWorld } from './sky';
 import { hatchlingOrder, type Theme } from './types';
@@ -28,8 +30,34 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
     for (const c of all) expect(c.name.trim()).not.toBe('');
   });
 
-  it('has at least one mastery creature for every skill', () => {
+  it('has a roster of 12 mastery creatures, fewer than the skills: repeats are accepted until the restyle (owner decision, 2026-11-11)', () => {
     expect(theme.masteryCreatures.length).toBeGreaterThanOrEqual(12);
+    expect(SKILLS.length).toBe(16);
+  });
+
+  it('every skill mastered earns a creature, kept for good; past the roster\'s end a creature may repeat, and a repeat is still awarded and kept', () => {
+    const roster = { hatchlings: hatchlingOrder(theme).map((c) => c.id), mastery: theme.masteryCreatures.map((c) => c.id) };
+    let collection = emptyCollection('rex');
+    const kept: string[] = [];
+    for (const [i, def] of SKILLS.entries()) {
+      const r = applyEvents(collection, [{ type: 'skillMastered', skill: def.id, day: 100 + i }], roster);
+      // Each skill earns exactly one creature, from the roster in order, wrapping after its end.
+      expect(r.earned.mastery.map((m) => m.skill)).toEqual([def.id]);
+      expect(r.earned.mastery[0]!.creatureId).toBe(roster.mastery[i % roster.mastery.length]);
+      // Nothing earned before is lost or changed.
+      expect(r.collection.mastery.slice(0, kept.length).map((m) => m.creatureId)).toEqual(kept);
+      kept.push(r.earned.mastery[0]!.creatureId);
+      collection = r.collection;
+    }
+    expect(collection.mastery).toHaveLength(SKILLS.length);
+    expect(new Set(collection.mastery.map((m) => m.skill)).size).toBe(SKILLS.length);
+    // With 16 skills and 12 creatures, the last four repeat the first four, and every one is kept.
+    const repeats = collection.mastery.slice(roster.mastery.length).map((m) => m.creatureId);
+    expect(repeats).toEqual(roster.mastery.slice(0, SKILLS.length - roster.mastery.length));
+    // Mastering a skill again earns nothing more and takes nothing away.
+    const again = applyEvents(collection, [{ type: 'skillMastered', skill: SKILLS[0]!.id, day: 200 }], roster);
+    expect(again.earned.mastery).toEqual([]);
+    expect(again.collection.mastery).toEqual(collection.mastery);
   });
 
   it('gives every creature a unique id', () => {

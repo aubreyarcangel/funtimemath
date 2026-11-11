@@ -52,7 +52,8 @@ export type Planner = (child: ChildState, game: GameId, now: number, rng: Rng) =
 export function beginPlay(child: ChildState, game: GameId, now: number, rng: Rng, deps: PlayDeps, planner: Planner = planSession): Play {
   const plan = planner(child, game, now, rng);
   // The game's own presentation steps (if any) come with the question, never with its meta.
-  const runner = startSession(plan, now, gameModule(game)?.presentSteps);
+  const mod = gameModule(game);
+  const runner = startSession(plan, now, mod?.presentSteps, mod?.partSteps);
   const play: Play = { game, child, runner, events: [], answers: 0, finished: false };
   return finishIfDone(play, now, deps);
 }

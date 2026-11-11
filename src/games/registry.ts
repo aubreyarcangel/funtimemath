@@ -4,7 +4,7 @@
  * renders the session runner's states and says their prompts.
  */
 import type { GameId } from '../engine';
-import type { PresentSteps, RunnerState } from '../session';
+import type { PartSteps, PresentSteps, RunnerState } from '../session';
 import type { Utterance } from '../voice';
 import { bondBuilder } from './bond-builder';
 import { flashFrame } from './flash-frame';
@@ -21,6 +21,11 @@ export interface GameModule {
    * counters to split them). Read only from the question. None if omitted.
    */
   readonly presentSteps?: PresentSteps;
+  /**
+   * Steps between two answer parts (for example, a group moving to fill a ten
+   * before the total is asked). Read only from the question and the part. None if omitted.
+   */
+  readonly partSteps?: PartSteps;
   /** What to say on entering the runner's current state; also what the repeat button says. */
   prompt(runner: RunnerState): Utterance | null;
   render(doc: Document, runner: RunnerState, decor: Decor): HTMLElement;

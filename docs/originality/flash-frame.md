@@ -60,6 +60,20 @@ The owner shared one screenshot of its tutorial: `reference/greg-tang/online-gam
 
 Limit: this is one tutorial screen. How the game plays after the tutorial, its scoring and its later screens were not seen.
 
+## Math Limbo, "Subitize within 10" (checked 2026-11-11 from four screenshots)
+
+The owner shared four screenshots of this mode: `reference/greg-tang/online-games/math-limbo-*`. Other modes of the game were not seen.
+
+| | His game, as the screenshots show it | Flash frame | Verdict |
+| --- | --- | --- | --- |
+| Name | Math Limbo | Flash frame | clear |
+| What the child does | A ten frame holds some pictures (cats, cars, bats). Ten numbered pins stand in a triangle, like bowling pins. The child taps the pin that says how many. A pin that has been used is gone, so each number from 1 to 10 comes up once, and a row of marks along the top keeps a tally, one of them red | A frame of counters shows for a short time and is then hidden. The child says how many on a number pad, and then how many more make 10. The pad is always whole, numbers repeat, and nothing is tallied on screen | **generic overlap only**. Both ask "how many?" of a ten frame, which is subitizing on a ten frame, the generic tool he tells every class to use. What makes his a game (the pins, each number once, the tally) is not in ours, and what shapes ours (the short look, the second question, the stages) is not in the screenshots of his |
+| Is the picture flashed? | Not known. The frame is in view in every screenshot while the pins can be tapped | The picture is hidden before the answer, except at the counters stage for "how many more" | cannot tell from screenshots; if his also hides the picture, the overlap is still the generic "quick look" he describes in his workshops |
+| Layout | Two halves: a blue side with the ten frame on a white square, a grey side with the pins in a triangle under a row of lines | One white panel with the frame across the child's world, a row of number keys along the bottom | clear |
+| What fills the frame | Everyday pictures, one per box | Round counters in one colour | clear |
+
+This is the closest of his online games to Flash frame, because the question is the same one. It stays on the right side of ADR 0005 because the question is generic and nothing distinctive of his game is used. Things to keep away from in future work on Flash frame: answer keys laid out as a triangle of pins, using each number once per round, and a tally of marks.
+
 ## What this page could not check
 
-Of his online games, only Ten Frame Mania has been seen, from one tutorial screenshot (above). Breakapart, Math Limbo, Numskill and any others are not in the material and were not checked. His subitizing tool is only described aloud, never shown.
+Of his online games, Ten Frame Mania, Breakapart and one mode of Math Limbo have been seen in screenshots (above and in [make-ten-mover.md](make-ten-mover.md)). Numskill and any others have not. His subitizing tool is only described aloud, never shown.

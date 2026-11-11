@@ -41,6 +41,7 @@ import {
 } from '../voice';
 import { voiceGateEvent } from './voice-gate';
 import { hubGames } from './hub';
+import { createPresenting } from './presenting';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
 import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles';
 import { CELEBRATION_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, pickOffScreen } from './rest';
@@ -324,7 +325,7 @@ export function createApp(deps: AppDeps): void {
           if (!u) return;
           const p = sayPrompt(u);
           // A repeated "Here are 5." closes the tap again until it has finished.
-          if (play.runner.phase.kind === 'present') openTapAfter(p, effectRun);
+          if (currentPresentStep(play.runner)?.kind === 'tap') presenting.lineRepeated(promptFinished(p), effectRun);
         }),
       ),
       main,
@@ -364,15 +365,14 @@ export function createApp(deps: AppDeps): void {
       return r;
     };
 
-    // A presentation tap step opens only once its line has finished (heard, or
-    // genuinely unheard): a tap during the line does nothing and does not cut it off.
-    let tapOpen = false;
-    const openTapAfter = (line: Promise<SpeakResult>, run: number) => {
-      tapOpen = false;
-      void promptFinished(line).then(() => {
-        if (still(run)) tapOpen = true;
-      });
-    };
+    // A game's presentation steps (tap to split, let it settle): see presenting.ts.
+    const presenting = createPresenting({
+      sayLine: (u) => promptFinished(sayPrompt(u)),
+      afterPaint,
+      later,
+      still,
+      presented: () => dispatch({ type: 'presented', now: now() }),
+    });
 
     const dispatch = (e: RunnerEvent) => {
       if (!live()) return;
@@ -423,28 +423,14 @@ export function createApp(deps: AppDeps): void {
       const runner = play.runner;
       const phase = runner.phase;
       const prompt = promptNow();
-      tapOpen = false;
+      presenting.close();
       const next = () => {
         if (still(run)) dispatch({ type: 'next', now: now() });
       };
       switch (phase.kind) {
         case 'present': {
-          // A step the game declared, before the question is asked: a tap the
-          // child makes (untimed; see the click handler), or a short settle.
           const current = currentPresentStep(runner);
-          if (current?.kind === 'tap') {
-            if (prompt) openTapAfter(sayPrompt(prompt), run);
-            else tapOpen = true;
-            return;
-          }
-          if (prompt) void sayPrompt(prompt);
-          if (current?.kind === 'wait') {
-            afterPaint(() =>
-              later(current.ms, () => {
-                if (still(run)) dispatch({ type: 'presented', now: now() });
-              }),
-            );
-          }
+          if (current) presenting.enter(current, prompt, run);
           return;
         }
         case 'ready': {
@@ -491,13 +477,8 @@ export function createApp(deps: AppDeps): void {
 
     main.addEventListener('click', (e) => {
       const target = e.target as Element;
-      const phase = play.runner.phase;
-      if (phase.kind === 'present' && target.closest('[data-present]')) {
-        const current = currentPresentStep(play.runner);
-        if (current?.kind === 'tap' && tapOpen) {
-          tapOpen = false;
-          dispatch({ type: 'presented', now: now() });
-        }
+      if (play.runner.phase.kind === 'present' && target.closest('[data-present]')) {
+        presenting.tap(currentPresentStep(play.runner));
         return;
       }
       const b = target.closest<HTMLElement>('.num-btn');
@@ -505,7 +486,7 @@ export function createApp(deps: AppDeps): void {
     });
     // Back from the background: a flash may not have been seen, so present it again.
     onHidden = () => {
-      tapOpen = false;
+      presenting.close();
       cancelEffects();
     };
     onVisible = () => {

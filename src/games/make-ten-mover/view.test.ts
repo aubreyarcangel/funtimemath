@@ -1,0 +1,69 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest';
+import { buildQuestion, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
+import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { partSteps, present } from './present';
+import { renderMakeTenMover } from './view';
+
+const T0 = 1_000;
+const add = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
+function runner(question: QuestionSpec): RunnerState {
+  const s: PlanStep = { type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
+  return startSession({ game: 'make-ten-mover', steps: [s] }, T0, undefined, partSteps);
+}
+const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const render = (s: RunnerState) => renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
+const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 });
+const moved: RunnerEvent = { type: 'presented', now: T0 };
+const keys = (el: Element) => [...el.querySelectorAll('.num-btn')].map((b) => Number(b.getAttribute('data-value')));
+/** The pad's kept place: the largest pad the question answers on. */
+const kept = (el: Element) => el.querySelector('.pad.off')?.getAttribute('data-size') ?? null;
+
+describe('Make-ten mover view', () => {
+  it('the first part: the picture, and the 0 to 10 pad standing in the 0 to 20 pad’s kept place', () => {
+    const el = render(runner(add(8, 6)));
+    expect(el.querySelectorAll('.picture.make-ten svg.make-ten')).toHaveLength(1);
+    expect(keys(el)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(kept(el)).toBe('21');
+    expect(el.querySelector('.moving')).toBeNull();
+  });
+
+  it('while the group moves, nothing can be answered and the pad’s place is kept; then the 0 to 20 pad', () => {
+    const moving = render(drive(runner(add(8, 6)), [tap(2)]));
+    expect(moving.querySelectorAll('.moving')).toHaveLength(1);
+    expect(keys(moving)).toEqual([]);
+    expect(kept(moving)).toBe('21');
+    const asked = render(drive(runner(add(8, 6)), [tap(2), moved]));
+    expect(asked.querySelector('.moving')).toBeNull();
+    expect(keys(asked)).toEqual(Array.from({ length: 21 }, (_, i) => i));
+    expect(asked.querySelector('.pad-slot')).toBeNull();
+    expect(asked.querySelectorAll('[data-cell="ten"]')).toHaveLength(10);
+  });
+
+  it('the picture is the same element shape, at one size, in every state of a question', () => {
+    const states = [[], [tap(2)], [tap(2), moved], [tap(2), moved, tap(14)]].map((e) => render(drive(runner(add(8, 6)), e)));
+    const boxes = states.map((el) => el.querySelector('.picture svg')!.getAttribute('viewBox'));
+    expect(new Set(boxes).size).toBe(1);
+    expect(states.map((el) => el.querySelector('.picture')!.className)).toEqual(Array(4).fill('picture make-ten'));
+  });
+
+  it('a celebration: the card with the maths, the made ten under it', () => {
+    const el = render(drive(runner(add(8, 6)), [tap(2), moved, tap(14)]));
+    expect(el.querySelector('.celebrate .maths')!.textContent).toBe('8+6=14');
+    expect(el.querySelectorAll('[data-cell="ten"]')).toHaveLength(10);
+  });
+
+  it('a written question: the equation, and the model’s place kept hidden and empty until the model is shown', () => {
+    const el = render(runner(add(8, 6, 'missing')));
+    expect(el.querySelector('.mtm-stage')!.classList.contains('written')).toBe(true);
+    expect(el.querySelector('.numerals')!.textContent).toBe('8+=14');
+    const room = el.querySelector('.picture.room')!;
+    expect(room.getAttribute('aria-hidden')).toBe('true');
+    expect(room.querySelectorAll('[data-cell]')).toHaveLength(0);
+    expect(keys(el)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const helped = render(drive(runner(add(8, 6, 'missing')), [tap(5)]));
+    expect(helped.querySelector('.picture.room')).toBeNull();
+    expect(helped.querySelectorAll('.picture [data-cell="one"]')).toHaveLength(14);
+    expect(helped.querySelector('.picture')!.className).toBe('picture make-ten');
+  });
+});

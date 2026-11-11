@@ -3,7 +3,7 @@ import { layoutSplit, renderSplit } from '../../pictures';
 import type { RunnerState } from '../../session';
 import { LINES } from '../../voice';
 import type { GameModule } from '../registry';
-import { present, presentSteps } from './present';
+import { canPresent, present, presentSteps } from './present';
 import { renderBondBuilder } from './view';
 
 export const bondBuilder: GameModule = {
@@ -11,6 +11,7 @@ export const bondBuilder: GameModule = {
   name: [LINES.gameName('bond-builder')],
   tile: (doc) => renderSplit(doc, layoutSplit('ten-frame', 8, 3), { kind: 'uncovered' }),
   presentSteps,
+  canPresent,
   prompt: (runner: RunnerState) => present(runner).prompt,
   render: (doc, runner, decor) => renderBondBuilder(doc, present(runner), decor),
 };

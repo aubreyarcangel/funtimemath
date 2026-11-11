@@ -168,7 +168,7 @@ describe('the stylesheet keeps a question still', () => {
   const HAPPY = /^\.screen\[data-mood="happy"\] \.(character|burst)(?![\w-])/;
   /** Pieces that exist only after a right answer or in the play break: whole class names. */
   const AFTER = /\.(celebrate|burst|play-break)(?![\w-])/;
-  const allowedMotion = (s: string) => OUTSIDE.test(s) || HAPPY.test(s) || AFTER.test(s) || s === '.split .moving';
+  const allowedMotion = (s: string) => OUTSIDE.test(s) || HAPPY.test(s) || AFTER.test(s) || s === '.split .moving' || s === '.make-ten .moving > g';
   const selectors = (r: { selector: string }) => r.selector.split(',').map((s) => s.trim());
 
   it('every animation is scoped to a place where motion is allowed', () => {
@@ -203,7 +203,7 @@ describe('the stylesheet keeps a question still', () => {
   });
 
   /** A selector that is, or is inside, the picture or the button that carries it. */
-  const PICTURE = /\.picture|\.split|\.frames|\.ff-stage|\.bb-stage|\[data-present\]|\.split-tap/;
+  const PICTURE = /\.picture|\.split|\.make-ten|\.frames|\.ff-stage|\.bb-stage|\.mtm-stage|\[data-present\]|\.split-tap/;
   const movesOnPress = (selector: string, body: string) => /:active/.test(selector) && /transform|translate|scale|rotate|top\s*:|margin/.test(body) && PICTURE.test(selector);
 
   it('the maths picture is never moved by a press (only controls press down)', () => {

@@ -20,6 +20,7 @@ export {
   type Stage,
 } from './skills';
 export {
+  buildQuestion,
   factsForSkill,
   type AnswerKind,
   type Fact,

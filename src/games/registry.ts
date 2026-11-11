@@ -1,13 +1,18 @@
 /**
- * Built games. The hub shows a game only when the skill model has unlocked it
- * and it is registered here. A game is a view onto the shared skills: it
- * renders the session runner's states and says their prompts.
+ * Games. The hub shows a game only when the skill model has unlocked it and it
+ * is built: it can present every question of every one of its skills (tested).
+ * A game is a view onto the shared skills: it renders the session runner's
+ * states and says their prompts.
+ *
+ * A game still being built has a module here, so it can be tested and walked
+ * through, but it is not built: a child never reaches it (app.md, Interpretation 3).
  */
-import type { GameId } from '../engine';
+import type { GameId, QuestionSpec } from '../engine';
 import type { PartSteps, PresentSteps, RunnerState } from '../session';
 import type { Utterance } from '../voice';
 import { bondBuilder } from './bond-builder';
 import { flashFrame } from './flash-frame';
+import { makeTenMover } from './make-ten-mover';
 import type { Decor } from './shared/view';
 
 export interface GameModule {
@@ -16,6 +21,8 @@ export interface GameModule {
   readonly name: Utterance;
   /** The hub tile's picture. */
   tile(doc: Document): Element;
+  /** Whether the game can present this question. A built game can present every question of its skills. */
+  canPresent(question: QuestionSpec): boolean;
   /**
    * Steps that present a question before it is asked (for example, tap the
    * counters to split them). Read only from the question. None if omitted.
@@ -31,9 +38,17 @@ export interface GameModule {
   render(doc: Document, runner: RunnerState, decor: Decor): HTMLElement;
 }
 
-export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder];
+/** Every game with a module, built or still being built. */
+export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover];
 
-export const BUILT_GAMES: readonly GameId[] = GAME_MODULES.map((g) => g.id);
+/**
+ * Games still being built: they can present only some of their skills
+ * (Make-ten mover: adding across 10, not yet its other three).
+ */
+export const IN_PROGRESS_GAMES: readonly GameId[] = ['make-ten-mover'];
+
+/** The games a child can reach. */
+export const BUILT_GAMES: readonly GameId[] = GAME_MODULES.map((g) => g.id).filter((id) => !IN_PROGRESS_GAMES.includes(id));
 
 export function gameModule(id: GameId): GameModule | undefined {
   return GAME_MODULES.find((g) => g.id === id);

@@ -349,6 +349,18 @@ describe('session runner: presentation steps between the parts of a question', (
     expect(r.answers[0]).toMatchObject({ firstTryCorrect: false, kind: 'check' });
   });
 
+  it('says which part the question had reached, so a view can keep showing what was asked', () => {
+    const first = run(startSession(plan(q(add, 'check')), T0, undefined, steps), [tap(3)]).state;
+    expect(first.progress.reached).toBe(0);
+    const second = run(startSession(plan(q(add, 'check')), T0, undefined, steps), [tap(2)]).state;
+    expect(second.progress.reached).toBe(1);
+    const missed = run(second, [presented(T0), tap(13)]).state;
+    expect(missed.phase).toEqual({ kind: 'moveOn' });
+    expect(missed.progress.reached).toBe(1);
+    // A new question starts again from its first part.
+    expect(run(missed, [next]).state.progress.reached).toBe(0);
+  });
+
   it('a check walks the same steps as practice after a right first part', () => {
     const practice = run(startSession(plan(q(add)), T0, undefined, steps), [tap(2)]).state;
     const check = run(startSession(plan(q(add, 'check')), T0, undefined, steps), [tap(2)]).state;

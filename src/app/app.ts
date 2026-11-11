@@ -64,6 +64,11 @@ export interface AppDeps {
   readonly reducedMotion?: () => boolean;
   /** Tests only: plan sessions some other way than the engine's planSession. */
   readonly plan?: Planner;
+  /**
+   * Tests only: the games the hub may show, instead of the built ones. Lets a
+   * test reach a game still being built (registry.ts); the app never sets it.
+   */
+  readonly games?: readonly GameId[];
 }
 
 interface Current {
@@ -320,7 +325,7 @@ export function createApp(deps: AppDeps): void {
   function showHub(greeting?: Line) {
     const cur = current;
     if (!cur) return showPicker();
-    const { games, highlighted } = hubGames(cur.child, now(), BUILT_GAMES);
+    const { games, highlighted } = hubGames(cur.child, now(), deps.games ?? BUILT_GAMES);
     const tiles = games.map((id) => {
       const mod = gameModule(id)!;
       // The game's name is the tile's accessible name; nothing is written on it.

@@ -79,9 +79,19 @@ const padSize = (p: Pad) => p.max - p.min + 1;
  * size of the pad the question answers on (`room`), and the stylesheet gives a
  * pad its height from its size alone, so the place is exactly as tall as the
  * pad and nothing above it moves when the pad comes or goes.
+ *
+ * When a question answers on pads of two sizes (Make-ten mover: 0 to 10, then
+ * 0 to 20), `room` is the larger: a smaller pad stands at the foot of the larger
+ * one's kept place (`.pad-slot`), so nothing moves between the parts either.
  */
 export function renderPad(doc: Document, p: Pad | null, room: Pad | null = null): HTMLElement {
-  if (!p) return h(doc, 'div', { class: 'pad off', 'aria-hidden': 'true', 'data-size': room ? padSize(room) : undefined });
+  const place = (r: Pad | null) => h(doc, 'div', { class: 'pad off', 'aria-hidden': 'true', 'data-size': r ? padSize(r) : undefined });
+  if (!p) return place(room);
+  const pad = keys(doc, p);
+  return room && padSize(room) > padSize(p) ? h(doc, 'div', { class: 'pad-slot' }, place(room), pad) : pad;
+}
+
+function keys(doc: Document, p: Pad): HTMLElement {
   const values: number[] = [];
   for (let v = p.min; v <= p.max; v++) values.push(v);
   const rows = padRows(values);

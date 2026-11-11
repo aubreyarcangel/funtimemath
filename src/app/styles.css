@@ -304,9 +304,38 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* The part moves out as one group, away from the rest, while the question is presented. */
 .split .moving { animation-name: split-out; animation-timing-function: ease-out; animation-fill-mode: both; }
 @keyframes split-out { from { transform: translateX(var(--split-from)); } to { transform: translateX(0); } }
+/* Make-ten mover: the picture fills from the bottom, as Bond builder's does, so the celebration card
+   joins above it and nothing moves; a written question's equation sits above the model's place. */
+.make-ten-mover { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.mtm-stage {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3vh; min-height: 0; position: relative;
+  padding-bottom: calc(var(--char-h) + 6px);
+}
+.picture.make-ten svg { width: min(calc(100vw - 80px), 1100px); }
+.mtm-stage .numerals {
+  order: -1; padding: 0.1em 0.5em; border-radius: 36px; background: var(--panel); border: 4px solid #fff;
+  box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
+}
+.mtm-stage .celebrate { position: static; order: -1; transform: none; animation: pop-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@media (orientation: landscape) {
+  .mtm-stage.written { gap: 12px; }
+  .mtm-stage.written .numerals { font-size: clamp(40px, 6.5vmin, 64px); }
+}
+@media (orientation: portrait) {
+  .mtm-stage { padding-bottom: calc(var(--char-h) + 8vh); }
+}
+/* The group fills the ten as one: every counter of it slides at once, over the same time, from its box
+   in the place (--dx, --dy, set by the renderer) to the box it fills. Only between the two parts. */
+.make-ten .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
+@keyframes make-ten-move { from { transform: translate(var(--dx), var(--dy)); } to { transform: translate(0, 0); } }
+/* A pad smaller than its question's largest (0 to 10 before 0 to 20) stands at the foot of the larger
+   pad's kept place, so nothing above it moves between the parts. */
+.pad-slot { position: relative; }
+.pad-slot > .pad:not(.off) { position: absolute; left: 0; right: 0; bottom: 0; }
 /* Reduced motion: no slide; the split simply appears. And nothing else moves either. */
 @media (prefers-reduced-motion: reduce) {
   .split .moving { animation: none; }
+  .make-ten .moving > g { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation: none !important; transition: none !important; }

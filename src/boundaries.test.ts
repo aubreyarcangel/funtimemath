@@ -55,7 +55,7 @@ describe('import scanning', () => {
 describe('module boundaries', () => {
   it('scans every game folder', () => {
     const scanned = ALL.map(rel);
-    for (const game of ['flash-frame', 'bond-builder', 'shared']) {
+    for (const game of ['flash-frame', 'bond-builder', 'make-ten-mover', 'shared']) {
       expect(scanned.filter((f) => f.startsWith(`games/${game}/`)).length, game).toBeGreaterThan(0);
     }
   });

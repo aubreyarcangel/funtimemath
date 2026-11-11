@@ -96,6 +96,8 @@ interface Progress {
   /** When the first part was asked. */
   readonly askedAt: number | null;
   readonly responseMs: number | null;
+  /** The furthest answer part the question has gone on to (0 until it goes on to a later one). */
+  readonly reached: number;
 }
 
 export interface RunnerState {
@@ -117,7 +119,7 @@ export interface StepResult {
   readonly answer: Answer | null;
 }
 
-const FRESH: Progress = { firstTryCorrect: true, secondTryCorrect: null, muted: false, askedAt: null, responseMs: null };
+const FRESH: Progress = { firstTryCorrect: true, secondTryCorrect: null, muted: false, askedAt: null, responseMs: null, reached: 0 };
 
 function enter(plan: SessionPlan, index: number, now: number, presentSteps: PresentSteps, partSteps: PartSteps): RunnerState {
   const st = plan.steps[index] ?? null;
@@ -136,8 +138,9 @@ function afterPresenting(state: RunnerState, st: QuestionStep, now: number): Run
 
 /** Go on to a later answer part: its presentation steps first, if the game declares any. */
 function toPart(state: RunnerState, st: QuestionStep, part: number): RunnerState {
-  if (state.partSteps(st.question, part).length > 0) return { ...state, phase: { kind: 'present', step: 0, part } };
-  return { ...state, phase: { kind: 'answer', part, helped: false } };
+  const progress = { ...state.progress, reached: part };
+  if (state.partSteps(st.question, part).length > 0) return { ...state, progress, phase: { kind: 'present', step: 0, part } };
+  return { ...state, progress, phase: { kind: 'answer', part, helped: false } };
 }
 
 /** The steps of the presentation the runner is in: before the question, or before a later part. */

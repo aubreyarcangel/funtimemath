@@ -24,6 +24,14 @@ describe('spoken line catalogue', () => {
     expect(utteranceText(LINES.offScreen('grown-up', { kind: 'bond', total: 5, part: 2 }))).toBe('Tell a grown-up. 5 is 2 and how many?');
   });
 
+  it('says adding across 10 by making ten', () => {
+    expect(utteranceText([LINES.gameName('make-ten-mover')])).toBe('Make-ten mover!');
+    expect(utteranceText([LINES.hereAreTwo(8, 6)])).toBe('Here are 8 and 6.');
+    expect(utteranceText([LINES.needsToMake(8, 10)])).toBe('8 needs how many to make 10?');
+    expect(utteranceText([LINES.makeHowMany(10, 4)])).toBe('10 and 4 make how many?');
+    expect(utteranceText([LINES.pictureTwo(8, 6), LINES.makeHowMany(8, 6)])).toBe('Picture 8 and 6. 8 and 6 make how many?');
+  });
+
   it('uses the same text for the same piece key everywhere, so one clip per piece can stand in', () => {
     const seen = new Map<string, string>();
     const pieces: Piece[] = allSampleUtterances().flatMap((u) => u.flatMap((l) => [...l.pieces]));

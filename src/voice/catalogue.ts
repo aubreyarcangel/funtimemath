@@ -22,7 +22,7 @@ export function nickname(profileId: string, text: string): Piece {
 
 export type OffScreenKind = 'fingers' | 'cubes' | 'grown-up';
 
-const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder' } as const;
+const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover' } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
 /** "counter" for one, "counters" otherwise. */
@@ -74,6 +74,15 @@ export const LINES = {
   /** Equal parts, said as groups (no multiplication). There are always two. */
   groupsOf: (part: number, total: number) => line('.', w('two-groups-of', 'Two groups of'), n(part), w('make', 'make'), n(total)),
 
+  /** Make-ten mover, counters stage: both numbers, as the question starts. */
+  hereAreTwo: (a: number, b: number) => line('.', w('here-are', 'Here are'), n(a), w('and', 'and'), n(b)),
+  /** "8 needs how many to make 10?": how many of the second number fill the ten. */
+  needsToMake: (a: number, ten: number) => line('?', n(a), w('needs-how-many-to-make', 'needs how many to make'), n(ten)),
+  /** "8 and 6 make how many?": a total. */
+  makeHowMany: (a: number, b: number) => line('?', n(a), w('and', 'and'), n(b), w('make-how-many', 'make how many')),
+  /** Blank stage: both numbers are only spoken. */
+  pictureTwo: (a: number, b: number) => line('.', w('picture', 'Picture'), n(a), w('and', 'and'), n(b)),
+
   letsLookTogether: () => line('.', w('lets-look-together', "Let's look together")),
   lookAtEmptyBoxes: () => line('.', w('look-at-empty-boxes', 'Look at the empty boxes')),
   itIs: (value: number) => line('.', w('its', "It's"), n(value)),
@@ -120,6 +129,7 @@ export function allSampleUtterances(): Utterance[] {
     [LINES.pickAGame()],
     [LINES.gameName('flash-frame')],
     [LINES.gameName('bond-builder')],
+    [LINES.gameName('make-ten-mover')],
     [LINES.look()],
     [LINES.howMany()],
     [LINES.whatNumber()],
@@ -147,6 +157,15 @@ export function allSampleUtterances(): Utterance[] {
       out.push(LINES.bondAsk(total, part), LINES.blankBond(total, part), [LINES.makes(part, total - part, total)]);
       if (part * 2 === total) out.push([LINES.groupsOf(part, total)]);
       for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'bond', total, part }));
+    }
+  }
+  for (let a = 2; a <= 9; a++) {
+    out.push([LINES.needsToMake(a, 10)]);
+    for (let b = 2; b <= 9; b++) {
+      if (a + b <= 10) continue;
+      const toTen = 10 - a;
+      out.push([LINES.hereAreTwo(a, b)], [LINES.pictureTwo(a, b)], [LINES.makeHowMany(a, b)], [LINES.makeHowMany(10, b - toTen)]);
+      out.push([LINES.makes(a, b, a + b)], [LINES.makes(a, toTen, 10)], [LINES.makes(10, b - toTen, a + b)], LINES.missingSee(a, a + b));
     }
   }
   for (let ones = 1; ones <= 9; ones++) {

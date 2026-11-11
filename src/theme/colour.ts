@@ -36,7 +36,23 @@ export function relative(base: string, reference: string, tone: string): string 
   const [bh, bs, bl] = hexToHsl(base);
   const [rh, rs, rl] = hexToHsl(reference);
   const [th, ts, tl] = hexToHsl(tone);
-  // A grey base or reference has no hue of its own: keep the tone's hue offset from the base.
+  // A grey base, reference or tone (white, say) has no hue of its own: the tone takes the base's hue.
+  const dh = rs < 1 || bs < 1 || ts < 1 ? 0 : th - rh;
+  // A tone painted less saturated than its body gives up only part of that on another body, so a
+  // shade of a vivid colour (gold, say) is darker, not greyer.
+  const ds = ts - rs;
+  return hslToHex([(bh + dh + 360) % 360, clamp(bs + (ds < 0 ? ds * 0.3 : ds)), clamp(bl + (tl - rl))]);
+}
+
+/**
+ * A deep tone (an iris, a mouth line, a nostril) painted for `reference`: for
+ * another base it keeps its own depth and saturation and takes only the hue.
+ */
+export function deep(base: string, reference: string, tone: string): string {
+  if (base.toLowerCase() === reference.toLowerCase()) return tone.toLowerCase();
+  const [bh, bs] = hexToHsl(base);
+  const [rh, rs] = hexToHsl(reference);
+  const [th, ts, tl] = hexToHsl(tone);
   const dh = rs < 1 || bs < 1 ? 0 : th - rh;
-  return hslToHex([(bh + dh + 360) % 360, clamp(bs + (ts - rs)), clamp(bl + (tl - rl))]);
+  return hslToHex([(bh + dh + 360) % 360, ts, tl]);
 }

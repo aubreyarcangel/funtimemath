@@ -23,7 +23,7 @@ export const dinosaurs: Theme = {
   hatchlingFamilies: [
     {
       id: 'leafbacks',
-      colours: { body: '#cdeb93', belly: '#fff6d8', accent: '#86cf6a' },
+      colours: { body: '#a9d95a', belly: '#fff3c9', accent: '#4fae5a' },
       name: 'the Leafbacks',
       members: [
         c('pip', 'Pip the Leafback', '🦕', '#cfe8c4', '🌿'),
@@ -34,7 +34,7 @@ export const dinosaurs: Theme = {
     },
     {
       id: 'stompers',
-      colours: { body: '#f0cba4', belly: '#fff3e0', accent: '#e4977a' },
+      colours: { body: '#e3a877', belly: '#fff0d8', accent: '#c96a4f' },
       name: 'the Stompers',
       members: [
         c('boulder', 'Boulder the Stomper', '🦖', '#e6d5c3', '🪨'),
@@ -45,7 +45,7 @@ export const dinosaurs: Theme = {
     },
     {
       id: 'puddlewaders',
-      colours: { body: '#acdcf4', belly: '#f2fbff', accent: '#8fb4ff' },
+      colours: { body: '#7fbfe8', belly: '#eefaff', accent: '#5f88f0' },
       name: 'the Puddlewaders',
       members: [
         c('reed', 'Reed the Puddlewader', '🦕', '#c9e2f0', '💧'),
@@ -56,7 +56,7 @@ export const dinosaurs: Theme = {
     },
     {
       id: 'sunbaskers',
-      colours: { body: '#ffe196', belly: '#fff8e2', accent: '#ffad7a' },
+      colours: { body: '#f5c95a', belly: '#fff6d8', accent: '#ff8552' },
       name: 'the Sunbaskers',
       members: [
         c('sunny', 'Sunny the Sunbasker', '🦖', '#f6e6a8', '☀️'),

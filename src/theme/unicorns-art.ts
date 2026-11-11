@@ -5,17 +5,19 @@
  * upper left, baby proportions, the big shiny eyes, a rainbow mane and a
  * flower tucked behind her ear.
  */
-import { relative } from './colour';
+import { deep, relative } from './colour';
 import { cloud, flower, hills, linear, meadow, radial, rainbow, sparkle, sun, svg, twinkle } from './sky';
 import type { Colours, Pose, World } from './types';
 
 const P = 'unicorns';
 
-/** The colours the character was painted in; every tone below was picked for these. */
-const own: Colours = { body: '#f1ebff', belly: '#fff0f5', accent: '#8cc4ff' };
+/** The colours the tones below were first painted for. Every tone is moved from these to the creature's own. */
+const PAINTED: Colours = { body: '#f1ebff', belly: '#fff0f5', accent: '#8cc4ff' };
+/** Sparkle's unicorn: a lilac pearl, light but deep enough to stand out from a white card, with a stronger mane. */
+const own: Colours = { body: '#cbbff8', belly: '#fde9f3', accent: '#62acff' };
 
-const HORN_LINE = '#f0c25e';
-const EAR_INNER = '#ffc4de';
+const HORN_LINE = '#e3a437';
+const EAR_INNER = '#ffa8cf';
 
 interface Bend {
   readonly hip: number;
@@ -54,20 +56,22 @@ function eye(x: number, y: number, scale: number, iris: string, crescent: string
 /** The unicorn, facing right, standing on y ≈ 364 of a 400 × 400 box. */
 function unicorn(pose: Pose, c: Colours = own): string {
   const happy = pose === 'happy';
-  const t = (tone: string) => relative(c.body, own.body, tone);
-  const m = (tone: string) => relative(c.accent, own.accent, tone);
+  const t = (tone: string) => relative(c.body, PAINTED.body, tone);
+  const m = (tone: string) => relative(c.accent, PAINTED.accent, tone);
+  /** Eyes, mouth and nostrils keep their depth on any body. */
+  const d = (tone: string) => deep(c.body, PAINTED.body, tone);
   const id = (name: string) => `${P}-${name}`;
   const url = (name: string) => `url(#${id(name)})`;
   const [maneA, maneB, maneC] = [c.accent, m('#b6a6ff'), m('#ffb0d6')];
-  const iris = t('#262a5c');
-  const crescent = t('#4f6ccf');
-  const rim = t('#d9cdf7');
+  const iris = d('#262a5c');
+  const crescent = d('#4f6ccf');
+  const rim = t('#cdbdf4');
   const defs = `<defs>
     ${radial(id('body'), [[0, t('#ffffff')], [0.62, c.body], [1, rim]], { cx: 0.45, cy: 0.3, r: 0.75, fx: 0.4, fy: 0.2 })}
-    ${radial(id('head'), [[0, t('#ffffff')], [0.7, t('#f3eeff')], [1, t('#dcd1f8')]], { cx: 0.45, cy: 0.35, r: 0.7, fx: 0.4, fy: 0.25 })}
+    ${radial(id('head'), [[0, t('#ffffff')], [0.64, t('#f3eeff')], [1, t('#cfc0f5')]], { cx: 0.45, cy: 0.35, r: 0.7, fx: 0.4, fy: 0.25 })}
     ${linear(id('neck'), [[0, t('#e9e2fd')], [0.5, t('#f4f0ff')], [1, t('#e0d6f9')]], { x1: 0, y1: 0, x2: 1, y2: 0.3 })}
     ${radial(id('join'), [[0, c.body, 0.95], [0.55, c.body, 0.7], [1, c.body, 0]], { cx: 0.5, cy: 0.5, r: 0.5 })}
-    ${linear(id('horn'), [[0, '#ffd877'], [1, '#fff1bd']], { x1: 0, y1: 1, x2: 0, y2: 0 })}
+    ${linear(id('horn'), [[0, '#ffc233'], [1, '#ffe690']], { x1: 0, y1: 1, x2: 0, y2: 0 })}
   </defs>`;
   const tail = happy
     ? lock(92, 236, 66, 1.85, maneB, false) + lock(96, 244, 50, 2.1, maneA) + lock(102, 256, 32, 1.8, maneC)
@@ -85,14 +89,14 @@ function unicorn(pose: Pose, c: Colours = own): string {
     ? `<g fill="none" stroke="${iris}" stroke-width="5" stroke-linecap="round"><path d="M242 128Q258 108 274 128"/><path d="M289 124Q304 106 319 124"/></g>
        <path d="M312 172Q334 182 356 166Q354 194 334 196Q316 194 312 172Z" fill="#7a3a6a"/><ellipse cx="334" cy="188" rx="12" ry="5.5" fill="#ff8fb8"/>`
     : `${eye(258, 122, 2.1, iris, crescent)}${eye(304, 118, 1.9, iris, crescent)}
-       <path d="M314 176Q334 186 354 170" fill="none" stroke="${t('#6a4a8c')}" stroke-width="3" stroke-linecap="round"/>`;
+       <path d="M314 176Q334 186 354 170" fill="none" stroke="${d('#6a4a8c')}" stroke-width="3" stroke-linecap="round"/>`;
   const head = `<g transform="translate(248 72) rotate(-22)"><path d="M-13 10Q-15-18 0-36Q15-18 13 10Z" fill="${t('#ece5fd')}"/><path d="M-6 6Q-7-12 0-24Q7-12 6 6Z" fill="${EAR_INNER}"/></g>
     <ellipse cx="276" cy="126" rx="70" ry="64" fill="${url('head')}"/>
     <ellipse cx="318" cy="162" rx="42" ry="32" transform="rotate(8 318 162)" fill="${c.belly}"/>
-    <ellipse cx="350" cy="152" rx="3.4" ry="2.6" transform="rotate(30 350 152)" fill="${t('#c39ad6')}"/>
-    <ellipse cx="335" cy="148" rx="3" ry="2.2" transform="rotate(25 335 148)" fill="${t('#c39ad6')}"/>
-    <ellipse cx="236" cy="150" rx="14" ry="9" fill="#ff8fb8" fill-opacity="0.5"/>
-    <ellipse cx="300" cy="156" rx="10" ry="6.5" fill="#ff8fb8" fill-opacity="0.5"/>
+    <ellipse cx="350" cy="152" rx="3.4" ry="2.6" transform="rotate(30 350 152)" fill="${d('#a779c4')}"/>
+    <ellipse cx="335" cy="148" rx="3" ry="2.2" transform="rotate(25 335 148)" fill="${d('#a779c4')}"/>
+    <ellipse cx="236" cy="150" rx="14" ry="9" fill="#ff78ad" fill-opacity="0.62"/>
+    <ellipse cx="300" cy="156" rx="10" ry="6.5" fill="#ff78ad" fill-opacity="0.62"/>
     <g transform="translate(312 72) rotate(18)"><path d="M-11 10Q-13-14 0-30Q13-14 11 10Z" fill="${t('#e4dafb')}"/><path d="M-5 6Q-6-9 0-19Q6-9 5 6Z" fill="${EAR_INNER}"/></g>
     <g transform="translate(286 70) rotate(14)"><path d="M-12 4Q-6-36 0-62Q6-36 12 4Z" fill="${url('horn')}"/><g fill="none" stroke="${HORN_LINE}" stroke-width="2.5" stroke-linecap="round"><path d="M-10-6L9-14"/><path d="M-7-22L7-29"/><path d="M-4-38L4-43"/></g></g>
     ${lock(264, 70, -28, 1.05, maneA)}${lock(250, 74, -8, 0.9, maneB, false)}
@@ -112,7 +116,7 @@ function unicorn(pose: Pose, c: Colours = own): string {
        <ellipse cx="172" cy="262" rx="96" ry="64" fill="${url('body')}"/>
        <path d="M86 284Q172 336 262 280Q248 324 172 326Q100 326 86 284Z" fill="${rim}" fill-opacity=".45"/>
        <path d="M118 214Q150 244 138 300" fill="none" stroke="${rim}" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
-       <ellipse cx="128" cy="226" rx="34" ry="16" transform="rotate(-14 128 226)" fill="#ffffff" fill-opacity=".55"/>
+       <ellipse cx="128" cy="226" rx="34" ry="16" transform="rotate(-14 128 226)" fill="#ffffff" fill-opacity=".32"/>
        <ellipse cx="244" cy="236" rx="36" ry="28" fill="${url('join')}"/>
        ${leg(131, 270, 38, 80, nearLeg, nearHoof, bend.nearBack)}
        ${leg(237, 266, 38, 80, nearLeg, nearHoof, bend.nearFront)}
@@ -139,7 +143,7 @@ const egg = svg(
 const left = svg(
   '0 0 320 520',
   'xMinYMax meet',
-  `<defs>${radial(`${P}-bloom`, [[0, '#ffe6f2'], [0.65, '#ffc3e0'], [1, '#f6a8cf']], { cx: 0.42, cy: 0.35, r: 0.7, fx: 0.36, fy: 0.25 })}</defs>
+  `<defs>${radial(`${P}-bloom`, [[0, '#f590c2'], [0.6, '#e96aa9'], [1, '#d6549a']], { cx: 0.42, cy: 0.35, r: 0.7, fx: 0.36, fy: 0.25 })}</defs>
    <path d="M58 520C66 440 72 380 84 300H104C92 380 88 440 84 520Z" fill="#c49a84"/>
    <path d="M90 360q30-20 50-50" fill="none" stroke="#c49a84" stroke-width="14" stroke-linecap="round"/>
    <g fill="url(#${P}-bloom)"><circle cx="40" cy="250" r="70"/><circle cx="190" cy="300" r="50"/><circle cx="150" cy="230" r="80"/><circle cx="90" cy="170" r="80"/></g>
@@ -198,7 +202,7 @@ export const unicornWorld: World = {
   ground: svg(
     '0 0 1600 400',
     'xMidYMax slice',
-    hills('#c6efc0', '#a5e2a6', '#8ad491', '#e8fbe0') + meadow(300, 390, ['#ffffff', '#ff9ccc', '#ffe27a', '#c9b6ff'], '#4f9e57'),
+    hills('#7ccf99', '#4cb57c', '#3a9f69', '#a9e8ba') + meadow(300, 390, ['#ffffff', '#ff9ccc', '#ffe27a', '#c9b6ff'], '#4f9e57'),
   ),
   left,
   right,

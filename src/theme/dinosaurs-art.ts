@@ -4,14 +4,16 @@
  * style the owner chose: no outlines, gradient fills lit from the upper left,
  * baby proportions, the big shiny eyes, freckles on his back and coral plates.
  */
-import { relative } from './colour';
+import { deep, relative } from './colour';
 import { cloud, hills, linear, meadow, radial, sparkle, sun, svg, tuft, twinkle } from './sky';
 import type { Colours, Pose, World } from './types';
 
 const P = 'dinosaurs';
 
-/** The colours the character was painted in; every tone below was picked for these. */
-const own: Colours = { body: '#a3e2a2', belly: '#fff1d6', accent: '#ff9d92' };
+/** The colours the tones below were first painted for. Every tone is moved from these to the creature's own. */
+const PAINTED: Colours = { body: '#a3e2a2', belly: '#fff1d6', accent: '#ff9d92' };
+/** Rex's dinosaur: a fresh mint green, deep enough to stand out from pale hills and from a white card. */
+const own: Colours = { body: '#52be78', belly: '#ffeecb', accent: '#ff7d70' };
 
 interface Bend {
   /** Turn of the whole leg at the hip, in degrees (negative swings the foot forward). */
@@ -53,18 +55,20 @@ const plate = (x: number, y: number, turn: number, w: number, h: number) =>
 /** The dinosaur, facing right, standing on y ≈ 364 of a 400 × 400 box. */
 function dinosaur(pose: Pose, c: Colours = own): string {
   const happy = pose === 'happy';
-  const t = (tone: string) => relative(c.body, own.body, tone);
-  const a = (tone: string) => relative(c.accent, own.accent, tone);
-  const b = (tone: string) => relative(c.belly, own.belly, tone);
+  const t = (tone: string) => relative(c.body, PAINTED.body, tone);
+  const a = (tone: string) => relative(c.accent, PAINTED.accent, tone);
+  const b = (tone: string) => relative(c.belly, PAINTED.belly, tone);
+  /** Eyes, mouth and nostrils keep their depth on any body. */
+  const d = (tone: string) => deep(c.body, PAINTED.body, tone);
   const id = (name: string) => `${P}-${name}`;
   const url = (name: string) => `url(#${id(name)})`;
-  const iris = t('#22382c');
-  const crescent = t('#3f7d58');
+  const iris = d('#22382c');
+  const crescent = d('#3f7d58');
   const farLeg = t('#80c788');
   const nearLeg = t('#8ed294');
   const defs = `<defs>
-    ${radial(id('body'), [[0, t('#dcf8d4')], [0.68, c.body], [1, t('#86d08f')]])}
-    ${radial(id('head'), [[0, t('#e2fadb')], [0.72, t('#a8e4a6')], [1, t('#8bd393')]], { cx: 0.45, cy: 0.35, r: 0.7, fx: 0.4, fy: 0.25 })}
+    ${radial(id('body'), [[0, t('#dcf8d4')], [0.62, c.body], [1, t('#70bd7c')]])}
+    ${radial(id('head'), [[0, t('#e2fadb')], [0.66, t('#a8e4a6')], [1, t('#76c282')]], { cx: 0.45, cy: 0.35, r: 0.7, fx: 0.4, fy: 0.25 })}
     ${linear(id('neck'), [[0, t('#a2e0a3')], [0.5, t('#b2e8af')], [1, t('#90d596')]], { x1: 0, y1: 0, x2: 1, y2: 0.3 })}
     ${radial(id('join'), [[0, c.body, 0.95], [0.55, c.body, 0.7], [1, c.body, 0]], { cx: 0.5, cy: 0.5, r: 0.5 })}
     ${linear(id('plate'), [[0, c.accent], [1, a('#f57a72')]])}
@@ -86,14 +90,14 @@ function dinosaur(pose: Pose, c: Colours = own): string {
        <path d="M318 158Q342 168 364 153Q360 181 341 184Q323 182 318 158Z" fill="#7a3550"/>
        <ellipse cx="341" cy="176" rx="13" ry="6" fill="#ff8fb8"/><path d="M350 162.5L353 170L357 161Z" fill="#ffffff"/>`
     : `${eye(262, 112, 2.2, iris, crescent)}${eye(311, 108, 2.0, iris, crescent)}
-       <path d="M318 162Q342 176 368 156" fill="none" stroke="${t('#2f5a40')}" stroke-width="3" stroke-linecap="round"/>
+       <path d="M318 162Q342 176 368 156" fill="none" stroke="${d('#2f5a40')}" stroke-width="3" stroke-linecap="round"/>
        <path d="M350 167L353 174L356 165.5Z" fill="#ffffff"/>`;
   const head = `<ellipse cx="282" cy="118" rx="80" ry="72" fill="${url('head')}"/>
     <ellipse cx="328" cy="146" rx="46" ry="34" fill="${t('#caf0c4')}"/>
-    <ellipse cx="360" cy="133" rx="3.6" ry="2.6" transform="rotate(25 360 133)" fill="${t('#4f9e66')}"/>
-    <ellipse cx="345" cy="130" rx="3.2" ry="2.3" transform="rotate(20 345 130)" fill="${t('#4f9e66')}"/>
-    <ellipse cx="240" cy="142" rx="14" ry="9" fill="#ff86b4" fill-opacity="0.62"/>
-    <ellipse cx="304" cy="150" rx="10" ry="6.5" fill="#ff86b4" fill-opacity="0.62"/>
+    <ellipse cx="360" cy="133" rx="3.6" ry="2.6" transform="rotate(25 360 133)" fill="${d('#3d8a56')}"/>
+    <ellipse cx="345" cy="130" rx="3.2" ry="2.3" transform="rotate(20 345 130)" fill="${d('#3d8a56')}"/>
+    <ellipse cx="240" cy="142" rx="14" ry="9" fill="#ff6fa8" fill-opacity="0.7"/>
+    <ellipse cx="304" cy="150" rx="10" ry="6.5" fill="#ff6fa8" fill-opacity="0.7"/>
     ${face}`;
   return svg(
     '0 0 400 400',
@@ -137,17 +141,17 @@ const left = svg(
   'xMinYMax meet',
   `<path d="M24 520C28 400 60 258 132 146L152 156C86 262 58 404 52 520Z" fill="#b6844f"/>
    <path d="M34 470l26-6M42 410l28-4M56 350l28-2M76 290l26 0M100 232l24 4" stroke="#9c6c3c" stroke-width="6" stroke-linecap="round"/>
-   <g fill="#62bb5a">
+   <g fill="#2f9150">
      <path d="M140 150C110 110 60 100 10 120C60 112 100 128 140 150Z"/>
      <path d="M140 150C120 90 80 56 30 50C80 70 112 104 140 150Z"/>
      <path d="M140 150C160 92 210 64 270 66C214 86 172 112 140 150Z"/>
      <path d="M140 150C190 130 250 140 300 180C246 158 196 152 140 150Z"/>
      <path d="M140 150C150 100 150 60 140 20C164 60 162 110 140 150Z"/>
    </g>
-   <g fill="#8fd67c"><path d="M140 150C110 118 66 110 24 120C68 116 104 130 140 150Z"/><path d="M140 150C162 100 206 74 258 72C210 90 172 116 140 150Z"/><path d="M140 150C146 104 146 68 140 32C156 70 154 112 140 150Z"/></g>
+   <g fill="#48ab62"><path d="M140 150C110 118 66 110 24 120C68 116 104 130 140 150Z"/><path d="M140 150C162 100 206 74 258 72C210 90 172 116 140 150Z"/><path d="M140 150C146 104 146 68 140 32C156 70 154 112 140 150Z"/></g>
    <circle cx="132" cy="160" r="11" fill="#9a6a3a"/><circle cx="150" cy="164" r="10" fill="#9a6a3a"/><circle cx="128" cy="156" r="3.5" fill="#ffffff" fill-opacity=".35"/>
-   <g fill="#6cc25e"><path d="M0 520C10 450 50 420 110 410C70 440 40 470 30 520Z"/><path d="M20 520C60 470 120 456 180 470C120 476 80 492 60 520Z"/></g>
-   <g fill="#94dc80"><path d="M6 512C20 462 52 436 96 424C64 448 42 476 30 512Z"/></g>`,
+   <g fill="#2f9150"><path d="M0 520C10 450 50 420 110 410C70 440 40 470 30 520Z"/><path d="M20 520C60 470 120 456 180 470C120 476 80 492 60 520Z"/></g>
+   <g fill="#48ab62"><path d="M6 512C20 462 52 436 96 424C64 448 42 476 30 512Z"/></g>`,
 );
 
 /** Big fern leaves and a smooth rock on the right: soft fills, no outlines. */
@@ -156,15 +160,15 @@ const right = svg(
   'xMaxYMax meet',
   `<defs>${radial(`${P}-rock`, [[0, '#ded4cb'], [0.7, '#bfb1a6'], [1, '#a89a90']])}</defs>
    <path d="M150 520C130 470 150 440 210 430C280 420 320 460 320 520Z" fill="url(#${P}-rock)"/>
-   <path d="M210 434q30-10 54 0" fill="none" stroke="#9fdc85" stroke-width="10" stroke-linecap="round"/>
-   <g fill="none" stroke="#5cb554" stroke-width="7" stroke-linecap="round"><path d="M300 520C280 400 240 320 170 260"/><path d="M320 520C320 400 300 300 260 220"/></g>
-   <g fill="#6cc25e">
+   <path d="M210 434q30-10 54 0" fill="none" stroke="#48ab62" stroke-width="10" stroke-linecap="round"/>
+   <g fill="none" stroke="#2a8548" stroke-width="7" stroke-linecap="round"><path d="M300 520C280 400 240 320 170 260"/><path d="M320 520C320 400 300 300 260 220"/></g>
+   <g fill="#2f9150">
      ${[0, 1, 2, 3, 4, 5]
        .map((i) => {
          const t = i / 6;
          const x = 300 - 130 * t;
          const y = 520 - 260 * t;
-         return `<path d="M${x} ${y}q-40-20-56-4q22 14 56 4Z"/><path d="M${x} ${y}q10-40 34-46q-2 30-34 46Z" fill="#8fd67c"/>`;
+         return `<path d="M${x} ${y}q-40-20-56-4q22 14 56 4Z"/><path d="M${x} ${y}q10-40 34-46q-2 30-34 46Z" fill="#48ab62"/>`;
        })
        .join('')}
      ${[0, 1, 2, 3, 4]
@@ -203,12 +207,12 @@ export const dinosaurWorld: World = {
      <path d="M1060 132Q1100 118 1140 132Q1100 144 1060 132Z" fill="#ffb069"/>
      <path d="M1000 210L1040 130M1200 220L1160 130" stroke="#c4a8b8" stroke-width="10" stroke-linecap="round" opacity=".6"/>
      <g fill="#ffffff" opacity=".85"><circle cx="1096" cy="92" r="22"/><circle cx="1122" cy="64" r="28"/><circle cx="1160" cy="34" r="22"/><circle cx="1196" cy="20" r="14"/></g>
-     <path d="M0 330C200 290 420 300 640 320S1100 300 1300 312 1600 300 1600 300V360H0Z" fill="#8fd07a"/>`,
+     <path d="M0 330C200 290 420 300 640 320S1100 300 1300 312 1600 300 1600 300V360H0Z" fill="#d9f2b8"/>`,
   ),
   ground: svg(
     '0 0 1600 400',
     'xMidYMax slice',
-    hills('#9fd877', '#77c457', '#5cb346', '#caf0a0') +
+    hills('#e3f6c4', '#d2efab', '#c3e896', '#f4fce0') +
       meadow(300, 390, ['#ffffff', '#ffc24a', '#ff8f6b', '#fff07a'], '#36802d') +
       // A nest of spotted eggs on the near hill.
       `<g transform="translate(1250 300)"><ellipse cx="0" cy="18" rx="60" ry="16" fill="#a8743f"/><ellipse cx="-20" cy="0" rx="18" ry="24" fill="#fff3dc"/><ellipse cx="16" cy="2" rx="17" ry="22" fill="#fbe9c8"/><circle cx="-24" cy="-6" r="5" fill="#a3e2a2"/><circle cx="20" cy="-4" r="4" fill="#ff9d92"/><ellipse cx="-26" cy="-10" rx="5" ry="3" fill="#ffffff" fill-opacity=".8"/><path d="M-60 18q60 22 120 0" fill="none" stroke="#8a5a2c" stroke-width="6" stroke-linecap="round"/></g>` +

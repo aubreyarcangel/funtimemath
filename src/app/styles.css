@@ -55,14 +55,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .scene .edge.left { left: 0; right: auto; }
 .scene .edge.right { right: 0; left: auto; }
 /* In a session the world steps back: softer, so the maths panel is what the eye finds. */
-.session .scene::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.22); }
+/* The veil softens the sky behind the panel and fades out over the ground, where the character stands. */
+.session .scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.22) 55%, rgba(255, 255, 255, 0) 72%); }
 .session .scene .edge { height: 34%; }
 
 /* ---------- The character: drawn in one pose at a time, the screen's data-mood (see setMood). */
 .character { position: absolute; z-index: 1; aspect-ratio: 1; pointer-events: none; }
 .character .pose, .character .pose svg { display: block; width: 100%; height: 100%; }
-/* Pastel creatures on green hills: a soft light halo keeps them apart from the grass (not an outline). */
-.screen > .character { filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.85)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.6)); }
 .screen[data-mood="happy"] .character .pose.happy { animation: cheer .55s ease-in-out 3; transform-origin: 50% 100%; }
 
 /* ---------- Chunky buttons */
@@ -126,7 +125,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   background: linear-gradient(180deg, var(--sky-top), var(--sky-low));
   box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.5);
 }
-.card .window-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; }
+.card .window-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 70%; }
 .card .window-ground svg { display: block; width: 100%; height: 100%; }
 .card .character { left: 50%; bottom: 4%; height: 88%; transform: translateX(-50%); }
 .picker .card .character .pose.calm { animation: bob 2.8s ease-in-out infinite; transform-origin: 50% 100%; }

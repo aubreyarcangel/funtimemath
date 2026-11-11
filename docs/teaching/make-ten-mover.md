@@ -1,0 +1,75 @@
+# Make-ten mover
+
+Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (being built). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
+
+Status: the adding-across-10 skill is settled and is built first. The other three skills are written here as the plan; points marked "not decided yet" are open, and every choice not marked **owner decision** is judgement the owner may overrule.
+
+## Skills and stages it views
+
+Make-ten mover is a view onto these skills of the shared **skill model** ([engine.md](../engine.md)). It keeps no progress of its own. All four are grade 1; the game never opens for a kindergarten profile.
+
+| Skill | Picture | Facts | Stages |
+| --- | --- | --- | --- |
+| `g1-add-across-10`: add across 10 by **make-ten** | **ten frame** and the second number beside it | a and b from 2 to 9, a + b over 10 | counters, blank, numerals, missing |
+| `g1-subtract-across-10`: subtract across 10 three ways | two ten frames | totals 11 to 18, take 2 to 9, difference under 10; take to ten, take from ten, missing part | counters, blank, numerals, missing |
+| `g1-next-ten`: how many more to the next ten | tens and ones | 21 to 99, not a multiple of 10 | counters, blank, numerals, missing |
+| `g1-add-across-next-ten`: add a single digit across the next ten | tens and ones, and the second number beside it | a from 21 to 89, b from 2 to 9, crossing the ten, sum at most 98 | counters, blank, numerals, missing |
+
+None has a speed stage: sums past 10 are mastered at the strategy stage, never by speed.
+
+## Adding across 10: what the child does, and why
+
+| Stage | What the child sees and hears | Answer | Why |
+| --- | --- | --- | --- |
+| **counters** | 8 on a ten frame, its two empty boxes in view, and 6 beside it in its own place, fives first and not split. "Here are 8 and 6. 8 needs how many to make 10?" After a right answer, 2 leaves the 6 as one group and fills the frame; the full ten turns the tens colour and 4 stay beside it. Only then: "10 and 4 make how many?" | Two parts (**owner decision**): how many fill the ten (2), then the total (14). | Predict, then check: the child commits to how much must move, then sees exactly that group move. The first part is the "how many more make 10" the child already knows; the second is a teen number as "10 and n". The child does the make-ten thinking; the app only carries it out. |
+| **blank** | An empty ten frame and an empty place beside it. "Picture 8 and 6. 8 and 6 make how many?" | The total. | Making the ten in the head. The **voice gate** applies: muted, it does not count. |
+| **numerals** | 8 + 6 = ☐, numerals only. "8 and 6 make how many?" | The total. | The same fact in symbols, only after the counters stage has passed (the engine's order rule). |
+| **missing** | 8 + ☐ = 14. "8 and what make 14?" | The missing number (6). | Making ten to find a missing part: 2 to reach 10, and 4 more. |
+
+Throughout:
+
+- The second number is split first (design.md §2): the group that moves always comes from the second number. "Split either number" is a later, deeper stage and is not built.
+- The group moves as one, never one by one, and it moves between the two parts: the second part is asked, and its pad shown, only when the move has finished (600 ms, the same display time as Bond builder's split). With reduced motion nothing slides: the made ten appears and the second part is asked at once.
+- Colours follow the shared rule: counters are the ones colour; a full ten is the tens colour only beside more ones, which is always the case here once the ten is made.
+- Pads: 0 to 10 for "how many to make 10" and for the missing number; 0 to 20 for a total. The pad never narrows to hint at the answer. Answers are never timed.
+- A right question gets a short celebration that restates the maths with the made ten in view: "8 and 6 make 14."
+- After a wrong first try on a helped question there is no buzzer and no "wrong". On the first part the empty boxes are outlined (as Flash frame outlines "how many more") and the child fixes the answer; a wrong fix says "It's 2. 8 and 2 make 10." and the group moves. On the total, the made ten and the rest stay in view for the fix; a wrong fix says "It's 14. 10 and 4 make 14." At the blank, numerals and missing stages the model appears and stays: the made ten and the rest for a total, the 8 and the unsplit 6 for a missing number.
+- **Delayed checks** look and sound exactly like practice up to the answer. After a wrong first try on either part they move on with "Next one."; nothing moves and nothing is revealed.
+- The question is right on its first try only if both parts were (app.md, Interpretation 1). A slip on "how many make 10" therefore counts against this skill, although it belongs to an earlier one; that skill is a prerequisite here.
+
+## Subtracting across 10 (plan)
+
+One answer per question, the difference (the missing stage asks for the number taken). The method is a property of the item, so the child meets all three. Each is predict, then check, in Bond builder's way: the whole is shown and named, an untimed tap starts the group move, what is left is covered, the child says how many, and the cover lifts.
+
+| Method | 14 − 6 at the counters stage |
+| --- | --- |
+| take to ten | 14 on two ten frames. On the tap the 4 ones leave as one group, then 2 more leave the ten; the ten is covered. "14 take away 6 is how many?" The taken counters sit together as 4 and 2. |
+| take from ten | On the tap 6 leave the ten as one group; the ten is covered and the 4 ones stay in view. "14 take away 6 is how many?" |
+| missing part | 6 stay in view on the first frame; the rest of the 14 is covered. "6 and how many make 14?" |
+
+At the numerals and missing stages the first two methods read 14 − 6 = ☐ and 14 − ☐ = 8, and the missing-part method reads 6 + ☐ = 14 and ☐ + 8 = 14. The method shows again only in the model after a helped wrong first try.
+
+## The next ten and adding across it (plan)
+
+- **Tens and ones picture (owner decision)**: each full ten is a small filled ten frame in the tens colour, in a row; the ones sit on one normal-size ten frame, the working frame, with its empty boxes in view. 65 is six small tens and a working frame holding 5. Every move happens on the working frame, so it looks and works exactly as 8 + 6 does.
+- **Next ten**: "Here are 65. How many more make 70?" One answer, on the 0 to 10 pad. The stages follow Flash frame's "how many more make 10". The celebration fills the working frame: "65 and 5 make 70."
+- **Adding across the next ten**: the same two parts as adding across 10. "Here are 87 and 7. 87 needs how many to make 90?", the 3 moves as one group and the working frame becomes one more small ten, then "90 and 4 make how many?"
+- **How a child taps a two-digit total** (94): not decided yet. A pad of every number to 100 is too large, and a pad of one decade hints at the answer.
+
+## Sources
+
+Labels follow [README.md](README.md). Nothing here is cited more strongly than in [design.md §7](../design.md#7-evidence-and-its-limits).
+
+| Choice | Source | How it was checked |
+| --- | --- | --- |
+| Number ranges within the grade caps; no speed stage past 10 | CCSS 1.OA.6, 2.OA.2 | **secondary summary** |
+| Make-ten as the strategy for sums across 10; three ways to subtract across 10 | CCSS 1.OA.6 lists making ten, decomposing a number leading to a ten, and the relation between adding and subtracting | **secondary summary** |
+| Stages fade from counters to blank frame to numerals to a missing part | Concreteness fading, Fyfe et al. 2014 | **abstract only** |
+| No decoration or animation on the question | Hirsh-Pasek et al. 2015; Meyer et al. 2021 | **abstract only** / **snippet only** |
+| Split the second number first; groups, not ones; predict, then check; make-10 carried to totals within 100 | A practitioner's public teaching (design.md §8), read only to inform sequencing | **judgement** |
+| The child answers how many fill the ten before the group moves | Owner decision, 2026-11-11, chosen over a tap that moves the group and over a drag | **judgement** |
+| Small full tens beside one working frame | Owner decision, 2026-11-11 | **judgement** |
+| Predict, then check, at age 7 | No source found; explain-prompts are shown to help from about age 8 (design.md §7) | **judgement** |
+| The subtraction pictures, the wording of every line, the 600 ms move, pad sizes | None | **judgement** |
+
+No play has been watched with Make-ten mover, so nothing about this game is **observed** yet.

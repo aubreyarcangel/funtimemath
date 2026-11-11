@@ -5,7 +5,9 @@
  * Motion: only the picker, the hub, the rest card, the ask-a-grown-up card, the
  * celebration and its burst, the play break, the character's happy pose and
  * Bond builder's split may animate. Nothing moves while a question is asked or
- * answered (docs/design.md §3; checked by src/app/scene.test.ts).
+ * answered (docs/design.md §3; checked by src/app/scene.test.ts). A key or button
+ * pressing down under the child's own finger is feedback on a control, not motion
+ * on the question, so :active styles are allowed; the maths picture never moves.
  */
 :root {
   --font: ui-rounded, "SF Pro Rounded", "Nunito", "Arial Rounded MT Bold", "Avenir Next Rounded", system-ui, -apple-system, sans-serif;
@@ -56,10 +58,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .session .scene::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.22); }
 .session .scene .edge { height: 34%; }
 
-/* ---------- The character: both poses are drawn; the screen's data-mood shows one. */
-.character { position: absolute; z-index: 1; aspect-ratio: 240 / 250; pointer-events: none; }
+/* ---------- The character: drawn in one pose at a time, the screen's data-mood (see setMood). */
+.character { position: absolute; z-index: 1; aspect-ratio: 1; pointer-events: none; }
 .character .pose, .character .pose svg { display: block; width: 100%; height: 100%; }
-.screen[data-mood="calm"] .character .pose.happy, .screen[data-mood="happy"] .character .pose.calm { display: none; }
+/* Pastel creatures on green hills: a soft light halo keeps them apart from the grass (not an outline). */
+.screen > .character { filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.85)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.6)); }
 .screen[data-mood="happy"] .character .pose.happy { animation: cheer .55s ease-in-out 3; transform-origin: 50% 100%; }
 
 /* ---------- Chunky buttons */
@@ -159,18 +162,21 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* ---------- Session */
 .session .main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 /* The character stands in the scene, low on the left, above the pad and behind the maths panel. */
-.session { --char-bottom: 114px; }
+.session { --char-bottom: 114px; --char-h: min(23vh, 200px); }
 .session:has(.pad[data-size="6"]) { --char-bottom: 128px; }
 .session:has(.pad[data-size="21"]) { --char-bottom: 186px; --char-h: min(19vh, 170px); }
-.session { --char-h: min(22vh, 180px); }
-.session .character { left: calc(6px + var(--pad-l)); bottom: var(--char-bottom); height: var(--char-h); }
+.session .character { left: calc(2px + var(--pad-l)); bottom: var(--char-bottom); height: var(--char-h); }
 /* Wide pictures span the screen: the stage keeps the character's corner clear, so the panel never covers it. */
-.bb-stage { padding-bottom: var(--char-h); }
+/* Bond builder's picture stands on that clear corner and never moves when the celebration
+   joins the stage above it: the stage fills from the bottom, so the card grows upward. */
+.bb-stage { justify-content: flex-end; padding-bottom: calc(var(--char-h) + 12px); }
 .ff-stage:has(.picture.two-ten-frames) { padding-bottom: calc(var(--char-h) / 2); }
 /* Portrait has room under the picture: no lift, and a bigger character. */
 @media (orientation: portrait) {
-  .session { --char-h: min(20vh, 230px); }
-  .bb-stage, .ff-stage:has(.picture.two-ten-frames) { padding-bottom: 0; }
+  /* As specific as the pad rules above, so the portrait size wins in portrait. */
+  .session, .session:has(.pad[data-size="6"]), .session:has(.pad[data-size="21"]) { --char-h: min(19vh, 220px); }
+  .bb-stage { padding-bottom: calc(var(--char-h) + 8vh); }
+  .ff-stage:has(.picture.two-ten-frames) { padding-bottom: 0; }
 }
 
 .flash-frame { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -199,7 +205,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .celebrate {
   position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 3;
   background: #fff; border: 5px solid var(--ink); border-radius: 32px; padding: 6px 28px 6px 12px;
-  display: flex; align-items: center; gap: 14px;
+  display: flex; align-items: center; gap: 22px;
   box-shadow: 0 8px 0 var(--ink), 0 18px 34px var(--glow);
   animation: pop .5s cubic-bezier(.3, 1.6, .5, 1) both;
 }
@@ -207,7 +213,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .celebrate .critter svg { display: block; width: 100%; height: 100%; }
 /* A rainbow arches behind the cheering character. */
 .celebrate .rainbow {
-  position: absolute; left: 50%; top: -8%; width: 150%; aspect-ratio: 2 / 1; transform: translateX(-50%); z-index: -1;
+  position: absolute; left: 50%; top: -6%; width: 116%; aspect-ratio: 2 / 1; transform: translateX(-50%); z-index: -1;
   border-radius: 999px 999px 0 0;
   background: radial-gradient(circle farthest-side at 50% 100%, transparent 0 46%, #c39af2 46% 54%, #7cc6f2 54% 63%, #8edc7c 63% 72%, #ffe066 72% 81%, #ffb04d 81% 90%, #ff6f8e 90% 99%, transparent 99%);
 }
@@ -231,9 +237,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 
 /* Bond builder */
 .bond-builder { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.bb-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; min-height: 0; position: relative; }
+.bb-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3vh; min-height: 0; position: relative; }
 .split-tap { border: 0; background: transparent; padding: 0; border-radius: 36px; touch-action: manipulation; }
-.split-tap:active .picture { transform: translateY(4px); box-shadow: 0 4px 0 var(--lift), 0 10px 24px var(--glow); }
 .picture.split svg { width: min(calc(100vw - 80px), 1100px); }
 /* The celebration sits in the stage's flow, above the picture, so it never covers it. */
 .bb-stage .celebrate { position: static; order: -1; transform: none; animation: pop-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
@@ -285,7 +290,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 .floater svg { display: block; width: 100%; height: 100%; }
 .play-break .floater { animation: drift 3s ease-in-out infinite alternate; }
-.play-break .floater[data-pop] { animation: tapped .45s cubic-bezier(.3, 1.8, .5, 1); background: #fff6b0; }
+.play-break .floater[data-pop] { animation: tapped .35s cubic-bezier(.3, 1.8, .5, 1); background: #fff6b0; }
 .play-break .floater.pos-0 { left: 20%; top: 4%; }
 .play-break .floater.pos-1 { left: 46%; top: 2%; animation-duration: 2.6s; }
 .play-break .floater.pos-2 { left: 72%; top: 8%; animation-duration: 3.4s; }

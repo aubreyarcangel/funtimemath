@@ -4,8 +4,12 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RunnerState } from '../session';
-import { poseFor } from './scene';
+import { hexToHsl } from '../theme/colour';
+import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
+import { CONFETTI, poseFor } from './scene';
 import { click, mountApp, padButton, planOf, qstep, seeQuestion } from './test-support';
+
+const NOW = new Date(2026, 10, 10, 10).getTime();
 
 const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8');
 
@@ -21,7 +25,7 @@ describe('the character’s pose', () => {
 describe('the scene on screen', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 10, 10, 10));
+    vi.setSystemTime(NOW);
   });
   afterEach(() => void vi.useRealTimers());
 
@@ -46,23 +50,67 @@ describe('the scene on screen', () => {
     click(root.querySelector('.tile'));
     expect(root.querySelector('.session .scene')).not.toBeNull();
     expect(root.querySelector('.session .character')).not.toBeNull();
-    const moods: string[] = [];
+    // What is drawn, not only the flag: the character on screen is in its calm
+    // pose, and no happy pose exists anywhere on the page, while a question is on.
+    const drawn = () => {
+      const poses = [...root.querySelectorAll('.session .character .pose')].map((p) => p.className);
+      return `${section(root).dataset.mood}:${poses.join(',')}`;
+    };
+    const seen: string[] = [];
     for (const value of [3, 2]) {
       for (let i = 0; i < 400 && !padButton(root, value); i++) {
-        moods.push(section(root).dataset.mood!);
+        seen.push(drawn());
         await vi.advanceTimersByTimeAsync(10);
       }
-      moods.push(section(root).dataset.mood!);
+      seen.push(drawn());
       click(padButton(root, value));
     }
-    expect(new Set(moods)).toEqual(new Set(['calm']));
+    expect(new Set(seen)).toEqual(new Set(['calm:pose calm']));
     expect(root.querySelector('.celebrate')).not.toBeNull();
-    expect(section(root).dataset.mood).toBe('happy');
+    expect(drawn()).toBe('happy:pose happy');
     expect(root.querySelector('.session .burst')).not.toBeNull();
     // The next question: calm again, and the burst is gone.
     for (let i = 0; i < 400 && root.querySelector('.celebrate'); i++) await vi.advanceTimersByTimeAsync(10);
-    expect(section(root).dataset.mood).toBe('calm');
+    expect(drawn()).toBe('calm:pose calm');
     expect(root.querySelector('.session .burst')).toBeNull();
+  });
+
+  it('no screen has two elements with one id, and every gradient a drawing uses is its own', async () => {
+    const plan = () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 })), { type: 'playBreak' }, qstep(seeQuestion({ count: 1, flashMs: 500 })));
+    const { root } = mountApp({ plan });
+    const check = (where: string) => {
+      const ids = [...root.querySelectorAll('[id]')].map((e) => e.id);
+      expect(ids.length, where).toBeGreaterThan(0);
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i), where).toEqual([]);
+      for (const svg of root.querySelectorAll('svg')) {
+        const own = new Set([...svg.querySelectorAll('[id]')].map((e) => e.id));
+        for (const el of svg.querySelectorAll('*')) {
+          for (const attr of el.getAttributeNames()) {
+            for (const [, ref] of el.getAttribute(attr)!.matchAll(/url\(#([^)]+)\)/g)) expect(own.has(ref!), `${where}: ${ref}`).toBe(true);
+          }
+        }
+      }
+    };
+    check('picker');
+    click(root.querySelector('.card.sparkle'));
+    check('hub');
+    click(root.querySelector('.tile'));
+    for (const value of [3, 2]) {
+      for (let i = 0; i < 400 && !padButton(root, value); i++) await vi.advanceTimersByTimeAsync(10);
+      check('question');
+      click(padButton(root, value));
+    }
+    check('celebration');
+    for (let i = 0; i < 400 && !root.querySelector('.play-break'); i++) await vi.advanceTimersByTimeAsync(10);
+    check('play break');
+    click(root.querySelector('.continue'));
+    for (const value of [1, 4]) {
+      for (let i = 0; i < 400 && !padButton(root, value); i++) await vi.advanceTimersByTimeAsync(10);
+      click(padButton(root, value));
+    }
+    for (let i = 0; i < 2000 && !root.querySelector('.art.hatched'); i++) await vi.advanceTimersByTimeAsync(10);
+    expect(root.querySelector('.art.hatched')).not.toBeNull();
+    check('rest card');
   });
 
   it('marks every screen when motion is reduced, so nothing animates', async () => {
@@ -104,30 +152,40 @@ function rules(text: string): { selector: string; body: string; media: string }[
 }
 
 describe('the stylesheet keeps a question still', () => {
-  /**
-   * Where motion may play (docs/design.md §3): the celebration and its burst,
-   * the play break, the screens outside a session, the character's happy pose,
-   * and Bond builder's split, which is a presentation step before the question.
-   */
-  const ALLOWED = ['.picker', '.hub', '.rest', '.grown-up', '[data-mood="happy"]', '.celebrate', '.burst', '.play-break', '.split .moving'];
+  /** A selector that starts at a screen outside a session: `.hub …`, never `.hub-x` or `.session .hub`. */
+  const OUTSIDE = /^\.(picker|hub|rest|grown-up)(?![\w-])/;
+  /** The character's happy pose, which is drawn only after a right answer or in the play break. */
+  const HAPPY = /^\.screen\[data-mood="happy"\] /;
+  /** Pieces that exist only after a right answer or in the play break: whole class names. */
+  const AFTER = /\.(celebrate|burst|play-break)(?![\w-])/;
+  const allowedMotion = (s: string) => OUTSIDE.test(s) || HAPPY.test(s) || AFTER.test(s) || s === '.split .moving';
+  const selectors = (r: { selector: string }) => r.selector.split(',').map((s) => s.trim());
 
   it('every animation is scoped to a place where motion is allowed', () => {
     const animated = rules(css).filter((r) => /animation(-name)?\s*:/.test(r.body) && !/animation\s*:\s*none/.test(r.body));
     expect(animated.length).toBeGreaterThan(0);
-    const bad = animated.flatMap((r) =>
-      r.selector
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => !ALLOWED.some((a) => s.includes(a))),
-    );
-    expect(bad).toEqual([]);
+    expect(animated.flatMap(selectors).filter((s) => !allowedMotion(s))).toEqual([]);
+  });
+
+  it('the scoping test itself rejects session rules that only look allowed', () => {
+    for (const s of ['.session .hub-tile', '.session .rest-x', '.session .character', '.ff-stage .picture', '.celebrated', '.screen .character .pose.happy']) {
+      expect(allowedMotion(s), s).toBe(false);
+    }
   });
 
   it('nothing on a session screen eases between states (no transitions)', () => {
     const bad = rules(css)
       .filter((r) => /transition\s*:/.test(r.body) && !/transition\s*:\s*none/.test(r.body))
-      .flatMap((r) => r.selector.split(',').map((s) => s.trim()))
-      .filter((s) => !['.picker', '.hub', '.rest', '.grown-up'].some((a) => s.includes(a)));
+      .flatMap(selectors)
+      .filter((s) => !OUTSIDE.test(s));
+    expect(bad).toEqual([]);
+  });
+
+  it('the maths picture is never moved by a press (only controls press down)', () => {
+    const bad = rules(css)
+      .filter((r) => /:active/.test(r.selector) && /transform|translate|scale/.test(r.body))
+      .flatMap(selectors)
+      .filter((s) => /\.picture|\.split|\.frames|\.ff-stage|\.bb-stage/.test(s));
     expect(bad).toEqual([]);
   });
 
@@ -135,5 +193,19 @@ describe('the stylesheet keeps a question still', () => {
     const off = rules(css).filter((r) => /animation\s*:\s*none\s*!important/.test(r.body));
     expect(off.some((r) => r.media.includes('prefers-reduced-motion') && r.selector.includes('*'))).toBe(true);
     expect(off.some((r) => r.selector.includes('[data-motion="reduced"]') && r.selector.includes('*'))).toBe(true);
+  });
+});
+
+describe('the burst’s colours', () => {
+  const hueGap = (a: string, b: string) => {
+    const d = Math.abs(hexToHsl(a)[0] - hexToHsl(b)[0]);
+    return Math.min(d, 360 - d);
+  };
+
+  it('stay clear of the tens and ones colours (white aside)', () => {
+    for (const c of CONFETTI.filter((c) => c !== '#ffffff')) {
+      expect(hueGap(c, TENS_COLOUR), c).toBeGreaterThanOrEqual(40);
+      expect(hueGap(c, ONES_COLOUR), c).toBeGreaterThanOrEqual(40);
+    }
   });
 });

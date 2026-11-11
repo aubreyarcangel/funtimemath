@@ -33,6 +33,11 @@ describe('the stylesheet and the split picture move the part together', () => {
 
   it('Bond builder’s celebration sits in the stage’s flow, above the picture, not over it', () => {
     expect(rule(css, '.bb-stage .celebrate')).toMatch(/position: static/);
+    expect(rule(css, '.bb-stage .celebrate')).toMatch(/order: -1/);
+  });
+
+  it('the stage fills from the bottom, so the celebration grows upward and the picture does not move', () => {
+    expect(rule(css, '.bb-stage')).toMatch(/justify-content: flex-end/);
   });
 
   it('the part rests in its place: only the animation moves it', () => {

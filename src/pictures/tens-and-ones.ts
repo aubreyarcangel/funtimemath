@@ -46,7 +46,7 @@ export interface TensAndOnesLayout {
   readonly ones: number;
   /** Boxes after the ones marked to fill: the "how many more" to the next ten. */
   readonly more: number;
-  /** The working frame: the ones fives first, then the `more` boxes, then empty boxes. */
+  /** The working frame: the ones fives first, then the `more` boxes (outlined, or filled with ones), then empty boxes. */
   readonly working: FrameRows;
 }
 
@@ -54,7 +54,12 @@ export interface TensAndOnesLayout {
 const TENS_AND_ONES_MIN = 21;
 const TENS_AND_ONES_MAX = 100;
 
-export function layoutTensAndOnes(total: number, more = 0): TensAndOnesLayout {
+/**
+ * `total` as tens and ones, with `more` boxes after the ones marked to fill.
+ * `filled`: those boxes hold counters (ones), as when the child has said how
+ * many more make the next ten and the working frame is shown full.
+ */
+export function layoutTensAndOnes(total: number, more = 0, filled = false): TensAndOnesLayout {
   if (
     !Number.isInteger(total) ||
     !Number.isInteger(more) ||
@@ -66,5 +71,5 @@ export function layoutTensAndOnes(total: number, more = 0): TensAndOnesLayout {
     throw new RangeError(`cannot lay out ${total} and ${more} more as tens and ones`);
   }
   const ones = total % 10;
-  return { total, tens: (total - ones) / 10, ones, more, working: tenFrameRows(ones, 'one', more) };
+  return { total, tens: (total - ones) / 10, ones, more, working: filled ? tenFrameRows(ones + more, 'one') : tenFrameRows(ones, 'one', more) };
 }

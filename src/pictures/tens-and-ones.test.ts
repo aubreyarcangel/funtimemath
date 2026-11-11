@@ -83,6 +83,13 @@ describe('tens and ones layout', () => {
     }
   });
 
+  it('filled: the boxes that make the next ten hold ones, so the working frame is full (65 and 5 make 70)', () => {
+    const l = layoutTensAndOnes(65, 5, true);
+    expect(l).toMatchObject({ total: 65, tens: 6, ones: 5, more: 5 });
+    expect(l.working.flat()).toEqual(Array(10).fill('one'));
+    expect(layoutTensAndOnes(65, 2, true).working.flat()).toEqual([...Array(7).fill('one'), ...Array(3).fill('empty')]);
+  });
+
   it('refuses totals and more outside the picture', () => {
     expect(() => layoutTensAndOnes(20)).toThrow(RangeError);
     expect(() => layoutTensAndOnes(101)).toThrow(RangeError);

@@ -7,7 +7,7 @@
  * is a one. "More" cells are the empty cells that make the frame full.
  */
 
-/** The pictures this module draws. (The engine's `tens-and-ones` picture is not drawn yet.) */
+/** The pictures this module draws. (The engine's `tens-and-ones` picture has its own layout and renderer: tens-and-ones.ts.) */
 export type PictureKind = 'five-frame' | 'ten-frame' | 'two-ten-frames';
 
 export type Cell = 'one' | 'ten' | 'more' | 'empty';

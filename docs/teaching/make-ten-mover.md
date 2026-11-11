@@ -29,7 +29,7 @@ None has a speed stage: sums past 10 are mastered at the strategy stage, never b
 Throughout:
 
 - The second number is split first (design.md §2): the group that moves always comes from the second number. "Split either number" is a later, deeper stage and is not built.
-- The group moves as one, never one by one, and it moves between the two parts: the second part is asked, and its pad shown, only when the move has finished (600 ms, the same display time as Bond builder's split). With reduced motion nothing slides: the made ten appears and the second part is asked at once.
+- The group moves as one, never one by one: it lifts a little with a soft shadow under it, is carried across and settles into the boxes, so where it passes over counters that stay it reads as being carried over them (**owner decision**, 2026-11-11). It moves between the two parts: the second part is asked, and its pad shown, only when the move has finished (600 ms, the same display time as Bond builder's split). With reduced motion nothing slides: the made ten appears and the second part is asked at once.
 - Colours follow the shared rule: counters are the ones colour; a full ten is the tens colour only beside more ones, which is always the case here once the ten is made.
 - Pads: 0 to 10 for "how many to make 10" and for the missing number; 0 to 20 for a total. The pad never narrows to hint at the answer. Answers are never timed.
 - A right question gets a short celebration that restates the maths with the made ten in view: "8 and 6 make 14."
@@ -69,6 +69,7 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | No decoration or animation on the question | Hirsh-Pasek et al. 2015; Meyer et al. 2021 | **abstract only** / **snippet only** |
 | Split the second number first; groups, not ones; predict, then check; make-10 carried to totals within 100 | A practitioner's public teaching (design.md §8), read only to inform sequencing | **judgement** |
 | The child answers how many fill the ten before the group moves | Owner decision, 2026-11-11, chosen over a tap that moves the group and over a drag | **judgement** |
+| The group lifts, is carried and settles, rather than sliding through the counters that stay | Owner decision, 2026-11-11, chosen over a path below the boxes and an arc | **judgement** |
 | Small full tens beside one working frame | Owner decision, 2026-11-11 | **judgement** |
 | A two-digit total tapped as a tens row and a ones row | Owner decision, 2026-11-11, chosen over digit keys, a hundred chart, and a choice of four | **judgement** |
 | The small tens in a row along the top with a gap after five; the pad's readout and its words | None | **judgement** |

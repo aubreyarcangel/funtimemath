@@ -168,7 +168,7 @@ describe('the stylesheet keeps a question still', () => {
   const HAPPY = /^\.screen\[data-mood="happy"\] \.(character|burst)(?![\w-])/;
   /** Pieces that exist only after a right answer or in the play break: whole class names. */
   const AFTER = /\.(celebrate|burst|play-break)(?![\w-])/;
-  const allowedMotion = (s: string) => OUTSIDE.test(s) || HAPPY.test(s) || AFTER.test(s) || s === '.split .moving' || s === '.make-ten .moving > g';
+  const allowedMotion = (s: string) => OUTSIDE.test(s) || HAPPY.test(s) || AFTER.test(s) || s === '.split .moving' || s === '.make-ten .moving' || s === '.make-ten .moving > g';
   const selectors = (r: { selector: string }) => r.selector.split(',').map((s) => s.trim());
 
   it('every animation is scoped to a place where motion is allowed', () => {

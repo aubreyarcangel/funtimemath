@@ -55,6 +55,8 @@ export const TENS_AND_ONES_GEOMETRY = {
   smallScale: SMALL,
   /** The working frame's board. */
   working: { x: PAD, y: FRAME_Y, width: FRAME_W, height: FRAME_H },
+  /** The row of small tens: as wide as ten of them with their gaps, and how far it stands above the working frame. */
+  row: { width: ROW_W, height: SMALL_H, gap: ROW_GAP },
 } as const;
 
 function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
@@ -63,14 +65,14 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
   return node;
 }
 
-/** Where the i-th small ten (from 0) starts: in order, with the wider gap after the fifth. */
+/** Where the i-th small ten (from 0) starts, from the row's left edge: in order, with the wider gap after the fifth. */
 function smallTenX(i: number): number {
-  return PAD + i * (SMALL_W + TEN_GAP) + (i >= 5 ? FIVES_GAP - TEN_GAP : 0);
+  return i * (SMALL_W + TEN_GAP) + (i >= 5 ? FIVES_GAP - TEN_GAP : 0);
 }
 
 /** One full ten: a ten frame at full size, every box holding a ten, placed small. */
-function smallTen(doc: Document, i: number): SVGGElement {
-  const g = el(doc, 'g', { 'data-small-ten': '', transform: `translate(${smallTenX(i)} ${PAD}) scale(${SMALL})` });
+function smallTen(doc: Document, i: number, x0: number, y0: number): SVGGElement {
+  const g = el(doc, 'g', { 'data-small-ten': '', transform: `translate(${x0 + smallTenX(i)} ${y0}) scale(${SMALL})` });
   g.appendChild(board(doc, 0, 0, FRAME_W, FRAME_H));
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < 5; c++) {
@@ -81,6 +83,16 @@ function smallTen(doc: Document, i: number): SVGGElement {
   return g;
 }
 
+/**
+ * `count` small tens in a row, left to right from (x0, y0), with the wider gap
+ * after the fifth: the row this picture draws, for a picture that adds to it
+ * (Make-ten mover's 87 + 7 draws its small tens with it).
+ */
+export function smallTensRow(doc: Document, count: number, x0: number, y0: number): SVGGElement[] {
+  if (!Number.isInteger(count) || count < 0 || count > MAX_TENS) throw new RangeError(`cannot draw ${count} small tens`);
+  return Array.from({ length: count }, (_, i) => smallTen(doc, i, x0, y0));
+}
+
 export function renderTensAndOnes(doc: Document, layout: TensAndOnesLayout, options: RenderOptions): SVGSVGElement {
   const svg = el(doc, 'svg', { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', class: 'tens-and-ones' });
   svg.setAttribute('aria-hidden', 'true');
@@ -88,7 +100,7 @@ export function renderTensAndOnes(doc: Document, layout: TensAndOnesLayout, opti
   const working = el(doc, 'g', { 'data-working': '' });
   working.appendChild(board(doc, PAD, FRAME_Y, FRAME_W, FRAME_H));
   const group = el(doc, 'g', { 'data-counters': '', visibility: options.counters === 'shown' ? 'visible' : 'hidden' });
-  for (let i = 0; i < layout.tens; i++) group.appendChild(smallTen(doc, i));
+  for (const ten of smallTensRow(doc, layout.tens, PAD, PAD)) group.appendChild(ten);
 
   layout.working.forEach((row, r) => {
     row.forEach((cell, c) => {

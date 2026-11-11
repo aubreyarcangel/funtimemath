@@ -5,19 +5,28 @@
  * the shared ones (render.ts); the place is drawn as Bond builder's part place is
  * (split.ts), a dashed outline the shape of a ten frame.
  *
- * The group moves as one: every counter of it slides at the same time, over the
- * same time, with the same easing, from its box in the place to the frame box it
- * fills (`--dx`, `--dy`: where it starts, from where it lands). Nothing moves one
- * by one. Counters here are a little smaller than in the other pictures (0.32 of
- * a box, not 0.36), so that no two of the group ever touch on the way, rims
- * included: some pass within 1/√2 of a box of each other (2 + 9 and five other
- * facts; tested).
+ * Within 100 (87 + 7) the frame is the working frame of the tens and ones
+ * picture: the small tens stand in a row above it (tens-and-ones-render.ts),
+ * and the picture is the same as 8 + 6's with that row on top, so the working
+ * frame is exactly the size of 8 + 6's frame. Once the ten is made the working
+ * frame becomes one more small ten: the row gains one and the working frame is
+ * empty, beside the rest ("90 and 4").
  *
- * Small tens (adding across the next ten, 87 + 7) are laid out but not drawn yet.
+ * The group moves as one (owner decision, 2026-11-11): it lifts, travels and
+ * settles. Every counter of it shares one timing: the whole group rises a
+ * little with a soft shadow under it (`--lift`), slides from the place to the
+ * boxes it fills (`--dx`, `--dy`: where each counter starts, from where it
+ * lands), and settles into them. It is drawn in front of everything, so where
+ * it passes over counters that stay it reads as being carried over them.
+ * Nothing moves one by one. Counters here are a little smaller than in the
+ * other pictures (0.32 of a box, not 0.36), so that no two of the group ever
+ * touch on the way, rims included: some pass within 1/√2 of a box of each
+ * other (2 + 9 and five other facts; tested).
  */
 import type { MakeTenLayout } from './make-ten';
 import { FRAME_LINE, ONES_COLOUR, RIM_WIDTH, TENS_COLOUR, board, counter, well } from './render';
 import type { FrameRows } from './tens-and-ones';
+import { TENS_AND_ONES_GEOMETRY, smallTensRow } from './tens-and-ones-render';
 
 /** What the make-ten picture shows. Only these states can be drawn. */
 export type MakeTenState =
@@ -36,6 +45,8 @@ const ROW = 5;
 const ROWS = 2;
 const GAP = 60;
 const PAD = 8;
+/** Within 100: the row of small tens, and the gap under it, above the frame and the place. */
+const STRIP = TENS_AND_ONES_GEOMETRY.row.height + TENS_AND_ONES_GEOMETRY.row.gap;
 
 /** Where things are drawn, in the picture's own units. Exported for tests. */
 export const MAKE_TEN_GEOMETRY = {
@@ -44,15 +55,19 @@ export const MAKE_TEN_GEOMETRY = {
   frameX: PAD,
   /** The place's left edge. */
   placeX: PAD + ROW * CELL + GAP,
-  /** The top of both. */
+  /** The top of both, for a + b within 20 (no small tens). */
   top: PAD,
+  /** How much lower both stand within 100, under the row of small tens. */
+  strip: STRIP,
   /** A counter's radius. */
   radius: CELL * 0.32,
   /** A counter's rim, as a share of its radius. */
   rim: RIM_WIDTH,
+  /** How far the moving group rises before it travels, and settles after. */
+  lift: CELL * 0.16,
 } as const;
 
-const { frameX, placeX, top, radius } = MAKE_TEN_GEOMETRY;
+const { frameX, placeX, radius, lift } = MAKE_TEN_GEOMETRY;
 
 function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
   const node = doc.createElementNS(SVG_NS, tag);
@@ -60,24 +75,32 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
   return node;
 }
 
-const centre = (x0: number, row: number, col: number) => ({ cx: x0 + col * CELL + CELL / 2, cy: top + row * CELL + CELL / 2 });
 const colourOf = (cell: string) => (cell === 'ten' ? TENS_COLOUR : ONES_COLOUR);
 
-/** The counters of one ten-frame-shaped group, fives first, in their own colours. */
-function counters(doc: Document, name: string, rows: FrameRows, x0: number): SVGGElement {
-  const g = el(doc, 'g', { 'data-group': name });
-  rows.forEach((row, r) =>
-    row.forEach((cell, c) => {
-      if (cell !== 'one' && cell !== 'ten') return;
-      const { cx, cy } = centre(x0, r, c);
-      counter(doc, g, cell, cx, cy, radius, colourOf(cell));
-    }),
-  );
-  return g;
-}
-
 export function renderMakeTen(doc: Document, layout: MakeTenLayout, state: MakeTenState): SVGSVGElement {
-  if (layout.tens > 0) throw new RangeError(`small tens are not drawn yet (${layout.a} + ${layout.b})`);
+  // Within 100 the frame and the place stand under the row of small tens.
+  const within100 = layout.tens > 0;
+  const top = PAD + (within100 ? STRIP : 0);
+  const centre = (x0: number, row: number, col: number) => ({ cx: x0 + col * CELL + CELL / 2, cy: top + row * CELL + CELL / 2 });
+  /** The counters of one ten-frame-shaped group, fives first, in their own colours. */
+  const counters = (name: string, rows: FrameRows, x0: number): SVGGElement => {
+    const g = el(doc, 'g', { 'data-group': name });
+    rows.forEach((row, r) =>
+      row.forEach((cell, c) => {
+        if (cell !== 'one' && cell !== 'ten') return;
+        const { cx, cy } = centre(x0, r, c);
+        counter(doc, g, cell, cx, cy, radius, colourOf(cell));
+      }),
+    );
+    return g;
+  };
+  /** The row of small tens: the tens of a, or one more once the ten is made. Always the tens colour. */
+  const smallTens = (count: number): SVGGElement => {
+    const g = el(doc, 'g', { 'data-group': 'tens' });
+    for (const ten of smallTensRow(doc, count, frameX, PAD)) g.appendChild(ten);
+    return g;
+  };
+
   const width = placeX + ROW * CELL + PAD;
   const height = top + ROWS * CELL + PAD;
   const svg = el(doc, 'svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', class: 'make-ten' });
@@ -94,9 +117,17 @@ export function renderMakeTen(doc: Document, layout: MakeTenLayout, state: MakeT
   );
   if (state.kind === 'empty') return svg;
 
+  if (state.kind === 'made' && within100) {
+    // The working frame has become one more small ten (90), beside the rest (4).
+    svg.appendChild(smallTens(layout.tens + 1));
+    svg.appendChild(counters('place', layout.after.place, placeX));
+    return svg;
+  }
+  if (within100) svg.appendChild(smallTens(layout.tens));
+
   if (state.kind === 'before') {
-    svg.appendChild(counters(doc, 'frame', layout.before.frame, frameX));
-    svg.appendChild(counters(doc, 'place', layout.before.place, placeX));
+    svg.appendChild(counters('frame', layout.before.frame, frameX));
+    svg.appendChild(counters('place', layout.before.place, placeX));
     if (state.more) {
       // "How many fill the ten": the empty boxes outlined, as Flash frame outlines "how many more".
       const more = el(doc, 'g', { 'data-group': 'more' });
@@ -112,15 +143,15 @@ export function renderMakeTen(doc: Document, layout: MakeTenLayout, state: MakeT
   }
 
   if (state.kind === 'made') {
-    svg.appendChild(counters(doc, 'frame', layout.after.frame, frameX));
-    svg.appendChild(counters(doc, 'place', layout.after.place, placeX));
+    svg.appendChild(counters('frame', layout.after.frame, frameX));
+    svg.appendChild(counters('place', layout.after.place, placeX));
     return svg;
   }
 
   // Moving: a and the rest are already where they end; only the group is on its way.
-  svg.appendChild(counters(doc, 'frame', layout.before.frame, frameX));
-  svg.appendChild(counters(doc, 'place', layout.after.place, placeX));
-  const group = el(doc, 'g', { 'data-group': 'group', class: 'moving', style: `--move-ms: ${state.ms}ms` });
+  svg.appendChild(counters('frame', layout.before.frame, frameX));
+  svg.appendChild(counters('place', layout.after.place, placeX));
+  const group = el(doc, 'g', { 'data-group': 'group', class: 'moving', style: `--move-ms: ${state.ms}ms; --lift: ${lift}px` });
   for (const m of layout.group) {
     const to = centre(frameX, m.to.row, m.to.col);
     const from = centre(placeX, m.from.row, m.from.col);
@@ -128,7 +159,7 @@ export function renderMakeTen(doc: Document, layout: MakeTenLayout, state: MakeT
     counter(doc, one, 'one', to.cx, to.cy, radius, ONES_COLOUR);
     group.appendChild(one);
   }
-  // Drawn last, so the group passes in front of everything on its way.
+  // Drawn last, so the group is carried over everything on its way.
   svg.appendChild(group);
   return svg;
 }

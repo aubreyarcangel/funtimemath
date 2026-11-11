@@ -114,7 +114,78 @@ describe('make-ten renderer', () => {
     expect(tightest - 2 * r).toBeGreaterThanOrEqual(2);
   });
 
-  it('draws only the ten-frame picture for now: small tens are not drawn', () => {
-    expect(() => renderMakeTen(document, layoutMakeTen(87, 7), { kind: 'before', more: false })).toThrow(RangeError);
+  it('the group lifts, travels and settles as one: one lift for the whole group, one timing for every counter', () => {
+    const g = render(2, 9, { kind: 'moving', ms: MOVE }).querySelector('.moving')!;
+    expect(g.getAttribute('style')).toBe(`--move-ms: ${MOVE}ms; --lift: ${MAKE_TEN_GEOMETRY.lift}px`);
+    // A slight rise: well under half a box, so the group stays clearly over its own row.
+    expect(MAKE_TEN_GEOMETRY.lift).toBeGreaterThan(0);
+    expect(MAKE_TEN_GEOMETRY.lift).toBeLessThan(CELL / 4);
+    // Each counter carries only where it starts from; nothing of its own timing.
+    for (const c of g.children) expect((c as SVGElement).getAttribute('style')).toMatch(/^--dx: -?[\d.]+px; --dy: -?[\d.]+px$/);
+  });
+
+  describe('within 100 (87 + 7): the same picture with the row of small tens above it', () => {
+    const smallTens = (svg: SVGSVGElement) => svg.querySelectorAll('[data-group="tens"] [data-small-ten]');
+    const frameBoard = (svg: SVGSVGElement) => svg.querySelector('[data-frame] rect')!;
+
+    it('before: eight small tens in the tens colour, 7 on the working frame and 7 beside it', () => {
+      const svg = render(87, 7, { kind: 'before', more: false });
+      expect(smallTens(svg)).toHaveLength(8);
+      expect(cells(group(svg, 'tens'), 'ten')).toHaveLength(80);
+      for (const c of cells(group(svg, 'tens'), 'ten')) expect(c.getAttribute('fill')).toBe(TENS_COLOUR);
+      expect(cells(group(svg, 'frame'), 'one')).toHaveLength(7);
+      expect(cells(group(svg, 'place'), 'one')).toHaveLength(7);
+    });
+
+    it('the working frame and the place are 8 + 6’s, only lower, under the row: the same size and the same width', () => {
+      const near = render(8, 6, { kind: 'before', more: false });
+      const far = render(87, 7, { kind: 'before', more: false });
+      const [, , w1, h1] = near.getAttribute('viewBox')!.split(' ').map(Number);
+      const [, , w2, h2] = far.getAttribute('viewBox')!.split(' ').map(Number);
+      expect(w2).toBe(w1);
+      expect(h2 - h1).toBe(MAKE_TEN_GEOMETRY.strip);
+      expect(Number(frameBoard(far).getAttribute('y')) - Number(frameBoard(near).getAttribute('y'))).toBe(MAKE_TEN_GEOMETRY.strip);
+      expect(frameBoard(far).getAttribute('width')).toBe(frameBoard(near).getAttribute('width'));
+      // The row of small tens fits above them, inside the picture.
+      for (const t of smallTens(far)) {
+        const m = /translate\(([\d.]+) ([\d.]+)\)/.exec(t.getAttribute('transform')!)!;
+        expect(Number(m[1]) + 90).toBeLessThanOrEqual(w2!);
+        expect(Number(m[2]) + 36).toBeLessThanOrEqual(Number(frameBoard(far).getAttribute('y')));
+      }
+    });
+
+    it('moving: 3 lift off the 7 as one group onto the working frame; the small tens stay as they are', () => {
+      const svg = render(87, 7, { kind: 'moving', ms: MOVE });
+      expect(smallTens(svg)).toHaveLength(8);
+      expect(svg.querySelector('.moving')!.children).toHaveLength(3);
+      expect(cells(group(svg, 'place'), 'one')).toHaveLength(4);
+      // The group moves exactly as it does for 7 + 7.
+      const offsets = (svg: SVGSVGElement) => [...svg.querySelector('.moving')!.children].map((c) => c.getAttribute('style'));
+      expect(offsets(svg)).toEqual(offsets(render(7, 7, { kind: 'moving', ms: MOVE })));
+    });
+
+    it('made: the working frame has become one more small ten (90), empty, and the rest stays beside it (4)', () => {
+      const svg = render(87, 7, { kind: 'made' });
+      expect(smallTens(svg)).toHaveLength(9);
+      expect(cells(group(svg, 'tens'), 'ten')).toHaveLength(90);
+      expect(svg.querySelector('[data-group="frame"]')).toBeNull();
+      expect(cells(group(svg, 'place'), 'one')).toHaveLength(4);
+      expect(cells(svg, 'one')).toHaveLength(4);
+    });
+
+    it('one picture at one size in every state, and the empty picture draws no counter at all', () => {
+      const boxes = (['before', 'moving', 'made', 'empty'] as const).map((kind) => {
+        const state: MakeTenState = kind === 'before' ? { kind, more: true } : kind === 'moving' ? { kind, ms: MOVE } : { kind };
+        return render(65, 8, state).getAttribute('viewBox');
+      });
+      expect(new Set(boxes).size).toBe(1);
+      const empty = render(87, 7, { kind: 'empty' });
+      expect(empty.querySelectorAll('[data-cell], [data-small-ten]')).toHaveLength(0);
+      expect(empty.outerHTML).toBe(render(22, 9, { kind: 'empty' }).outerHTML);
+    });
+
+    it('helped: the empty boxes the ten needs are outlined on the working frame', () => {
+      expect(cells(render(87, 7, { kind: 'before', more: true }), 'more')).toHaveLength(3);
+    });
   });
 });

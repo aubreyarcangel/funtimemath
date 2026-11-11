@@ -55,6 +55,11 @@ export interface AppDeps {
   readonly speaker: Speaker;
   readonly now: () => number;
   readonly rng: Rng;
+  /**
+   * Whether the viewer asked for reduced motion. Defaults to the page's
+   * prefers-reduced-motion media query.
+   */
+  readonly reducedMotion?: () => boolean;
   /** Tests only: plan sessions some other way than the engine's planSession. */
   readonly plan?: Planner;
 }
@@ -71,6 +76,8 @@ interface Current {
 
 export function createApp(deps: AppDeps): void {
   const { doc, root, speaker, now, rng } = deps;
+  const reducedMotion =
+    deps.reducedMotion ?? (() => doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   const adapter = createKeyValueAdapter(deps.storage);
   const collections = createCollectionStore(deps.storage);
   let token = 0; // bumped on every screen change, so async steps of the old screen stop
@@ -372,6 +379,7 @@ export function createApp(deps: AppDeps): void {
       later,
       still,
       presented: () => dispatch({ type: 'presented', now: now() }),
+      reducedMotion,
     });
 
     const dispatch = (e: RunnerEvent) => {

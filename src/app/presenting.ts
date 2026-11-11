@@ -5,7 +5,9 @@
  *   finished (heard, or unheard: then at once). A tap during the line does
  *   nothing and does not cut it off. A repeat closes it again until the
  *   repeated line has finished.
- * - `wait`: complete the step `ms` after the picture is painted.
+ * - `wait`: complete the step `ms` after the picture is painted, or at once
+ *   with reduced motion (nothing moves, so nothing is waited for; the step
+ *   still runs, so the route through the runner is the same).
  *
  * Effects are tied to an effect run: a result for a cancelled run does nothing.
  * The app wires this to its speech, timers and runner; it decides nothing else.
@@ -24,6 +26,8 @@ export interface PresentingDeps {
   readonly still: (run: number) => boolean;
   /** The current step is done: tell the runner. */
   readonly presented: () => void;
+  /** The viewer asked for reduced motion (prefers-reduced-motion). */
+  readonly reducedMotion: () => boolean;
 }
 
 export interface Presenting {
@@ -54,6 +58,13 @@ export function createPresenting(deps: PresentingDeps): Presenting {
         return;
       }
       if (line) void deps.sayLine(line);
+      if (deps.reducedMotion()) {
+        // Completed at once, but not from inside the effects that entered it.
+        void Promise.resolve().then(() => {
+          if (deps.still(run)) deps.presented();
+        });
+        return;
+      }
       deps.afterPaint(() =>
         deps.later(step.ms, () => {
           if (deps.still(run)) deps.presented();

@@ -189,6 +189,25 @@ describe('Bond builder in the running app', () => {
       expect(said()).toEqual(['Here are 5.', '5 is 2 and how many?']);
     });
 
+    it('with reduced motion the split appears in place and the question is asked at once', async () => {
+      const storage = rexWithBond();
+      const app = mountApp({ storage, lineMs: 400, reducedMotion: true, plan: () => planOf(qstep(bondQuestion({ total: 5, part: 2 }))) });
+      click(app.root.querySelector('.card.rex'));
+      await vi.advanceTimersByTimeAsync(3000);
+      const before = app.speech.log.length;
+      click(app.root.querySelector('.tile[data-game="bond-builder"]'));
+      await vi.advanceTimersByTimeAsync(1000);
+      click(splitTarget(app.root));
+      const waited = await untilPad(app.root);
+      expect(waited).toBeLessThan(5);
+      expect(coverOn(app.root)).toBe(true);
+      expect(app.speech.log.slice(before).map((l) => l.text)).toEqual(['Here are 5.', '5 is 2 and how many?']);
+      await vi.advanceTimersByTimeAsync(1000);
+      click(padButton(app.root, 3));
+      // The question was asked at the tap: the answer is timed from there.
+      expect(deserialize(storage.getItem('funtimemath:profile:rex')!).skills['k-split-to-5']!.stages.counters!.recentResponseMs).toEqual([waited + 1000]);
+    });
+
     it('records the answer, timed from when the question was asked', async () => {
       const storage = rexWithBond();
       const { root } = await openBond(bondQuestion({ total: 5, part: 2 }), 'practice', { storage });

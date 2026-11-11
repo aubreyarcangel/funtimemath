@@ -3,7 +3,7 @@ import { LINES } from '../voice';
 import { createPresenting, type PresentingDeps } from './presenting';
 
 /** Fake effects: lines finish when the test says so; paints and timers run when flushed. */
-function harness() {
+function harness(reducedMotion = false) {
   const lines: { text: string; finish: () => void }[] = [];
   const paints: (() => void)[] = [];
   const timers: { ms: number; fn: () => void }[] = [];
@@ -18,6 +18,7 @@ function harness() {
     later: (ms, fn) => void timers.push({ ms, fn }),
     still: (run) => run === current,
     presented: () => void presented++,
+    reducedMotion: () => reducedMotion,
   };
   const settle = () => new Promise((r) => setTimeout(r, 0));
   return {
@@ -107,6 +108,20 @@ describe('presentation steps in the app', () => {
     h.paints.shift()!();
     h.newRun();
     h.timers.shift()!.fn();
+    expect(h.presented()).toBe(1);
+  });
+
+  it('with reduced motion a wait step completes at once: nothing moves, so nothing is waited for', async () => {
+    const h = harness(true);
+    h.p.enter({ kind: 'wait', ms: 600 }, null, h.run());
+    await h.settle();
+    expect(h.paints).toHaveLength(0);
+    expect(h.timers).toHaveLength(0);
+    expect(h.presented()).toBe(1);
+    // Still tied to its effect run.
+    h.p.enter({ kind: 'wait', ms: 600 }, null, h.run());
+    h.newRun();
+    await h.settle();
     expect(h.presented()).toBe(1);
   });
 });

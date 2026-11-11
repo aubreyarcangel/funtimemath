@@ -40,6 +40,6 @@ export function renderBondBuilder(doc: Document, p: Presentation, decor: Decor):
       p.numerals ? renderTokens(doc, p.numerals, 'numerals') : null,
       p.celebration ? renderCelebration(doc, p.celebration, decor) : null,
     ),
-    renderPad(doc, p.pad),
+    renderPad(doc, p.pad, p.room),
   );
 }

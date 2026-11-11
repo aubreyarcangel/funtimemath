@@ -19,6 +19,11 @@ export interface Presentation {
   readonly prompt: Utterance | null;
   /** The number pad, sized for the question's range, or null when nothing is asked. */
   readonly pad: Pad | null;
+  /**
+   * The pad this question answers on, from the question alone: its place is
+   * kept at this size while nothing is asked, so the picture never moves.
+   */
+  readonly room: Pad | null;
   /** The maths restated by a celebration. */
   readonly celebration: readonly Token[] | null;
 }
@@ -119,9 +124,16 @@ function model(q: QuestionSpec & { fact: PlayableFact }, withMore: boolean): Pre
   return { layout: layoutFrame(modelFrame(q), total(f), more), counters: 'shown' };
 }
 
-const EMPTY: Presentation = { picture: null, numerals: null, prompt: null, pad: null, celebration: null };
+const EMPTY: Presentation = { picture: null, numerals: null, prompt: null, pad: null, room: null, celebration: null };
 
 export function present(state: RunnerState): Presentation {
+  const shown = presentPhase(state);
+  const st = state.step;
+  if (!st || st.type !== 'question' || state.phase.kind === 'playBreak' || state.phase.kind === 'finished') return shown;
+  return { ...shown, room: padFor(st.question, 0) };
+}
+
+function presentPhase(state: RunnerState): Presentation {
   const st = state.step;
   if (!st || st.type !== 'question') return EMPTY;
   const q = st.question;

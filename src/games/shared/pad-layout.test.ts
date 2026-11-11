@@ -35,3 +35,60 @@ describe('number pad layout', () => {
     expect(css).toMatch(new RegExp(`\\.num-btn \\{[^}]*max-width: ${PAD_LAYOUT.maxButtonPx}px`));
   });
 });
+
+/** The declarations of the rule whose selector is exactly `selector` (all of them, merged in order). */
+function declarations(selector: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!m[1]!.split(',').map((s) => s.trim()).includes(selector)) continue;
+    for (const d of m[2]!.split(';')) {
+      const i = d.indexOf(':');
+      if (i > 0) out[d.slice(0, i).trim()] = d.slice(i + 1).trim();
+    }
+  }
+  return out;
+}
+const px = (v: string | undefined) => {
+  if (!v || !/^\d+(\.\d+)?px$/.test(v)) throw new Error(`not a px value: ${v}`);
+  return Number.parseFloat(v);
+};
+
+describe('the pad’s place is exactly as tall as the pad, shown or hidden', () => {
+  const pad = declarations('.pad');
+  /** The custom properties for a pad of this many keys. */
+  const vars = (size: number) => ({ ...pad, ...declarations(`.pad[data-size="${size}"]`) });
+  const rowsOf = (size: number) => padRows(Array.from({ length: size }, (_, i) => i)).length;
+
+  it('a pad’s height is set from its key height and rows alone', () => {
+    expect(pad.height).toBe('calc(var(--pad-top) + var(--rows) * var(--key-h) + (var(--rows) - 1) * var(--row-gap))');
+    expect(pad['padding-top']).toBe('var(--pad-top)');
+    expect(pad.gap).toBe('var(--row-gap)');
+    expect(declarations('.num-btn').height).toBe('var(--key-h)');
+  });
+
+  it('hiding the pad changes nothing but its visibility, so the place keeps the height', () => {
+    expect(Object.keys(declarations('.pad.off'))).toEqual(['visibility']);
+  });
+
+  for (const size of [6, 11, 21]) {
+    it(`a pad of ${size} keys: its rows match the layout, and its height is its content`, () => {
+      const v = vars(size);
+      const rows = Number(v['--rows']);
+      expect(rows).toBe(rowsOf(size));
+      const height = px(v['--pad-top']) + rows * px(v['--key-h']) + (rows - 1) * px(v['--row-gap']);
+      // The keys and the gaps between rows fill the pad exactly: nothing above it moves when it comes or goes.
+      expect(height).toBeGreaterThanOrEqual(PAD_LAYOUT.minTouchPx + px(v['--pad-top']));
+      expect(height).toBe(px(v['--pad-top']) + rows * px(v['--key-h']) + (rows - 1) * PAD_LAYOUT.gapPx);
+    });
+  }
+
+  it('no other rule sizes a key or a pad', () => {
+    const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const bad = [...clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => /\.(num-btn|pad)\b/.test(m[1]!) && /(^|;)\s*(min-|max-)?height\s*:/.test(m[2]!))
+      .map((m) => m[1]!.trim())
+      .filter((s) => s !== '.pad' && s !== '.num-btn');
+    expect(bad).toEqual([]);
+  });
+});

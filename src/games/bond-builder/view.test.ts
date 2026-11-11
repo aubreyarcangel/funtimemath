@@ -64,3 +64,42 @@ describe('Bond builder view', () => {
     expect(el.querySelector('svg.split')).not.toBeNull();
   });
 });
+
+describe('Bond builder keeps the pad’s room the same size through a whole question', () => {
+  /** The pad's size at every state from the first look to the celebration, and on a miss. */
+  const sizes = (question: QuestionSpec, answers: number[]) => {
+    const out: (string | null)[] = [];
+    let s = runner(question);
+    const see = () => out.push(render(s).querySelector('.pad')!.getAttribute('data-size'));
+    see();
+    // Walk the presentation steps, the look and the flash, whichever the question has.
+    for (let i = 0; i < 6 && s.phase.kind !== 'answer'; i++) {
+      const next: RunnerEvent = s.phase.kind === 'present' ? presented : s.phase.kind === 'ready' ? { type: 'show' } : { type: 'flashEnded', now: T0 };
+      s = drive(s, [next]);
+      see();
+    }
+    expect(s.phase.kind).toBe('answer');
+    for (const value of answers) {
+      s = drive(s, [{ type: 'tap', value, now: T0 }]);
+      see();
+    }
+    return out;
+  };
+  const cases: [string, QuestionSpec, number][] = [
+    ['ten frame (0–10 pad)', base, 11],
+    ['five frame (0–5 pad)', { ...base, skill: 'k-split-to-5', itemKey: 'bond:5=2+?', fact: { kind: 'bond', total: 5, part: 2 }, frame: 'five-frame', expected: [3] }, 6],
+    ['five frame, fast, total 5', { ...base, skill: 'k-split-to-5', stage: 'fast', itemKey: 'bond:5=2+?', fact: { kind: 'bond', total: 5, part: 2 }, frame: 'five-frame', flashMs: 500, expected: [3] }, 6],
+    ['five frame, blank', { ...base, skill: 'k-split-to-5', stage: 'blank', showCounters: false, itemKey: 'bond:5=2+?', fact: { kind: 'bond', total: 5, part: 2 }, frame: 'five-frame', expected: [3] }, 6],
+  ];
+  for (const [name, q, size] of cases) {
+    it(`${name}: a right answer`, () => {
+      const seen = sizes(q, [q.expected[0]!]);
+      expect(seen.length).toBeGreaterThanOrEqual(2);
+      expect(new Set(seen)).toEqual(new Set([String(size)]));
+    });
+    it(`${name}: a miss, then the answer shown`, () => {
+      const wrong = (q.expected[0]! + 1) % (size - 1);
+      expect(new Set(sizes(q, [wrong, wrong]))).toEqual(new Set([String(size)]));
+    });
+  }
+});

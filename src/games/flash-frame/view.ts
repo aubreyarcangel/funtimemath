@@ -18,6 +18,6 @@ export function renderFlashFrame(doc: Document, p: Presentation, decor: Decor): 
     'div',
     { class: 'flash-frame' },
     h(doc, 'div', { class: 'ff-stage' }, picture, p.numerals ? renderTokens(doc, p.numerals, 'numerals') : null, celebration),
-    renderPad(doc, p.pad),
+    renderPad(doc, p.pad, p.room),
   );
 }

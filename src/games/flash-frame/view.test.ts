@@ -79,3 +79,40 @@ describe('Flash frame view', () => {
     expect(el.querySelectorAll('.num-btn')).toHaveLength(0);
   });
 });
+
+describe('Flash frame keeps the pad’s room the same size through a whole question', () => {
+  const render = (s: RunnerState) => renderFlashFrame(document, present(s), { cheer: (d: Document) => d.createElement('span') });
+  const sizes = (q: QuestionSpec, answers: readonly number[]) => {
+    let s = runner(q, 'practice');
+    const out: (string | null)[] = [];
+    const see = () => out.push(render(s).querySelector('.pad')!.getAttribute('data-size'));
+    see();
+    if (s.phase.kind === 'ready') (s = drive(s, [{ type: 'show' }])), see();
+    if (s.phase.kind === 'flash') (s = drive(s, [{ type: 'flashEnded', now: T0 }])), see();
+    for (const value of answers) {
+      s = drive(s, [{ type: 'tap', value, now: T0 }]);
+      see();
+    }
+    return out;
+  };
+  const two: QuestionSpec = { ...base, skill: 'g1-see-to-20', itemKey: 'see:14/20', fact: { kind: 'see', count: 14, target: 20 }, frame: 'two-ten-frames', expected: [14, 6] };
+  const ten: QuestionSpec = { ...base, skill: 'k-see-6-to-10', itemKey: 'see:7/10', fact: { kind: 'see', count: 7, target: 10 }, frame: 'ten-frame', expected: [7, 3] };
+  const cases: [string, QuestionSpec, number][] = [
+    ['five frame (0–5 pad)', base, 6],
+    ['ten frame (0–10 pad)', ten, 11],
+    ['two ten frames (0–20 pad)', two, 21],
+    ['five frame, blank', QUESTIONS[1]!, 6],
+    ['five frame, fast', QUESTIONS[3]!, 6],
+  ];
+  for (const [name, q, size] of cases) {
+    it(`${name}: right answers to the celebration`, () => {
+      const seen = sizes(q, q.expected);
+      expect(seen.length).toBeGreaterThanOrEqual(2);
+      expect(new Set(seen)).toEqual(new Set([String(size)]));
+    });
+    it(`${name}: a miss, a wrong fix, then the answer shown`, () => {
+      const wrong = (q.expected[0]! + 1) % size;
+      expect(new Set(sizes(q, [wrong, wrong]))).toEqual(new Set([String(size)]));
+    });
+  }
+});

@@ -72,9 +72,16 @@ export function padRows(values: readonly number[]): number[][] {
   return rows;
 }
 
-/** The pad, or its empty place (kept, so nothing jumps) while nothing is asked. */
-export function renderPad(doc: Document, p: Pad | null): HTMLElement {
-  if (!p) return h(doc, 'div', { class: 'pad off', 'aria-hidden': 'true' });
+const padSize = (p: Pad) => p.max - p.min + 1;
+
+/**
+ * The pad, or its empty place while nothing is asked. The place carries the
+ * size of the pad the question answers on (`room`), and the stylesheet gives a
+ * pad its height from its size alone, so the place is exactly as tall as the
+ * pad and nothing above it moves when the pad comes or goes.
+ */
+export function renderPad(doc: Document, p: Pad | null, room: Pad | null = null): HTMLElement {
+  if (!p) return h(doc, 'div', { class: 'pad off', 'aria-hidden': 'true', 'data-size': room ? padSize(room) : undefined });
   const values: number[] = [];
   for (let v = p.min; v <= p.max; v++) values.push(v);
   const rows = padRows(values);

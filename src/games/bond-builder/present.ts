@@ -43,6 +43,11 @@ export interface Presentation {
   /** Said on entering this state; the repeat button says it again. */
   readonly prompt: Utterance | null;
   readonly pad: Pad | null;
+  /**
+   * The pad this question answers on, from the question alone: its place is
+   * kept at this size while nothing is asked, so the picture never moves.
+   */
+  readonly room: Pad | null;
   /** The maths restated by a celebration. */
   readonly celebration: readonly Token[] | null;
 }
@@ -93,9 +98,16 @@ export function padFor(q: QuestionSpec): Pad {
   return { min: 0, max: Math.max(...totals) };
 }
 
-const EMPTY: Presentation = { picture: null, total: null, bond: null, numerals: null, prompt: null, pad: null, celebration: null };
+const EMPTY: Presentation = { picture: null, total: null, bond: null, numerals: null, prompt: null, pad: null, room: null, celebration: null };
 
 export function present(state: RunnerState): Presentation {
+  const shown = presentPhase(state);
+  const st = state.step;
+  if (!st || st.type !== 'question' || state.phase.kind === 'playBreak' || state.phase.kind === 'finished') return shown;
+  return { ...shown, room: padFor(st.question) };
+}
+
+function presentPhase(state: RunnerState): Presentation {
   const st = state.step;
   if (!st || st.type !== 'question') return EMPTY;
   const q = st.question;

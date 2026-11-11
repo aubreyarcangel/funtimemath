@@ -170,13 +170,15 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* Bond builder's picture stands on that clear corner and never moves when the celebration
    joins the stage above it: the stage fills from the bottom, so the card grows upward. */
 .bb-stage { justify-content: flex-end; padding-bottom: calc(var(--char-h) + 12px); }
-.ff-stage:has(.picture.two-ten-frames) { padding-bottom: calc(var(--char-h) / 2); }
+/* Two ten frames are wide and tall: the panel stands just above the character's corner, leaving the
+   top of the stage to the celebration card, so neither moves nor covers the other. */
+.ff-stage:has(.picture.two-ten-frames) { justify-content: flex-end; padding-bottom: calc(var(--char-h) + 6px); }
 /* Portrait has room under the picture: no lift, and a bigger character. */
 @media (orientation: portrait) {
   /* As specific as the pad rules above, so the portrait size wins in portrait. */
   .session, .session:has(.pad[data-size="6"]), .session:has(.pad[data-size="21"]) { --char-h: min(19vh, 220px); }
   .bb-stage { padding-bottom: calc(var(--char-h) + 8vh); }
-  .ff-stage:has(.picture.two-ten-frames) { padding-bottom: 0; }
+  .ff-stage:has(.picture.two-ten-frames) { justify-content: center; padding-bottom: 0; }
 }
 
 .flash-frame { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -267,17 +269,26 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .bond-numerals .tok.box { width: 1.4em; height: 1.4em; border-radius: 999px; }
 
 /* The number pad: chunky keys that press down. */
-.pad { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; min-height: 100px; }
+/* A pad's height comes from its size alone (key height × rows, plus the gaps and the top space), so
+   the hidden pad, which carries the size of the pad the question answers on, is exactly as tall
+   as the shown one and nothing above it moves (checked by src/games/shared/pad-layout.test.ts). */
+.pad {
+  --pad-top: 10px; --row-gap: 8px; --key-h: 88px; --rows: 1;
+  display: flex; flex-direction: column; gap: var(--row-gap); padding-top: var(--pad-top);
+  height: calc(var(--pad-top) + var(--rows) * var(--key-h) + (var(--rows) - 1) * var(--row-gap));
+}
+.pad[data-size="6"] { --key-h: 104px; }
+.pad[data-size="21"] { --key-h: 76px; --rows: 2; }
 .pad.off { visibility: hidden; }
 .pad-row { display: flex; gap: 8px; justify-content: center; }
 .num-btn {
-  flex: 1 1 0; min-width: 0; max-width: 140px; height: 88px; border-radius: 26px; padding: 0 0 4px;
+  flex: 1 1 0; min-width: 0; max-width: 140px; height: var(--key-h); border-radius: 26px; padding: 0 0 4px;
   border: 4px solid #fff; background: linear-gradient(180deg, #ffffff 0%, #eef3fb 100%);
   font-size: 46px; font-weight: 900; color: var(--ink);
   box-shadow: 0 7px 0 var(--btn-edge), 0 12px 18px var(--glow);
 }
-.pad[data-size="6"] .num-btn { height: 104px; max-width: 160px; font-size: 56px; }
-.pad[data-size="21"] .num-btn { height: 76px; font-size: 40px; }
+.pad[data-size="6"] .num-btn { max-width: 160px; font-size: 56px; }
+.pad[data-size="21"] .num-btn { font-size: 40px; }
 /* Narrow screens: a row of 11 keys is about 57 px wide, so "10" gets a smaller face. */
 @media (max-width: 860px) { .pad[data-size="11"] .num-btn, .pad[data-size="21"] .num-btn { font-size: 36px; } }
 .num-btn:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--btn-edge), 0 4px 8px var(--glow); background: #e6edf9; }

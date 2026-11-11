@@ -20,6 +20,9 @@
  *
  * Counters show and hide as one group, and the small tens are counters: a
  * hidden picture is the empty working frame alone, as a hidden ten frame is.
+ * Only drawn counters are emitted, as in split.ts: hidden, the counters group is
+ * empty (no small ten, no counter, no "more" outline), so the page says nothing
+ * of the total, and the viewBox is the one size every total has.
  */
 import { ONES_COLOUR, TENS_COLOUR, board, counter, well, type RenderOptions } from './render';
 import type { TensAndOnesLayout } from './tens-and-ones';
@@ -99,15 +102,17 @@ export function renderTensAndOnes(doc: Document, layout: TensAndOnesLayout, opti
 
   const working = el(doc, 'g', { 'data-working': '' });
   working.appendChild(board(doc, PAD, FRAME_Y, FRAME_W, FRAME_H));
-  const group = el(doc, 'g', { 'data-counters': '', visibility: options.counters === 'shown' ? 'visible' : 'hidden' });
-  for (const ten of smallTensRow(doc, layout.tens, PAD, PAD)) group.appendChild(ten);
+  const shown = options.counters === 'shown';
+  // Hidden, the group is empty: only drawn counters are emitted.
+  const group = el(doc, 'g', { 'data-counters': '', visibility: shown ? 'visible' : 'hidden' });
+  if (shown) for (const ten of smallTensRow(doc, layout.tens, PAD, PAD)) group.appendChild(ten);
 
   layout.working.forEach((row, r) => {
     row.forEach((cell, c) => {
       const x = PAD + c * CELL;
       const y = FRAME_Y + r * CELL;
       working.appendChild(well(doc, x, y, CELL));
-      if (cell === 'empty') return;
+      if (cell === 'empty' || !shown) return;
       const cx = x + CELL / 2;
       const cy = y + CELL / 2;
       if (cell === 'more') {

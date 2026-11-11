@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, deserialize, serialize, type AnswerKind, type QuestionSpec, type SkillId } from '../engine';
 import { GROUP_MOVE_MS } from '../games/make-ten-mover';
 import { PAD_GUARD_MS } from './pad-guard';
-import { addQuestion, click, mountApp, padButton, passCounters, planOf, qstep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
+import { addQuestion, click, mountApp, padButton, pageMarkup, passCounters, planOf, qstep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';
@@ -104,6 +104,88 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       // A right fix is celebrated, but the question was not right first time.
       expect(root.querySelector('.celebrate .maths')!.textContent).toBe('65+5=70');
       expect(saved(storage).skills['g1-next-ten']!.stages.counters!.window).toEqual([false]);
+    });
+  });
+
+  describe('the next ten: a hidden picture gives nothing away', () => {
+    /**
+     * Every distinct state of the whole page, from the tile's tap until the question has been asked
+     * and heard, then (`answer`) just after a tap on that key. At each one, no hidden counters group
+     * holds anything.
+     */
+    async function pages(q: QuestionSpec, kind: AnswerKind, answer: number | null) {
+      const { root, said } = await open([q], { kind });
+      const seen: string[] = [];
+      const look = () => {
+        expect(root.querySelectorAll('[data-counters][visibility="hidden"] *')).toHaveLength(0);
+        expect(root.querySelectorAll('.picture.room [data-cell], .picture.room [data-small-ten]')).toHaveLength(0);
+        const html = pageMarkup(root);
+        if (seen.at(-1) !== html) seen.push(html);
+      };
+      look();
+      for (let t = 0; t < 2000 || padButton(root, 0) === null; t += 10) {
+        look();
+        await vi.advanceTimersByTimeAsync(10);
+      }
+      look();
+      if (answer !== null) {
+        click(padButton(root, answer));
+        look();
+        await vi.advanceTimersByTimeAsync(10);
+        look();
+        // An unhelped miss: "Next one.", with nothing revealed.
+        expect(said().at(-1)).toBe('Next one.');
+      }
+      return seen;
+    }
+
+    // 62 and 67: the same tens, different ones, so different answers (8 and 3).
+    it('blank stage: before the answer the whole page is the same for 62 and 67, with no counter in it', async () => {
+      const a = await pages(nextTen(62, 'blank'), 'practice', null);
+      const b = await pages(nextTen(67, 'blank'), 'practice', null);
+      expect(a).toEqual(b);
+      expect(a.at(-1)).toContain('num-btn');
+      for (const html of a) expect(html).not.toMatch(/data-cell|data-small-ten/);
+    });
+
+    it('blank stage, unhelped: through a wrong answer and "Next one." the page is the same for 62 and 67', async () => {
+      const a = await pages(nextTen(62, 'blank'), 'check', 0);
+      const b = await pages(nextTen(67, 'blank'), 'check', 0);
+      expect(a).toEqual(b);
+      for (const html of a) expect(html).not.toMatch(/data-cell|data-small-ten/);
+    });
+
+    it('blank stage: a different number of tens does not show either', async () => {
+      expect(await pages(nextTen(27, 'blank'), 'check', 0)).toEqual(await pages(nextTen(87, 'blank'), 'check', 0));
+    });
+
+    it('numerals and missing stages: the model\'s kept place holds no counter', async () => {
+      for (const stage of ['numerals', 'missing'] as const) {
+        const seen = await pages(nextTen(65, stage), 'check', 0);
+        for (const html of seen) expect(html).toContain('picture tens-and-ones room');
+      }
+    });
+
+    it('the helped wrong try, the answer and the celebration still show the counters', async () => {
+      const { root } = await open([nextTen(62, 'blank'), nextTen(67, 'blank')]);
+      await until(() => padButton(root, 0) !== null);
+      click(padButton(root, 0));
+      expect(root.querySelector('[data-counters]')!.getAttribute('visibility')).toBe('visible');
+      expect(root.querySelectorAll('[data-small-ten]')).toHaveLength(6);
+      expect(root.querySelectorAll('[data-cell="one"]')).toHaveLength(2);
+      expect(root.querySelectorAll('[data-cell="ten"]')).toHaveLength(60);
+      expect(root.querySelectorAll('[data-cell="more"]')).toHaveLength(8);
+      await vi.advanceTimersByTimeAsync(10);
+      click(padButton(root, 1));
+      // A wrong fix: the answer, with the model.
+      expect(root.querySelectorAll('[data-cell="more"]')).toHaveLength(8);
+      // The next question, asked with its picture hidden.
+      await until(() => root.querySelector('[data-counters]')?.getAttribute('visibility') === 'hidden');
+      await until(() => padButton(root, 0) !== null);
+      click(padButton(root, 3));
+      // The celebration: the working frame filled.
+      expect(root.querySelector('.celebrate')).not.toBeNull();
+      expect(root.querySelectorAll('[data-working] ~ [data-counters] [data-cell="one"]')).toHaveLength(10);
     });
   });
 

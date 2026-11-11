@@ -119,6 +119,15 @@ export function padButton(root: HTMLElement, value: number): HTMLElement | null 
   return root.querySelector<HTMLElement>(`.num-btn[data-value="${value}"]`);
 }
 
+/**
+ * The whole page as markup, every element, attribute and piece of text, with only the copy number
+ * `fromMarkup` adds to the theme art's ids taken out: it counts the copies drawn in this document
+ * so far, so two runs in one test differ there and nowhere else that a question decides.
+ */
+export function pageMarkup(root: HTMLElement): string {
+  return root.outerHTML.replace(/(\bid="[^"]+?)-\d+"/g, '$1"').replace(/(url\(#[^)]+?)-\d+\)/g, '$1)');
+}
+
 export function countersVisible(root: HTMLElement): boolean {
   return root.querySelector('[data-counters]')?.getAttribute('visibility') === 'visible';
 }

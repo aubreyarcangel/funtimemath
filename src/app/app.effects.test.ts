@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, type AnswerKind, type QuestionSpec } from '../engine';
 import { padFor, total } from '../games/flash-frame/present';
-import { click, countersVisible, mountApp, planOf, qstep, seeQuestion, setHidden } from './test-support';
+import { click, countersVisible, mountApp, pageMarkup, planOf, qstep, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 const FLASH_MS = 3000;
@@ -193,5 +193,49 @@ describe('Flash frame: nothing in the page gives the quantity away while it is n
     await vi.advanceTimersByTimeAsync(10);
     expect(app.root.querySelector('.ff-stage > .picture')).not.toBeNull();
     expect(app.root.querySelector('[data-cell]')).toBeNull();
+  });
+
+  /**
+   * Every distinct state of the whole page while the counters are not shown, from the tile's tap
+   * until the question has been asked and heard, then just after a wrong count (a delayed check:
+   * unhelped, so "Next one." with nothing revealed). At every tick no hidden counters group holds
+   * anything, and the picture's box is the one it has before the flash. The page is the document's
+   * title and the app's markup, with only the theme art's copy numbers taken out (`pageMarkup`).
+   */
+  async function hiddenPages(q: QuestionSpec, wrong: number) {
+    const { root, speech } = await startFlashQuestion(q, 'check');
+    const box = frameBox(root);
+    const seen: string[] = [];
+    let flashed = false;
+    const look = () => {
+      expect(root.querySelectorAll('[data-counters][visibility="hidden"] *')).toHaveLength(0);
+      expect(frameBox(root)).toEqual(box);
+      if (countersVisible(root)) return void (flashed = true);
+      const html = `${document.title}\n${pageMarkup(root)}`;
+      if (seen.at(-1) !== html) seen.push(html);
+    };
+    for (let t = 0; t < 10_000 && (!root.querySelector('.num-btn') || t < 6000); t += 10) {
+      look();
+      await vi.advanceTimersByTimeAsync(10);
+    }
+    look();
+    tapKey(root, wrong);
+    look();
+    await vi.advanceTimersByTimeAsync(10);
+    look();
+    expect(flashed).toBe(true);
+    expect(speech.texts().at(-1)).toBe('Next one.');
+    return seen;
+  }
+
+  it.each(pairs)('%s: every state of the page while the picture is hidden, through "Look!", the question heard and an unhelped miss, is the same for either quantity', async (_, a, b) => {
+    // A count wrong for both quantities.
+    const wrong = 0;
+    expect([total(a.fact), total(b.fact)]).not.toContain(wrong);
+    const one = await hiddenPages(a, wrong);
+    const two = await hiddenPages(b, wrong);
+    expect(one.length).toBeGreaterThan(2);
+    expect(one).toEqual(two);
+    for (const html of one) expect(html).not.toMatch(/data-cell/);
   });
 });

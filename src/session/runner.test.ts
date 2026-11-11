@@ -223,3 +223,62 @@ describe('session runner: the walk through a session', () => {
     expect(s.step).toEqual(q(blank, 'check'));
   });
 });
+
+describe('session runner: presentation steps a game declares', () => {
+  const bond: QuestionSpec = {
+    skill: 'k-split-to-5',
+    stage: 'counters',
+    itemKey: 'bond:5=2+?',
+    fact: { kind: 'bond', total: 5, part: 2 },
+    frame: 'five-frame',
+    showCounters: true,
+    flashMs: null,
+    equation: 'none',
+    expected: [3],
+    needsHearing: false,
+    makeTen: null,
+  };
+  const steps = (question: QuestionSpec) => (question.stage === 'counters' && question.flashMs === null ? [{ kind: 'tap' } as const, { kind: 'wait', ms: 500 } as const] : []);
+  const presented = (now: number): RunnerEvent => ({ type: 'presented', now });
+
+  it('walks each presentation step before anything is asked; answer time starts when the question is asked', () => {
+    let s = startSession(plan(q(bond)), T0, steps);
+    expect(s.phase).toEqual({ kind: 'present', step: 0 });
+    // Nothing is asked yet: a tap on a number does nothing.
+    expect(step(s, tap(3)).state).toBe(s);
+    s = step(s, presented(T0 + 4000)).state;
+    expect(s.phase).toEqual({ kind: 'present', step: 1 });
+    s = step(s, presented(T0 + 4500)).state;
+    expect(s.phase).toEqual({ kind: 'answer', part: 0, helped: false });
+    const r = step(s, tap(3, T0 + 6000));
+    expect(r.state.phase).toEqual({ kind: 'celebrate' });
+    expect(r.answer).toMatchObject({ skill: 'k-split-to-5', stage: 'counters', itemKey: 'bond:5=2+?', firstTryCorrect: true, responseMs: 1500, kind: 'practice' });
+  });
+
+  it('a question with no presentation steps goes straight on, as before', () => {
+    const s = startSession(plan(q({ ...bond, stage: 'blank', showCounters: false, needsHearing: true })), T0, steps);
+    expect(s.phase).toEqual({ kind: 'answer', part: 0, helped: false });
+    expect(startSession(plan(q(flashed)), T0, steps).phase).toEqual({ kind: 'ready' });
+  });
+
+  it('presentation steps come before a flash, and each next question gets its own', () => {
+    const one = () => [{ kind: 'tap' } as const];
+    let s = startSession(plan(q(flashed), q(bond)), T0, one);
+    expect(s.phase).toEqual({ kind: 'present', step: 0 });
+    s = run(s, [presented(T0), show, flashEnded, tap(7), tap(3), next]).state;
+    expect(s.index).toBe(1);
+    expect(s.phase).toEqual({ kind: 'present', step: 0 });
+  });
+
+  it('presented outside a presentation step is ignored', () => {
+    const s = startSession(plan(q({ ...bond, stage: 'blank' })), T0, steps);
+    expect(step(s, presented(T0)).state).toBe(s);
+  });
+
+  it('a check walks the same steps as practice', () => {
+    const practice = run(startSession(plan(q(bond)), T0, steps), [presented(T0)]).state;
+    const check = run(startSession(plan(q(bond, 'check')), T0, steps), [presented(T0)]).state;
+    expect(check.phase).toEqual(practice.phase);
+    expect(check.phase).toEqual({ kind: 'present', step: 1 });
+  });
+});

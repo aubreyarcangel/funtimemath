@@ -135,6 +135,9 @@ export function present(state: RunnerState): Presentation {
     q.frame === null ? null : { layout: layoutFrame(q.frame, q.showCounters ? total(f) : 0), counters };
   const phase = state.phase;
   switch (phase.kind) {
+    case 'present':
+      // Flash frame declares no presentation steps.
+      return { ...EMPTY, picture: own('hidden'), numerals };
     case 'ready':
       return { ...EMPTY, picture: own('hidden'), numerals, prompt: [LINES.look()] };
     case 'flash':

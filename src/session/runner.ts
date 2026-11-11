@@ -6,7 +6,8 @@
  * when a tap happened and when to move on, and passes the clock in each event.
  *
  * Per question:
- *   ready -> flash (only when the question flashes) -> answer part 0 .. n-1
+ *   present 0 .. k-1 (the game's presentation steps, if it declares any)
+ *   -> ready -> flash (only when the question flashes) -> answer part 0 .. n-1
  *   -> celebrate (right in the end) | moveOn (unhelped miss, or after a second miss)
  * Each part gets its own first try. A wrong first try on a helped question
  * reveals the model (`helped: true`) and the child fixes that part with it in
@@ -17,10 +18,30 @@
  * The plan step's meta is read only as docs/engine.md allows: `kind` is sent
  * back, `hints` decides reveal-and-fix after a wrong first try, and `scored`
  * false skips producing an answer. Nothing before the first answer depends on it.
+ *
+ * A game may declare presentation steps for a question (`PresentSteps`): things
+ * that happen while the question is being presented, before it is asked, such
+ * as the child tapping the counters to split them. The runner only counts
+ * them; the view decides what each one is and sends `presented` when it is done.
+ * They depend only on the question, so a check walks the same steps as practice.
  */
-import type { Answer, PlanStep, QuestionStep, SessionPlan } from '../engine';
+import type { Answer, PlanStep, QuestionSpec, QuestionStep, SessionPlan } from '../engine';
+
+/** One step of presenting a question before it is asked. */
+export type PresentStep =
+  /** Wait, untimed, for the child to tap the picture. */
+  | { readonly kind: 'tap' }
+  /** Let the picture settle (a group moving into place) for `ms`. */
+  | { readonly kind: 'wait'; readonly ms: number };
+
+/** A game's presentation steps for a question. Read only from the question, never from meta. */
+export type PresentSteps = (question: QuestionSpec) => readonly PresentStep[];
+
+const NO_STEPS: PresentSteps = () => [];
 
 export type Phase =
+  /** Presentation step `step` of the game's steps for this question. The view sends `presented` when it is done. */
+  | { readonly kind: 'present'; readonly step: number }
   /** The question is up, the picture not yet shown. The view says its "look" line, then sends `show`. */
   | { readonly kind: 'ready' }
   /** The picture is showing for `question.flashMs`; the view sends `flashEnded`. */
@@ -37,6 +58,8 @@ export type Phase =
   | { readonly kind: 'finished' };
 
 export type RunnerEvent =
+  /** The current presentation step is done (the child tapped, or the picture settled). */
+  | { readonly type: 'presented'; readonly now: number }
   | { readonly type: 'show' }
   | { readonly type: 'flashEnded'; readonly now: number }
   | { readonly type: 'tap'; readonly value: number; readonly now: number }
@@ -66,6 +89,8 @@ export interface RunnerState {
   readonly step: PlanStep | null;
   readonly phase: Phase;
   readonly progress: Progress;
+  /** The game's presentation steps, fixed for the session. */
+  readonly presentSteps: PresentSteps;
 }
 
 export interface StepResult {
@@ -76,17 +101,23 @@ export interface StepResult {
 
 const FRESH: Progress = { firstTryCorrect: true, secondTryCorrect: null, muted: false, askedAt: null, responseMs: null };
 
-function enter(plan: SessionPlan, index: number, now: number): RunnerState {
+function enter(plan: SessionPlan, index: number, now: number, presentSteps: PresentSteps): RunnerState {
   const st = plan.steps[index] ?? null;
-  const base = { plan, index, step: st, progress: FRESH };
+  const base = { plan, index, step: st, progress: FRESH, presentSteps };
   if (!st) return { ...base, phase: { kind: 'finished' } };
   if (st.type === 'playBreak') return { ...base, phase: { kind: 'playBreak' } };
-  if (st.question.flashMs !== null) return { ...base, phase: { kind: 'ready' } };
-  return { ...base, phase: { kind: 'answer', part: 0, helped: false }, progress: { ...FRESH, askedAt: now } };
+  if (presentSteps(st.question).length > 0) return { ...base, phase: { kind: 'present', step: 0 } };
+  return afterPresenting({ ...base, phase: { kind: 'present', step: 0 } }, st, now);
 }
 
-export function startSession(plan: SessionPlan, now: number): RunnerState {
-  return enter(plan, 0, now);
+/** Presenting is done: the flash if the question has one, otherwise the question is asked now. */
+function afterPresenting(state: RunnerState, st: QuestionStep, now: number): RunnerState {
+  if (st.question.flashMs !== null) return { ...state, phase: { kind: 'ready' } };
+  return { ...state, phase: { kind: 'answer', part: 0, helped: false }, progress: { ...state.progress, askedAt: now } };
+}
+
+export function startSession(plan: SessionPlan, now: number, presentSteps: PresentSteps = NO_STEPS): RunnerState {
+  return enter(plan, 0, now, presentSteps);
 }
 
 const same = (state: RunnerState): StepResult => ({ state, answer: null });
@@ -145,6 +176,12 @@ export function step(state: RunnerState, event: RunnerEvent): StepResult {
   const st = state.step;
   const { phase } = state;
   switch (event.type) {
+    case 'presented': {
+      if (phase.kind !== 'present' || st?.type !== 'question') return same(state);
+      const nextStep = phase.step + 1;
+      if (nextStep < state.presentSteps(st.question).length) return same({ ...state, phase: { kind: 'present', step: nextStep } });
+      return same(afterPresenting(state, st, event.now));
+    }
     case 'show':
       return phase.kind === 'ready' ? same({ ...state, phase: { kind: 'flash' } }) : same(state);
     case 'flashEnded':
@@ -176,10 +213,10 @@ export function step(state: RunnerState, event: RunnerEvent): StepResult {
       if (phase.kind === 'showAnswer' && st?.type === 'question') {
         const last = phase.part + 1 >= st.question.expected.length;
         if (!last) return same({ ...state, phase: { kind: 'answer', part: phase.part + 1, helped: false } });
-        return same(enter(state.plan, state.index + 1, event.now));
+        return same(enter(state.plan, state.index + 1, event.now, state.presentSteps));
       }
       if (phase.kind === 'celebrate' || phase.kind === 'moveOn' || phase.kind === 'playBreak') {
-        return same(enter(state.plan, state.index + 1, event.now));
+        return same(enter(state.plan, state.index + 1, event.now, state.presentSteps));
       }
       return same(state);
     }

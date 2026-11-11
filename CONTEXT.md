@@ -89,7 +89,7 @@ A two-row grid of ten boxes, five per row, in which counters sit in structured r
 One row of five boxes, used to see 1 to 5 and to anchor on 5.
 
 **Number bond (part-part-total)**:
-A total and two parts that make it, such as 10 as 6 and 4. Drawn the standard way: the total in a circle on top, the two parts in smaller circles below, each joined to the total by a line, labelled "total" and "part" while a child is learning it. Where an equation beside the bond already labels the total (adding at Make-ten mover's missing stage), the bond is labelled only "part" and "part" (owner decision 2026-11-11). Said with "total", never "whole": "The total is 10. One part is 6. What's the other part?". Includes seeing a total as equal groups ("two groups of four"), without multiplication notation.
+A total and two parts that make it, such as 10 as 6 and 4. Drawn the standard way: the total in a circle on top, the two parts in smaller circles below, each joined to the total by a line, labelled "total" and "part" while a child is learning it. Where an equation beside the bond already labels the total (Make-ten mover's missing stage, and its missing part's numerals stage), the bond is labelled only "part" and "part" (owner decision 2026-11-11). Said with "total", never "whole": "The total is 10. One part is 6. What's the other part?". Includes seeing a total as equal groups ("two groups of four"), without multiplication notation.
 _Avoid_: Fact family, whole
 
 **Join**:

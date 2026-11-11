@@ -2,14 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { buildQuestion, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
-import { partSteps, present } from './present';
+import { partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
 
 const T0 = 1_000;
 const add = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
 function runner(question: QuestionSpec): RunnerState {
   const s: PlanStep = { type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
-  return startSession({ game: 'make-ten-mover', steps: [s] }, T0, undefined, partSteps);
+  return startSession({ game: 'make-ten-mover', steps: [s] }, T0, presentSteps, partSteps);
 }
 const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
 const render = (s: RunnerState) => renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
@@ -105,5 +105,44 @@ describe('Make-ten mover view', () => {
       expect(stage(buildQuestion({ skill: 'g1-add-across-next-ten', stage: s, fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 })), s).toBe(true);
       expect(stage(buildQuestion({ skill: 'g1-next-ten', stage: s, fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 })), s).toBe(true);
     }
+  });
+
+  it('subtracting: the whole is one tap target until tapped; then each group moves with nothing to answer; then the 0 to 10 pad', () => {
+    const q = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'counters', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }, flashMs: 3000 });
+    const states = [[], [moved], [moved, moved], [moved, moved, moved], [moved, moved, moved, tap(8)]].map((e) => render(drive(runner(q), e)));
+    const [before, first, second, asked, celebrated] = states as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    const target = before.querySelector('button[data-present]')!;
+    expect(target).not.toBeNull();
+    expect(target.querySelectorAll('.picture.take-across-ten svg.take-across-ten')).toHaveLength(1);
+    expect(keys(before)).toEqual([]);
+    for (const el of [first, second]) {
+      expect(el.querySelector('[data-present]')).toBeNull();
+      expect(el.querySelectorAll('.moving')).toHaveLength(1);
+      expect(keys(el)).toEqual([]);
+      expect(kept(el)).toBe('11');
+    }
+    expect(first.querySelector('.moving')!.getAttribute('data-from')).toBe('second');
+    expect(second.querySelector('.moving')!.getAttribute('data-from')).toBe('first');
+    expect(asked.querySelector('.moving')).toBeNull();
+    expect(asked.querySelectorAll('[data-cover]')).toHaveLength(1);
+    expect(keys(asked)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    // After the answer the cover lifts.
+    expect(celebrated.querySelectorAll('[data-cover]')).toHaveLength(0);
+    expect(celebrated.querySelector('.celebrate .maths')!.textContent).toBe('14−6=8');
+    // One picture at one size, and the stage marked tall, in every state.
+    expect(new Set(states.map((el) => el.querySelector('.picture svg')!.getAttribute('viewBox'))).size).toBe(1);
+    for (const el of states) expect(el.querySelector('.mtm-stage')!.classList.contains('tall')).toBe(true);
+  });
+
+  it('subtracting, written: the equation and the model’s place, kept hidden and empty', () => {
+    const q = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'missing', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-from-ten' }, flashMs: 3000 });
+    const el = render(runner(q));
+    expect(el.querySelector('.numerals')!.textContent).toBe('14−=8');
+    const room = el.querySelector('.picture.take-across-ten.room')!;
+    expect(room.getAttribute('aria-hidden')).toBe('true');
+    expect(room.querySelectorAll('[data-cell], circle')).toHaveLength(0);
+    const helped = render(drive(runner(q), [tap(5)]));
+    expect(helped.querySelector('.picture.room')).toBeNull();
+    expect(helped.querySelectorAll('.picture.take-across-ten [data-cover]')).toHaveLength(0);
   });
 });

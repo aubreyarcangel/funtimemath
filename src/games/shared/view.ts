@@ -7,13 +7,15 @@ import { h } from '../../ui/dom';
 /** One piece of written maths. */
 export type Token =
   | { readonly kind: 'num'; readonly value: number }
-  | { readonly kind: 'op'; readonly text: '+' | '=' }
+  | { readonly kind: 'op'; readonly text: '+' | '−' | '=' }
   | { readonly kind: 'box' }
   /** "and how many more make": an arrow to the target. */
   | { readonly kind: 'to' };
 
 export const num = (value: number): Token => ({ kind: 'num', value });
 export const plus: Token = { kind: 'op', text: '+' };
+/** The minus sign (U+2212), as written in 14 − 6. */
+export const minus: Token = { kind: 'op', text: '−' };
 export const eq: Token = { kind: 'op', text: '=' };
 export const box: Token = { kind: 'box' };
 

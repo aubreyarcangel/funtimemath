@@ -74,6 +74,13 @@ export const LINES = {
   /** Equal parts, said as groups (no multiplication). There are always two. */
   groupsOf: (part: number, total: number) => line('.', w('two-groups-of', 'Two groups of'), n(part), w('make', 'make'), n(total)),
 
+  /** Subtracting across 10, the take methods: "14 take away 6 is how many?" (the teaching page's line). */
+  takeAwayHowMany: (total: number, take: number): Utterance => [line('?', n(total), w('take-away', 'take away'), n(take), w('is-how-many', 'is how many'))],
+  /** Subtracting across 10, the missing part: "6 and how many make 14?" (the teaching page's line). */
+  andHowManyMake: (part: number, total: number): Utterance => [line('?', n(part), w('and-how-many-make', 'and how many make'), n(total))],
+  /** ☐ + 8 = 14 read aloud: "How many and 8 make 14?" */
+  howManyAndMake: (part: number, total: number): Utterance => [line('?', w('how-many-and', 'How many and'), n(part), w('make', 'make'), n(total))],
+
   /** Make-ten mover, counters stage: both numbers, as the question starts. */
   hereAreTwo: (a: number, b: number) => line('.', w('here-are', 'Here are'), n(a), w('and', 'and'), n(b)),
   /** "8 needs how many to make 10?": how many of the second number fill the ten. */
@@ -180,6 +187,16 @@ export function allSampleUtterances(): Utterance[] {
     for (let b = more + 1; b <= 9 && value + b < 100; b++) {
       out.push([LINES.hereAreTwo(value, b)], [LINES.pictureTwo(value, b)], [LINES.makeHowMany(value, b)], [LINES.makeHowMany(ten, b - more)]);
       out.push([LINES.makes(value, b, value + b)], [LINES.makes(ten, b - more, value + b)], LINES.missingSee(value, value + b), [LINES.itIs(value + b)]);
+    }
+  }
+  // Subtracting across 10: totals 11 to 18, take 2 to 9, the difference under 10.
+  for (let total = 11; total <= 18; total++) {
+    out.push([LINES.hereAre(total)], [LINES.pictureNumber(total)]);
+    for (let take = total - 9; take <= 9; take++) {
+      const left = total - take;
+      out.push(LINES.takeAwayHowMany(total, take), LINES.andHowManyMake(take, total), LINES.howManyAndMake(left, total), LINES.bondAsk(total, left));
+      out.push([LINES.letsLookTogether(), ...LINES.takeAwayHowMany(total, take)], [LINES.pictureNumber(total), ...LINES.takeAwayHowMany(total, take)]);
+      out.push([LINES.itIs(left)], [LINES.itIs(take)], [LINES.makes(take, left, total)]);
     }
   }
   for (let ones = 1; ones <= 9; ones++) {

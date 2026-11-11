@@ -1,13 +1,14 @@
 /**
  * The Make-ten mover view: draws a Presentation as DOM. It adds nothing of its
  * own before an answer, so what the child sees is decided by present() alone.
- * The only movement is the group filling the ten, between the two parts.
+ * The only movements are the group filling the ten, between the two parts,
+ * and, when subtracting, the groups leaving, after the tap and before the question.
  *
  * A total above 20 is answered on the tens and ones pad, drawn here with
  * nothing picked; the app listens to it (attachTensOnesPad) and starts it
  * afresh for a fix and for the next question.
  */
-import { renderMakeTen, renderTensAndOnes } from '../../pictures';
+import { renderMakeTen, renderTakeAcrossTen, renderTensAndOnes } from '../../pictures';
 import { h } from '../../ui/dom';
 import { NO_PICK } from '../shared/tens-ones-pad';
 import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
@@ -15,11 +16,17 @@ import { renderCelebration, renderPad, renderTokens, type Decor } from '../share
 import { TENS_ONES, type Picture, type Presentation } from './present';
 
 function svgOf(doc: Document, p: Picture): SVGSVGElement {
-  return p.kind === 'make-ten' ? renderMakeTen(doc, p.layout, p.state) : renderTensAndOnes(doc, p.layout, { counters: p.counters });
+  if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state);
+  if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state);
+  return renderTensAndOnes(doc, p.layout, { counters: p.counters });
 }
 
 function picture(doc: Document, p: Picture): HTMLElement {
-  return h(doc, 'div', { class: `picture ${p.kind}` }, svgOf(doc, p));
+  const drawn = h(doc, 'div', { class: `picture ${p.kind}` }, svgOf(doc, p));
+  // Subtracting: the whole is tapped to start, as in Bond builder; one big target, the picture itself.
+  return p.kind === 'take-across-ten' && p.tap
+    ? h(doc, 'button', { class: 'split-tap', type: 'button', 'data-present': '', 'aria-label': 'Start' }, drawn)
+    : drawn;
 }
 
 /** The model's place, kept hidden and empty while the model is not shown. */
@@ -27,8 +34,11 @@ function place(doc: Document, p: Picture): HTMLElement {
   return h(doc, 'div', { class: `picture ${p.kind} room`, 'aria-hidden': 'true' }, svgOf(doc, p));
 }
 
-/** Within 100 the picture has a row of small tens on top, so it is taller than two ten frames. */
-const tall = (p: Picture | null) => p !== null && (p.kind === 'tens-and-ones' || p.layout.tens > 0);
+/**
+ * Taller than two ten frames: within 100 the picture has a row of small tens on
+ * top, and the subtracting picture has the taken counters' place above its frames.
+ */
+const tall = (p: Picture | null) => p !== null && (p.kind !== 'make-ten' || p.layout.tens > 0);
 
 export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor): HTMLElement {
   const cls = `mtm-stage${p.written ? ' written' : ''}${tall(p.picture ?? p.modelPlace) ? ' tall' : ''}`;

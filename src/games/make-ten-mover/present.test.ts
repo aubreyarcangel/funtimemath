@@ -218,12 +218,7 @@ describe('Make-ten mover: what it can present', () => {
     }
   });
 
-  it('nothing else: not subtracting across 10 (not built yet), not another game’s question, not a wrong answer key', () => {
-    for (const fact of factsForSkill('g1-subtract-across-10')) {
-      for (const stage of ['counters', 'blank', 'numerals', 'missing'] as const) {
-        expect(canPresent(buildQuestion({ skill: 'g1-subtract-across-10', stage, fact, flashMs: 3000 })), `${stage}`).toBe(false);
-      }
-    }
+  it('nothing else: not another game’s question, not a wrong answer key (subtracting across 10: subtract.test.ts)', () => {
     expect(canPresent(buildQuestion({ skill: 'k-split-to-10', stage: 'counters', fact: { kind: 'bond', total: 7, part: 2 }, flashMs: 3000 }))).toBe(false);
     expect(canPresent({ ...add(8, 6), expected: [14] })).toBe(false);
     expect(canPresent({ ...add(8, 6, 'missing'), expected: [14] })).toBe(false);

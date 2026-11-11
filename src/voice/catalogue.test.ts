@@ -32,6 +32,17 @@ describe('spoken line catalogue', () => {
     expect(utteranceText([LINES.pictureTwo(8, 6), LINES.makeHowMany(8, 6)])).toBe('Picture 8 and 6. 8 and 6 make how many?');
   });
 
+  it('says subtracting across 10 in the teaching page’s words, and in no other "take away" phrasing', () => {
+    expect(utteranceText(LINES.takeAwayHowMany(14, 6))).toBe('14 take away 6 is how many?');
+    expect(utteranceText(LINES.andHowManyMake(6, 14))).toBe('6 and how many make 14?');
+    expect(utteranceText(LINES.howManyAndMake(8, 14))).toBe('How many and 8 make 14?');
+    const takeAway = allSampleUtterances()
+      .map(utteranceText)
+      .filter((t) => /take away/i.test(t));
+    expect(takeAway.length).toBeGreaterThan(0);
+    for (const t of takeAway) expect(t).toMatch(/^(?:Let's look together\. |Picture \d+\. )?\d+ take away \d+ is how many\?$/);
+  });
+
   it('uses the same text for the same piece key everywhere, so one clip per piece can stand in', () => {
     const seen = new Map<string, string>();
     const pieces: Piece[] = allSampleUtterances().flatMap((u) => u.flatMap((l) => [...l.pieces]));

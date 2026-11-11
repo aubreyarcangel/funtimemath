@@ -5,7 +5,7 @@ import { click, mountApp, sparkleReadyForMakeTen, sparkleWithMakeTen } from './t
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';
-const MAKE_TEN_SKILLS = ['g1-add-across-10', 'g1-subtract-across-10', 'g1-next-ten', 'g1-add-across-next-ten'];
+const MAKE_TEN_SKILLS = ['g1-add-across-10', 'g1-subtract-across-10', 'g1-subtract-from-ten', 'g1-subtract-missing-part', 'g1-next-ten', 'g1-add-across-next-ten'];
 
 function open(profile: 'rex' | 'sparkle', save: string | null) {
   const storage = createMemoryStorage();

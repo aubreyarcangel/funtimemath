@@ -154,7 +154,7 @@ describe('Make-ten mover view', () => {
   });
 
   it('subtracting, written: the equation and the model’s place, kept hidden and empty', () => {
-    const q = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'missing', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-from-ten' }, flashMs: 3000 });
+    const q = buildQuestion({ skill: 'g1-subtract-from-ten', stage: 'missing', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-from-ten' }, flashMs: 3000 });
     const el = render(runner(q));
     expect(el.querySelector('.numerals')!.textContent).toBe('14−=8');
     const room = el.querySelector('.picture.take-across-ten.room')!;
@@ -176,7 +176,7 @@ describe('a hidden room shows nothing', () => {
       buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'numerals', fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 }),
       buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'missing', fact: { kind: 'add-across', a: 22, b: 9 }, flashMs: 3000 }),
       buildQuestion({ skill: 'g1-next-ten', stage: 'missing', fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 }),
-      buildQuestion({ skill: 'g1-subtract-across-10', stage: 'numerals', fact: { kind: 'subtract', total: 14, take: 6, method: 'missing-part' }, flashMs: 3000 }),
+      buildQuestion({ skill: 'g1-subtract-missing-part', stage: 'numerals', fact: { kind: 'subtract', total: 14, take: 6, method: 'missing-part' }, flashMs: 3000 }),
     ];
     let visibleInRoom = 0;
     for (const q of written) {

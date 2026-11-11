@@ -7,12 +7,14 @@ import { GROUP_MOVE_MS, canPresent, padFor, partSteps, present, presentSteps, ty
 
 const T0 = 9_000_000;
 const SKILL = 'g1-subtract-across-10';
+/** Each method is its own skill (rules R76 to R79). */
+const SKILL_OF = { 'take-to-ten': 'g1-subtract-across-10', 'take-from-ten': 'g1-subtract-from-ten', 'missing-part': 'g1-subtract-missing-part' } as const;
 const METHODS: readonly SubtractMethod[] = ['take-to-ten', 'take-from-ten', 'missing-part'];
 const STAGES = ['counters', 'blank', 'numerals', 'missing'] as const;
 
 /** The engine's own question for total − take by a method, at a stage. */
 const sub = (total: number, take: number, method: SubtractMethod, stage: Stage = 'counters'): QuestionSpec =>
-  buildQuestion({ skill: SKILL, stage, fact: { kind: 'subtract', total, take, method }, flashMs: 3000 });
+  buildQuestion({ skill: SKILL_OF[method], stage, fact: { kind: 'subtract', total, take, method }, flashMs: 3000 });
 
 function stepOf(question: QuestionSpec, kind: AnswerKind): PlanStep {
   const helped = kind === 'practice' || kind === 'warmup';

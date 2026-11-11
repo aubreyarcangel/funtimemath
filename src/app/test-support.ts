@@ -5,6 +5,7 @@
  * behaves as in a browser: a line cut off by `cancel()` gets an error event.
  */
 import {
+  SKILLS,
   buildQuestion,
   createChildState,
   createMemoryStorage,
@@ -206,7 +207,7 @@ export function sparkleReadyForMakeTen(now: number): string {
   const raw = JSON.parse(sparkleWithMakeTen());
   const today = dayNumber(now);
   for (const [id, skill] of Object.entries(raw.skills) as [string, { stages: Record<string, object>; placement?: unknown }][]) {
-    if (['g1-add-across-10', 'g1-subtract-across-10', 'g1-next-ten', 'g1-add-across-next-ten'].includes(id)) continue;
+    if (SKILLS.some((d) => d.id === id && d.game === 'make-ten-mover')) continue;
     if (id.startsWith('k-')) skill.placement = { status: 'passed', results: [true, true, true, true, true], day: today - 20, track: 'mastered' };
     for (const stage of Object.keys(skill.stages)) {
       skill.stages[stage] = { ...skill.stages[stage], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 15, checksPassed: 3, masteredDay: today - 5 };

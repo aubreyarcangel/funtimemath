@@ -8,7 +8,7 @@ const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';
 
 const sub = (total: number, take: number, method: SubtractMethod, stage: Stage = 'counters'): QuestionSpec =>
-  buildQuestion({ skill: 'g1-subtract-across-10', stage, fact: { kind: 'subtract', total, take, method }, flashMs: 3000 });
+  buildQuestion({ skill: (({ 'take-to-ten': 'g1-subtract-across-10', 'take-from-ten': 'g1-subtract-from-ten', 'missing-part': 'g1-subtract-missing-part' }) as const)[method], stage, fact: { kind: 'subtract', total, take, method }, flashMs: 3000 });
 
 async function openSubtract(questions: QuestionSpec[], kind: AnswerKind = 'practice', options: { reducedMotion?: boolean } = {}) {
   const storage = createMemoryStorage();

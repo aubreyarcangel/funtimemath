@@ -413,6 +413,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* A written adding question keeps its panel the height it has with the work in it, so the equation
    does not move when the work joins it. */
 .mtm-stage.written .numerals { min-height: calc(1.54em + 8px); box-sizing: border-box; }
+.mtm-stage .numerals.with-work.labelled { padding-bottom: 0.42em; }
+.mtm-stage.written .numerals.labelled { min-height: calc(1.92em + 8px); }
 .numerals.with-work > .tok + .work { margin-left: 0.5em; }
 .celebrate .maths.work .work-steps { font-size: 0.62em; }
 .celebrate .maths.work .work-bond svg.bond { height: 1.65em; }

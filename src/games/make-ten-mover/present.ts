@@ -124,8 +124,17 @@ function shapeOf(q: QuestionSpec): Shape | null {
 const BUILT: Readonly<Record<string, { kind: Fact['kind']; from: number; to: number }>> = {
   'g1-add-across-10': { kind: 'add', from: 2, to: 9 },
   'g1-subtract-across-10': { kind: 'subtract', from: 11, to: 18 },
+  'g1-subtract-from-ten': { kind: 'subtract', from: 11, to: 18 },
+  'g1-subtract-missing-part': { kind: 'subtract', from: 11, to: 18 },
   'g1-add-across-next-ten': { kind: 'add-across', from: 21, to: 89 },
   'g1-next-ten': { kind: 'next-ten', from: 21, to: 99 },
+};
+
+/** The one method each subtracting skill asks. */
+const METHOD_OF: Readonly<Record<string, SubtractFact['method']>> = {
+  'g1-subtract-across-10': 'take-to-ten',
+  'g1-subtract-from-ten': 'take-from-ten',
+  'g1-subtract-missing-part': 'missing-part',
 };
 
 /** The next ten after n: 70 for 65. */
@@ -145,6 +154,8 @@ export function canPresent(q: QuestionSpec): boolean {
   const f = q.fact;
   const built = BUILT[q.skill];
   if (!built || f.kind !== built.kind || (f.kind !== 'add' && f.kind !== 'add-across' && f.kind !== 'next-ten' && f.kind !== 'subtract')) return false;
+  // Each subtracting skill is one method (rules R76 to R79).
+  if (f.kind === 'subtract' && METHOD_OF[q.skill] !== f.method) return false;
   const first = f.kind === 'next-ten' ? f.n : f.kind === 'subtract' ? f.total : f.a;
   if (first < built.from || first > built.to || first % 10 === 0) return false;
   const shape = shapeOf(q);

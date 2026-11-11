@@ -82,6 +82,15 @@ function range(from: number, to: number): number[] {
   return out;
 }
 
+/** Totals 11 to 18, take 2 to 9, the difference under 10, by one method. */
+function subtractFacts(method: SubtractMethod): Fact[] {
+  return range(11, 18).flatMap((total) =>
+    range(2, 9)
+      .filter((take) => total - take < 10)
+      .map((take) => ({ kind: 'subtract', total, take, method }) as const),
+  );
+}
+
 function enumerateFacts(skill: SkillId): Fact[] {
   switch (skill) {
     case 'k-see-to-5':
@@ -112,14 +121,13 @@ function enumerateFacts(skill: SkillId): Fact[] {
           .filter((b) => a + b > 10)
           .map((b) => ({ kind: 'add', a, b }) as const),
       );
-    case 'g1-subtract-across-10': {
-      const methods: SubtractMethod[] = ['take-to-ten', 'take-from-ten', 'missing-part'];
-      return range(11, 18).flatMap((total) =>
-        range(2, 9)
-          .filter((take) => total - take < 10)
-          .flatMap((take) => methods.map((method) => ({ kind: 'subtract', total, take, method }) as const)),
-      );
-    }
+    // One method per skill, the make 10 strategy first (rules R76 to R79).
+    case 'g1-subtract-across-10':
+      return subtractFacts('take-to-ten');
+    case 'g1-subtract-from-ten':
+      return subtractFacts('take-from-ten');
+    case 'g1-subtract-missing-part':
+      return subtractFacts('missing-part');
     case 'g1-next-ten':
       return range(21, 99)
         .filter((n) => n % 10 !== 0)

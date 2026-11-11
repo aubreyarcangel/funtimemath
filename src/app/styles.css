@@ -490,12 +490,20 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 
 /* ---------- Play break: little ones of the theme's kind to tap */
 .play-break { position: absolute; inset: 0; }
+/* The play break is not a question: the child's world comes back, in stickers, with sticker buttons. */
+.session[data-scene="world"] .scene { background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-low) 72%); }
+.session[data-scene="world"] .scene > .layer { display: block; }
+.session[data-scene="world"] .topbar .icon-btn { border: 5px solid var(--sticker-ink); box-shadow: 0 6px 0 var(--sticker-ink); }
+.session[data-scene="world"] .topbar .icon-btn:active { box-shadow: 0 2px 0 var(--sticker-ink); }
+.session[data-scene="world"] .topbar .who { border-color: var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink); }
+/* Each floater is a white sticker disc, an ink outline and a hard ink drop, with a little one drawn flat on it
+   (its drop a shape, not a filter: app.ts). Only the disc's transform moves, so nothing inside is redrawn. */
 .floater {
-  position: absolute; width: clamp(110px, 17vmin, 160px); height: clamp(110px, 17vmin, 160px); border: 0; padding: 8px;
-  border-radius: 50%; background: rgba(255, 255, 255, 0.55); box-shadow: 0 6px 0 rgba(255, 255, 255, 0.35);
+  position: absolute; width: clamp(110px, 17vmin, 160px); height: clamp(110px, 17vmin, 160px); padding: 8px;
+  border-radius: 50%; background: #fff; border: 5px solid var(--sticker-ink); box-shadow: 0 6px 0 var(--sticker-ink);
 }
 .floater svg { display: block; width: 100%; height: 100%; }
-.play-break .floater { animation: drift 3s ease-in-out infinite alternate; }
+.play-break .floater { animation: drift 3s ease-in-out infinite alternate; will-change: transform; }
 .play-break .floater[data-pop] { animation: tapped .35s cubic-bezier(.3, 1.8, .5, 1); background: #fff6b0; }
 .play-break .floater.pos-0 { left: 20%; top: 4%; }
 .play-break .floater.pos-1 { left: 46%; top: 2%; animation-duration: 2.6s; }

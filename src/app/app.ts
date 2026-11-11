@@ -35,7 +35,7 @@ import {
   type Hatched,
 } from '../rewards';
 import { currentPresentStep, type RunnerEvent } from '../session';
-import { drawCreature, findCreature, pickerWorld, type Creature, type Theme } from '../theme';
+import { drawCreature, findCreature, flatSticker, pickerWorld, type Creature, type Theme } from '../theme';
 import { h } from '../ui/dom';
 import {
   LINES,
@@ -542,11 +542,12 @@ export function createApp(deps: AppDeps): void {
     };
 
     const renderBreak = () => {
-      // Little ones of the theme's kind, one from each family in turn, to tap.
+      // Little ones of the theme's kind, one from each family in turn, to tap. They drift all the time,
+      // so each is drawn flat: its sticker drop is a shape, not a filter to recompute as it moves.
       const families = theme.hatchlingFamilies;
       const floaters = Array.from({ length: 6 }, (_, i) => {
         const colours = families.length > 0 ? families[i % families.length]!.colours : undefined;
-        const f = button(`floater pos-${i}`, 'Tap', renderCreature(doc, theme.world, colours), () => {
+        const f = button(`floater pos-${i}`, 'Tap', fromMarkup(doc, flatSticker(theme.world.character('happy', colours))), () => {
           if (f.dataset.pop) return;
           f.dataset.pop = '1';
           setTimeout(() => {
@@ -583,6 +584,8 @@ export function createApp(deps: AppDeps): void {
       if (play.finished) return showRest(play);
       const phase = play.runner.phase;
       const key = `${play.runner.index}:${JSON.stringify(phase)}`;
+      // A question stands on one flat, calm colour; the play break is back in the child's world.
+      stage.dataset.scene = phase.kind === 'playBreak' ? 'world' : 'calm';
       if (phase.kind === 'playBreak') {
         if (!main.querySelector('.play-break')) renderBreak();
       } else {

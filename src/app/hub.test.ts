@@ -39,6 +39,7 @@ function rexWithBondBuilderSuggested(): ChildState {
       s = { ...s, skills: { ...s.skills, [def.id]: { ...sk, stages: { ...sk.stages, [st]: { ...sk.stages[st]!, status: 'mastered' } } } } };
     }
   }
+  if (unfinishedIn(s, 'flash-frame') >= unfinishedIn(s, 'bond-builder')) throw new Error('cannot give Bond builder the most unfinished stages');
   return s;
 }
 

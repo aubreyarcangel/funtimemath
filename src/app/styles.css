@@ -567,11 +567,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 
 /* ---------- Ask a grown-up */
 .grown-up .big-art { flex: 1; display: flex; align-items: center; justify-content: center; }
+/* A white sticker disc, like the rest card: an ink outline and a hard ink drop, with a grown-up and a child in it. */
 .grown-up .bubble {
   display: flex; align-items: center; justify-content: center; width: clamp(200px, 40vmin, 340px); height: clamp(200px, 40vmin, 340px);
-  font-size: clamp(110px, 24vmin, 200px); border-radius: 50%; background: rgba(255, 255, 255, 0.92); border: 6px solid #fff;
-  box-shadow: 0 10px 0 var(--lift), 0 26px 50px var(--glow);
+  border-radius: 50%; background: #fff; border: 6px solid var(--sticker-ink);
+  box-shadow: 0 10px 0 var(--sticker-ink);
 }
+.grown-up .bubble svg { display: block; width: 80%; height: 80%; }
 .grown-up .big-art { animation: rise .6s cubic-bezier(.3, 1.5, .5, 1) both; }
 
 /* ---------- Keyframes */

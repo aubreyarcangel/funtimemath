@@ -65,6 +65,10 @@ describe('the app', () => {
     click(root.querySelector('.card.sparkle'));
     expect(root.querySelector('.grown-up')).not.toBeNull();
     expect(root.querySelector('.tile')).toBeNull();
+    // Its big picture is a sticker drawing (a grown-up and a child, and a question), not an emoji.
+    const art = root.querySelector('.grown-up .big-art')!;
+    expect(art.textContent).toBe('');
+    expect(art.querySelector('svg')!.outerHTML).toContain('stroke="#2b2340"');
     expect(storage.getItem('funtimemath:profile:sparkle')).toBe(newer);
   });
 });

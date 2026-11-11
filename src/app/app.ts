@@ -35,7 +35,7 @@ import {
   type Hatched,
 } from '../rewards';
 import { currentPresentStep, type RunnerEvent } from '../session';
-import { drawCreature, findCreature, flatSticker, pickerWorld, type Creature, type Theme } from '../theme';
+import { drawCreature, findCreature, flatSticker, grownUpArt, pickerWorld, type Creature, type Theme } from '../theme';
 import { h } from '../ui/dom';
 import {
   LINES,
@@ -390,7 +390,7 @@ export function createApp(deps: AppDeps): void {
       'grown-up',
       profile.theme,
       h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back', ICONS.back, showPicker), nameTag(profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
-      h(doc, 'div', { class: 'big-art', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'bubble' }, '🧑‍🏫')),
+      h(doc, 'div', { class: 'big-art', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'bubble' }, fromMarkup(doc, grownUpArt))),
       renderCharacter(doc, profile.theme.world),
     );
     void sayScreen([hello, ...line]);

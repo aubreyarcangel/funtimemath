@@ -137,6 +137,39 @@ describe('Make-ten mover the other way, in the running app', () => {
       expect(await pages(other(7, 5, 'blank'), 'check', 0)).toEqual(a);
     });
 
+    /** Every distinct markup of the picture (its kept place at a written stage), asked and through an unhelped miss. */
+    async function pictures(q: QuestionSpec) {
+      const { root, said } = await open([q], 'check');
+      const seen: string[] = [];
+      const look = () => {
+        const pics = [...root.querySelectorAll('.mtm-stage .picture')];
+        for (const p of pics) expect(p.querySelectorAll('[data-cell]'), q.itemKey).toHaveLength(0);
+        const html = pics.map((p) => pageMarkup(p as HTMLElement)).join('');
+        if (seen.at(-1) !== html) seen.push(html);
+      };
+      for (let t = 0; t < 2000 || padButton(root, 0) === null; t += 10) {
+        look();
+        await vi.advanceTimersByTimeAsync(10);
+      }
+      look();
+      // 0 is wrong for every fact and stage (no total and no first number is 0).
+      click(padButton(root, 0));
+      look();
+      await vi.advanceTimersByTimeAsync(10);
+      look();
+      expect(said().at(-1)).toBe('Next one.');
+      return seen;
+    }
+
+    it('blank, numerals and missing: the picture\'s markup is the same for 9 + 6, 4 + 9, 7 + 5, 8 + 3 and 9 + 2, asked and after an unhelped miss, with no counter', async () => {
+      for (const stage of ['blank', 'numerals', 'missing'] as const) {
+        const first = await pictures(other(9, 6, stage));
+        expect(first.length, stage).toBeGreaterThan(0);
+        expect(first.every((html) => html.includes('picture make-ten')), stage).toBe(true);
+        for (const [a, b] of [[4, 9], [7, 5], [8, 3], [9, 2]] as const) expect(await pictures(other(a, b, stage)), `${a} + ${b} ${stage}`).toEqual(first);
+      }
+    });
+
     it('numerals and missing stages: the model\'s kept place holds no counter', async () => {
       for (const stage of ['numerals', 'missing'] as const) {
         const seen = await pages(other(9, 6, stage), 'check', 0);

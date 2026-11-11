@@ -29,7 +29,7 @@ import {
   type SkillId,
 } from './index';
 import { factKey } from './items';
-import { at, ok, passAllGates, passGate, play } from './test-helpers';
+import { at, miss, ok, passAllGates, passGate, play } from './test-helpers';
 
 const NOW = at(2026, 11, 11);
 const FIRST: SkillId = 'g1-add-across-10';
@@ -105,6 +105,27 @@ describe('adding across 10 the other way: the skill and when it opens', () => {
       }
     }
     expect(asked).toBeGreaterThan(0);
+  });
+});
+
+describe('adding across 10 the other way: when the first way slips after it has opened', () => {
+  it('it stays open with its progress, as each later subtracting method does; the first way goes back to practice', () => {
+    let s = passAllGates(sparkleAdding(), FIRST, SUPPORT, NOW);
+    s = passGate(s, OTHER, 'counters', NOW);
+    const before = s.skills[OTHER];
+    const next = at(2026, 11, 12);
+    expect(dueChecks(s, next).some((c) => c.skill === FIRST && c.stage === 'missing')).toBe(true);
+    // A failed delayed check on the first way's missing stage: a slip.
+    s = play(s, FIRST, 'missing', miss(DEFAULTS.checkLength), next, 'check').state;
+    expect(s.skills[FIRST]!.stages.missing!.status).toBe('practice');
+    expect(s.skills[FIRST]!.stages.missing!.slips).toBe(1);
+    // The other way is untouched: still open, its counters gate still passed, its blank stage in practice.
+    expect(s.skills[OTHER]).toEqual(before);
+    expect(open(s, OTHER)).toBe(true);
+    expect(s.skills[OTHER]!.stages.blank!.status).toBe('practice');
+    // And it is still planned.
+    const asked = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => planSession(s, 'make-ten-mover', next, seededRng(seed)).steps).filter((st) => st.type === 'question' && st.question.skill === OTHER);
+    expect(asked.length).toBeGreaterThan(0);
   });
 });
 

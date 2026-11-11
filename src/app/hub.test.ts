@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createChildState, recordAnswer, skillsForGrade, type ChildState, type GameId, type SkillId } from '../engine';
+import { createChildState, planSession, recordAnswer, seededRng, skillsForGrade, unlockedGames, type ChildState, type GameId, type SkillId } from '../engine';
 import { hubGames } from './hub';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
@@ -64,5 +64,36 @@ describe('the hub', () => {
 
   it('highlights nothing when nothing is built and unlocked', () => {
     expect(hubGames(createChildState('rex'), NOW, ['make-ten-mover'])).toEqual({ games: [], highlighted: null });
+  });
+});
+
+describe('a grade 1 child who fails every placement (engine.md, Interpretation 39)', () => {
+  /** Four wrong placement answers to every kindergarten skill, in list order. */
+  function failEveryPlacement(): ChildState {
+    let s = createChildState('sparkle');
+    for (const def of skillsForGrade('K')) {
+      for (let i = 0; i < 4; i++) {
+        s = recordAnswer(s, { skill: def.id, stage: 'counters', itemKey: 'x', firstTryCorrect: false, kind: 'placement', muted: false, responseMs: 1 }, NOW).state;
+      }
+    }
+    return s;
+  }
+  const all: GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover'];
+
+  it('starts as a new kindergarten child does: Flash frame only, practising k-see-to-5 counters', () => {
+    const s = failEveryPlacement();
+    expect(skillsForGrade('K').every((d) => s.skills[d.id]!.placement?.status === 'failed')).toBe(true);
+    expect(unlockedGames(s)).toEqual(['flash-frame']);
+    expect(hubGames(s, NOW, all)).toEqual({ games: ['flash-frame'], highlighted: 'flash-frame' });
+    const plan = planSession(s, 'flash-frame', NOW, seededRng(1));
+    const asked = new Set(plan.steps.flatMap((st) => (st.type === 'question' ? [`${st.question.skill}/${st.question.stage}/${st.meta.kind}`] : [])));
+    expect([...asked]).toEqual(['k-see-to-5/counters/practice']);
+  });
+
+  it('Bond builder opens once k-see-to-5 passes counters', () => {
+    const s = passCounters(failEveryPlacement(), 'k-see-to-5');
+    expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
+    expect(hubGames(s, NOW, all).games).toEqual(['flash-frame', 'bond-builder']);
+    expect(s.skills['k-join-to-5']!.stages.counters!.status).toBe('practice');
   });
 });

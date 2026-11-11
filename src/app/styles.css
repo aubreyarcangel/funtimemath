@@ -400,6 +400,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   content: attr(data-label); position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
   margin-top: 0.06em; font-size: 0.26em; line-height: 1; font-weight: 800; color: var(--ink-soft); white-space: nowrap;
 }
+/* A box sits a little higher than a numeral's line: its label moves down to line up with theirs. */
+.tok.box[data-label]::after { margin-top: 0.42em; }
 .numerals.labelled { padding-bottom: 0.42em; }
 /* Make-ten mover's work (R56 to R58): the bond of the number broken apart and the two steps in order,
    beside the equation (or in its place), and on the celebration card. */

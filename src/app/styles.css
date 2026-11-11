@@ -1,6 +1,8 @@
 /*
- * Bright worlds, chunky pieces, a calm maths panel. System rounded type, no web fonts.
- * iPad Safari landscape first; large touch targets.
+ * Bright worlds drawn as bold stickers (owner's choice, issue #19, direction B: ink outlines,
+ * white sticker edges, hard ink drops), and plain, calm question screens: a flat colour, no world,
+ * a small calm character in the corner, plain keys, so the maths picture is the loudest thing.
+ * System rounded type, no web fonts. iPad Safari landscape first; large touch targets.
  *
  * Motion: only the picker, the hub, the rest card, the ask-a-grown-up card, the
  * celebration and its burst, the play break, the character's happy pose and
@@ -25,6 +27,9 @@
   --pad-r: env(safe-area-inset-right, 0px);
   --pad-b: env(safe-area-inset-bottom, 0px);
   --pad-l: env(safe-area-inset-left, 0px);
+  /* The sticker style's ink (the theme's INK) and the question screens' quiet key edge. */
+  --sticker-ink: #2b2340;
+  --quiet-edge: #c3c9dd;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
@@ -62,9 +67,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* In a session the world steps back: softer, so the maths panel is what the eye finds. */
 /* A veil softens the world behind the panel. A world whose character is lighter than it (data-stands)
    keeps the veil off the ground, so what stands behind the character stays deep. */
-.session .scene::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.22); }
-.session[data-stands="lighter"] .scene::after { background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.22) 40%, rgba(255, 255, 255, 0) 56%); }
-.session .scene .edge { height: 34%; }
+/* A question screen has no world at all (owner's choice, issue #19): one flat, calm colour. */
+.session .scene { background: var(--calm, #fff6e4); }
+.session .scene > .layer { display: none; }
 
 /* ---------- The character: drawn in one pose at a time, the screen's data-mood (see setMood). */
 .character { position: absolute; z-index: 1; aspect-ratio: 1; pointer-events: none; }
@@ -75,26 +80,24 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .topbar { display: flex; align-items: center; gap: 14px; min-height: 80px; }
 .topbar .spacer { flex: 1; }
 .icon-btn {
-  width: 76px; height: 76px; border-radius: 26px; border: 0; padding: 0; color: var(--ink);
-  background: rgba(255, 255, 255, 0.9); display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: 0 6px 0 var(--lift), 0 10px 20px var(--glow);
+  width: 76px; height: 76px; border-radius: 24px; border: 5px solid var(--sticker-ink); padding: 0; color: var(--sticker-ink);
+  background: #fff; display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 0 var(--sticker-ink);
 }
 .icon-btn svg { width: 46px; height: 46px; }
-.icon-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--lift), 0 4px 10px var(--glow); }
+.icon-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--sticker-ink); }
 .who {
-  padding: 8px 24px; border-radius: 999px; font-size: 30px; font-weight: 900; color: #fff; letter-spacing: .02em;
-  background: var(--profile); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22); box-shadow: 0 5px 0 color-mix(in srgb, var(--profile) 62%, #000);
+  padding: 4px 22px; border-radius: 999px; font-size: 30px; font-weight: 900; color: #fff; letter-spacing: .02em;
+  background: var(--profile); border: 4px solid var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink);
 }
 .big-btn {
-  min-height: 88px; min-width: 200px; padding: 0 40px; border-radius: 44px; border: 5px solid rgba(255, 255, 255, 0.7);
+  min-height: 88px; min-width: 200px; padding: 0 40px; border-radius: 44px; border: 5px solid var(--sticker-ink);
   font-size: 40px; font-weight: 900; color: #fff; background: var(--profile);
   display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25), 0 14px 26px var(--glow);
-  box-shadow: 0 8px 0 color-mix(in srgb, var(--profile) 60%, #000), 0 14px 26px var(--glow);
+  box-shadow: 0 8px 0 var(--sticker-ink);
 }
 .big-btn svg { width: 54px; height: 54px; }
-.big-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+.big-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--sticker-ink); }
 
 /* ---------- Picker: two windows into the children's worlds */
 .picker .title { margin: 0 0 3vh; text-align: center; line-height: 1; font-weight: 900; }
@@ -154,32 +157,31 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    game's name on a white pill in the game's ink (--game-ink); app.md, Interpretation 40. The white edge stays on
    every tile, so the highlight's gold ring, outside it, reads on any colour. */
 .tile {
-  position: relative; width: min(40vmin, 340px); aspect-ratio: 1.2; border-radius: 36px; padding: 0;
-  background: var(--game, var(--panel)); border: 6px solid #fff;
+  position: relative; width: min(40vmin, 340px); aspect-ratio: 1.2; border-radius: 34px; padding: 0;
+  background: #fff; border: 5px solid var(--sticker-ink);
   display: block;
-  --edge: color-mix(in srgb, var(--game, #b9c6de) 62%, #1d2440);
-  box-shadow: 0 10px 0 var(--edge), 0 22px 34px var(--glow);
+  --edge: var(--sticker-ink);
+  box-shadow: 0 8px 0 var(--edge);
 }
-.tile-place { position: absolute; inset: 0; display: block; border-radius: 30px; overflow: hidden; }
+/* The place sits inside the tile's white sticker edge, outlined in ink again. */
+.tile-place { position: absolute; inset: 6px; display: block; border-radius: 24px; overflow: hidden; background: var(--game, var(--panel)); }
+.tile-place::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 4px var(--sticker-ink); pointer-events: none; }
 .tile-place svg { display: block; width: 100%; height: 100%; }
 .tile-name {
   position: absolute; left: 50%; bottom: 7%; translate: -50% 0; max-width: calc(100% - 20px);
   white-space: nowrap; overflow: hidden; text-overflow: clip;
   font-family: var(--font); font-weight: 900; font-size: clamp(17px, 3.1vmin, 28px); line-height: 1.15; letter-spacing: .01em;
-  color: var(--game-ink, var(--ink)); background: #fff; padding: .16em .8em .2em; border-radius: 999px;
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--game-ink, var(--ink)) 40%, transparent);
+  color: var(--game-ink, var(--ink)); background: #fff; padding: .1em .7em .14em; border-radius: 999px;
+  border: 4px solid var(--sticker-ink);
 }
 .hub .tile { transform: rotate(-2deg); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); animation: rise .55s cubic-bezier(.3, 1.5, .5, 1) both; }
 .hub .tile:nth-child(2n) { transform: rotate(2deg); animation-delay: .08s; }
 .hub .tile:active { transform: translateY(6px) scale(.98); }
-.tile.highlighted { box-shadow: 0 10px 0 var(--edge), 0 0 0 9px #ffd23f, 0 10px 0 9px #e0a800, 0 0 0 16px rgba(255, 210, 63, 0.4), 0 22px 34px var(--glow); }
+.tile.highlighted { box-shadow: 0 8px 0 var(--edge), 0 0 0 6px #fff, 0 0 0 9px var(--sticker-ink), 0 0 0 18px #ffd23f, 0 0 0 21px var(--sticker-ink); }
+/* Today's suggestion: a gold star sticker on the corner, outlined in ink. */
 .tile.highlighted::after {
-  content: ""; position: absolute; right: -24px; top: -24px; width: 64px; height: 64px; z-index: 2;
-  background: #ffd23f; border: 5px solid #fff; border-radius: 50%; box-shadow: 0 5px 0 #e0a800;
-}
-.tile.highlighted::before {
-  content: ""; position: absolute; right: -8px; top: -8px; width: 32px; height: 32px; z-index: 3; background: #fff;
-  clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 35%);
+  content: ""; position: absolute; right: -34px; top: -38px; width: 78px; height: 78px; z-index: 2;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-44 -44 88 88'%3E%3Cg transform='rotate(10)'%3E%3Cpath d='M0 -38L11 -12L38 -11L17 6L25 33L0 17L-25 33L-17 6L-38 -11L-11 -12Z' fill='%23fff' stroke='%23fff' stroke-width='11' stroke-linejoin='round'/%3E%3Cpath d='M0 -38L11 -12L38 -11L17 6L25 33L0 17L-25 33L-17 6L-38 -11L-11 -12Z' fill='%23ffd23f' stroke='%232b2340' stroke-width='5' stroke-linejoin='round'/%3E%3Cellipse cx='-6' cy='-8' rx='6' ry='4' fill='%23fff' opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
 }
 .hub .tile.highlighted { animation: rise .55s cubic-bezier(.3, 1.5, .5, 1) both, nudge 2.6s ease-in-out 1s infinite; }
 .hub .character, .grown-up .character { left: calc(1.5vw + var(--pad-l)); bottom: calc(2vh + var(--pad-b)); height: min(32vh, 270px); }
@@ -192,6 +194,12 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .session:has(.pad[data-size="6"]) { --char-bottom: 128px; }
 .session:has(.pad[data-size="21"]) { --char-bottom: 186px; --char-h: min(19vh, 170px); }
 .session .character { left: calc(2px + var(--pad-l)); bottom: var(--char-bottom); height: var(--char-h); }
+/* Small and calm in its corner: drawn smaller inside its place, which keeps the layout's size. */
+.session .character .pose svg { transform: scale(.8); transform-origin: 0 100%; }
+/* A plain top bar: quiet buttons with a soft edge and a plain name tag. */
+.session .topbar .icon-btn { border: 3px solid var(--quiet-edge); box-shadow: 0 6px 0 var(--quiet-edge); }
+.session .topbar .icon-btn:active { box-shadow: 0 2px 0 var(--quiet-edge); }
+.session .topbar .who { border-color: transparent; box-shadow: none; }
 /* Wide pictures span the screen: the stage keeps the character's corner clear, so the panel never covers it. */
 /* Bond builder's picture stands on that clear corner and never moves when the celebration
    joins the stage above it: the stage fills from the bottom, so the card grows upward. */
@@ -215,6 +223,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   background: var(--panel); border: 4px solid #fff;
   box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
 }
+/* On the flat question screen the picture stands on its own, drawn exactly as always: its panel keeps
+   its place and size but shows nothing. */
+.session .picture { background: transparent; border-color: transparent; box-shadow: none; }
 .picture svg { height: auto; max-height: 46vh; }
 .picture.five-frame svg { width: min(56vw, 640px); }
 .picture.ten-frame svg { width: min(60vw, 680px); }
@@ -466,16 +477,16 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .pad.off { visibility: hidden; }
 .pad-row { display: flex; gap: 8px; justify-content: center; }
 .num-btn {
-  flex: 1 1 0; min-width: 0; max-width: 140px; height: var(--key-h); border-radius: 26px; padding: 0 0 4px;
-  border: 4px solid #fff; background: linear-gradient(180deg, #ffffff 0%, #eef3fb 100%);
-  font-size: 46px; font-weight: 900; color: var(--ink);
-  box-shadow: 0 7px 0 var(--btn-edge), 0 12px 18px var(--glow);
+  flex: 1 1 0; min-width: 0; max-width: 140px; height: var(--key-h); border-radius: 22px; padding: 0 0 4px;
+  border: 3px solid var(--quiet-edge); background: #fff;
+  font-size: 46px; font-weight: 900; color: var(--sticker-ink);
+  box-shadow: 0 6px 0 var(--quiet-edge);
 }
 .pad[data-size="6"] .num-btn { max-width: 160px; font-size: 56px; }
 .pad[data-size="21"] .num-btn { font-size: 40px; }
 /* Narrow screens: a row of 11 keys is about 57 px wide, so "10" gets a smaller face. */
 @media (max-width: 860px) { .pad[data-size="11"] .num-btn, .pad[data-size="21"] .num-btn { font-size: 36px; } }
-.num-btn:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--btn-edge), 0 4px 8px var(--glow); background: #e6edf9; }
+.num-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--quiet-edge); background: #f1f3f9; }
 
 /* ---------- Play break: little ones of the theme's kind to tap */
 .play-break { position: absolute; inset: 0; }
@@ -498,9 +509,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .rest { align-items: center; justify-content: center; }
 .rest-card {
   display: flex; flex-direction: column; align-items: center; gap: 2vh; text-align: center;
-  width: min(760px, 94vw); max-height: 100%; padding: 2.5vh 4vw 3vh; border-radius: 44px;
-  background: rgba(255, 255, 255, 0.95); border: 6px solid #fff;
-  box-shadow: 0 10px 0 var(--lift), 0 26px 50px var(--glow);
+  width: min(760px, 94vw); max-height: 100%; padding: 2.5vh 4vw 3vh; border-radius: 40px;
+  background: #fff; border: 6px solid var(--sticker-ink);
+  box-shadow: 0 10px 0 var(--sticker-ink);
 }
 .rest .rest-card { animation: rise .6s cubic-bezier(.3, 1.5, .5, 1) both; }
 .hatch-row { display: flex; align-items: flex-end; justify-content: center; gap: 4vw; }
@@ -510,7 +521,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   position: relative; width: clamp(140px, 24vmin, 220px); height: clamp(140px, 24vmin, 220px); border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 50% 45%, #fff 0 35%, var(--tint, #f3e6c8) 72%);
-  box-shadow: inset 0 -8px 0 rgba(35, 52, 92, 0.08);
 }
 .art svg { display: block; width: 86%; height: 86%; }
 .art.egg svg { width: 64%; height: 76%; }
@@ -520,13 +530,16 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .rest .hatch .burst { top: 40%; }
 .art.mastery { width: clamp(110px, 17vmin, 160px); height: clamp(110px, 17vmin, 160px); box-shadow: 0 0 0 8px #ffe08a, 0 0 30px #ffe08a; }
 .rest .art.mastery { animation: hatch-pop .7s cubic-bezier(.3, 1.6, .5, 1) both, shine 1.6s ease-in-out .7s infinite; }
-.rest .name { font-size: clamp(28px, 5vmin, 44px); font-weight: 900; min-height: 1.3em; color: var(--profile); text-shadow: 0 3px 0 rgba(35, 52, 92, 0.12); }
+.rest .name { font-size: clamp(28px, 5vmin, 44px); font-weight: 900; min-height: 1.3em; color: var(--profile); }
+/* A hatchling's name on a sticker pill in the child's colour; the pill appears with the name, in the place kept for it. */
+.rest .hatch > .name { padding: .04em .7em .08em; border: 4px solid transparent; border-radius: 999px; line-height: 1.2; white-space: nowrap; font-size: clamp(24px, 4vmin, 38px); }
+.rest .hatch > .name:not(:empty) { color: #fff; background: var(--profile); border-color: var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink); }
 .friends { display: flex; gap: 24px; }
 .friends:empty { display: none; }
 .friend .name { font-size: clamp(22px, 3.6vmin, 32px); }
 .offscreen {
   display: flex; align-items: center; gap: 16px; font-size: clamp(34px, 6vmin, 52px); font-weight: 900;
-  padding: 8px 26px 8px 8px; border-radius: 999px; background: #f2f6fd; box-shadow: inset 0 -5px 0 rgba(35, 52, 92, 0.08);
+  padding: 4px 22px 4px 4px; border-radius: 999px; background: #fff4c2; border: 4px solid var(--sticker-ink); color: var(--sticker-ink);
 }
 .rest-actions { display: flex; gap: 22px; align-items: center; }
 
@@ -573,8 +586,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .tens-ones-pad .num-btn { flex: 0 0 var(--key-w); font-size: 40px; }
 .tens-ones-pad .tens-row .num-btn { color: var(--tens); }
 .tens-ones-pad .ones-row .num-btn { color: var(--ones); }
-.tens-ones-pad .tens-row .num-btn[aria-pressed="true"] { color: #fff; background: var(--tens); box-shadow: 0 7px 0 var(--tens-edge), 0 12px 18px var(--glow); }
-.tens-ones-pad .ones-row .num-btn[aria-pressed="true"] { color: #fff; background: var(--ones); box-shadow: 0 7px 0 var(--ones-edge), 0 12px 18px var(--glow); }
+.tens-ones-pad .tens-row .num-btn[aria-pressed="true"] { color: #fff; background: var(--tens); border-color: var(--tens-edge); box-shadow: 0 6px 0 var(--tens-edge); }
+.tens-ones-pad .ones-row .num-btn[aria-pressed="true"] { color: #fff; background: var(--ones); border-color: var(--ones-edge); box-shadow: 0 6px 0 var(--ones-edge); }
 @media (max-width: 860px) { .tens-ones-pad .num-btn { font-size: 36px; } }
 /* The readout fills its two keys' place in the tens row and is never taller than a key. */
 .tens-ones-readout {

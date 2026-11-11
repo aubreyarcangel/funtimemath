@@ -41,6 +41,8 @@ describe('the scene on screen', () => {
     expect(root.querySelector('.hub .scene')).not.toBeNull();
     expect(root.querySelector('.hub .character')).not.toBeNull();
     expect(section(root).dataset.theme).toBe('dinosaurs');
+    // Each themed screen carries the world's calm colour, for its question screens.
+    expect(section(root).style.getPropertyValue('--calm')).toBe('#fff6e4');
   });
 
   it('the character stays calm while a question is asked and answered, and cheers with the celebration', async () => {
@@ -192,6 +194,16 @@ describe('the stylesheet keeps a question still', () => {
     ]) {
       expect(allowedMotion(s), s).toBe(false);
     }
+  });
+
+  it('a question screen shows no world: one flat, calm colour, the picture’s panel drawing nothing (issue #19)', () => {
+    const body = (selector: string) => rules(css).filter((r) => selectors(r).includes(selector)).map((r) => r.body).join(';');
+    expect(body('.session .scene > .layer')).toMatch(/display:\s*none/);
+    expect(body('.session .scene')).toMatch(/background:\s*var\(--calm/);
+    // The panel keeps its padding and border width (so the picture keeps its place) and shows nothing.
+    expect(body('.session .picture')).toMatch(/background:\s*transparent/);
+    expect(body('.session .picture')).toMatch(/border-color:\s*transparent/);
+    expect(body('.session .picture')).not.toMatch(/padding|border-width|border:/);
   });
 
   it('nothing on a session screen eases between states (no transitions)', () => {

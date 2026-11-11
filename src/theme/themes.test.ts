@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../engine';
 import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
 import { applyEvents, emptyCollection } from '../rewards';
+import { hexToHsl } from './colour';
 import { dinosaurs } from './dinosaurs';
 import { pickerWorld } from './sky';
 import { hatchlingOrder, type Theme } from './types';
@@ -70,6 +71,13 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
       .slice(0, theme.hatchlingFamilies.length)
       .map((c) => theme.hatchlingFamilies.findIndex((f) => f.members.includes(c)));
     expect(families).toEqual(theme.hatchlingFamilies.map((_, i) => i));
+  });
+
+  it('puts every question on a flat, calm colour: light, and clear of the tens and ones colours (issue #19)', () => {
+    const [, , l] = hexToHsl(theme.world.calm);
+    expect(l).toBeGreaterThanOrEqual(90);
+    expect(hueGap(theme.world.calm, TENS_COLOUR)).toBeGreaterThanOrEqual(40);
+    expect(hueGap(theme.world.calm, ONES_COLOUR)).toBeGreaterThanOrEqual(40);
   });
 
   it('keeps its profile colour well clear of the tens and ones colours', () => {

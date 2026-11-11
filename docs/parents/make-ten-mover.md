@@ -10,7 +10,7 @@ Part of one number moves, as one group, to fill a ten. Then your child says the 
 
 Why it matters: counting on gets the right answer but breaks down for big sums. A child who makes a ten can do 37 + 8 as "37 and 3 is 40, and 5 more".
 
-The game has three parts: **adding across 10** (8 + 6), **taking away across 10** (14 − 6), and **the next ten** (65 to 70, and 87 + 7).
+The game has four parts: **adding across 10** (8 + 6), **adding across 10 the other way** (9 + 6, splitting the 9 instead), **taking away across 10** (14 − 6), and **the next ten** (65 to 70, and 87 + 7).
 
 ## 2. What your child sees and does
 
@@ -27,6 +27,8 @@ The game has three parts: **adding across 10** (8 + 6), **taking away across 10*
 | Picturing it | An empty frame and an empty place. | "Picture 8 and 6. What's 8 plus 6?" |
 | Numbers only | 8 + 6 = ☐ | "What's 8 plus 6?" |
 | A missing part | 8 + ☐ = 14 | "The total is 14. One part is 8. What's the other part?" |
+
+**Adding across 10 the other way.** Later, your child splits the *first* number instead. For 9 + 6, the 9 sits in a dashed place and the 6 is on the ten frame. "Here are 9 and 6. What goes with 6 to make 10?" Your child taps 4, and 4 of the 9 move across to fill the 6's frame; 5 are left. "What's a 10 and a 5 called?" The celebration says "6 plus 4 is 10. Then 10 plus 5 is 15. 9 plus 6 is 15." The same four stages are used; at the missing-part stage the first number is the one hidden (☐ + 6 = 15). This way opens only after the first way has passed 9 of 10 at every stage. He teaches it because a child who only ever moves counters onto the bigger number gets stuck when the numbers grow. Which number he splits is our reading of an automatic transcript of one of his talks, so it may be corrected if his own lesson shows otherwise.
 
 **Taking away across 10.** Your child sees 14 on two ten frames ("Here are 14."). After a tap, counters move away in groups and the rest is covered. "14 take away 6. How many are left?" There are three ways, met one at a time: **take to ten** (the 4 ones, then 2 from the ten), **take from the ten** (6 from the ten, add back the 4 left), and **missing part** ("The total is 14. One part is 6. What's the other part?"). Each opens once the one before has passed 9 of 10 at every stage, without waiting for later checks. The game does not name the ways to your child.
 
@@ -54,7 +56,7 @@ The game has three parts: **adding across 10** (8 + 6), **taking away across 10*
 
 - **Agreed:** both numbers are on screen before the first question (he asks "What do you hope I add?" first); "Were you right?" is left out; the ten turns a colour instead of being ringed; the work shows only after a miss or an answer, so it never gives the answer away.
 - **Not yet agreed:** the bond sits beside the two steps, not under the 6; taken counters move to a place, not crossed off.
-- **Not built yet:** breaking the first number, and "five and five"; the child moving the group; shifting a ten; taking away within 100; "Show me" and "How do you know?".
+- **Not built yet:** "five and five"; the child moving the group; shifting a ten; taking away within 100; "Show me" and "How do you know?".
 - **Answers are not timed**, a rule of this app. His Breakapart game runs a clock.
 - **Not copied:** his names, pictures, worksheets and screens.
 
@@ -72,3 +74,5 @@ Counting is fine to start with. Try to move on to groups as soon as your child i
 ## 7. What "mastered" means here
 
 At each stage, 9 of the last 10 first tries must be right. Then three checks on later days (about 1, 3 and 7 days afterwards) must be passed: 6 questions with no help, 5 right. A failed check sends the stage back to practice.
+
+**When a new skill is added.** When we add a new skill to a grade, as the other way of adding across 10 was added, a child who had finished that grade shows as not finished again until they learn the new skill. Nothing they have earned is lost: every creature and every mastered skill stays.

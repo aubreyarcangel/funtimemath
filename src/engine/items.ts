@@ -179,6 +179,8 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       return stage === 'missing' ? [f.ones] : [10 + f.ones];
     case 'add':
     case 'add-across':
+      // With the picture: how many of b fill the ten, then the total (owner decision).
+      if (showsPicture) return [toTenFor(f.a), f.a + f.b];
       return stage === 'missing' ? [f.b] : [f.a + f.b];
     case 'subtract':
       return stage === 'missing' ? [f.take] : [f.total - f.take];
@@ -187,9 +189,14 @@ function expectedFor(f: Fact, stage: Stage): number[] {
   }
 }
 
+/** How many more take `a` to its next ten. */
+function toTenFor(a: number): number {
+  return 10 - (a % 10);
+}
+
 function makeTenFor(f: Fact): MakeTenSplit | null {
   if (f.kind !== 'add' && f.kind !== 'add-across') return null;
-  const toTen = 10 - (f.a % 10);
+  const toTen = toTenFor(f.a);
   return { split: 'second', toTen, rest: f.b - toTen };
 }
 

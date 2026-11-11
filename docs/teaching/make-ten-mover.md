@@ -112,7 +112,7 @@ Deliberate differences, **owner agreed, 2026-11-11**:
 - **The next subtraction method opens when every support stage of the one before has passed the accuracy gate** (9 of the last 10 first tries), without waiting for its delayed checks.
 - **After take to ten comes take from ten, then the missing part** (R78, R79, whose order the rule book infers).
 - **The bond and the steps are hidden while a question is first asked** (R28 shows all the views together): they come with the model after a wrong first try, with the answer and on the celebration card, so the work never gives the asked number away and the numerals stage stays abstract.
-- **The bond stands beside the two steps, not under the number broken apart** (R56 says under the 6 of the equation). This is also required by the originality check: a bond under the number, filled in, is the screen of his Breakapart game, and [the originality page](../originality/make-ten-mover.md) (Breakapart) sets that as a limit.
+- **The bond stands beside the two steps, not under the number broken apart** (R56 says under the 6 of the equation). The reason is room on the screen. Putting it under the number, as his Breakapart game does, would follow him more closely and is allowed ([ADR 0005](../adr/0005-original-games-no-greg-tang-recreation.md) as amended); it is listed under things not built yet.
 - **16 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 16th skills mastered bring the first four creatures again ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
 
 Differences not yet agreed (judgement, for the owner):

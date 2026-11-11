@@ -143,7 +143,7 @@ describe('make-ten renderer', () => {
       const [, , w1, h1] = near.getAttribute('viewBox')!.split(' ').map(Number);
       const [, , w2, h2] = far.getAttribute('viewBox')!.split(' ').map(Number);
       expect(w2).toBe(w1);
-      expect(h2 - h1).toBe(MAKE_TEN_GEOMETRY.strip);
+      expect(h2! - h1!).toBe(MAKE_TEN_GEOMETRY.strip);
       expect(Number(frameBoard(far).getAttribute('y')) - Number(frameBoard(near).getAttribute('y'))).toBe(MAKE_TEN_GEOMETRY.strip);
       expect(frameBoard(far).getAttribute('width')).toBe(frameBoard(near).getAttribute('width'));
       // The row of small tens fits above them, inside the picture.

@@ -16,7 +16,7 @@ The hard limit on number range for a profile's grade, set by an adult. Kindergar
 _Avoid_: Level limit, difficulty setting
 
 **Adult view**:
-The grown-up screen behind a hold-to-open gate (about 3 seconds). It shows each skill as solid, shaky or untouched, and holds the transfer probes and the grade setting.
+The grown-up screens behind a hold-to-open gate: holding the child's name tag on the hub for 3 seconds opens the grown-up menu (Progress, Grade, Try a game). The progress screen shows each skill as solid, shaky or untouched; the grade setting changes the child's grade after a 2-second held confirm. The transfer probes are not built yet.
 _Avoid_: Parent mode, dashboard
 
 ### Skills and mastery
@@ -52,7 +52,7 @@ _Avoid_: Review, quiz, test
 A skill that has passed all three delayed checks. Only then does the mastery creature arrive.
 
 **Grade complete**:
-Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote (no screen shows it yet); the engine never promotes.
+Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote; the grown-up progress screen shows it as a banner. The engine never promotes: a grown-up moves the child up from the grown-up menu.
 _Avoid_: Level up, finished, graduated
 
 **Slip**:
@@ -66,7 +66,7 @@ One sitting of about 12 to 15 questions with a play break at the midpoint. It ha
 _Avoid_: Round, level
 
 **Try-out**:
-A grown-up's session of any skill at any stage, opened by holding the child's name tag on the hub. It plays like a session but saves nothing: neither the skill model nor the collection changes.
+A grown-up's session of any skill at any stage, opened from the grown-up menu (Try a game). It plays like a session but saves nothing: neither the skill model nor the collection changes.
 _Avoid_: Demo mode, test mode
 
 **Play break**:

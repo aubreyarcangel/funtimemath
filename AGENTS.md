@@ -27,7 +27,8 @@ Each is a recorded decision in [docs/adr/](docs/adr/). If the owner asks to chan
 - Leave answers untimed; only a picture's display time may shrink.
 - Run sessions without a daily cap.
 - Keep every earned reward permanently.
-- Write original games and art; never copy Greg Tang's materials, names or worksheet layouts, and keep "Tang" out of the product.
+- Write original games and art; never recreate Greg Tang's named puzzles, names or worksheet layouts, and keep "Tang" out of the product. His materials may be kept only in `reference/greg-tang/`, for reading; nothing in `src/` or `public/` may use them.
+- Check every game idea against his named puzzles before it is built, and record the check in `docs/originality/`. A game without that record does not merge to `main`.
 
 ## Privacy
 

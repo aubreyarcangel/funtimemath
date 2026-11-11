@@ -7,7 +7,7 @@ Status: settled. Nothing is built. Words in **bold** are defined in [CONTEXT.md]
 - Two **profiles** share one iPad: Rex 🦖 (age 5, kindergarten, red) and Sparkle 🦄 (age 7, grade 1, blue). These are nicknames.
 - A "Who's playing?" picker shows one big avatar card each, as in the earlier project.
 - The games are designed for a child playing alone. An adult view exists (section 5).
-- The games are original. Ten frames, number bonds, make-10 and bar models are generic teaching tools. Greg Tang's named puzzles and worksheet layouts are not recreated, and his name does not appear in the product. His transcripts, worksheets and community were read only to inform skill sequencing.
+- The games are original. Ten frames, number bonds, make-10 and bar models are generic teaching tools. Greg Tang's named puzzles and worksheet layouts are not recreated, and his name does not appear in the product. His transcripts, worksheets and community were read only to inform skill sequencing; copies the owner shares are kept in `reference/greg-tang/` for checking, never used in the product ([ADR 0005](adr/0005-original-games-no-greg-tang-recreation.md)).
 - Successor in spirit to the owner's earlier "afterschoolgames" project. An outside audit of that project drives many decisions here (section 8).
 
 ### First release: three games

@@ -78,16 +78,16 @@ Not built yet (open, not agreed differences):
 
 Two kindergarten skills after the teens: `k-see-21-to-50`, then `k-see-51-to-100` (owner decision, 2026-11-11). The kindergarten **grade cap** widened for them by the [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md) amendment ([design.md §2](../design.md#grade-caps)). Each opens when the one before passes its counters stage. A grade 1 profile places both, like every kindergarten skill.
 
-What the reference says comes from one transcript, PD (`PD_K-2_Intervention_and_Enrichment_AM_transcript.md`). Its captions are auto-generated and garbled in places; the quotes below are the captions' words, not a checked transcript.
+What the reference says comes from one transcript, PD (`PD_K-2_Intervention_and_Enrichment_AM_transcript.md`). Its captions are auto-generated and garbled in places; the quotes below are the captions' words, not a checked transcript. The ranges come from a custom range setting in his subitizing tool, in a passage that names no grade and where he picks circles, not ten frames; the ten frames and the full top row come from flashes of 63 and 82 shown to adults. Kindergarten rests on "we subitize in K up to 100" and "you can certainly do it by the end of K". In the same transcript he lists subitizing lessons and says "This is all in grade one and we subitize starting in K." It leaves unclear which grade's lessons hold the 20 to 50 and 50 to 100 ranges, and whether the range setting he shows is a kindergarten one.
 
 ### His design, and where ours is judgement
 
 | Point | His (where) | Ours | Kind |
 | --- | --- | --- | --- |
 | Kindergarten subitizes to 100, gradually over the year | PD "we subitize in K up to 100", "we do it gradually throughout the whole year" (R95) | Two skills in the kindergarten map | his; **owner decision** to follow it |
-| Range: 20 to 50 first, 50 to 100 later in the year | PD "the range of numbers 20 to 50", "later in the year ... 50 to a hundred" | 21 to 49, then 51 to 99 | his order; the exact ends are ours (next row) |
+| Range: 20 to 50 first, 50 to 100 later in the year | His tool's range setting, PD "the range of numbers 20 to 50", "later in the year ... 50 to a hundred"; no grade named | 21 to 49, then 51 to 99, in kindergarten | taken from his tool's setting; that it is kindergarten's is our reading (**judgement**); the exact ends are ours (next row) |
 | Never a multiple of ten | Silent. His two examples, 63 and 82, are not multiples of ten | Each quantity is tens and 1 to 9 ones, as a teen is 10 and 1 to 9; a multiple of ten would have no part-filled frame in the ones colour | **judgement**: 30, 40, 50 and 100 are left out; the owner may add them |
-| Ten frames, full rows read at a glance | PD "did you know the top row was full?" (said of 80); "if all of them were full" (100) | Ten full-size ten frames, each filled top row first (R38 to R40), the top row of frames filling first, the empty frames in view | his (ten frames, a full top row); **owner chose** the picture from mock-ups (option C) |
+| Ten frames, full rows read at a glance | PD "did you know the top row was full?" (said of 80); "if all of them were full" (100): flashes shown to adults. In the range-setting passage he picks circles | Ten full-size ten frames, each filled top row first (R38 to R40), the top row of frames filling first, the empty frames in view | his adult demonstration (ten frames, a full top row); **owner chose** the picture from mock-ups (option C) |
 | Two rows of five frames | His screen is not shown anywhere in the reference (rules Q24) | Five frames to a row, two rows | **judgement** (owner agreed it is ours) |
 | Tens colour and ones colour | R45, R46 | Full tens in the tens colour, the part-filled frame in the ones colour | his rule; our colours |
 | Display time: 1 second by the end of kindergarten | PD "subitize up to 100 in one second", "certainly do it by the end of K" (R95, R116) | Steps down 3 s, 2 s, 1.5 s, 1 s by the usual rule, and stops at 1 s; never 0.5 s | the 1 s floor is his; the 3 s start and the steps are **judgement** (R118). His 0.5 s on 82 was with adults |
@@ -124,7 +124,7 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | Delayed checks on later days | Spacing meta-analysis (g = 0.28, 27 studies) | **snippet only**; age range not seen |
 | Ten frames in rows, anchor at 5 then 10, "how many" tied to "how many more", groups not ones; every line's wording | His teaching, as the rule book records it (rules R1, R2, R5, R38 to R47) | **full text read** (rules.md) |
 | Flash durations from 3 s toward 0.5 s, and how they step | His material gives only 1 s and 0.5 s for teens by the end of kindergarten (R116); the 3 s start and the steps are ours | **judgement** |
-| Quantities to 100: 20 to 50 then 50 to 100, ten frames read by full rows, 1 s by the end of kindergarten | PD (R95, R116), auto-captions | **full text read** (captions garbled in places) |
+| Quantities to 100: 20 to 50 then 50 to 100 (his tool's range setting, grade not named), ten frames read by full rows (shown to adults), to 100 in kindergarten in 1 s by its end | PD (R95, R116), auto-captions | **full text read** (captions garbled in places); placing the ranges in kindergarten is judgement |
 | Quantities to 100: two rows of five frames, no multiples of ten, the 3 s start, "make" in the celebration | None | **judgement** |
 | Predict, then check, at ages 5 to 7 | No source found; the Flash prototype is meant to test it | **judgement** |
 | Picture comes back for "how many more" after a right count | Throwaway prototype design | **judgement** |

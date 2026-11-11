@@ -35,7 +35,12 @@ The counters appear and hide together, so there is no time to count them one by 
 
 At the first stage, at every size, the flash starts at about 3 seconds and gets shorter as your child keeps getting it right, down to half a second. It gets longer after misses. The answer is never timed.
 
-**Bigger amounts (kindergarten, 21 to 100).** Ten ten frames, in two rows of five, flash with, say, 37: three full frames in the tens colour, 7 in the ones colour on the fourth, the other frames empty. "How many?" Your child taps 30, then 7. The flash starts at about 3 seconds and gets no shorter than 1 second. Then: "Picture 30 and 7. What number is that?"; "30 + 7"; and "30 + ☐ = 37". The celebration says "30 and 7 make 37."
+**Bigger amounts (kindergarten, 21 to 100).** Ten ten frames, in two rows of five, flash with, say, 37: three full frames in the tens colour, 7 in the ones colour on the fourth, the other frames empty. "How many?" Your child taps 30, then 7. The flash starts at about 3 seconds and gets no shorter than 1 second. Then: "Picture 30 and 7. What number is that?"; "30 + 7"; and "30 + ☐ = 37". The celebration says "30 and 7 make 37." Amounts that are whole tens (30, 40, 50 … and 100) are not asked: each amount is some tens and a few more.
+
+**After the update that brought these amounts.**
+
+- If your child had already finished every skill of their grade, the grade now shows as not finished again, until the two new skills are learned. Nothing earned is lost: every creature and egg stays.
+- A grade 1 child will first get four quick questions on each of the two new skills in Flash frame, flashed for 3 seconds, to see whether they are already known. If they are, the skill counts as known and is checked again on later days; if not, it is practised in its turn, 21 to 50 before 51 to 100.
 
 **Special cases.** A full frame (10 of 10) has the answer 0: "How many more do you need to make 10?" then "You have 10 already. You need 0 more." Teens show a ten and some ones; the voice says "A 10 and a 4 is called 14." Everything is spoken, with a button to hear it again. Your child never needs to read.
 
@@ -55,7 +60,7 @@ At the first stage, at every size, the flash starts at about 3 seconds and gets 
 | "How many?", then "how many more?" | Asking only "how many" is fine at first, but "you really should be getting to both." | K-2 Intervention and Enrichment workshop |
 | Teens named without counting | "A 10 and a 2 is called 12." | Downingtown and Bethlehem parent workshops |
 | Short flashes, slow at first | The teacher sets the time: half a second is easy by the end of kindergarten, not in September. | K-2 Intervention and Enrichment workshop |
-| Amounts to 100 in kindergarten | 20 to 50 first, 50 to 100 later in the year, on ten frames, "in one second" by the end of kindergarten. | K-2 Intervention and Enrichment workshop (automatic captions) |
+| Amounts to 100 in kindergarten | Kindergarten sees amounts up to 100, "in one second" by the end of the year. His quick-looks tool can be set to 20 to 50, and later in the year to 50 to 100 (he does not say for which grade); he flashed ten frames with 63 and 82 for the adults in the room. | K-2 Intervention and Enrichment workshop (automatic captions) |
 
 **What ours follows most closely.** His quick-looks tool, as he describes it: a picture flashed for a set time, then "how many" and "how many more make the next ten". We never saw that tool's screen, only heard it described. A screenshot of his Math Limbo game shows the same question, "how many?" of a ten frame. His Ten Frame Mania is a different activity: the child builds a number on an empty frame.
 

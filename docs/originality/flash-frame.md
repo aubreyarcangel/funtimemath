@@ -103,7 +103,7 @@ Two kindergarten skills: ten ten frames flash with 21 to 99, the child says how 
 
 | | His, as the transcript describes it | Ours | Verdict |
 | --- | --- | --- | --- |
-| Follows: what the child does | A picture of ten frames shown for a time he sets (1 second by the end of kindergarten), range 20 to 50, later 50 to 100; "how many", then "how many more" to the next ten; the picture stays up the third time | Ten ten frames flashed (3 s down to 1 s), 21 to 50 then 51 to 100; "How many?"; the picture comes back and stays after a wrong first try | **follows closely** on what is described; "how many more" past 20 is not decided by the owner and not built |
+| Follows: what the child does | A picture flashed for a time he sets (1 second by the end of kindergarten); his tool's range setting 20 to 50, later 50 to 100 (no grade named, circles in that passage); ten frames in the 63 and 82 flashes shown to adults; "how many", then "how many more" to the next ten; the picture stays up the third time | Ten ten frames flashed (3 s down to 1 s), 21 to 50 then 51 to 100, in kindergarten; "How many?"; the picture comes back and stays after a wrong first try | **follows** (the method, with judgement on the grade and the picture); "how many more" past 20 is not decided by the owner and not built |
 | Name | "subitize", "quick images", his tool's levels ("C") | "Flash frame"; the skills are titled by what they teach | not reproduced |
 | Artwork and characters | Not seen; he says he picks circles | Our round counters in our two colours, our world and character | not reproduced (cannot compare with a screen nobody has seen) |
 | Written text | Not seen | Our own lines, written fresh: "Picture 30 and 7. What number is that?", "30 and 7 make 37." | not reproduced |

@@ -116,6 +116,13 @@ function afterPresenting(state: RunnerState, st: QuestionStep, now: number): Run
   return { ...state, phase: { kind: 'answer', part: 0, helped: false }, progress: { ...state.progress, askedAt: now } };
 }
 
+/** The presentation step the runner is on, or null when it is not presenting. */
+export function currentPresentStep(state: RunnerState): PresentStep | null {
+  const st = state.step;
+  if (state.phase.kind !== 'present' || st?.type !== 'question') return null;
+  return state.presentSteps(st.question)[state.phase.step] ?? null;
+}
+
 export function startSession(plan: SessionPlan, now: number, presentSteps: PresentSteps = NO_STEPS): RunnerState {
   return enter(plan, 0, now, presentSteps);
 }

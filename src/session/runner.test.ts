@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AnswerKind, PlanStep, QuestionSpec, SessionPlan } from '../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from './runner';
+import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from './runner';
 
 const T0 = 1_000_000;
 
@@ -280,5 +280,16 @@ describe('session runner: presentation steps a game declares', () => {
     const check = run(startSession(plan(q(bond, 'check')), T0, steps), [presented(T0)]).state;
     expect(check.phase).toEqual(practice.phase);
     expect(check.phase).toEqual({ kind: 'present', step: 1 });
+  });
+
+  it('names the presentation step the runner is on, and nothing outside one', () => {
+    let s = startSession(plan(q(bond)), T0, steps);
+    expect(currentPresentStep(s)).toEqual({ kind: 'tap' });
+    s = step(s, presented(T0)).state;
+    expect(currentPresentStep(s)).toEqual({ kind: 'wait', ms: 500 });
+    s = step(s, presented(T0)).state;
+    expect(currentPresentStep(s)).toBeNull();
+    expect(currentPresentStep(startSession(plan(q(flashed)), T0, steps))).toBeNull();
+    expect(currentPresentStep(startSession(plan(), T0, steps))).toBeNull();
   });
 });

@@ -15,7 +15,7 @@
  */
 import { factsForSkill, getSkill, type Fact, type QuestionSpec } from '../../engine';
 import { layoutSplit, type SplitFrame, type SplitLayout } from '../../pictures';
-import type { PresentStep, RunnerState } from '../../session';
+import { currentPresentStep, type PresentStep, type RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
 import { box, eq, num, plus, type Pad, type Token } from '../shared/view';
 
@@ -147,7 +147,8 @@ export function present(state: RunnerState): Presentation {
   const phase = state.phase;
   switch (phase.kind) {
     case 'present':
-      if (phase.step === 0) {
+      // The tap step shows the whole to be tapped; the wait step shows the part moving out.
+      if (currentPresentStep(state)?.kind === 'tap') {
         return { ...base, picture: wholePicture('shown', true), prompt: [LINES.hereAre(total)] };
       }
       return { ...base, picture: splitPicture('shown', 'on', SPLIT_MOVE_MS) };

@@ -25,7 +25,7 @@ import {
   type Collection,
   type Hatched,
 } from '../rewards';
-import type { RunnerEvent } from '../session';
+import { currentPresentStep, type RunnerEvent } from '../session';
 import { findCreature, type Art } from '../theme';
 import { h } from '../ui/dom';
 import {
@@ -431,8 +431,7 @@ export function createApp(deps: AppDeps): void {
         case 'present': {
           // A step the game declared, before the question is asked: a tap the
           // child makes (untimed; see the click handler), or a short settle.
-          const q = runner.step?.type === 'question' ? runner.step.question : null;
-          const current = q ? runner.presentSteps(q)[phase.step] : undefined;
+          const current = currentPresentStep(runner);
           if (current?.kind === 'tap') {
             if (prompt) openTapAfter(sayPrompt(prompt), run);
             else tapOpen = true;
@@ -494,8 +493,7 @@ export function createApp(deps: AppDeps): void {
       const target = e.target as Element;
       const phase = play.runner.phase;
       if (phase.kind === 'present' && target.closest('[data-present]')) {
-        const st = play.runner.step;
-        const current = st?.type === 'question' ? play.runner.presentSteps(st.question)[phase.step] : undefined;
+        const current = currentPresentStep(play.runner);
         if (current?.kind === 'tap' && tapOpen) {
           tapOpen = false;
           dispatch({ type: 'presented', now: now() });

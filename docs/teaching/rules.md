@@ -65,34 +65,9 @@ His phrases for the child are given as short phrases. Use them as written, or ve
 | R22 | Checking words | "Were you right?" "Check your thinking." | "Wrong!" as the whole message. | PD "were you right", "whose job is it to check your thinking" | plain; the avoid is judgement |
 | R23 | Picturing | "Picture 15 frogs." "Close your eyes." "Show me in your mind." | | KE "can everybody picture 13 snails"; BW "picture 15 frogs"; PD "show me in your mind" | plain |
 
-### Spoken lines in `src/voice/catalogue.ts` that break these rules
+### Spoken lines that broke these rules
 
-Proposed replacements are in his wording. A replacement that adds the words "part" and "total" needs the picture to label them first (R55).
-
-| Line | Key | Current | Proposed | Rule |
-| --- | --- | --- | --- | --- |
-| 32 | `bondAsk` (also used at 68, 72, 121) | "5 is 2 and how many?" | "The total is 5. One part is 2. What's the other part?" | R6, R8 |
-| 62 | `missingSee` | "7 and what make 10?" | "What goes with 7 to make 10?" | R2, R8 |
-| 64 | `missingTeen` | "10 and what make 15?" | "The total is 15. One part is 10. What's the other part?" | R8 |
-| 82 | `andHowManyMake` | "6 and how many make 14?" | "The total is 14. One part is 6. What's the other part?" | R8, R13 |
-| 84 | `howManyAndMake` | "How many and 8 make 14?" | "The total is 14. One part is 8. What's the other part?" | R8, R13 |
-| 89 | `needsToMake` | "8 needs how many to make 10?" | "What goes with 8 to make 10?" | R2 |
-| 188 | `needsToMake` (next ten) | "65 needs how many to make 70?" | "What goes with 65 to make 70?" | R2, R3 |
-| 130 | `offScreen`, grown-up, see | "7 and how many more make 10?" | "What goes with 7 to make 10?" | R2 |
-| 118 | `offScreen`, grown-up, teen | "Tell a grown-up what 10 and 5 make" | "Tell a grown-up what a 10 and a 5 is called" | R5 |
-| 78 | `takeAwayHowMany` | "14 take away 6 is how many?" | "14 take away 6. How many are left?" | R11 |
-
-Smaller differences, lower priority:
-
-| Line | Current | Closer to his wording | Rule |
-| --- | --- | --- | --- |
-| 50, 58 | "Picture 10 and 5 more." / "10 and 5." | "Picture a 10 and a 5." / "A 10 and a 5." | R5 |
-| 116 | "Build 10 and 5 with real cubes" | "Build a 10 and a 5 with real cubes" | R5 |
-| 100 (teen use, e.g. 179, 191) | "10 and 4 make 14" | "A 10 and a 4 is called 14" | R5 |
-| 75 | "Two groups of 3 make 6" | "Two groups of 3 is 6" (he says "is" and "equals") | R14 |
-| 91 | "8 and 6 make how many?" | "What's 8 plus 6?" (he says "what's eight plus seven") | R9 |
-
-Lines that already match: "How many" (41), "How many more make N" (42, 47, 55), "What number is that" (43, 51, 59), "14 take away 6 is 8" (80), "Picture ..." (46, 50), "Here are N" (67). No spoken line says "part", "total", "number bond", "break apart" or "shift a ten" yet. (The tables above record the lines as they were on 2026-11-11, before fidelity round 1; most have since been replaced, and Make-ten mover's help now says "break apart" and "That makes a 10": [make-ten-mover.md](make-ten-mover.md).)
+The spoken lines that broke these rules were brought into line on 2026-11-11 (fidelity round 1), and `src/games/spoken.test.ts` now holds every line to this section.
 
 ---
 

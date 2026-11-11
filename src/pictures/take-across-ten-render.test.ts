@@ -283,6 +283,75 @@ describe('the take-across-ten renderer', () => {
     }
   });
 
+  describe('uncovered: the part that was covered is marked, so it is told from the rest by more than where it sits', () => {
+    /** Whether a point is on the mark's shape (any of its pieces). */
+    const onMark = (mark: Element, x: number, y: number) =>
+      [...mark.querySelectorAll('rect')].some((r) => x >= num(r, 'x') && x <= num(r, 'x') + num(r, 'width') && y >= num(r, 'y') && y <= num(r, 'y') + num(r, 'height'));
+    const marks = (svg: SVGSVGElement) => [...svg.querySelectorAll('[data-revealed]')];
+
+    it('for every fact and method, the cover’s own shape and colour, see-through, lies under exactly the boxes each cover was over, and nothing else changes', () => {
+      for (const f of FACTS) {
+        for (const m of METHODS) {
+          const l = layoutTakeAcrossTen(f.total, f.take, m);
+          const svg = render(l, { kind: 'uncovered' });
+          const lifted = render(l, { kind: 'covered' });
+          expect(marks(svg).map((e) => e.getAttribute('data-revealed')).sort(), `${f.total} − ${f.take} ${m}`).toEqual(l.asked.covers.map((c) => c.frame).sort());
+          for (const cover of l.asked.covers) {
+            const mark = svg.querySelector(`[data-revealed="${cover.frame}"]`)!;
+            // The cover's own colour, no other: nothing like the tens or ones colour.
+            const rects = [...mark.querySelectorAll('rect')];
+            expect(rects.length).toBeGreaterThan(0);
+            for (const r of rects) expect(r.getAttribute('fill')).toBe(COVER_COLOUR);
+            expect([TENS_COLOUR, ONES_COLOUR]).not.toContain(COVER_COLOUR);
+            // Exactly the cover's shape, see-through as one (where pieces join it is no darker).
+            const shape = (e: Element) => [...e.querySelectorAll('rect')].map((r) => r.outerHTML);
+            expect(shape(mark)).toEqual(shape(lifted.querySelector(`[data-cover="${cover.frame}"]`)!));
+            const opacity = num(mark, 'opacity');
+            expect(opacity).toBeGreaterThan(0.2);
+            expect(opacity).toBeLessThan(1);
+            for (const r of rects) expect(r.getAttribute('opacity')).toBeNull();
+            const frame = RECTS[cover.frame];
+            for (let i = 0; i < 10; i++) {
+              const [row, col] = [Math.floor(i / 5), i % 5];
+              const cx = frame.x + col * CELL + CELL / 2;
+              const cy = frame.y + row * CELL + CELL / 2;
+              const wasCovered = cover.boxes.some((b) => index(b) === i);
+              // The whole of a counter in a box it was over is on it; every other box is clear of it.
+              const points = [[cx, cy], ...[-1, 1].flatMap((sx) => [-1, 1].map((sy) => [cx + sx * G.radius, cy + sy * G.radius]))];
+              for (const [x, y] of points) expect(onMark(mark, x!, y!), `${f.total} − ${f.take} ${m} ${cover.frame} box ${i}`).toBe(wasCovered);
+            }
+            // Under the counters: drawn before every one of them.
+            for (const c of cellsIn(svg)) expect(mark.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+          }
+          // The counters are exactly the model's, as before.
+          expect(drawnStill(svg)).toEqual(expected(l.asked, false));
+        }
+      }
+    });
+
+    it('14 − 6 by the missing part: the 8 revealed are marked (the rest of the first frame and the whole second), the 6 are not', () => {
+      const svg = render(layoutTakeAcrossTen(14, 6, 'missing-part'), { kind: 'uncovered' });
+      expect(marks(svg).map((e) => e.getAttribute('data-revealed')).sort()).toEqual(['first', 'second']);
+      const first = svg.querySelector('[data-revealed="first"]')!;
+      const centreOf = (row: number, col: number) => [G.first.x + col * CELL + CELL / 2, G.first.y + row * CELL + CELL / 2] as const;
+      expect([...Array(10).keys()].filter((i) => onMark(first, ...centreOf(Math.floor(i / 5), i % 5)))).toEqual([6, 7, 8, 9]);
+    });
+
+    it('the mark is only in the uncovered state, and nothing animates', () => {
+      for (const m of METHODS) {
+        const l = layoutTakeAcrossTen(14, 6, m);
+        for (const state of statesOf(l)) {
+          const svg = render(l, state);
+          expect(marks(svg).length > 0, `${m} ${state.kind}`).toBe(state.kind === 'uncovered');
+          for (const e of marks(svg)) {
+            expect(e.closest('.moving')).toBeNull();
+            expect(e.querySelector('[style], [class]')).toBeNull();
+          }
+        }
+      }
+    });
+  });
+
   it('one picture at one size in every state, with no animation outside the moving group', () => {
     for (const m of METHODS) {
       const l = layoutTakeAcrossTen(14, 6, m);

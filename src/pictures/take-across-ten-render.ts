@@ -119,13 +119,21 @@ function counters(doc: Document, region: Region, rows: FrameRows, skip: Readonly
   return g;
 }
 
+/** How strongly the revealed mark shows: the cover's own colour, lighter, under the counters. */
+const REVEALED_OPACITY = 0.5;
+
 /**
  * A cover: over a whole frame, a little larger than its board (as Bond builder's);
  * over some boxes, one piece per row over exactly those boxes, the pieces joined
  * where both rows are covered. Only its frame is written on it, never its count.
+ *
+ * `revealed`: the same shape once the cover has lifted, as the mark of where it
+ * was, drawn under the counters and see-through (one opacity for the whole
+ * shape, so where its pieces join it is no darker), so the part it hid is told
+ * from the rest by more than where it sits. No new colour, nothing moves.
  */
-function coverOf(doc: Document, cover: Cover): SVGGElement {
-  const g = el(doc, 'g', { 'data-cover': cover.frame });
+function coverOf(doc: Document, cover: Cover, revealed = false): SVGGElement {
+  const g = revealed ? el(doc, 'g', { 'data-revealed': cover.frame, opacity: REVEALED_OPACITY }) : el(doc, 'g', { 'data-cover': cover.frame });
   const { x, y } = ORIGIN[cover.frame];
   const OUT = 6;
   const R = 26;
@@ -165,8 +173,12 @@ function frames(doc: Document, svg: SVGSVGElement): void {
   );
 }
 
-/** A scene's counters (none under its covers when they are on, none in `away` of the place), then its covers. */
-function scene(doc: Document, svg: SVGSVGElement, s: TakeScene, coversOn: boolean, away: readonly Box[] = []): void {
+/**
+ * A scene's counters (none under its covers when they are on, none in `away` of the place), then its covers.
+ * `revealed`: the covers have lifted; where each was is marked under the counters.
+ */
+function scene(doc: Document, svg: SVGSVGElement, s: TakeScene, coversOn: boolean, away: readonly Box[] = [], revealed = false): void {
+  if (revealed) for (const c of s.covers) svg.appendChild(coverOf(doc, c, true));
   for (const region of ['first', 'second', 'taken'] as const) {
     const skip = new Set<number>(coversOn ? s.covers.filter((c) => c.frame === region).flatMap((c) => c.boxes.map(key)) : []);
     if (region === 'taken') for (const b of away) skip.add(key(b));
@@ -216,7 +228,7 @@ export function renderTakeAcrossTen(doc: Document, layout: TakeAcrossTenLayout, 
       scene(doc, svg, layout.asked, true);
       return svg;
     case 'uncovered':
-      scene(doc, svg, layout.asked, false);
+      scene(doc, svg, layout.asked, false, [], true);
       return svg;
     case 'moving': {
       const g = Number.isInteger(state.group) ? layout.groups[state.group] : undefined;

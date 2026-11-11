@@ -216,6 +216,22 @@ describe('a hidden room shows nothing', () => {
   });
 });
 
+describe('Make-ten mover view: "total" is labelled once, on the equation (owner decision)', () => {
+  it('at the missing stage the equation labels part, part, total and the work\'s bond only part, part, in help and with the answer', () => {
+    const labelsIn = (el: Element | null) => (el ? [...el.querySelectorAll('[data-label]')].map((t) => t.getAttribute('data-label')) : null);
+    const across = buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'missing', fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 });
+    for (const q of [add(8, 6, 'missing'), across]) {
+      const wrong = q.expected[0]! - 1;
+      for (const events of [[tap(wrong)], [tap(wrong), tap(wrong)]]) {
+        const el = render(drive(runner(q), events));
+        expect([...el.querySelectorAll('.numerals > .tok')].map((t) => t.getAttribute('data-label')), q.itemKey).toEqual(['part', null, 'part', null, 'total']);
+        expect(labelsIn(el.querySelector('.numerals > .work-slot > .work:not(.place) svg.bond')), q.itemKey).toEqual(['part', 'part']);
+        expect(labelsIn(el.querySelector('.numerals > .work-slot > .work.place svg.bond')), q.itemKey).toEqual(['part', 'part']);
+      }
+    }
+  });
+});
+
 describe('Make-ten mover view: the equation never moves when the work joins it (a layout test without a browser)', () => {
   const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
   /** The panel's shape: its classes, its equation tokens, and the work's kept place (what sizes the panel). */

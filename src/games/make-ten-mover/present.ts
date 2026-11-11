@@ -244,14 +244,15 @@ export function present(state: RunnerState): Presentation {
 /**
  * The work of adding by making ten (R56 to R58): b broken into the part that fills the ten and the
  * rest, then a + toTen = the ten and the ten + rest = the sum. `asked`: which number is being asked
- * for, written as a box (or a question mark in the bond). The bond is labelled "total" and "part"
- * (R55) at the missing stage, whose question says those words; not in the celebration, which does not.
+ * for, written as a box (or a question mark in the bond). The bond's parts are labelled "part" (R55)
+ * at the missing stage, whose question says those words; not in the celebration, which does not.
+ * "total" is labelled only on the equation beside it, not on the bond too (owner decision).
  */
 function addWork(q: QuestionSpec, f: AddFact, asked: 'sum' | 'b' | null, celebrating = false): Work {
   const { a, b } = f;
   const { toTen, rest, nextTen } = layoutMakeTen(a, b);
   return {
-    bond: { total: asked === 'b' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(toTen), bondNum(rest)], labels: !celebrating && shape(q) === 'missing' },
+    bond: { total: asked === 'b' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(toTen), bondNum(rest)], labels: !celebrating && shape(q) === 'missing' ? 'parts' : false },
     steps: [
       [num(a), plus, num(toTen), eq, num(nextTen)],
       [num(nextTen), plus, num(rest), eq, asked === 'sum' ? box : num(a + b)],

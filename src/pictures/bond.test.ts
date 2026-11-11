@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BOND_BLANK, BOND_UNKNOWN, bondNum, drawStep, layoutBond, renderBond, stepWidth } from './bond';
 
 describe('the number bond (rules R52 to R55)', () => {
-  for (const labels of [false, true]) {
+  for (const labels of [false, true, 'parts'] as const) {
     it(`total on top, two smaller parts below, each joined to the total by a line (labels ${labels})`, () => {
       const g = layoutBond(labels);
       for (const p of g.parts) {
@@ -38,6 +38,15 @@ describe('the number bond (rules R52 to R55)', () => {
   it('R55: labelled "total", "part", "part" only when asked to be', () => {
     expect(layoutBond(false).labels).toEqual([]);
     expect(layoutBond(true).labels.map((l) => l.text)).toEqual(['total', 'part', 'part']);
+  });
+
+  it('R55: the parts alone labelled "part", "part", where an equation beside the bond already says "total"', () => {
+    const g = layoutBond('parts');
+    expect(g.labels.map((l) => l.text)).toEqual(['part', 'part']);
+    // No room is made on the right for a "total" label that is not drawn; the parts' labels are where they always are.
+    expect(g.width).toBe(layoutBond(false).width);
+    expect(g.height).toBe(layoutBond(true).height);
+    expect(g.labels).toEqual(layoutBond(true).labels.slice(1));
   });
 
   it('writes numbers, a question mark for the unknown, and nothing in a blank circle', () => {

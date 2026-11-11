@@ -427,9 +427,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* A written adding question keeps the work's place from the start: the work as it is with the answer,
    hidden, and the work once shown stands in the same grid cell over it, so the panel is one size in
    every state and the equation never moves (measured: no shift in x or y between asked and helped). */
-/* Where the question says "total" and "part" (the missing stage) the work's bond is labelled (R55), drawn
-   taller so the labels read at about 16 px or more at the iPad sizes in landscape; it reaches down into the
-   panel's room for the equation's labels, so the panel grows only a little, the same in every state. */
+/* Where the question says "total" and "part" (the missing stage) the work's bond labels its parts "part" (R55;
+   "total" is labelled only on the equation), drawn taller so the labels read at about 16 px or more at the
+   iPad sizes in landscape; it reaches down into the panel's room for the equation's labels, so the panel
+   grows only a little, the same in every state. */
 .work.labels .work-bond svg.bond { height: 3.6em; }
 .work.labels { margin-bottom: -0.75em; }
 /* The panel with the work is kept narrow enough to stand clear of the character's corner. */

@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildQuestion, type QuestionSpec } from '../engine';
+import { buildQuestion, type AnswerKind, type QuestionSpec } from '../engine';
+import { padFor, total } from '../games/flash-frame/present';
 import { click, countersVisible, mountApp, planOf, qstep, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 const FLASH_MS = 3000;
 
-async function startFlashQuestion() {
-  const app = mountApp({ lineMs: 300, plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: FLASH_MS }))) });
+/** Mount the app, pick Rex, start the game and begin the question (a flash of three, unless given another), at the start of its flash. */
+async function startFlashQuestion(question: QuestionSpec = seeQuestion({ count: 3, flashMs: FLASH_MS }), kind: AnswerKind = 'practice') {
+  const app = mountApp({ lineMs: 300, plan: () => planOf(qstep(question, kind)) });
   click(app.root.querySelector('.card.rex'));
   await vi.advanceTimersByTimeAsync(2000);
   click(app.root.querySelector('.tile'));
@@ -87,11 +89,8 @@ describe('effects of the session screen', () => {
 });
 
 /** Play one Flash frame question to the moment its flash has ended and the question is asked. */
-async function afterFlash(question: QuestionSpec) {
-  const app = mountApp({ lineMs: 300, plan: () => planOf(qstep(question)) });
-  click(app.root.querySelector('.card.rex'));
-  await vi.advanceTimersByTimeAsync(2000);
-  click(app.root.querySelector('.tile'));
+async function afterFlash(question: QuestionSpec, kind: AnswerKind = 'practice') {
+  const app = await startFlashQuestion(question, kind);
   const before = frameRegion(app.root);
   const pageBefore = page(app.root);
   await measureFlash(app.root);
@@ -143,14 +142,14 @@ describe('Flash frame: nothing in the page gives the quantity away while it is n
   /** Solid counters in view (ones and tens; not the outlined "more" ones). */
   const solidShown = (root: HTMLElement) =>
     countersVisible(root) ? root.querySelectorAll('[data-counters] [data-cell="one"], [data-counters] [data-cell="ten"]').length : 0;
-  const quantity = (q: QuestionSpec) => (q.fact.kind === 'teen' ? 10 + q.fact.ones : q.fact.kind === 'see' ? q.fact.count : NaN);
+  // Every question of every pair, named by its quantity: each of these tests runs one question.
+  const questions = pairs.flatMap(([name, a, b]): [string, QuestionSpec][] => [a, b].map((q) => [`${name}, ${total(q.fact)}`, q]));
+  /** A wrong answer that is on the answer pad: one more than the quantity, or one fewer where one more is off the pad. */
+  const wrongFor = (q: QuestionSpec) => (total(q.fact) + 1 <= padFor(q, 0).max ? total(q.fact) + 1 : total(q.fact) - 1);
   const tapKey = (root: HTMLElement, value: number) => click(root.querySelector(`.num-btn[data-value="${value}"]`));
 
-  it.each(pairs)('%s: the picture keeps its place, kind and size before, during and after the flash', async (_, q) => {
-    const app = mountApp({ lineMs: 300, plan: () => planOf(qstep(q)) });
-    click(app.root.querySelector('.card.rex'));
-    await vi.advanceTimersByTimeAsync(2000);
-    click(app.root.querySelector('.tile'));
+  it.each(questions)('%s: the picture keeps its place, kind and size before, during and after the flash', async (_, q) => {
+    const app = await startFlashQuestion(q);
     const box = () => frameBox(app.root);
     const seen = [box()];
     for (let t = 0; t < 10_000 && !app.root.querySelector('.num-btn'); t += 10) {
@@ -162,38 +161,34 @@ describe('Flash frame: nothing in the page gives the quantity away while it is n
     for (const s of seen) expect(s).toEqual(seen[0]);
   });
 
-  it.each(pairs)('%s: a helped wrong first try shows the counters again in the same box, and so does the answer shown after a wrong fix', async (_, q) => {
+  it.each(questions)('%s: a helped wrong first try shows the counters again in the same box, and so does the answer shown after a wrong fix', async (_, q) => {
     const app = await afterFlash(q);
     const box = frameBox(app.root);
-    const n = quantity(q);
+    const n = total(q.fact);
     expect(solidShown(app.root)).toBe(0);
-    tapKey(app.root, n + 1);
+    tapKey(app.root, wrongFor(q));
     await vi.advanceTimersByTimeAsync(10);
     expect(solidShown(app.root)).toBe(n);
     expect(frameBox(app.root)).toEqual(box);
     // Past the pad guard, a wrong fix: the answer is shown with the model.
     await vi.advanceTimersByTimeAsync(500);
-    tapKey(app.root, n + 1);
+    tapKey(app.root, wrongFor(q));
     await vi.advanceTimersByTimeAsync(10);
     expect(solidShown(app.root)).toBe(n);
     expect(frameBox(app.root)).toEqual(box);
   });
 
-  it.each(pairs)('%s: a right count brings the counters back in the same box', async (_, q) => {
+  it.each(questions)('%s: a right count brings the counters back in the same box', async (_, q) => {
     const app = await afterFlash(q);
     const box = frameBox(app.root);
-    tapKey(app.root, quantity(q));
+    tapKey(app.root, total(q.fact));
     await vi.advanceTimersByTimeAsync(10);
-    expect(solidShown(app.root)).toBe(quantity(q));
+    expect(solidShown(app.root)).toBe(total(q.fact));
     expect(frameBox(app.root)).toEqual(box);
   });
 
   it('an unhelped miss (a delayed check) moves on with no counters in the page', async () => {
-    const app = mountApp({ lineMs: 300, plan: () => planOf(qstep(seeQuestion({ count: 3 }), 'check')) });
-    click(app.root.querySelector('.card.rex'));
-    await vi.advanceTimersByTimeAsync(2000);
-    click(app.root.querySelector('.tile'));
-    await measureFlash(app.root);
+    const app = await afterFlash(seeQuestion({ count: 3 }), 'check');
     tapKey(app.root, 4);
     await vi.advanceTimersByTimeAsync(10);
     expect(app.root.querySelector('.ff-stage > .picture')).not.toBeNull();

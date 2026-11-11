@@ -59,7 +59,7 @@ function assertPlayable(q: QuestionSpec): asserts q is QuestionSpec & { fact: Pl
   if (!canPresent(q)) throw new Error(`Flash frame cannot present ${q.skill}/${q.stage} ${q.itemKey}`);
 }
 
-const total = (f: Fact): number => (f.kind === 'teen' ? 10 + f.ones : f.kind === 'see' ? f.count : NaN);
+export const total = (f: Fact): number => (f.kind === 'teen' ? 10 + f.ones : f.kind === 'see' ? f.count : NaN);
 
 /** The picture the model is drawn on when the question itself shows none. */
 function modelFrame(q: QuestionSpec): PictureKind {

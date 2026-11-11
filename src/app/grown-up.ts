@@ -193,7 +193,8 @@ export function gradeChange(state: ChildState, nick: string, built: readonly Gam
     const opened = g1Skills.filter((id) => isOpen(after, id));
     const n = g1Skills.length;
     let g1Line = added ? `${n} grade 1 skills are added.` : `${n} grade 1 skills come back where ${nick} left them.`;
-    // A skill can be played once the counters stage of each skill it builds on has passed its accuracy gate.
+    // A skill can be played once each skill it builds on has passed its accuracy gate at the stage its
+    // definition asks for (counters, unless `prerequisiteStage` says otherwise): the gate, not mastery.
     const rule = 'as the skills they build on are going well.';
     if (opened.length === 0) g1Line += ` They follow one by one, ${rule}`;
     else if (opened.length < n) g1Line += ` ${opened.length} can be played now (${names(opened)}); the others follow one by one, ${rule}`;

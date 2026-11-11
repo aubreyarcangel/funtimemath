@@ -49,3 +49,40 @@ export function stickerTwinkle(x: number, y: number, r: number, fill: string): s
   const k = r * 0.18;
   return `<path d="M${x} ${y - r}Q${x + k} ${y - k} ${x + r} ${y}Q${x + k} ${y + k} ${x} ${y + r}Q${x - k} ${y + k} ${x - r} ${y}Q${x - k} ${y - k} ${x} ${y - r}Z" ${inked(fill, 3)}/>`;
 }
+
+/**
+ * The same sticker drawing with its soft drop drawn as a shape instead of a filter:
+ * a copy of the white edge in the ink, 4 down at a quarter strength (the filter's
+ * offset and strength, without the blur). For drawings that move all the time,
+ * such as the play break's floaters, so no filter is recomputed while they move.
+ * The drawing has no ids left, so it can repeat on a page as it is.
+ */
+export function flatSticker(markup: string): string {
+  const text = markup.replace(/<defs><filter id="[^"]+"[^>]*>.*?<\/filter><\/defs>/g, '');
+  const open = /<g filter="url\(#[^)]+\)">/g;
+  let out = '';
+  let last = 0;
+  for (let m = open.exec(text); m; m = open.exec(text)) {
+    const from = m.index + m[0].length;
+    // The group's own closing tag: count the groups opened inside it.
+    const tags = /<g\b[^>]*>|<\/g>/g;
+    tags.lastIndex = from;
+    let depth = 1;
+    let end = -1;
+    for (let t = tags.exec(text); t; t = tags.exec(text)) {
+      if (t[0] === '</g>') depth--;
+      else if (!t[0].endsWith('/>')) depth++;
+      if (depth === 0) {
+        end = t.index;
+        break;
+      }
+    }
+    if (end < 0) throw new Error('flatSticker: a filtered group is not closed');
+    const edge = text.slice(from, end);
+    const drop = edge.replace(/(fill|stroke)="#fff"/g, `$1="${INK}"`);
+    out += `${text.slice(last, m.index)}<g transform="translate(0 4)" opacity=".25">${drop}</g><g>${edge}</g>`;
+    last = end + '</g>'.length;
+    open.lastIndex = last;
+  }
+  return out + text.slice(last);
+}

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { dinosaurs } from './dinosaurs';
-import { pickerWorld } from './sky';
+import { grownUpArt, pickerWorld } from './shared';
 import { hexToHsl } from './colour';
-import { INK } from './sticker';
+import { flatSticker, INK } from './sticker';
 import { creatureColours, drawCreature, hatchlingOrder, type Theme } from './types';
 import { unicorns } from './unicorns';
 
@@ -93,6 +93,26 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('the %s world', (_id, theme
     }
   });
 
+  it('can draw a creature flat: the soft drop as a shape, no filter, the same white edge and outlines', () => {
+    const family = theme.hatchlingFamilies[0]!.colours;
+    for (const markup of [world.character('happy', family), world.character('calm'), world.character('happy')]) {
+      const flat = flatSticker(markup);
+      expect(parse(flat).tagName.toLowerCase()).toBe('svg');
+      expect(flat).not.toMatch(/filter/);
+      expect(flat).not.toMatch(/\bid="|url\(#/);
+      // The white edge is drawn as before, and once more in the ink, 4 down at a quarter strength, under it.
+      const edges = [...markup.matchAll(/fill="#fff" stroke="#fff" stroke-width="17"/g)].length;
+      expect(edges).toBeGreaterThan(0);
+      expect([...flat.matchAll(/fill="#fff" stroke="#fff" stroke-width="17"/g)]).toHaveLength(edges);
+      expect([...flat.matchAll(new RegExp(`fill="${INK}" stroke="${INK}" stroke-width="17"`, 'g'))]).toHaveLength(edges);
+      expect(flat).toContain('<g transform="translate(0 4)" opacity=".25">');
+      expect(flat.indexOf('opacity=".25"')).toBeLessThan(flat.indexOf('fill="#fff" stroke="#fff" stroke-width="17"'));
+      // Everything else is untouched: the same outlines and colours.
+      expect([...flat.matchAll(new RegExp(`stroke="${INK}"`, 'g'))].length).toBeGreaterThan(edges);
+      for (const colour of new Set([...markup.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0]))) expect(flat).toContain(colour);
+    }
+  });
+
   it('draws every newcomer in a shape of its own, and nothing else in World.kinds', () => {
     expect(Object.keys(world.kinds).sort()).toEqual(theme.newcomers.map((c) => c.id).sort());
     const shapes = Object.values(world.kinds);
@@ -140,6 +160,31 @@ describe('the picker’s world', () => {
       expect(parse(layer).tagName.toLowerCase()).toBe('svg');
       selfContained(layer);
       for (const [, id] of layer.matchAll(/\bid="([^"]+)"/g)) expect(id!.startsWith('picker-')).toBe(true);
+    }
+  });
+
+  it('is drawn as stickers like the children’s worlds: outlined in the ink, flat fills, nothing faded (issue #19)', () => {
+    for (const layer of [pickerWorld.heavens, pickerWorld.ground]) {
+      expect(layer).toContain(`stroke="${INK}"`);
+      expect(layer).not.toMatch(/Gradient|filter|opacity/);
+      // Every shape is outlined in the ink: no soft, unoutlined shapes.
+      for (const shape of layer.match(/<(path|circle|ellipse|rect)\b[^>]*>/g)!) expect(shape, shape).toContain(`stroke="${INK}"`);
+    }
+  });
+});
+
+describe('the ask-a-grown-up card’s picture', () => {
+  it('is a still, self-contained sticker: outlined in the ink on a white edge, with a hard drop drawn as a shape', () => {
+    expect(parse(grownUpArt).tagName.toLowerCase()).toBe('svg');
+    selfContained(grownUpArt);
+    expect(grownUpArt).not.toMatch(/<animate|<set\b|<text|filter|\bid="|url\(#/);
+    expect(grownUpArt).toContain(`stroke="${INK}"`);
+    expect(grownUpArt).toMatch(/fill="#fff" stroke="#fff" stroke-width="17"/);
+    expect(grownUpArt).toContain(`<g transform="translate(0 6)" opacity=".25"><rect`);
+    // Every outline is the ink, or a light line inside a shape.
+    for (const [, colour] of grownUpArt.matchAll(/stroke="(#[0-9a-f]{6})"/gi)) {
+      if (colour!.toLowerCase() === INK) continue;
+      expect(hexToHsl(colour!)[2], colour).toBeGreaterThan(45);
     }
   });
 });

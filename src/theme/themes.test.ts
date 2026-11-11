@@ -4,7 +4,7 @@ import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
 import { applyEvents, emptyCollection } from '../rewards';
 import { hexToHsl } from './colour';
 import { dinosaurs } from './dinosaurs';
-import { pickerWorld } from './sky';
+import { grownUpArt, pickerWorld } from './shared';
 import { hatchlingOrder, type Theme } from './types';
 import { unicorns } from './unicorns';
 
@@ -180,9 +180,10 @@ describe('scene colours', () => {
     ['picker', [...pickerWorld.sky, pickerWorld.heavens, pickerWorld.ground].join(' ')] as const,
   ];
 
-  const drawn = THEMES.map(
-    (t) => [t.id, [t.world.character('calm'), t.world.character('happy'), t.world.egg, ...Object.values(t.world.kinds)].join(' ')] as const,
-  );
+  const drawn = [
+    ...THEMES.map((t) => [t.id, [t.world.character('calm'), t.world.character('happy'), t.world.egg, ...Object.values(t.world.kinds)].join(' ')] as const),
+    ['the ask-a-grown-up card', grownUpArt] as const,
+  ];
 
   it.each(drawn)('%s: every colour of the character, the egg and the newcomers keeps its distance from the tens and ones colours', (_id, markup) => {
     const colours = [...new Set([...markup.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];

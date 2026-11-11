@@ -25,6 +25,12 @@ describe('the stylesheet and the split picture move the part together', () => {
     expect(moving.getAttribute('style')).toMatch(/--split-from: \d+px/);
   });
 
+  it('with reduced motion there is no slide: the part is simply in its place', () => {
+    const at = css.indexOf('@media (prefers-reduced-motion: reduce)');
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(rule(css.slice(at), '.split .moving')).toMatch(/animation: none/);
+  });
+
   it('the part rests in its place: only the animation moves it', () => {
     expect(rule(css, '.split .moving')).toMatch(/animation-name: split-out/);
     expect(rule(css, '.split .moving')).not.toMatch(/transform/);

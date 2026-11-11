@@ -163,9 +163,9 @@ describe('Bond builder presentation: the other stages', () => {
 });
 
 describe('Bond builder presentation: equal groups and zero parts', () => {
-  it('equal parts are celebrated as groups, with no other change', () => {
+  it('equal parts are celebrated as the card shows them, then as groups (R6, R14), with no other change', () => {
     const p = present(drive(runner(bond(6, 3)), [...split, tap(3)]));
-    expect(said(p)).toBe('Two groups of 3 is 6.');
+    expect(said(p)).toBe('3 and 3 make 6. Two groups of 3 is 6.');
     expect(p.celebration).toEqual([
       { kind: 'num', value: 3 },
       { kind: 'op', text: '+' },
@@ -260,7 +260,7 @@ describe('Bond builder presentation: two parts to the total, asked first (rules 
   it('right: "2 and 3 make 5."; equal parts as groups; wrong: help with the model, then the answer', () => {
     const p = present(drive(runner(join(2, 3)), [tap(5)]));
     expect(said(p)).toBe('2 and 3 make 5.');
-    expect(said(present(drive(runner(join(3, 3, 'numerals')), [tap(6)])))).toBe('Two groups of 3 is 6.');
+    expect(said(present(drive(runner(join(3, 3, 'numerals')), [tap(6)])))).toBe('3 and 3 make 6. Two groups of 3 is 6.');
     const helped = present(drive(runner(join(2, 3, 'numerals')), [tap(4)]));
     expect(said(helped)).toBe("Let's look together. One part is 2. The other part is 3. What's the total?");
     expect(helped.picture).toMatchObject({ state: { kind: 'uncovered' } });

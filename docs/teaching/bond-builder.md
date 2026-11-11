@@ -25,7 +25,7 @@ Bond builder opens for a kindergarten child once `k-see-to-5` passes its counter
 | **numerals** | The labelled bond only: ? on top, 2 and 3 below. The same question. | The total. |
 | **missing** | 2 + 3 = ☐, each number labelled (part, part, total). The same question. | The total. |
 
-Help, a wrong fix ("It's 5. 2 and 3 make 5."), the celebration ("2 and 3 make 5.", equal parts "Two groups of 3 is 6.") and delayed checks are as for a split, below.
+Help, a wrong fix ("It's 5. 2 and 3 make 5."), the celebration ("2 and 3 make 5.", equal parts "3 and 3 make 6. Two groups of 3 is 6.") and delayed checks are as for a split, below.
 
 ## Splitting a total (the missing part)
 
@@ -45,7 +45,7 @@ Throughout:
 - The counters keep their size throughout. The group move and the cover happen while the question is being presented, before it is asked; nothing moves once the question is asked, and with reduced motion nothing slides: the split appears and the question is asked at once. Nothing of the covered part is on the page until the cover lifts.
 - Every prompt is spoken, with a tap-to-repeat button. Answers are taps on a number pad from 0 to the skill's largest total (0 to 5 for split-to-5, 0 to 10 otherwise). The answer is never timed; only the fast stage's picture is.
 - The bond is drawn the standard way (R52 to R54): the total in a circle on top, the two parts in smaller circles below, each joined to the total by a line, labelled "total" and "part" while the child is learning it (R55). It sits above the picture on a picture stage (where the celebration card takes its place) and, in landscape, beside the picture's place on the numerals stage. Once the answer is shown it shows every number.
-- A right first try gets a short celebration that restates the maths: "2 and 3 make 5." When the parts are equal it says it as groups: "Two groups of 3 is 6." (R14). This is the equal-groups way of seeing in [design.md §2](../design.md#depth-never-bigger-numbers): no multiplication sign, not tracked as a skill, and nothing else changes.
+- A right first try gets a short celebration that restates the maths: "2 and 3 make 5." When the parts are equal it says the parts, then the same quantity as groups: "3 and 3 make 6. Two groups of 3 is 6." (R6, R14). What each says, and why: the card shows 3 + 3 = 6 and the bond shows 6 as 3 and 3, so the voice first says what they show, as for every other bond; then it says the equal groups in his words ("two groups of 3", R14, R89), in words only, since there is no notation for groups here. The wrong fix says only the parts ("It's 3. 3 and 3 make 6."), as the card and the bond show them. R14's "avoid '4 and 4' when you mean equal groups" is kept: "3 and 3" names the bond's two parts, and the groups are said as groups. Until 2026-11-11 the celebration said only "Two groups of 3 is 6." while the card showed 3 + 3 = 6 and the fix said "3 and 3 make 6"; a review found them disagreeing. This is the equal-groups way of seeing in [design.md §2](../design.md#depth-never-bigger-numbers): no multiplication sign, not tracked as a skill, and nothing else changes.
 - After a wrong first try on a helped question there is no buzzer and no "wrong". At the counters stage the cover lifts and the model stays; at the other stages the counters model (both parts, nothing covered) appears and stays. The child fixes the answer with it in view. A wrong fix shows the answer, calmly, and the question moves on.
 - **Delayed checks** and placement look and sound exactly like practice up to the answer. After a wrong first try they move on with "Next one." and nothing is revealed.
 - A repeat tap does not answer for the child. After a wrong first try the fix is asked on the same pad, so the second tap of a quick double tap on the same key (beginning less than 400 ms after the first) is ignored; a tap on any other key, however quick, answers the fix, and any tap that begins later answers as usual ([app.md](../app.md), "Pad guard"). It is not a time limit on answers.
@@ -66,7 +66,7 @@ Rule numbers are from [rules.md](rules.md); the source codes (KE, PD, SC, BW, DT
 | Show the views together | R27, R28 | PD "doing it all at the same time" | The bond stands with the counters on every picture stage |
 | Every way to make a number | R66 | SC "all the ways to make a nine" | Every split of each total is an item |
 | A double is not the first bond | R68, R137 | PD "expanded form by a mile"; KE "maybe you don't pick a double" | Never the first question of an unanswered stage |
-| Equal groups said as groups | R14, R89 | DT "two groups of four" | "Two groups of 3 is 6." |
+| Equal groups said as groups | R14, R89 | DT "two groups of four" | "3 and 3 make 6. Two groups of 3 is 6.": the parts as the card shows them, then the groups |
 | Groups, not ones; no scattered counters | R43, R44 | SC "I don't want to be working in ones" | Counters in rows of five; the part moves as one group |
 | Predict, then check | R36, R127 | PD "we always predict then we do it" | The counters stage's tap, split and cover; the cover lifts after the answer |
 | Never rush | R119, R120 | KE "should they be rushed? Never" | Answers untimed; only the fast stage's picture flashes |

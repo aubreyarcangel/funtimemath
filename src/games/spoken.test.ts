@@ -187,7 +187,9 @@ describe('his forms, for sample facts of every skill and stage', () => {
       }
     }
     expect(said('k-split-to-10', 'blank', { kind: 'bond', total: 7, part: 3 })).toContain(`Picture 7 counters. ${BOND(7, 3)}`);
-    expect(said('k-split-to-10', 'counters', { kind: 'bond', total: 8, part: 4 })).toContain('Two groups of 4 is 8.');
+    expect(said('k-split-to-10', 'counters', { kind: 'bond', total: 8, part: 4 })).toContain('4 and 4 make 8. Two groups of 4 is 8.');
+    // The wrong fix says the parts, as the card and the bond show them; the groups come only in the celebration.
+    expect(said('k-split-to-10', 'counters', { kind: 'bond', total: 8, part: 4 }, [3, 3])).toContain("It's 4. 4 and 4 make 8.");
   });
 
   it('Make-ten mover adding: "What goes with 8 to make 10?", "What\'s a 10 and a 4 called?", "What\'s 8 plus 6?", and the two steps said in order (R2, R5, R9, R10)', () => {

@@ -396,7 +396,7 @@ describe('Bond builder in the running app', () => {
     await vi.advanceTimersByTimeAsync(1000);
     click(padButton(root, 3));
     await vi.advanceTimersByTimeAsync(1000);
-    expect(said()).toEqual(['Here are 6.', `The total is 6. One part is 3. What's the other part?`, 'Two groups of 3 is 6.']);
+    expect(said()).toEqual(['Here are 6.', `The total is 6. One part is 3. What's the other part?`, '3 and 3 make 6. Two groups of 3 is 6.']);
     expect(root.querySelector('.celebrate .maths')!.textContent).toBe('3+3=6');
   });
 

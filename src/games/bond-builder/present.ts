@@ -179,7 +179,8 @@ function presentPhase(state: RunnerState): Presentation {
   const ask: Utterance = spoken ? LINES.blankBond(total, part) : again;
   // Once the answer is shown, the bond shows it too, every number written.
   const answered = (b: Bond | null): Bond | null => (b === null ? null : { total: bondNum(total), parts: [bondNum(part), bondNum(rest)], labels: true });
-  const restated = part === rest ? LINES.groupsOf(part, total) : LINES.makes(part, rest, total);
+  // Equal parts: first the parts, as the card (3 + 3 = 6) and the bond show them, then the same as groups (R6, R14).
+  const restated: Utterance = part === rest ? [LINES.makes(part, rest, total), LINES.groupsOf(part, total)] : [LINES.makes(part, rest, total)];
 
   const phase = state.phase;
   switch (phase.kind) {
@@ -201,7 +202,7 @@ function presentPhase(state: RunnerState): Presentation {
       return { ...base, picture: model, bond: answered(base.bond), prompt: [LINES.itIs(rest), LINES.makes(part, rest, total)] };
     case 'celebrate':
       // Only the model and the maths restated, as in Flash frame: the numerals give way to the celebration.
-      return { ...EMPTY, picture: model, prompt: [restated], celebration: [num(part), plus, num(rest), eq, num(total)] };
+      return { ...EMPTY, picture: model, prompt: restated, celebration: [num(part), plus, num(rest), eq, num(total)] };
     case 'moveOn': {
       // After a fix the model was already in view; an unhelped miss reveals nothing.
       const fixed = state.progress.secondTryCorrect !== null;
@@ -239,7 +240,7 @@ function presentJoin(state: RunnerState, q: QuestionSpec, f: JoinFact): Presenta
   };
   const again = LINES.joinAsk(a, b);
   const ask = spoken ? LINES.blankJoin(a, b) : again;
-  const restated = a === b ? LINES.groupsOf(a, total) : LINES.makes(a, b, total);
+  const restated: Utterance = a === b ? [LINES.makes(a, b, total), LINES.groupsOf(a, total)] : [LINES.makes(a, b, total)];
   const answered = base.bond === null ? null : bond(true);
   const phase = state.phase;
   switch (phase.kind) {
@@ -253,7 +254,7 @@ function presentJoin(state: RunnerState, q: QuestionSpec, f: JoinFact): Presenta
     case 'showAnswer':
       return { ...base, picture: model, bond: answered, prompt: [LINES.itIs(total), LINES.makes(a, b, total)] };
     case 'celebrate':
-      return { ...EMPTY, picture: model, prompt: [restated], celebration: [num(a), plus, num(b), eq, num(total)] };
+      return { ...EMPTY, picture: model, prompt: restated, celebration: [num(a), plus, num(b), eq, num(total)] };
     case 'moveOn': {
       const fixed = state.progress.secondTryCorrect !== null;
       return { ...base, picture: fixed ? model : base.picture, bond: fixed ? answered : base.bond, prompt: [LINES.nextOne()] };

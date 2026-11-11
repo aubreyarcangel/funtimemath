@@ -339,9 +339,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 /* In landscape the celebration card stands under the picture, centred in the band beside the
    character's corner (the stage's bottom padding), as Flash frame puts its numerals under the picture's
-   place: above 8 + 6's picture it would reach into the top bar's band. Within 100 (the next ten, 87 + 7)
-   the picture is taller, with only about 50 px left above it, so the equation stands there too. The
-   picture keeps its place and size in every state, as always. */
+   place: above 8 + 6's picture, at the counters stage, it reached into the top bar's band. Within 100
+   (the next ten, 87 + 7) the picture is taller, with only about 50 px left above it, so the equation
+   stands there too. The picture keeps its place and size in every state, as always. */
 @media (orientation: landscape) {
   /* On a short landscape screen (1280×720) the picture is narrowed until it fits the stage, so it never
      reaches the top bar; at the iPad sizes it is as wide as ever (this limit is wider than the screen). */

@@ -319,7 +319,10 @@ export function createApp(deps: AppDeps): void {
         h(doc, 'span', { class: 'spacer' }),
         button('icon-btn repeat', 'Say it again', '🔊', () => {
           const u = promptNow();
-          if (u) void sayPrompt(u);
+          if (!u) return;
+          const p = sayPrompt(u);
+          // A repeated "Here are 5." closes the tap again until it has finished.
+          if (play.runner.phase.kind === 'present') openTapAfter(p, effectRun);
         }),
       ),
       main,
@@ -357,6 +360,16 @@ export function createApp(deps: AppDeps): void {
         r = await p;
       }
       return r;
+    };
+
+    // A presentation tap step opens only once its line has finished (heard, or
+    // genuinely unheard): a tap during the line does nothing and does not cut it off.
+    let tapOpen = false;
+    const openTapAfter = (line: Promise<SpeakResult>, run: number) => {
+      tapOpen = false;
+      void promptFinished(line).then(() => {
+        if (still(run)) tapOpen = true;
+      });
     };
 
     const dispatch = (e: RunnerEvent) => {
@@ -408,6 +421,7 @@ export function createApp(deps: AppDeps): void {
       const runner = play.runner;
       const phase = runner.phase;
       const prompt = promptNow();
+      tapOpen = false;
       const next = () => {
         if (still(run)) dispatch({ type: 'next', now: now() });
       };
@@ -417,6 +431,11 @@ export function createApp(deps: AppDeps): void {
           // child makes (untimed; see the click handler), or a short settle.
           const q = runner.step?.type === 'question' ? runner.step.question : null;
           const current = q ? runner.presentSteps(q)[phase.step] : undefined;
+          if (current?.kind === 'tap') {
+            if (prompt) openTapAfter(sayPrompt(prompt), run);
+            else tapOpen = true;
+            return;
+          }
           if (prompt) void sayPrompt(prompt);
           if (current?.kind === 'wait') {
             afterPaint(() =>
@@ -475,14 +494,20 @@ export function createApp(deps: AppDeps): void {
       if (phase.kind === 'present' && target.closest('[data-present]')) {
         const st = play.runner.step;
         const current = st?.type === 'question' ? play.runner.presentSteps(st.question)[phase.step] : undefined;
-        if (current?.kind === 'tap') dispatch({ type: 'presented', now: now() });
+        if (current?.kind === 'tap' && tapOpen) {
+          tapOpen = false;
+          dispatch({ type: 'presented', now: now() });
+        }
         return;
       }
       const b = target.closest<HTMLElement>('.num-btn');
       if (b?.dataset.value !== undefined) dispatch({ type: 'tap', value: Number(b.dataset.value), now: now() });
     });
     // Back from the background: a flash may not have been seen, so present it again.
-    onHidden = cancelEffects;
+    onHidden = () => {
+      tapOpen = false;
+      cancelEffects();
+    };
     onVisible = () => {
       if (!live()) return;
       const before = play.runner;

@@ -49,12 +49,12 @@ describe('Bond builder in the running app', () => {
 
   describe('a check or placement question looks and sounds exactly like practice until the answer', () => {
     /** Everything seen or heard up to the first answer, tick by tick; counters are tapped at `tapAt`. */
-    async function trace(q: QuestionSpec, kind: AnswerKind, tapAt: number): Promise<string[]> {
+    async function trace(q: QuestionSpec, kind: AnswerKind, tapAt: readonly number[]): Promise<string[]> {
       const { root, speech } = await openBond(q, kind);
       const from = speech.log.length - 1; // includes the unlock line, the same for every run
       const frames: string[] = [];
       for (let t = 0; t < 8000; t += 20) {
-        if (t === tapAt) click(splitTarget(root));
+        if (tapAt.includes(t)) click(splitTarget(root));
         const frame = `${root.innerHTML}\n${speech.log
           .slice(from)
           .map((l) => `${l.text}:${l.outcome}`)
@@ -64,13 +64,14 @@ describe('Bond builder in the running app', () => {
       }
       return frames;
     }
-    const cases: Record<string, [QuestionSpec, number]> = {
-      counters: [bondQuestion({ total: 5, part: 2 }), 1000],
-      'counters, a part of 0': [bondQuestion({ total: 4, part: 0, skill: 'g1-pairs-to-10', frame: 'ten-frame' }), 1000],
-      blank: [bondQuestion({ total: 5, part: 2, stage: 'blank', showCounters: false, needsHearing: true }), -1],
-      numerals: [bondQuestion({ total: 8, part: 3, stage: 'numerals', frame: null, showCounters: false, equation: 'numerals' }), -1],
-      missing: [bondQuestion({ total: 8, part: 3, stage: 'missing', frame: null, showCounters: false, equation: 'missing-part' }), -1],
-      fast: [bondQuestion({ total: 4, part: 1, stage: 'fast', flashMs: 1000 }), -1],
+    const cases: Record<string, [QuestionSpec, number[]]> = {
+      // The first tap comes during "Here are 5." and does nothing; the second splits.
+      counters: [bondQuestion({ total: 5, part: 2 }), [200, 1000]],
+      'counters, a part of 0': [bondQuestion({ total: 4, part: 0, skill: 'g1-pairs-to-10', frame: 'ten-frame' }), [1000]],
+      blank: [bondQuestion({ total: 5, part: 2, stage: 'blank', showCounters: false, needsHearing: true }), []],
+      numerals: [bondQuestion({ total: 8, part: 3, stage: 'numerals', frame: null, showCounters: false, equation: 'numerals' }), []],
+      missing: [bondQuestion({ total: 8, part: 3, stage: 'missing', frame: null, showCounters: false, equation: 'missing-part' }), []],
+      fast: [bondQuestion({ total: 4, part: 1, stage: 'fast', flashMs: 1000 }), []],
     };
     for (const [name, [q, tapAt]] of Object.entries(cases)) {
       it(name, async () => {
@@ -110,6 +111,47 @@ describe('Bond builder in the running app', () => {
       expect(four.length).toBeGreaterThan(2);
       expect(four.at(-1)).toContain('num-btn');
       expect(await pageTrace(fast(5), null)).toEqual(four);
+    });
+  });
+
+  describe('the tap to split waits for "Here are N." to finish', () => {
+    it('a tap during the line does nothing and does not cut it off; after it, the tap splits', async () => {
+      const { root, lines } = await openBond(bondQuestion({ total: 5, part: 2 }), 'practice', { lineMs: 1000 });
+      await vi.advanceTimersByTimeAsync(300);
+      click(splitTarget(root));
+      expect(root.querySelector('.moving')).toBeNull();
+      expect(splitTarget(root)).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(800);
+      expect(lines().map((l) => `${l.text}:${l.outcome}`)).toEqual(['Here are 5.:ended']);
+      click(splitTarget(root));
+      expect(root.querySelectorAll('.moving')).toHaveLength(1);
+    });
+
+    it('when speech fails, the tap is open at once', async () => {
+      const storage = rexWithBond();
+      const app = mountApp({ storage, lineMs: 1000, plan: () => planOf(qstep(bondQuestion({ total: 5, part: 2 }))) });
+      click(app.root.querySelector('.card.rex'));
+      await vi.advanceTimersByTimeAsync(3000);
+      app.speech.setFailing(true);
+      click(app.root.querySelector('.tile[data-game="bond-builder"]'));
+      await vi.advanceTimersByTimeAsync(20);
+      click(splitTarget(app.root));
+      expect(app.root.querySelectorAll('.moving')).toHaveLength(1);
+    });
+
+    it('after hide and return the line is said again, and the tap waits for it again', async () => {
+      const { root, lines } = await openBond(bondQuestion({ total: 5, part: 2 }), 'practice', { lineMs: 1000 });
+      await vi.advanceTimersByTimeAsync(1100); // heard once: the tap is open
+      setHidden(true);
+      await vi.advanceTimersByTimeAsync(500);
+      setHidden(false);
+      await vi.advanceTimersByTimeAsync(300);
+      click(splitTarget(root));
+      expect(root.querySelector('.moving')).toBeNull();
+      await vi.advanceTimersByTimeAsync(800);
+      expect(lines().map((l) => `${l.text}:${l.outcome}`)).toEqual(['Here are 5.:ended', 'Here are 5.:ended']);
+      click(splitTarget(root));
+      expect(root.querySelectorAll('.moving')).toHaveLength(1);
     });
   });
 

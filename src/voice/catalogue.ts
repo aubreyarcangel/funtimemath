@@ -22,11 +22,20 @@ export function nickname(profileId: string, text: string): Piece {
 
 export type OffScreenKind = 'fingers' | 'cubes' | 'grown-up';
 
+const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder' } as const;
+export type NamedGame = keyof typeof GAME_NAMES;
+
+/** "counter" for one, "counters" otherwise. */
+const counterWord = (count: number): Piece => (count === 1 ? w('counter', 'counter') : w('counters', 'counters'));
+
+/** "5 is 2 and how many?": every number bond is asked this way. */
+const bondAsk = (total: number, part: number): Line => line('?', n(total), w('is', 'is'), n(part), w('and-how-many', 'and how many'));
+
 export const LINES = {
   whoIsPlaying: () => line('?', w('whos-playing', "Who's playing")),
   hello: (name: Piece) => line('!', w('hi', 'Hi'), name),
   pickAGame: () => line('!', w('pick-a-game', 'Pick a game')),
-  gameName: (game: 'flash-frame') => line('!', w(`game-${game}`, 'Flash frame')),
+  gameName: (game: NamedGame) => line('!', w(`game-${game}`, GAME_NAMES[game])),
 
   look: () => line('!', w('look', 'Look')),
   howMany: () => line('?', w('how-many', 'How many')),
@@ -34,7 +43,7 @@ export const LINES = {
   whatNumber: () => line('?', w('what-number', 'What number is that')),
   /** Blank stage: the quantity is only spoken. */
   blankSee: (count: number, target: number): Utterance => [
-    line('.', w('picture', 'Picture'), n(count), w('counters', 'counters')),
+    line('.', w('picture', 'Picture'), n(count), counterWord(count)),
     line('?', w('how-many-more-make', 'How many more make'), n(target)),
   ],
   blankTeen: (ones: number): Utterance => [
@@ -53,6 +62,17 @@ export const LINES = {
     line('?', n(count), w('and-what-make', 'and what make'), n(target)),
   ],
   missingTeen: (ones: number): Utterance => [line('?', w('ten-and-what-make', '10 and what make'), n(10 + ones))],
+
+  /** Bond builder, counters stage: the whole, before it is split. */
+  hereAre: (total: number) => (total === 1 ? line('.', w('here-is', 'Here is'), n(total)) : line('.', w('here-are', 'Here are'), n(total))),
+  bondAsk: (total: number, part: number): Utterance => [bondAsk(total, part)],
+  /** Blank stage: the total and the part are only spoken. */
+  blankBond: (total: number, part: number): Utterance => [
+    line('.', w('picture', 'Picture'), n(total), counterWord(total)),
+    bondAsk(total, part),
+  ],
+  /** Equal parts, said as groups (no multiplication). There are always two. */
+  groupsOf: (part: number, total: number) => line('.', w('two-groups-of', 'Two groups of'), n(part), w('make', 'make'), n(total)),
 
   letsLookTogether: () => line('.', w('lets-look-together', "Let's look together")),
   lookAtEmptyBoxes: () => line('.', w('look-at-empty-boxes', 'Look at the empty boxes')),
@@ -77,6 +97,12 @@ export const LINES = {
       if (kind === 'fingers') return [line('!', w('show-a-grown-up', 'Show a grown-up'), n(total), w('with-fingers', 'with fingers')), line('!', w('ten-and', '10 and'), n(fact.ones), w('more', 'more'))];
       return [line('?', w('tell-a-grown-up-what', 'Tell a grown-up what 10 and'), n(fact.ones), w('make', 'make'))];
     }
+    if (fact.kind === 'bond') {
+      const ask = bondAsk(fact.total, fact.part);
+      if (kind === 'fingers') return [line('!', w('show', 'Show'), n(fact.total), w('on-your-fingers', 'on your fingers')), ask];
+      if (kind === 'cubes') return [line('!', w('build', 'Build'), n(fact.total), w('with-real-cubes', 'with real cubes')), ask];
+      return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), ask];
+    }
     if (fact.kind !== 'see') return [line('!', w('tell-a-grown-up-game', 'Tell a grown-up about your game'))];
     const ask = line('?', w('how-many-more-make', 'How many more make'), n(fact.target));
     if (kind === 'fingers') return [line('!', w('show', 'Show'), n(fact.count), w('on-your-fingers', 'on your fingers')), ask];
@@ -93,6 +119,7 @@ export function allSampleUtterances(): Utterance[] {
     [LINES.hello(nickname('rex', 'Rex'))],
     [LINES.pickAGame()],
     [LINES.gameName('flash-frame')],
+    [LINES.gameName('bond-builder')],
     [LINES.look()],
     [LINES.howMany()],
     [LINES.whatNumber()],
@@ -112,6 +139,14 @@ export function allSampleUtterances(): Utterance[] {
       out.push([LINES.howManyMore(target)], LINES.blankSee(count, target), LINES.numeralsSee(count, target));
       out.push(LINES.missingSee(count, target), [LINES.itIs(count)], [LINES.makes(count, target - count, target)]);
       for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'see', count, target }));
+    }
+  }
+  for (let total = 1; total <= 10; total++) {
+    out.push([LINES.hereAre(total)]);
+    for (let part = 0; part <= total; part++) {
+      out.push(LINES.bondAsk(total, part), LINES.blankBond(total, part), [LINES.makes(part, total - part, total)]);
+      if (part * 2 === total) out.push([LINES.groupsOf(part, total)]);
+      for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'bond', total, part }));
     }
   }
   for (let ones = 1; ones <= 9; ones++) {

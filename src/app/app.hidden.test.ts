@@ -5,13 +5,14 @@ import { applyEvents, emptyCollection, serializeCollection } from '../rewards';
 import { dinosaurs } from '../theme/themes';
 import { rosterFor } from './profiles';
 import { HATCH_MS } from './rest';
-import { click, mountApp, planOf, rexOneCheckFromMastery, setHidden, unheardWhenHiddenSpeaker } from './test-support';
+import type { Speaker } from '../voice';
+import { click, hidingSpeaker, mountApp, planOf, qstep, rexOneCheckFromMastery, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 const LINE_MS = 300;
 
 /** Open Rex's hub, then start a session that finishes at once, so the rest card begins now. */
-async function openRestCard(storage: KeyValueStorage = createMemoryStorage(), speaker?: ReturnType<typeof unheardWhenHiddenSpeaker>['speaker']) {
+async function openRestCard(storage: KeyValueStorage = createMemoryStorage(), speaker?: Speaker) {
   const app = mountApp({ storage, lineMs: LINE_MS, plan: () => planOf(), ...(speaker ? { speaker } : {}) });
   click(app.root.querySelector('.card.rex'));
   await vi.advanceTimersByTimeAsync(2000);
@@ -97,7 +98,7 @@ describe('nothing on a speaking screen moves on while the page is hidden', () =>
   });
 
   it('a line that ends "unheard" because the page was hidden is said again on return', async () => {
-    const fake = unheardWhenHiddenSpeaker(LINE_MS);
+    const fake = hidingSpeaker(LINE_MS, 'unheard-at-hide');
     const { root } = await openRestCard(createMemoryStorage(), fake.speaker);
     const restLines = () => fake.said.filter((l) => !l.text.startsWith('Hi Rex'));
     await vi.advanceTimersByTimeAsync(100);
@@ -111,6 +112,37 @@ describe('nothing on a speaking screen moves on while the page is hidden', () =>
     expect(rest.map((l) => l.outcome)).toEqual(['unheard', 'heard', 'heard', 'heard']);
     expect(rest[1]!.text).toBe(rest[0]!.text);
     expect(buttonsShown(root)).toBe(true);
+  });
+
+  it('a line whose "unheard" result arrives after the page is back is still said again', async () => {
+    // The page is hidden and shown again while the line is in flight; its result comes later.
+    const fake = hidingSpeaker(LINE_MS, 'unheard-at-end');
+    const { root } = await openRestCard(createMemoryStorage(), fake.speaker);
+    const restLines = () => fake.said.filter((l) => !l.text.startsWith('Hi Rex'));
+    await vi.advanceTimersByTimeAsync(100);
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(50);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(5000);
+    const rest = restLines();
+    expect(rest.map((l) => l.outcome)).toEqual(['unheard', 'heard', 'heard', 'heard']);
+    expect(rest[1]!.text).toBe(rest[0]!.text);
+    expect(buttonsShown(root)).toBe(true);
+  });
+
+  it('the buttons wait for the page even when the last line was heard while it was hidden', async () => {
+    const fake = hidingSpeaker(LINE_MS, 'heard-anyway');
+    const { root } = await openRestCard(createMemoryStorage(), fake.speaker);
+    const restLines = () => fake.said.filter((l) => !l.text.startsWith('Hi Rex'));
+    await vi.advanceTimersByTimeAsync(HATCH_MS + 100); // the meet line is speaking, and will end heard
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(restLines().map((l) => l.outcome)).toEqual(['heard', 'heard']);
+    expect(buttonsShown(root)).toBe(false);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(buttonsShown(root)).toBe(true);
+    expect(restLines()).toHaveLength(3);
   });
 });
 
@@ -135,17 +167,44 @@ describe('what is said again on return', () => {
     expect(speech.texts()).toEqual(['Hi Rex! Pick a game!']);
   });
 
-  it('a second visibilitychange does not restart a line already being said again', async () => {
-    const { root, speech } = mountApp({ lineMs: 1000 });
+  it('a second visibilitychange does not restart a prompt already being said again', async () => {
+    const numerals = seeQuestion({ count: 2, stage: 'numerals', frame: null, showCounters: false, flashMs: null, equation: 'numerals', expected: [3] });
+    const { root, speech } = mountApp({ lineMs: 1000, plan: () => planOf(qstep(numerals)) });
     click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(3000);
+    const before = speech.log.length;
+    click(root.querySelector('.tile'));
     await vi.advanceTimersByTimeAsync(300);
     setHidden(true);
     await vi.advanceTimersByTimeAsync(1000);
     setHidden(false);
     await vi.advanceTimersByTimeAsync(300);
-    setHidden(false); // another visible event, as some browsers send
+    setHidden(false); // another visible event, as some browsers send: it must not run the effects again
     await vi.advanceTimersByTimeAsync(3000);
-    expect(speech.log.filter((l) => l.text !== '').map((l) => l.outcome)).toEqual(['cancelled', 'ended']);
+    const prompts = speech.log.slice(before).filter((l) => l.text.startsWith('You have 2'));
+    expect(prompts.map((l) => l.outcome)).toEqual(['cancelled', 'ended']);
+  });
+});
+
+describe('an app opened while the page is hidden', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    setHidden(false);
+  });
+
+  it('waits, then speaks when the page first becomes visible', async () => {
+    setHidden(true); // before the app exists: it must start out knowing the page is hidden
+    const { root, speech } = mountApp({ lineMs: LINE_MS });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(speech.texts()).toEqual([]);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(speech.texts()).toEqual(['Hi Rex! Pick a game!']);
   });
 });
 
@@ -172,5 +231,48 @@ describe('a collection from a newer app', () => {
       click(root.querySelector('.rest-actions .big-btn'));
     }
     expect(storage.getItem('funtimemath:collection:rex')).toBe(newer);
+  });
+});
+
+describe('a collection whose storage cannot be reached', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it('gets no mastery creatures restored from the skill model, so none is shown again on every rest card', async () => {
+    const inner = createMemoryStorage();
+    const raw = JSON.parse(rexOneCheckFromMastery(NOW));
+    raw.skills['k-see-to-5'].stages.fast.status = 'mastered';
+    raw.skills['k-see-to-5'].masteryAwarded = true;
+    inner.setItem('funtimemath:profile:rex', JSON.stringify(raw));
+    const blocked = (key: string) => key.startsWith('funtimemath:collection:');
+    const touched: string[] = [];
+    const storage: KeyValueStorage = {
+      getItem: (key) => {
+        if (blocked(key)) throw new Error('SecurityError');
+        return inner.getItem(key);
+      },
+      setItem: (key, value) => {
+        if (blocked(key)) {
+          touched.push(key);
+          throw new Error('SecurityError');
+        }
+        inner.setItem(key, value);
+      },
+      removeItem: (key) => {
+        if (blocked(key)) throw new Error('SecurityError');
+        inner.removeItem(key);
+      },
+    };
+    const { root } = await openRestCard(storage);
+    for (let round = 0; round < 2; round++) {
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(root.querySelector('.rest')).not.toBeNull();
+      expect(root.querySelector('.friend')).toBeNull();
+      click(root.querySelector('.rest-actions .big-btn'));
+    }
+    expect(touched).toEqual([]);
   });
 });

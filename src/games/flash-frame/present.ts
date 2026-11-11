@@ -10,13 +10,7 @@ import type { Fact, FrameKind, QuestionSpec } from '../../engine';
 import { isPictureKind, layoutFrame, type FrameLayout, type PictureKind } from '../../pictures';
 import type { RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
-
-export type Token =
-  | { readonly kind: 'num'; readonly value: number }
-  | { readonly kind: 'op'; readonly text: '+' | '=' }
-  | { readonly kind: 'box' }
-  /** "and how many more make": an arrow to the target. */
-  | { readonly kind: 'to' };
+import { eq, num, plus, type Pad, type Token } from '../shared/view';
 
 export interface Presentation {
   readonly picture: { readonly layout: FrameLayout; readonly counters: 'shown' | 'hidden' } | null;
@@ -24,7 +18,7 @@ export interface Presentation {
   /** Said on entering this state; the repeat button says it again. */
   readonly prompt: Utterance | null;
   /** The number pad, sized for the question's range, or null when nothing is asked. */
-  readonly pad: { readonly min: number; readonly max: number } | null;
+  readonly pad: Pad | null;
   /** The maths restated by a celebration. */
   readonly celebration: readonly Token[] | null;
 }
@@ -70,16 +64,12 @@ function modelFrame(q: QuestionSpec): PictureKind {
 }
 
 /** The pad for an answer part: 0 up to the largest number the part could be. */
-export function padFor(q: QuestionSpec, _part: number): { min: number; max: number } {
+export function padFor(q: QuestionSpec, _part: number): Pad {
   const f = q.fact;
   if (f.kind === 'see') return { min: 0, max: f.target };
   if (f.kind === 'teen') return q.stage === 'missing' ? { min: 0, max: 10 } : { min: 0, max: 20 };
   throw new Error(`no pad for ${f.kind}`);
 }
-
-const num = (value: number): Token => ({ kind: 'num', value });
-const plus: Token = { kind: 'op', text: '+' };
-const eq: Token = { kind: 'op', text: '=' };
 
 function numeralsFor(q: QuestionSpec & { fact: PlayableFact }): Token[] | null {
   const f = q.fact;
@@ -143,6 +133,9 @@ export function present(state: RunnerState): Presentation {
     q.frame === null ? null : { layout: layoutFrame(q.frame, q.showCounters ? total(f) : 0), counters };
   const phase = state.phase;
   switch (phase.kind) {
+    case 'present':
+      // Flash frame declares no presentation steps.
+      return { ...EMPTY, picture: own('hidden'), numerals };
     case 'ready':
       return { ...EMPTY, picture: own('hidden'), numerals, prompt: [LINES.look()] };
     case 'flash':

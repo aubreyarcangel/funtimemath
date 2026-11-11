@@ -78,7 +78,7 @@ export function fakeSpeech(lineMs = 300) {
 
 export type Planner = (child: ChildState, now: number) => SessionPlan;
 
-export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; speaker?: Speaker } = {}) {
+export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; speaker?: Speaker; reducedMotion?: boolean } = {}) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.querySelector<HTMLElement>('#app')!;
   const storage = options.storage ?? createMemoryStorage();
@@ -90,6 +90,7 @@ export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; 
     speaker: options.speaker ?? speech.speaker,
     now: () => Date.now(),
     rng: Math.random,
+    reducedMotion: () => options.reducedMotion ?? false,
     ...(options.plan ? { plan: (child: ChildState, _game: string, now: number) => options.plan!(child, now) } : {}),
   });
   return { root, storage, speech };
@@ -138,6 +139,30 @@ export function blankQuestion(count: number): QuestionSpec {
   return seeQuestion({ count, stage: 'blank', showCounters: false, flashMs: null, expected: [5 - count], needsHearing: true });
 }
 
+/** A number bond question: `total` is `part` and how many? Defaults to the counters stage of the skill the total belongs to. */
+export function bondQuestion(over: Partial<QuestionSpec> & { total: number; part: number }): QuestionSpec {
+  const { total, part, ...rest } = over;
+  return {
+    skill: total <= 5 ? 'k-split-to-5' : 'k-split-to-10',
+    stage: 'counters',
+    itemKey: `bond:${total}=${part}+?`,
+    fact: { kind: 'bond', total, part },
+    frame: total <= 5 ? 'five-frame' : 'ten-frame',
+    showCounters: true,
+    flashMs: null,
+    equation: 'none',
+    expected: [total - part],
+    needsHearing: false,
+    makeTen: null,
+    ...rest,
+  };
+}
+
+/** Whether the split picture's part is on screen (`[data-group="part"]`). */
+export function splitVisible(root: HTMLElement): boolean {
+  return root.querySelector('[data-group="part"]')?.getAttribute('visibility') === 'visible';
+}
+
 export function qstep(question: QuestionSpec, kind: AnswerKind = 'practice'): PlanStep {
   const helped = kind === 'practice' || kind === 'warmup';
   return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
@@ -175,10 +200,16 @@ export function fastChecks(): PlanStep[] {
 }
 
 /**
- * A speaker like some devices: a line in flight when the page is hidden ends
- * "unheard" rather than "cancelled", and stop() does nothing. Lines end after `lineMs`.
+ * How a speaker treats a line in flight when the page is hidden (stop() does nothing):
+ * - `unheard-at-hide`: the line ends "unheard" at once, while the page is hidden;
+ * - `unheard-at-end`: it is marked unheard but its result arrives only when it
+ *   would have ended, which may be after the page is visible again;
+ * - `heard-anyway`: it carries on and ends "heard", even while the page is hidden.
  */
-export function unheardWhenHiddenSpeaker(lineMs = 300) {
+export type HidingMode = 'unheard-at-hide' | 'unheard-at-end' | 'heard-anyway';
+
+/** A speaker like some devices, where hiding the page does not cancel a line. Lines end after `lineMs`. */
+export function hidingSpeaker(lineMs = 300, mode: HidingMode = 'unheard-at-hide') {
   const said: { text: string; outcome: SpeakResult['outcome'] | 'speaking' }[] = [];
   let unlocks = 0;
   const speaker: Speaker = {
@@ -187,6 +218,7 @@ export function unheardWhenHiddenSpeaker(lineMs = 300) {
       const line = { text: utteranceText(u), outcome: 'speaking' as SpeakResult['outcome'] | 'speaking' };
       said.push(line);
       return new Promise((resolve) => {
+        let missed = false;
         const end = (outcome: SpeakResult['outcome']) => {
           if (line.outcome !== 'speaking') return;
           line.outcome = outcome;
@@ -194,10 +226,12 @@ export function unheardWhenHiddenSpeaker(lineMs = 300) {
           resolve({ outcome });
         };
         const onHide = () => {
-          if (document.hidden) end('unheard');
+          if (!document.hidden || mode === 'heard-anyway') return;
+          if (mode === 'unheard-at-hide') end('unheard');
+          else missed = true;
         };
         document.addEventListener('visibilitychange', onHide);
-        setTimeout(() => end('heard'), lineMs);
+        setTimeout(() => end(missed ? 'unheard' : 'heard'), lineMs);
       });
     },
     stop() {},

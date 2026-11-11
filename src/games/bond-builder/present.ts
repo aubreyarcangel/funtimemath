@@ -1,0 +1,160 @@
+/**
+ * What Bond builder shows and says for each state of the session runner.
+ * Pure: no DOM, no theme, no timers.
+ *
+ * Every question is a number bond, asked as "total is part and how many?",
+ * except the missing stage, whose equation is read "2 and what make 5?".
+ * It reads only the runner's phase and the question (`QuestionSpec`), never the
+ * plan step's meta, so a delayed check or placement question looks and sounds
+ * exactly like practice until the child answers (tested).
+ *
+ * The counters stage is predict, then check: all the counters, "Here are 5.",
+ * an untimed tap, the part moves out as one group and the rest is covered,
+ * then the question. Those are presentation steps (see `presentSteps`): they
+ * happen before the question is asked, so nothing moves once it is.
+ */
+import { factsForSkill, getSkill, type Fact, type QuestionSpec } from '../../engine';
+import { layoutSplit, type SplitFrame, type SplitLayout, type SplitState } from '../../pictures';
+import { currentPresentStep, type PresentStep, type RunnerState } from '../../session';
+import { LINES, type Utterance } from '../../voice';
+import { box, eq, num, plus, type Pad, type Token } from '../shared/view';
+
+/** How long the part takes to move out after the tap, before the question is asked. A display time, not a flash. */
+export const SPLIT_MOVE_MS = 600;
+
+/**
+ * The one picture Bond builder draws, at one size throughout a question: the
+ * skill's frame, with the part's own place beside it. `state` says what it
+ * shows (see `SplitState`); only valid states can be built.
+ */
+export interface Picture {
+  readonly layout: SplitLayout;
+  readonly state: SplitState;
+}
+
+export interface Presentation {
+  readonly picture: Picture | null;
+  /** The total, written with the split picture (fast stage). */
+  readonly total: number | null;
+  /** A part-part-total picture in numerals: the total above, the given part and an empty box below. */
+  readonly bond: { readonly total: number; readonly part: number } | null;
+  /** An equation with a missing part. */
+  readonly numerals: readonly Token[] | null;
+  /** Said on entering this state; the repeat button says it again. */
+  readonly prompt: Utterance | null;
+  readonly pad: Pad | null;
+  /** The maths restated by a celebration. */
+  readonly celebration: readonly Token[] | null;
+}
+
+type BondFact = Extract<Fact, { kind: 'bond' }>;
+type BondQuestion = QuestionSpec & { readonly fact: BondFact };
+
+const isSplitFrame = (f: string | null): f is SplitFrame => f === 'five-frame' || f === 'ten-frame';
+
+/** The skill's own frame, used for the model even when the question shows none. */
+function modelFrame(q: QuestionSpec): SplitFrame {
+  const f = getSkill(q.skill).frame;
+  if (!isSplitFrame(f)) throw new Error(`no split picture for ${f}`);
+  return f;
+}
+
+/** The counters stage: the whole is shown, then split by the child's tap. */
+const tapsToSplit = (q: QuestionSpec) => q.showCounters && q.flashMs === null;
+
+/** Bond builder's presentation steps: on the counters stage, the tap to split, then the move. */
+export function presentSteps(q: QuestionSpec): readonly PresentStep[] {
+  return tapsToSplit(q) ? [{ kind: 'tap' }, { kind: 'wait', ms: SPLIT_MOVE_MS }] : [];
+}
+
+/** Whether Bond builder can present this question. Anything else is a bug in the plan or the game. */
+export function canPresent(q: QuestionSpec): boolean {
+  const f = q.fact;
+  if (f.kind !== 'bond') return false;
+  if (q.frame !== null && !isSplitFrame(q.frame)) return false;
+  if (q.expected.length !== 1 || q.expected[0] !== f.total - f.part) return false;
+  try {
+    const frame = modelFrame(q);
+    if (q.frame !== null && q.frame !== frame) return false;
+    layoutSplit(frame, f.total, f.part);
+    return f.total <= padFor(q).max;
+  } catch {
+    return false;
+  }
+}
+
+function assertPlayable(q: QuestionSpec): asserts q is BondQuestion {
+  if (!canPresent(q)) throw new Error(`Bond builder cannot present ${q.skill}/${q.stage} ${q.itemKey}`);
+}
+
+/** The pad: 0 up to the skill's largest total. */
+export function padFor(q: QuestionSpec): Pad {
+  const totals = factsForSkill(q.skill).map((f) => (f.kind === 'bond' ? f.total : 0));
+  return { min: 0, max: Math.max(...totals) };
+}
+
+const EMPTY: Presentation = { picture: null, total: null, bond: null, numerals: null, prompt: null, pad: null, celebration: null };
+
+export function present(state: RunnerState): Presentation {
+  const st = state.step;
+  if (!st || st.type !== 'question') return EMPTY;
+  const q = st.question;
+  assertPlayable(q);
+  const { total, part } = q.fact;
+  const rest = total - part;
+  const frame = modelFrame(q);
+  const flashes = q.flashMs !== null;
+  const layout = layoutSplit(frame, total, part);
+  const picture = (state: SplitState): Picture => ({ layout, state });
+  /** The counters model: both parts, nothing covered. */
+  const model = picture({ kind: 'uncovered' });
+
+  // What the question itself shows while it is asked, before any reveal.
+  const base: Presentation = {
+    ...EMPTY,
+    picture: tapsToSplit(q)
+      ? picture({ kind: 'covered', moveMs: null })
+      : flashes
+        ? picture({ kind: 'hidden' })
+        : q.frame !== null
+          ? picture({ kind: 'empty' })
+          : null,
+    total: flashes ? total : null,
+    bond: q.equation === 'numerals' ? { total, part } : null,
+    numerals: q.equation === 'missing-part' ? [num(part), plus, box, eq, num(total)] : null,
+  };
+  // The question as asked again with the model in view: the bond sentence, or the equation read aloud.
+  const again: Utterance = q.equation === 'missing-part' ? LINES.missingSee(part, total) : LINES.bondAsk(total, part);
+  const ask: Utterance = q.frame !== null && !q.showCounters ? LINES.blankBond(total, part) : again;
+  const restated = part === rest ? LINES.groupsOf(part, total) : LINES.makes(part, rest, total);
+
+  const phase = state.phase;
+  switch (phase.kind) {
+    case 'present':
+      // The tap step shows the whole to be tapped; the wait step shows the part moving out.
+      if (currentPresentStep(state)?.kind === 'tap') {
+        return { ...base, picture: picture({ kind: 'whole', tap: true }), prompt: [LINES.hereAre(total)] };
+      }
+      return { ...base, picture: picture({ kind: 'covered', moveMs: SPLIT_MOVE_MS }) };
+    case 'ready':
+      return { ...base, prompt: [LINES.look()] };
+    case 'flash':
+      return { ...base, picture: picture({ kind: 'covered', moveMs: null }) };
+    case 'answer':
+      if (phase.helped) return { ...base, picture: model, prompt: [LINES.letsLookTogether(), ...again], pad: padFor(q) };
+      return { ...base, prompt: ask, pad: padFor(q) };
+    case 'showAnswer':
+      return { ...base, picture: model, prompt: [LINES.itIs(rest), LINES.makes(part, rest, total)] };
+    case 'celebrate':
+      // Only the model and the maths restated, as in Flash frame: the numerals give way to the celebration.
+      return { ...EMPTY, picture: model, prompt: [restated], celebration: [num(part), plus, num(rest), eq, num(total)] };
+    case 'moveOn': {
+      // After a fix the model was already in view; an unhelped miss reveals nothing.
+      const fixed = state.progress.secondTryCorrect !== null;
+      return { ...base, picture: fixed ? model : base.picture, prompt: [LINES.nextOne()] };
+    }
+    case 'playBreak':
+    case 'finished':
+      return EMPTY;
+  }
+}

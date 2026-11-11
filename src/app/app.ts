@@ -25,7 +25,7 @@ import {
   type Collection,
   type Hatched,
 } from '../rewards';
-import type { RunnerEvent } from '../session';
+import { currentPresentStep, type RunnerEvent } from '../session';
 import { findCreature, type Art } from '../theme';
 import { h } from '../ui/dom';
 import {
@@ -41,6 +41,7 @@ import {
 } from '../voice';
 import { voiceGateEvent } from './voice-gate';
 import { hubGames } from './hub';
+import { createPresenting } from './presenting';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
 import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles';
 import { CELEBRATION_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, pickOffScreen } from './rest';
@@ -54,6 +55,11 @@ export interface AppDeps {
   readonly speaker: Speaker;
   readonly now: () => number;
   readonly rng: Rng;
+  /**
+   * Whether the viewer asked for reduced motion. Defaults to the page's
+   * prefers-reduced-motion media query.
+   */
+  readonly reducedMotion?: () => boolean;
   /** Tests only: plan sessions some other way than the engine's planSession. */
   readonly plan?: Planner;
 }
@@ -70,6 +76,8 @@ interface Current {
 
 export function createApp(deps: AppDeps): void {
   const { doc, root, speaker, now, rng } = deps;
+  const reducedMotion =
+    deps.reducedMotion ?? (() => doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   const adapter = createKeyValueAdapter(deps.storage);
   const collections = createCollectionStore(deps.storage);
   let token = 0; // bumped on every screen change, so async steps of the old screen stop
@@ -188,7 +196,7 @@ export function createApp(deps: AppDeps): void {
     if (!speaker.hasStarted()) speaker.unlock();
   };
   for (const type of ['pointerup', 'touchend', 'click']) doc.addEventListener(type, unlock, { capture: true });
-  let pageHidden = false;
+  let pageHidden = doc.hidden;
   doc.addEventListener('visibilitychange', () => {
     // Some browsers send the same state twice; act only on a real change.
     if (doc.hidden === pageHidden) return;
@@ -263,7 +271,9 @@ export function createApp(deps: AppDeps): void {
     const { games, highlighted } = hubGames(cur.child, now(), BUILT_GAMES);
     const tiles = games.map((id) => {
       const mod = gameModule(id)!;
-      const t = button(`tile${id === highlighted ? ' highlighted' : ''}`, 'Play', mod.tile(doc), () => startGame(id));
+      // The game's name is the tile's accessible name; nothing is written on it.
+      const label = mod.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
+      const t = button(`tile${id === highlighted ? ' highlighted' : ''}`, label, mod.tile(doc), () => startGame(id));
       t.dataset.game = id;
       return t;
     });
@@ -319,7 +329,10 @@ export function createApp(deps: AppDeps): void {
         h(doc, 'span', { class: 'spacer' }),
         button('icon-btn repeat', 'Say it again', '🔊', () => {
           const u = promptNow();
-          if (u) void sayPrompt(u);
+          if (!u) return;
+          const p = sayPrompt(u);
+          // A repeated "Here are 5." closes the tap again until it has finished.
+          if (currentPresentStep(play.runner)?.kind === 'tap') presenting.lineRepeated(promptFinished(p), effectRun);
         }),
       ),
       main,
@@ -358,6 +371,16 @@ export function createApp(deps: AppDeps): void {
       }
       return r;
     };
+
+    // A game's presentation steps (tap to split, let it settle): see presenting.ts.
+    const presenting = createPresenting({
+      sayLine: (u) => promptFinished(sayPrompt(u)),
+      afterPaint,
+      later,
+      still,
+      presented: () => dispatch({ type: 'presented', now: now() }),
+      reducedMotion,
+    });
 
     const dispatch = (e: RunnerEvent) => {
       if (!live()) return;
@@ -408,10 +431,16 @@ export function createApp(deps: AppDeps): void {
       const runner = play.runner;
       const phase = runner.phase;
       const prompt = promptNow();
+      presenting.close();
       const next = () => {
         if (still(run)) dispatch({ type: 'next', now: now() });
       };
       switch (phase.kind) {
+        case 'present': {
+          const current = currentPresentStep(runner);
+          if (current) presenting.enter(current, prompt, run);
+          return;
+        }
         case 'ready': {
           // The picture never appears over a prompt still being said.
           if (prompt) await promptFinished(sayPrompt(prompt));
@@ -455,11 +484,19 @@ export function createApp(deps: AppDeps): void {
     };
 
     main.addEventListener('click', (e) => {
-      const b = (e.target as Element).closest<HTMLElement>('.num-btn');
+      const target = e.target as Element;
+      if (play.runner.phase.kind === 'present' && target.closest('[data-present]')) {
+        presenting.tap(currentPresentStep(play.runner));
+        return;
+      }
+      const b = target.closest<HTMLElement>('.num-btn');
       if (b?.dataset.value !== undefined) dispatch({ type: 'tap', value: Number(b.dataset.value), now: now() });
     });
     // Back from the background: a flash may not have been seen, so present it again.
-    onHidden = cancelEffects;
+    onHidden = () => {
+      presenting.close();
+      cancelEffects();
+    };
     onVisible = () => {
       if (!live()) return;
       const before = play.runner;
@@ -557,5 +594,6 @@ function offScreenArt(kind: OffScreenKind, fact: Fact): string {
   const icon = kind === 'fingers' ? '🖐️' : kind === 'cubes' ? '🧊' : '🗣️';
   if (fact.kind === 'teen') return `${icon} 10 + ${fact.ones}`;
   if (fact.kind === 'see') return `${icon} ${fact.count} → ${fact.target}`;
+  if (fact.kind === 'bond') return `${icon} ${fact.total} = ${fact.part} + ?`;
   return icon;
 }

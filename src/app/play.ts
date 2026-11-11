@@ -13,6 +13,7 @@ import {
   type Rng,
   type SessionPlan,
 } from '../engine';
+import { gameModule } from '../games/registry';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../session';
 import { saveQuietly } from './store';
 
@@ -50,7 +51,9 @@ export type Planner = (child: ChildState, game: GameId, now: number, rng: Rng) =
 
 export function beginPlay(child: ChildState, game: GameId, now: number, rng: Rng, deps: PlayDeps, planner: Planner = planSession): Play {
   const plan = planner(child, game, now, rng);
-  const play: Play = { game, child, runner: startSession(plan, now), events: [], answers: 0, finished: false };
+  // The game's own presentation steps (if any) come with the question, never with its meta.
+  const runner = startSession(plan, now, gameModule(game)?.presentSteps);
+  const play: Play = { game, child, runner, events: [], answers: 0, finished: false };
   return finishIfDone(play, now, deps);
 }
 

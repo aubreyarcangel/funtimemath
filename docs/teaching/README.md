@@ -1,6 +1,6 @@
 # How the games teach
 
-Shared notes for every game. Each game gets its own page in this folder: [Flash frame](flash-frame.md).
+Shared notes for every game. Each game gets its own page in this folder: [Flash frame](flash-frame.md), [Bond builder](bond-builder.md).
 
 ## Pedagogy
 

@@ -12,6 +12,7 @@ if (root) {
     speaker: createDeviceSpeaker(),
     now: () => Date.now(),
     rng: Math.random,
+    reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   });
 }
 

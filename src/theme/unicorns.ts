@@ -72,7 +72,7 @@ export const unicorns: Theme = {
     c('m-crystalmane', 'Crystalmane', '🦄', '#ffe08a', '💎'),
     c('m-stardust', 'Stardust', '🦄', '#ffe08a', '🌟'),
     c('m-moonbeam', 'Moonbeam', '🦄', '#ffe08a', '🌙'),
-    c('m-prism', 'Prism the Rainbow', '🦄', '#ffe08a', '🌈'),
+    c('m-prism', 'Aurora the Rainbow', '🦄', '#ffe08a', '🌈'),
     c('m-goldhoof', 'Goldhoof', '🦄', '#ffe08a', '🏆'),
     c('m-cometrider', 'Cometrider', '🦄', '#ffe08a', '☄️'),
     c('m-glowheart', 'Glowheart', '🦄', '#ffe08a', '✨'),

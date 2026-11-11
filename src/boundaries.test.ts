@@ -113,6 +113,13 @@ describe('product words', () => {
     expect(bad).toEqual([]);
   });
 
+  it('never uses the name of the earlier game’s dragon (ids stay as they were stored)', () => {
+    // Built from parts so this file does not trip its own check. The stored id m-prism is lower case and stays.
+    const dragon = new RegExp(`\\b${'Pri' + 'sm'}\\b`);
+    const bad = product.filter((f) => dragon.test(readFileSync(f, 'utf8'))).map((f) => relative(ROOT, f));
+    expect(bad).toEqual([]);
+  });
+
   it('never names the credited source', () => {
     const bad = [...product, ...ALL].filter((f) => !f.endsWith('boundaries.test.ts') && credited.test(readFileSync(f, 'utf8')));
     expect(bad.map((f) => relative(ROOT, f))).toEqual([]);

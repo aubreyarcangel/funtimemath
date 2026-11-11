@@ -8,7 +8,7 @@ import { planSession, suggestedGame, unlockedGames, type QuestionStep, type Sess
 import { recordAnswer } from './record';
 import { seededRng } from './rng';
 import { getSkill, skillsForGrade, type SkillId, type Stage } from './skills';
-import { createChildState, withStage, type ChildState } from './state';
+import { createChildState, isStageOffered, withStage, type ChildState } from './state';
 import { tryOutState } from './tryout';
 import { answer, at, miss, ok, passAllGates, passGate, play, simulateChild } from './test-helpers';
 
@@ -309,6 +309,39 @@ describe('games', () => {
     expect(suggestedGame(s, day3)).toBe('bond-builder');
   });
 
+  it('breaks a tie in due day by game order, before counting unfinished stages', () => {
+    // Day 0: counters passes in k-see-to-5 (Flash frame) and k-join-to-5 (Bond builder); both checks fall due on day 1.
+    let s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
+    s = passGate(s, 'k-join-to-5', 'counters', DAY0);
+    // One Flash frame stage mastered, so Bond builder has more unfinished stages (17 against 16).
+    s = masterStage(s, 'k-see-to-5', 'blank');
+    const day1 = at(2026, 11, 3);
+    expect(dueChecks(s, day1).map((d) => `${d.skill}/${d.dueDay - dayNumber(day1)}`)).toEqual(['k-see-to-5/0', 'k-join-to-5/0']);
+    expect(suggestedGame(s, day1)).toBe('flash-frame');
+  });
+
+  it('ignores a due check on a stage that is not offered', () => {
+    // Flash frame: k-see-to-5 is placed and its speed stage passed; then a track check
+    // slips it, so the speed stage's check (due since day 1) waits until counters passes again.
+    let s = play(createChildState('sparkle'), 'k-see-to-5', 'counters', ok(4), DAY0, 'placement').state;
+    s = passGate(s, 'k-see-to-5', 'fast', DAY0);
+    s = play(s, 'k-see-to-5', 'missing', ok(DEFAULTS.checkLength), at(2026, 11, 3), 'check').state;
+    s = play(s, 'k-see-to-5', 'missing', miss(DEFAULTS.checkLength), at(2026, 11, 5), 'check').state;
+    // Day 3: settle every other placement; Bond builder's k-join-to-5 passes counters, so its check is due on day 4.
+    const day3 = at(2026, 11, 5, 18);
+    for (const skill of ['k-see-6-to-10', 'k-more-to-10', 'k-teens', 'k-join-to-5', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10'] as const) {
+      s = play(s, skill, 'counters', miss(4), day3, 'placement').state;
+    }
+    s = passGate(s, 'k-join-to-5', 'counters', day3);
+    const day4 = at(2026, 11, 6);
+    const due = dueChecks(s, day4);
+    expect(due.map((d) => `${d.skill}/${d.stage}/${dayNumber(day4) - d.dueDay}`)).toEqual(['k-see-to-5/fast/3', 'k-join-to-5/counters/0']);
+    expect(isStageOffered(s, 'k-see-to-5', 'fast')).toBe(false);
+    expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
+    // Counted, the speed-stage check (3 days overdue) would make it Flash frame.
+    expect(suggestedGame(s, day4)).toBe('bond-builder');
+  });
+
   it('with no check due, suggests the game with the most unfinished stages', () => {
     // Same day, so nothing is due. Flash frame and Bond builder each have 17 stages unfinished.
     let s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
@@ -326,8 +359,11 @@ describe('games', () => {
     expect(suggestedGame(s, DAY0)).toBe('flash-frame');
   });
 
-  it('still suggests Make-ten mover to a child who slips in Flash frame and Bond builder, while it has unfinished stages', () => {
+  it('suggests Make-ten mover on some days to a child who slips in Flash frame and Bond builder, while it has unfinished stages', () => {
     // A grade 1 child right 85% of the time, one session a day of the suggested game.
+    // The rule before #25 passes this too: Make-ten mover was suggested, just too seldom
+    // for a slipping child to finish. The test it fails is the 85% simulation in
+    // suggestion.sim.test.ts (no child of seeds 1 to 3 finishes by day 600).
     let days = 0;
     let makeTen = 0;
     simulateChild({

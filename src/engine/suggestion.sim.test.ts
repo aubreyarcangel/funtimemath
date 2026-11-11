@@ -190,30 +190,17 @@ const lateness = (runs: readonly Run[], g: GameId | null) => {
 };
 
 describe('the suggested game, simulated', () => {
-  it('the rule now picks what "a check 0+ days overdue first, else most unfinished" picks', () => {
-    for (const seed of [1, 2]) {
-      simulateChild({
-        choose: (s, now) => {
-          expect(suggestedGame(s, now)).toBe(overdueFirst(0)(s, now));
-          return suggestedGame(s, now)!;
-        },
-        p: 0.85,
-        seed: seed * 7919,
-        days: 200,
-      });
-    }
-  }, 30_000);
-
   it('a child who answers everything right reaches grade complete by day 133, no check more than 14 days late', () => {
     const r = run(RULES[NOW]!, 1, 1, 400);
     expect(r.complete).toBeLessThanOrEqual(133);
     expect(Math.max(...GAMES.flatMap((g) => r.late[g]))).toBeLessThanOrEqual(14);
   });
 
-  it('a child right 85% of the time reaches grade complete, with Make-ten mover a fair share of sessions (3 seeds)', () => {
+  it('a child right 85% of the time reaches grade complete, Make-ten mover a fair share of sessions, no check more than 14 days late (3 seeds)', () => {
     const runs = [1, 2, 3].map((seed) => run(RULES[NOW]!, 0.85, seed * 7919, 600));
     for (const r of runs) expect(r.complete).not.toBeNull();
     expect(share(runs)).toBeGreaterThan(0.3);
+    expect(Math.max(...runs.flatMap((r) => GAMES.flatMap((g) => r.late[g])))).toBeLessThanOrEqual(14);
   }, 30_000);
 });
 

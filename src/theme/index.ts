@@ -1,3 +1,3 @@
 /** Theme types and helpers. Concrete themes are imported only by src/app (see themes.ts). */
-export { creatureColours, findCreature, hatchlingOrder, type Art, type Colours, type Creature, type HatchlingFamily, type Pose, type Theme, type World } from './types';
+export { creatureColours, findCreature, hatchlingOrder, type Art, type Colours, type Creature, type HatchlingFamily, type Place, type Pose, type Theme, type World } from './types';
 export { pickerWorld } from './sky';

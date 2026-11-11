@@ -4,7 +4,6 @@
  * subtracting across 10 three ways, the taken groups leaving as one. See
  * docs/teaching/make-ten-mover.md.
  */
-import { layoutMakeTen, renderMakeTen } from '../../pictures';
 import type { RunnerState } from '../../session';
 import { LINES } from '../../voice';
 import type { GameModule } from '../registry';
@@ -14,7 +13,7 @@ import { renderMakeTenMover } from './view';
 export const makeTenMover: GameModule = {
   id: 'make-ten-mover',
   name: [LINES.gameName('make-ten-mover')],
-  tile: (doc) => renderMakeTen(doc, layoutMakeTen(8, 6), { kind: 'made' }),
+  colour: { sky: '#3b86ea', ink: '#18498f' },
   canPresent,
   presentSteps,
   partSteps,

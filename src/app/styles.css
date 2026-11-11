@@ -150,24 +150,35 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 @media (orientation: landscape) {
   .tiles:has(> .tile:nth-child(3)) .tile { width: min(40vmin, 340px, calc((100vw - 32px - 12vmin) / 3 - 4px)); }
 }
+/* Each tile is a place in the child's world (the theme's art) under the game's own sky (--game), with the
+   game's name on a white pill in the game's ink (--game-ink); app.md, Interpretation 40. The white edge stays on
+   every tile, so the highlight's gold ring, outside it, reads on any colour. */
 .tile {
-  position: relative; width: min(40vmin, 340px); aspect-ratio: 1.2; border-radius: 36px; padding: 22px;
-  background: var(--panel); border: 6px solid #fff;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 10px 0 var(--btn-edge), 0 22px 34px var(--glow);
+  position: relative; width: min(40vmin, 340px); aspect-ratio: 1.2; border-radius: 36px; padding: 0;
+  background: var(--game, var(--panel)); border: 6px solid #fff;
+  display: block;
+  --edge: color-mix(in srgb, var(--game, #b9c6de) 62%, #1d2440);
+  box-shadow: 0 10px 0 var(--edge), 0 22px 34px var(--glow);
 }
-.tile-picture { display: block; width: 100%; }
-.tile-picture svg { display: block; width: 100%; height: auto; }
+.tile-place { position: absolute; inset: 0; display: block; border-radius: 30px; overflow: hidden; }
+.tile-place svg { display: block; width: 100%; height: 100%; }
+.tile-name {
+  position: absolute; left: 50%; bottom: 7%; translate: -50% 0; max-width: calc(100% - 20px);
+  white-space: nowrap; overflow: hidden; text-overflow: clip;
+  font-family: var(--font); font-weight: 900; font-size: clamp(17px, 3.1vmin, 28px); line-height: 1.15; letter-spacing: .01em;
+  color: var(--game-ink, var(--ink)); background: #fff; padding: .16em .8em .2em; border-radius: 999px;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--game-ink, var(--ink)) 40%, transparent);
+}
 .hub .tile { transform: rotate(-2deg); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); animation: rise .55s cubic-bezier(.3, 1.5, .5, 1) both; }
 .hub .tile:nth-child(2n) { transform: rotate(2deg); animation-delay: .08s; }
 .hub .tile:active { transform: translateY(6px) scale(.98); }
-.tile.highlighted { border-color: #ffd23f; box-shadow: 0 10px 0 #e0a800, 0 0 0 10px rgba(255, 210, 63, 0.35), 0 22px 34px var(--glow); }
+.tile.highlighted { box-shadow: 0 10px 0 var(--edge), 0 0 0 9px #ffd23f, 0 10px 0 9px #e0a800, 0 0 0 16px rgba(255, 210, 63, 0.4), 0 22px 34px var(--glow); }
 .tile.highlighted::after {
-  content: ""; position: absolute; right: -22px; top: -22px; width: 64px; height: 64px;
+  content: ""; position: absolute; right: -24px; top: -24px; width: 64px; height: 64px; z-index: 2;
   background: #ffd23f; border: 5px solid #fff; border-radius: 50%; box-shadow: 0 5px 0 #e0a800;
 }
 .tile.highlighted::before {
-  content: ""; position: absolute; right: -6px; top: -6px; width: 32px; height: 32px; z-index: 1; background: #fff;
+  content: ""; position: absolute; right: -8px; top: -8px; width: 32px; height: 32px; z-index: 3; background: #fff;
   clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 35%);
 }
 .hub .tile.highlighted { animation: rise .55s cubic-bezier(.3, 1.5, .5, 1) both, nudge 2.6s ease-in-out 1s infinite; }

@@ -430,17 +430,18 @@ describe('the hub and placement with Bond builder', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('shows both games, each with its own picture, for a profile that has both unlocked', async () => {
+  it('shows both games, each with its own place in his world, for a profile that has both unlocked', async () => {
     const storage = rexWithBond();
     const { root } = mountApp({ storage });
     click(root.querySelector('.card.rex'));
     const tiles = [...root.querySelectorAll<HTMLElement>('.tile')];
     expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder']);
-    // Each tile is named for its game, for a screen reader; nothing is written on it.
+    // Each tile is named for its game, for a screen reader; the name written on it is hidden from one, so it is said once.
     expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(['Flash frame', 'Bond builder']);
-    expect(tiles.map((t) => t.textContent)).toEqual(['', '']);
-    expect(tiles[0]!.querySelector('svg.frames')).not.toBeNull();
-    expect(tiles[1]!.querySelector('svg.split')).not.toBeNull();
+    expect(tiles.map((t) => t.textContent)).toEqual(['Flash frame', 'Bond builder']);
+    expect(tiles.map((t) => t.querySelector('.tile-name')!.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+    // Each picture is a different place in Rex's world (the dinosaurs theme's art).
+    expect(tiles.map((t) => t.querySelector('.tile-place > svg')!.getAttribute('data-place'))).toEqual(['peeking-cave', 'log-bridge']);
     // The highlight rule is unchanged: the engine's suggestion, which is shown.
     const state = deserialize(storage.getItem('funtimemath:profile:rex')!);
     expect(root.querySelectorAll('.tile.highlighted')).toHaveLength(1);

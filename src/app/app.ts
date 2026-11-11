@@ -335,12 +335,17 @@ export function createApp(deps: AppDeps): void {
     const cur = current;
     if (!cur) return showPicker();
     const { games, highlighted } = hubGames(cur.child, now(), deps.games ?? BUILT_GAMES);
+    const { places } = cur.profile.theme.world;
     const tiles = games.map((id) => {
       const mod = gameModule(id)!;
-      // The game's name is the tile's accessible name; nothing is written on it.
+      // A place in the child's world under the game's own sky, with the game's name written on a pill.
+      // The name is the tile's accessible name, said once: the written name and the picture are hidden from a screen reader.
       const label = mod.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
-      const t = button(`tile${id === highlighted ? ' highlighted' : ''}`, label, h(doc, 'span', { class: 'tile-picture' }, mod.tile(doc)), () => startGame(id));
+      const t = button(`tile${id === highlighted ? ' highlighted' : ''}`, label, h(doc, 'span', { class: 'tile-place' }, fromMarkup(doc, places[id](mod.colour.sky))), () => startGame(id));
+      t.append(h(doc, 'span', { class: 'tile-name', 'aria-hidden': 'true' }, label));
       t.dataset.game = id;
+      t.style.setProperty('--game', mod.colour.sky);
+      t.style.setProperty('--game-ink', mod.colour.ink);
       return t;
     });
     screen(

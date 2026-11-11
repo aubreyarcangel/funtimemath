@@ -4,6 +4,16 @@
  * game logic never import a concrete theme, only these types. The ten frame,
  * counters and the tens and ones colours are not part of a theme.
  */
+import type { GameId } from '../engine';
+
+/**
+ * A game's place in the world: the scene on its hub tile, a destination in the
+ * child's own world (owner decision, app.md Interpretation 40). Given the game's
+ * own colour, it draws a complete, still <svg> filling a 300 × 250 box, with
+ * that colour as its sky and its key content above the bottom fifth, where the
+ * tile writes the game's name.
+ */
+export type Place = (sky: string) => string;
 
 /** How the theme's character stands: calm while a question is asked, happy when it cheers. */
 export type Pose = 'calm' | 'happy';
@@ -59,6 +69,8 @@ export interface World {
   readonly masteryColours: Colours;
   /** The egg that hatches on the rest card. */
   readonly egg: string;
+  /** Every game's place in this world: one for each game, so no game reaches the hub without its scene. */
+  readonly places: { readonly [G in GameId]: Place };
 }
 
 /**

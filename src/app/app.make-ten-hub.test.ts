@@ -25,14 +25,15 @@ describe('Make-ten mover in the hub', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('a grade 1 profile with it unlocked sees its tile: its name, and its picture in the hub’s look', () => {
+  it('a grade 1 profile with it unlocked sees its tile: its name, and its place in her world in the hub’s look', () => {
     const { root } = open('sparkle', sparkleWithMakeTen());
     expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', GAME]);
     const t = tile(root)!;
     expect(t.getAttribute('aria-label')).toBe('Make-ten mover');
-    expect(t.querySelectorAll('.tile-picture svg.make-ten')).toHaveLength(1);
-    // Nothing is written on a tile, as on the other two.
-    expect(t.textContent).toBe('');
+    expect(t.querySelectorAll('.tile-place > svg[data-place="balloon-ride"]')).toHaveLength(1);
+    // Its name is written on it, as on the other two, and hidden from a screen reader, which hears the label.
+    expect(t.textContent).toBe('Make-ten mover');
+    expect(t.querySelector('.tile-name')!.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('a grade 1 profile before it is unlocked does not see it', () => {

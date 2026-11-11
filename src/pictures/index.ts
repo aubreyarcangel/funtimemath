@@ -5,3 +5,4 @@ export { layoutMakeTen, layoutTensAndOnes, tenFrameRows, type Box, type FrameRow
 export { layoutTakeAcrossTen, type Cover, type TakeAcrossTenLayout, type TakeFrame, type TakeGroup, type TakeScene } from './take-across-ten';
 export { COVER_COLOUR, layoutSplit, renderSplit, type SplitCell, type SplitFrame, type SplitLayout, type SplitState } from './split';
 export { MAKE_TEN_GEOMETRY, renderMakeTen, type MakeTenState } from './make-ten-render';
+export { TENS_AND_ONES_GEOMETRY, renderTensAndOnes } from './tens-and-ones-render';

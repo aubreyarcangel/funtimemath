@@ -25,6 +25,8 @@ export type SkillId =
   | 'k-see-to-5'
   | 'k-see-6-to-10'
   | 'k-more-to-10'
+  | 'k-join-to-5'
+  | 'k-join-to-10'
   | 'k-split-to-5'
   | 'k-split-to-10'
   | 'k-teens'
@@ -97,14 +99,36 @@ export const SKILLS: readonly SkillDef[] = [
     frame: 'ten-frame',
     flashCounters: true,
   }),
+  // Two parts to the total come before a part and the total to the other part
+  // (docs/teaching/rules.md R103 to R105), in each range.
+  skill({
+    id: 'k-join-to-5',
+    grade: 'K',
+    title: 'Put two parts together: the total of two parts within 5',
+    game: 'bond-builder',
+    prerequisites: ['k-see-to-5'],
+    speed: false,
+    frame: 'five-frame',
+    flashCounters: false,
+  }),
   skill({
     id: 'k-split-to-5',
     grade: 'K',
     title: 'Split totals to 5 into two parts in several ways',
     game: 'bond-builder',
-    prerequisites: ['k-see-to-5'],
+    prerequisites: ['k-join-to-5'],
     speed: true,
     frame: 'five-frame',
+    flashCounters: false,
+  }),
+  skill({
+    id: 'k-join-to-10',
+    grade: 'K',
+    title: 'Put two parts together: the total of two parts from 6 to 10',
+    game: 'bond-builder',
+    prerequisites: ['k-join-to-5', 'k-see-6-to-10'],
+    speed: false,
+    frame: 'ten-frame',
     flashCounters: false,
   }),
   skill({
@@ -112,7 +136,7 @@ export const SKILLS: readonly SkillDef[] = [
     grade: 'K',
     title: 'Split totals 6 to 10 into two parts in several ways',
     game: 'bond-builder',
-    prerequisites: ['k-split-to-5', 'k-see-6-to-10'],
+    prerequisites: ['k-split-to-5', 'k-join-to-10'],
     speed: false,
     frame: 'ten-frame',
     flashCounters: false,

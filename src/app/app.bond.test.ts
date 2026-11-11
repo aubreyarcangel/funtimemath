@@ -9,7 +9,8 @@ const NOW = new Date(2026, 10, 10, 10).getTime();
 /** Rex with Bond builder open (k-see-to-5 counters passed), plus any skills given passed at counters. */
 function rexWithBond(...passed: SkillId[]) {
   const storage = createMemoryStorage();
-  const state = (['k-see-to-5', ...passed] as SkillId[]).reduce((s, skill) => passCounters(s, skill, NOW), createChildState('rex'));
+  // Bond builder's split skills open once the join before them passes counters (rules R105).
+  const state = (['k-see-to-5', 'k-join-to-5', ...passed] as SkillId[]).reduce((s, skill) => passCounters(s, skill, NOW), createChildState('rex'));
   storage.setItem('funtimemath:profile:rex', serialize(state));
   return storage;
 }
@@ -269,7 +270,7 @@ describe('Bond builder in the running app', () => {
     });
 
     it('a wrong fix shows the answer with the model, and is saved as a second miss', async () => {
-      const storage = rexWithBond('k-split-to-5', 'k-see-6-to-10', 'k-split-to-10');
+      const storage = rexWithBond('k-split-to-5', 'k-see-6-to-10', 'k-join-to-10', 'k-split-to-10');
       const blank = bondQuestion({ total: 7, part: 2, stage: 'blank', showCounters: false, needsHearing: true });
       const { root, said } = await openBond(blank, 'practice', { storage });
       await vi.advanceTimersByTimeAsync(1500);
@@ -477,11 +478,14 @@ describe('the hub and placement with Bond builder', () => {
       if (go) click(go);
     }
     expect(root.querySelector('.rest')).not.toBeNull();
-    expect(splits).toBeGreaterThanOrEqual(12);
+    // Four kindergarten skills are placed here now, joins first (rules R105): 16 questions, so one
+    // session (12 to 15 questions) decides the first three; a split is tapped in each split question.
+    expect(splits).toBeGreaterThanOrEqual(4);
     const saved = deserialize(storage.getItem('funtimemath:profile:sparkle')!);
-    for (const skill of ['k-split-to-5', 'k-split-to-10'] as const) {
+    for (const skill of ['k-join-to-5', 'k-split-to-5', 'k-join-to-10'] as const) {
       expect(saved.skills[skill]!.placement!.status, skill).not.toBe('pending');
     }
+    expect(saved.skills['k-split-to-10']!.placement!.results.length).toBeLessThanOrEqual(3);
     expect(saved.sessionsFinished).toBe(1);
   });
 });

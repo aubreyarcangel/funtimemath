@@ -127,6 +127,8 @@ describe('Flash frame can present every question the engine plans for it', () =>
 
 describe('Bond builder can present every question the engine plans for it', () => {
   const STAGES: Record<string, readonly Stage[]> = {
+    'k-join-to-5': ['blank', 'counters', 'missing', 'numerals'],
+    'k-join-to-10': ['blank', 'counters', 'missing', 'numerals'],
     'k-split-to-5': ['blank', 'counters', 'fast', 'missing', 'numerals'],
     'k-split-to-10': ['blank', 'counters', 'missing', 'numerals'],
     'g1-pairs-to-10': ['blank', 'counters', 'fast', 'missing', 'numerals'],
@@ -149,8 +151,8 @@ describe('Bond builder can present every question the engine plans for it', () =
           kinds.add(st.meta.kind);
           if (q.fact.kind === 'bond' && q.fact.part === 0) zero.part++;
           if (q.fact.kind === 'bond' && q.fact.part === q.fact.total) zero.rest++;
-          // The tap to split comes exactly on the counters stage.
-          expect(bond.presentSteps(q).length > 0, q.stage).toBe(q.stage === 'counters');
+          // The tap to split comes exactly on a missing part's counters stage (a join hides nothing: no tap).
+          expect(bond.presentSteps(q).length > 0, q.stage).toBe(q.stage === 'counters' && q.fact.kind === 'bond');
         }
         // Every state renders without an unhandled shape.
         bond.present(p.runner);
@@ -164,7 +166,7 @@ describe('Bond builder can present every question the engine plans for it', () =
         child = play.child;
       }
       expect(bondSessions).toBeGreaterThan(50);
-      const expected = profile === 'rex' ? ['k-split-to-5', 'k-split-to-10'] : ['k-split-to-5', 'k-split-to-10', 'g1-pairs-to-10'];
+      const expected = profile === 'rex' ? ['k-join-to-5', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10'] : ['k-join-to-5', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10', 'g1-pairs-to-10'];
       expect([...stages.keys()].sort()).toEqual([...expected].sort());
       for (const skill of expected) {
         expect([...stages.get(skill as SkillId)!].sort(), skill).toEqual(STAGES[skill]);

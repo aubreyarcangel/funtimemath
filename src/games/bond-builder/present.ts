@@ -67,7 +67,11 @@ export interface Presentation {
 }
 
 type BondFact = Extract<Fact, { kind: 'bond' }>;
-type BondQuestion = QuestionSpec & { readonly fact: BondFact };
+type JoinFact = Extract<Fact, { kind: 'join' }>;
+type BondQuestion = QuestionSpec & { readonly fact: BondFact | JoinFact };
+
+/** The total and the part on the left (the part's place), for a missing part or a join alike. */
+const partsOf = (f: BondFact | JoinFact) => (f.kind === 'bond' ? { total: f.total, part: f.part } : { total: f.a + f.b, part: f.a });
 
 const isSplitFrame = (f: string | null): f is SplitFrame => f === 'five-frame' || f === 'ten-frame';
 
@@ -78,8 +82,8 @@ function modelFrame(q: QuestionSpec): SplitFrame {
   return f;
 }
 
-/** The counters stage: the whole is shown, then split by the child's tap. */
-const tapsToSplit = (q: QuestionSpec) => q.showCounters && q.flashMs === null;
+/** The counters stage of a missing part: the whole is shown, then split by the child's tap. (A join shows its two parts at once.) */
+const tapsToSplit = (q: QuestionSpec) => q.showCounters && q.flashMs === null && q.fact.kind === 'bond';
 
 /** Bond builder's presentation steps: on the counters stage, the tap to split, then the move. */
 export function presentSteps(q: QuestionSpec): readonly PresentStep[] {
@@ -89,14 +93,17 @@ export function presentSteps(q: QuestionSpec): readonly PresentStep[] {
 /** Whether Bond builder can present this question. Anything else is a bug in the plan or the game. */
 export function canPresent(q: QuestionSpec): boolean {
   const f = q.fact;
-  if (f.kind !== 'bond') return false;
+  if (f.kind !== 'bond' && f.kind !== 'join') return false;
   if (q.frame !== null && !isSplitFrame(q.frame)) return false;
-  if (q.expected.length !== 1 || q.expected[0] !== f.total - f.part) return false;
+  const { total, part } = partsOf(f);
+  if (q.expected.length !== 1 || q.expected[0] !== (f.kind === 'join' ? total : total - part)) return false;
+  // A join has no speed stage: it is the first, plainest bond form.
+  if (f.kind === 'join' && q.flashMs !== null) return false;
   try {
     const frame = modelFrame(q);
     if (q.frame !== null && q.frame !== frame) return false;
-    layoutSplit(frame, f.total, f.part);
-    return f.total <= padFor(q).max;
+    layoutSplit(frame, total, part);
+    return total <= padFor(q).max;
   } catch {
     return false;
   }
@@ -108,7 +115,7 @@ function assertPlayable(q: QuestionSpec): asserts q is BondQuestion {
 
 /** The pad: 0 up to the skill's largest total. */
 export function padFor(q: QuestionSpec): Pad {
-  const totals = factsForSkill(q.skill).map((f) => (f.kind === 'bond' ? f.total : 0));
+  const totals = factsForSkill(q.skill).map((f) => (f.kind === 'bond' ? f.total : f.kind === 'join' ? f.a + f.b : 0));
   return { min: 0, max: Math.max(...totals) };
 }
 
@@ -124,7 +131,7 @@ export function present(state: RunnerState): Presentation {
   return {
     ...shown,
     room: padFor(q),
-    modelPlace: written ? layoutSplit(modelFrame(q), q.fact.total, q.fact.part) : null,
+    modelPlace: written ? layoutSplit(modelFrame(q), partsOf(q.fact).total, partsOf(q.fact).part) : null,
     writtenAs: !written ? null : q.equation === 'numerals' ? 'bond' : 'equation',
   };
 }
@@ -134,6 +141,7 @@ function presentPhase(state: RunnerState): Presentation {
   if (!st || st.type !== 'question') return EMPTY;
   const q = st.question;
   assertPlayable(q);
+  if (q.fact.kind === 'join') return presentJoin(state, q, q.fact);
   const { total, part } = q.fact;
   const rest = total - part;
   const frame = modelFrame(q);
@@ -198,6 +206,57 @@ function presentPhase(state: RunnerState): Presentation {
       // After a fix the model was already in view; an unhelped miss reveals nothing.
       const fixed = state.progress.secondTryCorrect !== null;
       return { ...base, picture: fixed ? model : base.picture, bond: fixed ? answered(base.bond) : base.bond, prompt: [LINES.nextOne()] };
+    }
+    case 'playBreak':
+    case 'finished':
+      return EMPTY;
+  }
+}
+
+/**
+ * Two parts to the total (rules R103 to R105), the plainer bond form, asked
+ * first: both parts in view, the part in its own place and the other in the
+ * frame, and the bond with the total a question mark. "One part is 2. The other
+ * part is 3. What's the total?". Nothing is tapped or moved first: nothing is hidden.
+ */
+function presentJoin(state: RunnerState, q: QuestionSpec, f: JoinFact): Presentation {
+  const { a, b } = f;
+  const total = a + b;
+  const layout = layoutSplit(modelFrame(q), total, a);
+  const picture = (s: SplitState): Picture => ({ layout, state: s });
+  const model = picture({ kind: 'uncovered' });
+  const spoken = q.frame !== null && !q.showCounters;
+  const bond = (answer: boolean): Bond => ({
+    total: answer ? bondNum(total) : BOND_UNKNOWN,
+    parts: spoken && !answer ? [BOND_BLANK, BOND_BLANK] : [bondNum(a), bondNum(b)],
+    labels: true,
+  });
+  const base: Presentation = {
+    ...EMPTY,
+    picture: q.showCounters ? model : q.frame !== null ? picture({ kind: 'empty' }) : null,
+    bond: q.equation === 'missing-part' ? null : bond(false),
+    numerals: q.equation === 'missing-part' ? [labelled(num(a), 'part'), plus, labelled(num(b), 'part'), eq, labelled(box, 'total')] : null,
+  };
+  const again = LINES.joinAsk(a, b);
+  const ask = spoken ? LINES.blankJoin(a, b) : again;
+  const restated = a === b ? LINES.groupsOf(a, total) : LINES.makes(a, b, total);
+  const answered = base.bond === null ? null : bond(true);
+  const phase = state.phase;
+  switch (phase.kind) {
+    case 'present':
+    case 'ready':
+    case 'flash':
+      return base;
+    case 'answer':
+      if (phase.helped) return { ...base, picture: model, prompt: [LINES.letsLookTogether(), ...again], pad: padFor(q) };
+      return { ...base, prompt: ask, pad: padFor(q) };
+    case 'showAnswer':
+      return { ...base, picture: model, bond: answered, prompt: [LINES.itIs(total), LINES.makes(a, b, total)] };
+    case 'celebrate':
+      return { ...EMPTY, picture: model, prompt: [restated], celebration: [num(a), plus, num(b), eq, num(total)] };
+    case 'moveOn': {
+      const fixed = state.progress.secondTryCorrect !== null;
+      return { ...base, picture: fixed ? model : base.picture, bond: fixed ? answered : base.bond, prompt: [LINES.nextOne()] };
     }
     case 'playBreak':
     case 'finished':

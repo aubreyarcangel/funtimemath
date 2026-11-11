@@ -16,7 +16,7 @@
 import { dueChecks } from './checks';
 import { DEFAULTS } from './config';
 import { SHORTEST_FLASH_INDEX, flashDurationMs } from './flash';
-import { buildQuestion, generateQuestion, type AnswerKind, type QuestionSpec } from './items';
+import { buildQuestion, factsForSkill, generateQuestion, isDouble, type AnswerKind, type QuestionSpec } from './items';
 import { pick, randomInt, type Rng } from './rng';
 import { GAMES, skillsForGrade, type GameId, type SkillDef, type SkillId, type Stage } from './skills';
 import { isStageOffered, stageRecord, type ChildState } from './state';
@@ -144,7 +144,9 @@ export function planSession(state: ChildState, game: GameId, now: number, rng: R
     const wantReview = pool.length > 0 && (focus === null || i % DEFAULTS.reviewEvery === DEFAULTS.reviewEvery - 1);
     const target = wantReview ? pick(rng, pool) : focus;
     if (!target) break;
-    others.push(practiceStep(state, target, rng, usedDrops, others[others.length - 1]?.question));
+    // The first question of a stage the child has never answered, in this plan.
+    const never = stageRecord(state, target.skill, target.stage)?.scoredAnswers === 0 && !others.some((o) => o.question.skill === target.skill && o.question.stage === target.stage);
+    others.push(practiceStep(state, target, rng, usedDrops, others[others.length - 1]?.question, never));
   }
 
   // 4. Nothing open to practise yet (only placement): pad with unscored
@@ -180,6 +182,7 @@ function practiceStep(
   rng: Rng,
   usedDrops: Set<string>,
   previous: QuestionSpec | undefined,
+  firstOfStage = false,
 ): QuestionStep {
   // A dropped item comes back first, one stage lower.
   const drop = state.itemDrops.find(
@@ -200,6 +203,10 @@ function practiceStep(
   // Avoid showing the same item twice in a row.
   for (let tries = 0; tries < 5 && previous && q.itemKey === previous.itemKey; tries++) {
     q = generateQuestion(skill, stage, rng, flashMs);
+  }
+  // A double is never the first bond a child meets in a stage (rules R68, R137).
+  if (firstOfStage && isDouble(q.fact) && factsForSkill(skill).some((f) => !isDouble(f))) {
+    while (isDouble(q.fact)) q = generateQuestion(skill, stage, rng, flashMs);
   }
   return step(q, 'practice');
 }

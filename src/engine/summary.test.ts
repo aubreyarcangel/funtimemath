@@ -16,7 +16,9 @@ describe('adult summary', () => {
       'k-see-to-5',
       'k-see-6-to-10',
       'k-more-to-10',
+      'k-join-to-5',
       'k-split-to-5',
+      'k-join-to-10',
       'k-split-to-10',
       'k-teens',
     ]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AnswerKind, PlanStep, QuestionSpec } from '../../engine';
+import { buildQuestion, type AnswerKind, type PlanStep, type QuestionSpec } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { SPLIT_MOVE_MS, canPresent, padFor, present, presentSteps, type Presentation } from './present';
@@ -224,4 +224,48 @@ describe('checks and placement look exactly like practice until the child answer
       });
     }
   }
+});
+
+describe('Bond builder presentation: two parts to the total, asked first (rules R103 to R105)', () => {
+  const join = (a: number, b: number, stage: QuestionSpec['stage'] = 'counters') =>
+    buildQuestion({ skill: a + b <= 5 ? 'k-join-to-5' : 'k-join-to-10', stage, fact: { kind: 'join', a, b }, flashMs: 1000 });
+  const B = (c: { kind: string; value?: number }) => (c.kind === 'num' ? c.value : c.kind === 'unknown' ? '?' : '');
+
+  it('counters: both parts in view at once, nothing to tap or cover; the bond asks for its total', () => {
+    const q = join(2, 3);
+    expect(presentSteps(q)).toEqual([]);
+    const p = present(runner(q));
+    expect(p.picture).toMatchObject({ state: { kind: 'uncovered' }, layout: { total: 5, part: 2, rest: 3 } });
+    expect(said(p)).toBe("One part is 2. The other part is 3. What's the total?");
+    expect([p.bond!.total, ...p.bond!.parts].map(B)).toEqual(['?', 2, 3]);
+    expect(p.bond!.labels).toBe(true);
+    expect(p.pad).toEqual({ min: 0, max: 5 });
+  });
+
+  it('blank: the parts only said, the bond with no numbers; missing: 2 + 3 = ☐ labelled part, part, total', () => {
+    const b = present(runner(join(4, 3, 'blank')));
+    expect(said(b)).toBe("Picture 4 counters and 3 counters. One part is 4. The other part is 3. What's the total?");
+    expect([b.bond!.total, ...b.bond!.parts].map(B)).toEqual(['?', '', '']);
+    const m = present(runner(join(2, 3, 'missing')));
+    expect(m.numerals).toEqual([
+      { kind: 'num', value: 2, label: 'part' },
+      { kind: 'op', text: '+' },
+      { kind: 'num', value: 3, label: 'part' },
+      { kind: 'op', text: '=' },
+      { kind: 'box', label: 'total' },
+    ]);
+    expect(m.bond).toBeNull();
+  });
+
+  it('right: "2 and 3 make 5."; equal parts as groups; wrong: help with the model, then the answer', () => {
+    const p = present(drive(runner(join(2, 3)), [tap(5)]));
+    expect(said(p)).toBe('2 and 3 make 5.');
+    expect(said(present(drive(runner(join(3, 3, 'numerals')), [tap(6)])))).toBe('Two groups of 3 is 6.');
+    const helped = present(drive(runner(join(2, 3, 'numerals')), [tap(4)]));
+    expect(said(helped)).toBe("Let's look together. One part is 2. The other part is 3. What's the total?");
+    expect(helped.picture).toMatchObject({ state: { kind: 'uncovered' } });
+    const shown = present(drive(runner(join(2, 3, 'numerals')), [tap(4), tap(4)]));
+    expect(said(shown)).toBe("It's 5. 2 and 3 make 5.");
+    expect([shown.bond!.total, ...shown.bond!.parts].map(B)).toEqual([5, 2, 3]);
+  });
 });

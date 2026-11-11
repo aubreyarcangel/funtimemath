@@ -24,6 +24,8 @@ export type Fact =
   | { readonly kind: 'see'; readonly count: number; readonly target: number }
   /** `total` split into `part` and the other part. */
   | { readonly kind: 'bond'; readonly total: number; readonly part: number }
+  /** Two parts, `a` and `b`, put together: the total is asked (rules R103 to R105). */
+  | { readonly kind: 'join'; readonly a: number; readonly b: number }
   /** A teen number as 10 and `ones`. */
   | { readonly kind: 'teen'; readonly ones: number }
   /** a + b across 10, by making ten. */
@@ -82,6 +84,16 @@ function range(from: number, to: number): number[] {
   return out;
 }
 
+/** Every pair of parts of at least 1 with a total from `from` to `to`. */
+function joinFacts(from: number, to: number): Fact[] {
+  return range(from, to).flatMap((total) => range(1, total - 1).map((a) => ({ kind: 'join', a, b: total - a }) as const));
+}
+
+/** A double: two equal parts. Never the first bond a child meets (rules R68, R137). */
+export function isDouble(f: Fact): boolean {
+  return f.kind === 'join' ? f.a === f.b : f.kind === 'bond' ? f.part * 2 === f.total : false;
+}
+
 /** Totals 11 to 18, take 2 to 9, the difference under 10, by one method. */
 function subtractFacts(method: SubtractMethod): Fact[] {
   return range(11, 18).flatMap((total) =>
@@ -99,6 +111,10 @@ function enumerateFacts(skill: SkillId): Fact[] {
       return range(6, 10).map((count) => ({ kind: 'see', count, target: 10 }));
     case 'k-more-to-10':
       return range(1, 9).map((count) => ({ kind: 'see', count, target: 10 }));
+    case 'k-join-to-5':
+      return joinFacts(2, 5);
+    case 'k-join-to-10':
+      return joinFacts(6, 10);
     case 'k-split-to-5':
       return range(2, 5).flatMap((total) =>
         range(1, total - 1).map((part) => ({ kind: 'bond', total, part }) as const),
@@ -161,6 +177,8 @@ export function factKey(f: Fact): string {
       return `see:${f.count}/${f.target}`;
     case 'bond':
       return `bond:${f.total}=${f.part}+?`;
+    case 'join':
+      return `join:${f.a}+${f.b}=?`;
     case 'teen':
       return `teen:10+${f.ones}`;
     case 'add':
@@ -183,6 +201,8 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       return showsPicture ? [f.count, f.target - f.count] : [f.target - f.count];
     case 'bond':
       return [f.total - f.part];
+    case 'join':
+      return [f.a + f.b];
     case 'teen':
       return stage === 'missing' ? [f.ones] : [10 + f.ones];
     case 'add':

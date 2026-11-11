@@ -38,6 +38,12 @@ const bondAsk = (total: number, part: number): Line[] => [
   line('.', w('one-part-is', 'One part is'), n(part)),
   line('?', w('whats-the-other-part', "What's the other part")),
 ];
+/** Two parts to the total (R6, R7, R103 to R105): "One part is 2. The other part is 3. What's the total?". */
+const joinAsk = (a: number, b: number): Line[] => [
+  line('.', w('one-part-is', 'One part is'), n(a)),
+  line('.', w('the-other-part-is', 'The other part is'), n(b)),
+  line('?', w('whats-the-total', "What's the total")),
+];
 /** "What goes with 8 to make 10?" (R2, R3). */
 const goesWith = (count: number, target: number): Line => line('?', w('what-goes-with', 'What goes with'), n(count), w('to-make', 'to make'), n(target));
 /** "A 10 and a 4" (R5). */
@@ -87,6 +93,10 @@ export const LINES = {
 
   /** Bond builder, counters stage: the whole, before it is split. */
   hereAre: (total: number) => (total === 1 ? line('.', w('here-is', 'Here is'), n(total)) : line('.', w('here-are', 'Here are'), n(total))),
+  /** "One part is 2. The other part is 3. What's the total?" (R6, R105). */
+  joinAsk: (a: number, b: number): Utterance => joinAsk(a, b),
+  /** Blank stage of a join: "Picture 2 counters and 3 counters." and the question. */
+  blankJoin: (a: number, b: number): Utterance => [line('.', w('picture', 'Picture'), n(a), counterWord(a), w('and', 'and'), n(b), counterWord(b)), ...joinAsk(a, b)],
   /** "The total is 5. One part is 2. What's the other part?" (R6, R8, R13). */
   bondAsk: (total: number, part: number): Utterance => bondAsk(total, part),
   /** Blank stage: the total and the part are only spoken. */
@@ -131,6 +141,12 @@ export const LINES = {
       if (kind === 'fingers') return [line('!', w('show-a-grown-up', 'Show a grown-up'), n(total), w('with-fingers', 'with fingers')), line('!', ...tenAndA(fact.ones))];
       return [line('!', w('tell-a-grown-up-what-a-ten-and-a', 'Tell a grown-up what a 10 and a'), n(fact.ones), w('is-called', 'is called'))];
     }
+    if (fact.kind === 'join') {
+      const ask = joinAsk(fact.a, fact.b);
+      if (kind === 'fingers') return [line('!', w('show', 'Show'), n(fact.a), w('and', 'and'), n(fact.b), w('on-your-fingers', 'on your fingers')), ...ask];
+      if (kind === 'cubes') return [line('!', w('build', 'Build'), n(fact.a), w('and', 'and'), n(fact.b), w('with-real-cubes', 'with real cubes')), ...ask];
+      return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), ...ask];
+    }
     if (fact.kind === 'bond') {
       const ask = bondAsk(fact.total, fact.part);
       if (kind === 'fingers') return [line('!', w('show', 'Show'), n(fact.total), w('on-your-fingers', 'on your fingers')), ...ask];
@@ -174,6 +190,12 @@ export function allSampleUtterances(): Utterance[] {
       out.push([LINES.howManyMore(target)], LINES.blankSee(count, target), LINES.numeralsSee(count, target));
       out.push(LINES.missingSee(count, target), [LINES.itIs(count)], [LINES.makes(count, target - count, target)]);
       for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'see', count, target }));
+    }
+  }
+  for (let total = 2; total <= 10; total++) {
+    for (let a = 1; a < total; a++) {
+      out.push(LINES.joinAsk(a, total - a), LINES.blankJoin(a, total - a), [LINES.letsLookTogether(), ...LINES.joinAsk(a, total - a)]);
+      for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'join', a, b: total - a }));
     }
   }
   for (let total = 1; total <= 10; total++) {

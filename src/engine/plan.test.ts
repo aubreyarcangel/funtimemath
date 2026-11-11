@@ -171,14 +171,22 @@ describe('every session is full length', () => {
   const inRange = (n: number) => n >= DEFAULTS.sessionLength.min && n <= DEFAULTS.sessionLength.max;
 
   it('pads a placement-only session with unscored counters warm-ups on the skills being placed', () => {
-    const steps = qsteps(planSession(createChildState('sparkle'), 'bond-builder', DAY0, seededRng(3)));
+    // Bond builder places four kindergarten skills now (the two joins came first, rules R105): 16
+    // placement questions fill a session. With three of each join's set answered, 10 are left, and
+    // warm-ups pad the rest.
+    let state = createChildState('sparkle');
+    for (const id of ['k-join-to-5', 'k-join-to-10'] as const) {
+      state = { ...state, skills: { ...state.skills, [id]: { ...state.skills[id]!, placement: { status: 'pending', results: [true, true, true], day: null, track: null } } } };
+    }
+    const steps = qsteps(planSession(state, 'bond-builder', DAY0, seededRng(3)));
     expect(inRange(steps.length)).toBe(true);
     const warmups = steps.filter((s) => s.meta.kind === 'warmup');
-    expect(warmups.length).toBe(steps.length - 8);
+    expect(warmups.length).toBe(steps.length - 10);
+    expect(warmups.length).toBeGreaterThan(0);
     for (const w of warmups) {
       expect(w.meta.scored).toBe(false);
       expect(w.question.stage).toBe('counters');
-      expect(['k-split-to-5', 'k-split-to-10']).toContain(w.question.skill);
+      expect(['k-join-to-5', 'k-join-to-10', 'k-split-to-5', 'k-split-to-10']).toContain(w.question.skill);
     }
   });
 
@@ -235,10 +243,10 @@ describe('placement and dropped items', () => {
     const steps = qsteps(planSession(createChildState('sparkle'), 'bond-builder', DAY0, seededRng(3)));
     const placement = steps.filter((s) => s.meta.kind === 'placement');
     expect(placement.every((s) => s.question.stage === 'counters' && !s.meta.hints && s.meta.scored)).toBe(true);
-    expect(placement.map((s) => s.question.skill)).toEqual([
-      ...Array(4).fill('k-split-to-5'),
-      ...Array(4).fill('k-split-to-10'),
-    ]);
+    // In teaching order, the joins first; a session holds at most 15, the rest wait for the next.
+    expect(placement.map((s) => s.question.skill)).toEqual(
+      [...Array(4).fill('k-join-to-5'), ...Array(4).fill('k-split-to-5'), ...Array(4).fill('k-join-to-10'), ...Array(4).fill('k-split-to-10')].slice(0, steps.length),
+    );
   });
 
   it('re-shows a dropped item one stage lower, marked as dropped in meta', () => {
@@ -271,7 +279,7 @@ describe('games', () => {
 
   it('suggests a game with due checks first', () => {
     let s = passAllGates(createChildState('rex'), 'k-see-to-5', getSkill('k-see-to-5').stages, DAY0);
-    s = passGate(s, 'k-split-to-5', 'counters', at(2026, 11, 3));
+    s = passGate(s, 'k-join-to-5', 'counters', at(2026, 11, 3));
     // Flash frame has due checks on day +1.
     expect(suggestedGame(s, at(2026, 11, 3))).toBe('flash-frame');
   });

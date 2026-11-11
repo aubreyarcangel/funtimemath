@@ -279,6 +279,34 @@ describe('the stylesheet keeps a question still', () => {
   });
 });
 
+describe('the picker in stickers, like the hub (issue #19)', () => {
+  const body = (selector: string) => rules(css).filter((r) => r.selector.split(',').map((x) => x.trim()).includes(selector)).map((r) => r.body).join(';');
+  /** The shadows that have a blur or a see-through colour: the old soft look. */
+  const soft = (text: string) =>
+    [...text.matchAll(/(?:box|text)-shadow\s*:([^;]*)/g)].flatMap((m) => m[1]!.split(/,(?![^(]*\))/)).filter((x) => /var\(--glow\)|var\(--lift\)|rgba\(|\d+px \d+px \d+px/.test(x));
+
+  it('each card is a white sticker: an ink outline and a hard ink drop, the window inset with its own ink line', () => {
+    expect(body('.card')).toMatch(/border:\s*\d+px solid var\(--sticker-ink\)/);
+    expect(body('.card')).toMatch(/box-shadow:\s*0 \d+px 0 var\(--sticker-ink\)/);
+    expect(soft(body('.card'))).toEqual([]);
+    expect(body('.card .window::after')).toMatch(/box-shadow:\s*inset 0 0 0 \d+px var\(--sticker-ink\)/);
+    for (const sel of ['.card .window', '.card[data-stands="deeper"] .window', '.card[data-stands="lighter"] .window']) {
+      expect(body(sel), sel).not.toMatch(/gradient/);
+    }
+    // The child's name on a pill in their colour, outlined in the ink, like the name tag.
+    expect(body('.card .nick')).toMatch(/background:\s*var\(--profile\)/);
+    expect(body('.card .nick')).toMatch(/border:\s*\d+px solid var\(--sticker-ink\)/);
+    expect(soft(body('.card .nick'))).toEqual([]);
+  });
+
+  it('the title is in sticker letters: an ink outline, a white edge and a hard drop, no soft shadow', () => {
+    for (const sel of ['.picker .title-top', '.picker .title-big span']) {
+      expect(body(sel), sel).toMatch(/var\(--sticker-ink\)/);
+      expect(soft(body(sel)), sel).toEqual([]);
+    }
+  });
+});
+
 describe('the far land reaches down behind the hills', () => {
   const decl = (selector: string) => rules(css).find((r) => r.selector === selector)?.body ?? '';
   const pct = (body: string, prop: string) => Number(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([\\d.]+)%?\\s*(?:;|$)`).exec(body)?.[1]);

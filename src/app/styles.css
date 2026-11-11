@@ -102,13 +102,21 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* ---------- Picker: two windows into the children's worlds */
 .picker .title { margin: 0 0 3vh; text-align: center; line-height: 1; font-weight: 900; }
 .picker .title-top {
-  display: block; font-size: clamp(28px, 5vmin, 48px); color: #fff; letter-spacing: .04em;
-  text-shadow: 0 3px 0 var(--ink), 0 6px 14px rgba(35, 52, 92, 0.35);
+  display: block; font-size: clamp(28px, 5vmin, 48px); color: #fff; letter-spacing: .06em;
+  text-shadow:
+    -2px -2px 0 var(--sticker-ink), 2px -2px 0 var(--sticker-ink), -2px 2px 0 var(--sticker-ink), 2px 2px 0 var(--sticker-ink),
+    0 -3px 0 var(--sticker-ink), 0 3px 0 var(--sticker-ink), -3px 0 0 var(--sticker-ink), 3px 0 0 var(--sticker-ink), 0 6px 0 var(--sticker-ink);
 }
-.picker .title-big { display: inline-flex; gap: .02em; font-size: clamp(56px, 11vmin, 108px); }
+/* Sticker letters: each in its own colour, outlined in the ink, on a white sticker edge with a hard ink drop
+   (outline, edge and drop are text shadows, so no filter is recomputed as the letters bob). */
+.picker .title-big { display: inline-flex; gap: .06em; font-size: clamp(56px, 11vmin, 108px); }
 .picker .title-big span {
   display: inline-block; color: var(--c, #ff5d8f);
-  text-shadow: -4px -4px 0 #fff, 4px -4px 0 #fff, -4px 4px 0 #fff, 4px 4px 0 #fff, 0 -5px 0 #fff, 0 5px 0 #fff, -5px 0 0 #fff, 5px 0 0 #fff, 0 10px 0 var(--ink);
+  text-shadow:
+    -3px -3px 0 var(--sticker-ink), 3px -3px 0 var(--sticker-ink), -3px 3px 0 var(--sticker-ink), 3px 3px 0 var(--sticker-ink),
+    0 -4px 0 var(--sticker-ink), 0 4px 0 var(--sticker-ink), -4px 0 0 var(--sticker-ink), 4px 0 0 var(--sticker-ink),
+    -7px -7px 0 #fff, 7px -7px 0 #fff, -7px 7px 0 #fff, 7px 7px 0 #fff, 0 -9px 0 #fff, 0 9px 0 #fff, -9px 0 0 #fff, 9px 0 0 #fff,
+    -5px 13px 0 var(--sticker-ink), 5px 13px 0 var(--sticker-ink), 0 15px 0 var(--sticker-ink);
   transform: rotate(calc((var(--i) - 3.5) * 2deg));
   animation: letter-bob 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.3s);
 }
@@ -119,32 +127,38 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .picker .title-big span:nth-child(6n + 5) { --c: #2f9ff0; }
 .picker .title-big span:nth-child(6n + 6) { --c: #f05ab5; }
 .cards { flex: 1; display: flex; gap: 6vmin; align-items: center; justify-content: center; flex-wrap: wrap; padding-bottom: 2vh; }
+/* Each card is a white sticker like a hub tile: an ink outline and a hard ink drop, the child's world
+   inset in it with its own ink line, and the child's name on a pill in their colour. */
 .card {
-  width: min(40vmin, 330px); padding: 12px 12px 10px; border-radius: 40px; border: 6px solid #fff;
-  color: #fff; background: var(--profile);
+  width: min(40vmin, 330px); padding: 12px 12px 10px; border-radius: 40px; border: 6px solid var(--sticker-ink);
+  color: #fff; background: #fff;
   display: flex; flex-direction: column; align-items: stretch; gap: 6px;
-  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.25), 0 22px 36px var(--glow);
-  box-shadow: 0 10px 0 color-mix(in srgb, var(--profile) 58%, #000), 0 22px 36px var(--glow);
+  box-shadow: 0 10px 0 var(--sticker-ink);
 }
 .picker .card { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); animation: rise .6s cubic-bezier(.3, 1.5, .5, 1) both; }
 .picker .card.rex { transform: rotate(-3deg); }
 .picker .card.sparkle { transform: rotate(3deg); animation-delay: .08s; }
-.picker .card:active { transform: translateY(6px) scale(.98); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25); }
+.picker .card:active { transform: translateY(6px) scale(.98); box-shadow: 0 4px 0 var(--sticker-ink); }
 .card .window {
   position: relative; display: block; width: 100%; aspect-ratio: 1 / 0.86; border-radius: 30px; overflow: hidden;
-  background: linear-gradient(180deg, var(--sky-top), var(--sky-low));
-  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.5);
+  background: var(--sky-top);
 }
-/* The card's sky leans to its light horizon behind a deeper character, and to its deeper top behind a lighter one. */
-.card[data-stands="deeper"] .window { background: linear-gradient(180deg, var(--sky-top) -80%, var(--sky-low) 42%); }
-.card[data-stands="lighter"] .window { background: linear-gradient(180deg, var(--sky-top) 30%, var(--sky-low) 130%); }
+/* The window's own ink line, drawn over the world inside it. */
+.card .window::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 4px var(--sticker-ink); pointer-events: none; }
+/* The card's sky is flat: its light horizon behind a deeper character, its deeper top behind a lighter one. */
+.card[data-stands="deeper"] .window { background: var(--sky-low); }
+.card[data-stands="lighter"] .window { background: var(--sky-top); }
 .card .window-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 88%; }
 .card .window-far { position: absolute; left: -40%; right: -40%; bottom: 44%; height: 86%; }
 .card .window-ground svg, .card .window-far svg { display: block; width: 100%; height: 100%; }
 .card .character { left: 50%; bottom: 4%; height: 88%; transform: translateX(-50%); }
 .picker .card .character .pose.calm { animation: bob 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
 .picker .card.sparkle .character .pose.calm { animation-delay: -1.4s; }
-.card .nick { text-align: center; font-size: clamp(32px, 6vmin, 54px); font-weight: 900; line-height: 1.1; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); }
+.card .nick {
+  align-self: center; max-width: 100%; margin-top: 4px; padding: 0 .55em .04em; border-radius: 999px;
+  text-align: center; font-size: clamp(32px, 6vmin, 54px); font-weight: 900; line-height: 1.1;
+  background: var(--profile); border: 4px solid var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink);
+}
 
 /* ---------- Hub: the games as chunky pieces; today's suggestion glows */
 .tiles { flex: 1; display: flex; gap: 6vmin; align-items: center; align-content: center; justify-content: center; flex-wrap: wrap; padding-bottom: 18vh; }

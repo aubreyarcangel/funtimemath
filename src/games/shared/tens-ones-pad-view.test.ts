@@ -178,4 +178,16 @@ describe('the tens and ones pad: taps', () => {
     key(pad, 'ones', 4).click();
     expect(onAnswer).not.toHaveBeenCalled();
   });
+
+  it('can start from a pick already made, so a redraw of the same question keeps a half-made pick', () => {
+    const pad = renderTensOnesPad(document, NO_PICK);
+    document.body.replaceChildren(pad);
+    const onAnswer = vi.fn<(total: number) => void>();
+    const control = attachTensOnesPad(pad, onAnswer, { tens: 90, ones: null, answered: false });
+    expect(pressed(pad)).toEqual(['tens:90']);
+    expect(slot(pad, 'tens').textContent).toBe('90');
+    key(pad, 'ones', 4).click();
+    expect(onAnswer).toHaveBeenCalledWith(94);
+    expect(control.pick).toEqual({ tens: 90, ones: 4, answered: true });
+  });
 });

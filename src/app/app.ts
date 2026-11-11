@@ -17,6 +17,8 @@ import {
   type SkillId,
 } from '../engine';
 import { BUILT_GAMES, gameModule } from '../games/registry';
+import { NO_PICK } from '../games/shared/tens-ones-pad';
+import { attachTensOnesPad, type TensOnesPadControl } from '../games/shared/tens-ones-pad-view';
 import {
   applyEvents,
   createCollectionStore,
@@ -43,6 +45,7 @@ import { voiceGateEvent } from './voice-gate';
 import { ICONS } from './icons';
 import { fromMarkup, poseFor, renderBurst, renderCharacter, renderCreature, renderScene, setMood, startDrawing } from './scene';
 import { hubGames } from './hub';
+import { createPadGuard } from './pad-guard';
 import { createPresenting } from './presenting';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
 import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles';
@@ -232,6 +235,12 @@ export function createApp(deps: AppDeps): void {
     if (!speaker.hasStarted()) speaker.unlock();
   };
   for (const type of ['pointerup', 'touchend', 'click']) doc.addEventListener(type, unlock, { capture: true });
+  // Which fingers and keys are down, so a repeat tap cannot answer the next part (pad-guard.ts).
+  const padGuard = createPadGuard(now);
+  doc.addEventListener('pointerdown', (e) => padGuard.pressed(`pointer:${e.pointerId}`), { capture: true });
+  for (const type of ['pointerup', 'pointercancel']) doc.addEventListener(type, (e) => padGuard.released(`pointer:${(e as PointerEvent).pointerId}`), { capture: true });
+  doc.addEventListener('keydown', (e) => !e.repeat && padGuard.pressed(`key:${e.code || e.key}`), { capture: true });
+  doc.addEventListener('keyup', (e) => padGuard.released(`key:${e.code || e.key}`), { capture: true });
   let pageHidden = doc.hidden;
   doc.addEventListener('visibilitychange', () => {
     // Some browsers send the same state twice; act only on a real change.
@@ -471,22 +480,37 @@ export function createApp(deps: AppDeps): void {
       main.replaceChildren(h(doc, 'div', { class: 'play-break' }, ...floaters, go));
     };
 
+    /** A tap on a pad answers the current part; a repeat tap right after it cannot answer the next one. */
+    const answerTap = (value: number) => {
+      const answering = play.runner.phase.kind === 'answer';
+      dispatch({ type: 'tap', value, now: now() });
+      if (answering) padGuard.answered();
+    };
+    // The tens and ones pad keeps its own pick (tens-ones-pad-view.ts). The screen is redrawn whenever
+    // the runner's state changes, so a half-made pick is carried over to the redrawn pad of the same
+    // state, and a fix or the next question starts from nothing picked.
+    let tensOnes: { readonly key: string; readonly control: TensOnesPadControl } | null = null;
+
     const update = (force = false) => {
       if (!live()) return;
       if (play.finished) return showRest(play);
       const phase = play.runner.phase;
+      const key = `${play.runner.index}:${JSON.stringify(phase)}`;
       if (phase.kind === 'playBreak') {
         if (!main.querySelector('.play-break')) renderBreak();
       } else {
         main.replaceChildren(mod.render(doc, play.runner, { cheer: (d) => renderCreature(d, theme.world, undefined, 'happy') }));
       }
+      const tensOnesPad = main.querySelector<HTMLElement>('.tens-ones-pad:not(.off)');
+      const start = tensOnes?.key === key ? tensOnes.control.pick : NO_PICK;
+      tensOnes?.control.detach();
+      tensOnes = tensOnesPad ? { key, control: attachTensOnesPad(tensOnesPad, answerTap, start) } : null;
       // The character cheers only with a celebration or a play break; a right
       // answer's burst plays behind the picture and is gone by the next question.
       setMood(stage, poseFor(phase.kind));
       const burst = stage.querySelector(':scope > .burst');
       if (phase.kind !== 'celebrate') burst?.remove();
       else if (!burst) stage.insertBefore(renderBurst(doc), main);
-      const key = `${play.runner.index}:${JSON.stringify(phase)}`;
       if (key !== lastKey || force) {
         lastKey = key;
         cancelEffects();
@@ -505,6 +529,9 @@ export function createApp(deps: AppDeps): void {
       switch (phase.kind) {
         case 'present': {
           const current = currentPresentStep(runner);
+          // A wait with nothing to say (Make-ten mover's group move): the line of the part just
+          // answered stops as the move starts, so nothing talks over it.
+          if (current?.kind === 'wait' && !prompt) speaker.stop();
           if (current) presenting.enter(current, prompt, run);
           return;
         }
@@ -550,6 +577,14 @@ export function createApp(deps: AppDeps): void {
       }
     };
 
+    // Held back before any pad key sees it: a repeat tap right after an answer (pad-guard.ts).
+    main.addEventListener(
+      'click',
+      (e) => {
+        if ((e.target as Element).closest('.num-btn') && !padGuard.accepts()) e.stopPropagation();
+      },
+      { capture: true },
+    );
     main.addEventListener('click', (e) => {
       const target = e.target as Element;
       if (play.runner.phase.kind === 'present' && target.closest('[data-present]')) {
@@ -557,7 +592,7 @@ export function createApp(deps: AppDeps): void {
         return;
       }
       const b = target.closest<HTMLElement>('.num-btn');
-      if (b?.dataset.value !== undefined) dispatch({ type: 'tap', value: Number(b.dataset.value), now: now() });
+      if (b?.dataset.value !== undefined) answerTap(Number(b.dataset.value));
     });
     // Back from the background: a flash may not have been seen, so present it again.
     onHidden = () => {

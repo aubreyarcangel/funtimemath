@@ -82,6 +82,8 @@ export const LINES = {
   makeHowMany: (a: number, b: number) => line('?', n(a), w('and', 'and'), n(b), w('make-how-many', 'make how many')),
   /** Blank stage: both numbers are only spoken. */
   pictureTwo: (a: number, b: number) => line('.', w('picture', 'Picture'), n(a), w('and', 'and'), n(b)),
+  /** Make-ten mover's next ten, blank stage: "Picture 65." */
+  pictureNumber: (value: number) => line('.', w('picture', 'Picture'), n(value)),
 
   letsLookTogether: () => line('.', w('lets-look-together', "Let's look together")),
   lookAtEmptyBoxes: () => line('.', w('look-at-empty-boxes', 'Look at the empty boxes')),
@@ -166,6 +168,18 @@ export function allSampleUtterances(): Utterance[] {
       const toTen = 10 - a;
       out.push([LINES.hereAreTwo(a, b)], [LINES.pictureTwo(a, b)], [LINES.makeHowMany(a, b)], [LINES.makeHowMany(10, b - toTen)]);
       out.push([LINES.makes(a, b, a + b)], [LINES.makes(a, toTen, 10)], [LINES.makes(10, b - toTen, a + b)], LINES.missingSee(a, a + b));
+    }
+  }
+  // Within 100: the next ten (65 → 70) and adding across it (87 + 7).
+  for (let value = 21; value <= 99; value++) {
+    if (value % 10 === 0) continue;
+    const ten = Math.ceil(value / 10) * 10;
+    const more = ten - value;
+    out.push([LINES.hereAre(value)], [LINES.pictureNumber(value), LINES.howManyMore(ten)], LINES.numeralsSee(value, ten), LINES.missingSee(value, ten));
+    out.push([LINES.itIs(more)], [LINES.makes(value, more, ten)], [LINES.needsToMake(value, ten)]);
+    for (let b = more + 1; b <= 9 && value + b < 100; b++) {
+      out.push([LINES.hereAreTwo(value, b)], [LINES.pictureTwo(value, b)], [LINES.makeHowMany(value, b)], [LINES.makeHowMany(ten, b - more)]);
+      out.push([LINES.makes(value, b, value + b)], [LINES.makes(ten, b - more, value + b)], LINES.missingSee(value, value + b), [LINES.itIs(value + b)]);
     }
   }
   for (let ones = 1; ones <= 9; ones++) {

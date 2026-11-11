@@ -29,11 +29,18 @@ describe('game registry', () => {
     }
   });
 
-  it('Make-ten mover presents all of adding across 10 and nothing of its other skills yet', () => {
+  it('Make-ten mover presents all of adding across 10, the next ten and adding across it, and nothing of subtracting yet', () => {
     const mod = gameModule('make-ten-mover')!;
     const can = new Set(questions('make-ten-mover').filter((q) => mod.canPresent(q)).map((q) => q.skill));
-    expect([...can]).toEqual(['g1-add-across-10']);
-    expect(questions('make-ten-mover').filter((q) => q.skill === 'g1-add-across-10').every((q) => mod.canPresent(q))).toBe(true);
+    expect([...can]).toEqual(['g1-add-across-10', 'g1-next-ten', 'g1-add-across-next-ten']);
+    for (const skill of ['g1-add-across-10', 'g1-next-ten', 'g1-add-across-next-ten']) {
+      const all = questions('make-ten-mover').filter((q) => q.skill === skill);
+      expect(all.length, skill).toBeGreaterThan(0);
+      expect(all.every((q) => mod.canPresent(q)), skill).toBe(true);
+    }
+    const subtract = questions('make-ten-mover').filter((q) => q.skill === 'g1-subtract-across-10');
+    expect(subtract.length).toBeGreaterThan(0);
+    expect(subtract.some((q) => mod.canPresent(q))).toBe(false);
   });
 
   it('every module has its own id', () => {

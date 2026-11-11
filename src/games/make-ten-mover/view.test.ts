@@ -66,4 +66,34 @@ describe('Make-ten mover view', () => {
     expect(helped.querySelectorAll('.picture [data-cell="one"]')).toHaveLength(14);
     expect(helped.querySelector('.picture')!.className).toBe('picture make-ten');
   });
+
+  it('87 + 7: the total on the tens and ones pad, nothing picked, in the 0 to 20 pad’s place; the move keeps that place', () => {
+    const q = buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'counters', fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 });
+    const first = render(runner(q));
+    expect(keys(first)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(kept(first)).toBe('21');
+    expect(first.querySelectorAll('[data-small-ten]')).toHaveLength(8);
+    expect(kept(render(drive(runner(q), [tap(3)])))).toBe('21');
+    const asked = render(drive(runner(q), [tap(3), moved]));
+    const pad = asked.querySelector('.pad.tens-ones-pad:not(.off)')!;
+    expect(pad).not.toBeNull();
+    expect(pad.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
+    expect(asked.querySelectorAll('.num-btn[data-value]')).toHaveLength(0);
+    expect(asked.querySelectorAll('[data-small-ten]')).toHaveLength(9);
+    // The picture is one size throughout.
+    const boxes = [first, asked].map((el) => el.querySelector('.picture svg')!.getAttribute('viewBox'));
+    expect(new Set(boxes).size).toBe(1);
+  });
+
+  it('the next ten: the tens and ones picture; a written question keeps its empty place', () => {
+    const q = buildQuestion({ skill: 'g1-next-ten', stage: 'counters', fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 });
+    const el = render(runner(q));
+    expect(el.querySelectorAll('.picture.tens-and-ones svg.tens-and-ones')).toHaveLength(1);
+    expect(keys(el)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const m = buildQuestion({ skill: 'g1-next-ten', stage: 'missing', fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 });
+    const room = render(runner(m)).querySelector('.picture.tens-and-ones.room')!;
+    expect(room.getAttribute('aria-hidden')).toBe('true');
+    expect(room.querySelector('[data-counters]')!.getAttribute('visibility')).toBe('hidden');
+    expect(room.querySelectorAll('[data-cell="more"]')).toHaveLength(0);
+  });
 });

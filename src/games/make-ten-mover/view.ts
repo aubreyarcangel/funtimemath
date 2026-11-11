@@ -2,19 +2,29 @@
  * The Make-ten mover view: draws a Presentation as DOM. It adds nothing of its
  * own before an answer, so what the child sees is decided by present() alone.
  * The only movement is the group filling the ten, between the two parts.
+ *
+ * A total above 20 is answered on the tens and ones pad, drawn here with
+ * nothing picked; the app listens to it (attachTensOnesPad) and starts it
+ * afresh for a fix and for the next question.
  */
-import { renderMakeTen, type MakeTenLayout } from '../../pictures';
+import { renderMakeTen, renderTensAndOnes } from '../../pictures';
 import { h } from '../../ui/dom';
+import { NO_PICK } from '../shared/tens-ones-pad';
+import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
 import { renderCelebration, renderPad, renderTokens, type Decor } from '../shared/view';
-import type { Picture, Presentation } from './present';
+import { TENS_ONES, type Picture, type Presentation } from './present';
 
-function picture(doc: Document, p: Picture): HTMLElement {
-  return h(doc, 'div', { class: 'picture make-ten' }, renderMakeTen(doc, p.layout, p.state));
+function svgOf(doc: Document, p: Picture): SVGSVGElement {
+  return p.kind === 'make-ten' ? renderMakeTen(doc, p.layout, p.state) : renderTensAndOnes(doc, p.layout, { counters: p.counters });
 }
 
-/** The model's place, kept hidden and empty (it says nothing of the counts) while the model is not shown. */
-function place(doc: Document, layout: MakeTenLayout): HTMLElement {
-  return h(doc, 'div', { class: 'picture make-ten room', 'aria-hidden': 'true' }, renderMakeTen(doc, layout, { kind: 'empty' }));
+function picture(doc: Document, p: Picture): HTMLElement {
+  return h(doc, 'div', { class: `picture ${p.kind}` }, svgOf(doc, p));
+}
+
+/** The model's place, kept hidden and empty while the model is not shown. */
+function place(doc: Document, p: Picture): HTMLElement {
+  return h(doc, 'div', { class: `picture ${p.kind} room`, 'aria-hidden': 'true' }, svgOf(doc, p));
 }
 
 export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor): HTMLElement {
@@ -30,6 +40,7 @@ export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor)
       p.numerals ? renderTokens(doc, p.numerals, 'numerals') : null,
       p.celebration ? renderCelebration(doc, p.celebration, decor) : null,
     ),
-    renderPad(doc, p.pad, p.room),
+    // The tens and ones pad takes the 0 to 20 pad's place exactly, so it needs no slot.
+    p.pad === TENS_ONES ? renderTensOnesPad(doc, NO_PICK) : renderPad(doc, p.pad, p.room),
   );
 }

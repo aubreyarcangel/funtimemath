@@ -1,7 +1,8 @@
 /**
  * The tens and ones pad's DOM (the picking rule is tens-ones-pad.ts): a tens
  * row with a readout, and a ones row. Pure DOM building and one click
- * listener; no theme, no timers. Not wired into any game yet.
+ * listener; no theme, no timers. Make-ten mover answers a total above 20 on
+ * it; the app attaches it (app.ts).
  *
  * Its keys are the number pad's keys (`num-btn`: the same look and the same
  * press), with `data-row` and `data-key` instead of `data-value`, so the 0 to 20
@@ -110,10 +111,13 @@ export interface TensOnesPadControl {
 
 /**
  * Listens for taps on a drawn pad and calls `onAnswer(tens + ones)` once, on
- * the tap that completes the pair. Starts from nothing picked.
+ * the tap that completes the pair. Starts from nothing picked, or from `start`
+ * when the same question's pad is drawn again (the app redraws its screen
+ * whenever the runner's state changes, for example when a prompt is heard,
+ * and a half-made pick must not be lost then).
  */
-export function attachTensOnesPad(pad: HTMLElement, onAnswer: (total: number) => void): TensOnesPadControl {
-  let pick = NO_PICK;
+export function attachTensOnesPad(pad: HTMLElement, onAnswer: (total: number) => void, start: TensOnesPick = NO_PICK): TensOnesPadControl {
+  let pick = start;
   paintTensOnesPad(pad, pick);
   const onClick = (e: Event) => {
     const k = tensOnesKeyOf(e.target as Element | null);

@@ -94,7 +94,8 @@ describe('Subtracting across 10, the counters stage: predict, then check, in Bon
       expect(q.expected, method).toEqual([8]);
       const p = present(drive(asked(q), [tap(8)]));
       expect(shown(p), method).toEqual({ kind: 'uncovered' });
-      expect(said(p), method).toBe('6 and 8 make 14.');
+      // The spoken line matches the card: the question's own equation, completed.
+      expect(said(p), method).toBe(method === 'missing-part' ? '6 and 8 make 14.' : '14 take away 6 is 8.');
       expect(tokens(p.celebration), method).toBe(method === 'missing-part' ? '6 + 8 = 14' : '14 − 6 = 8');
       expect(p.pad, method).toBeNull();
     }
@@ -109,7 +110,7 @@ describe('Subtracting across 10, the counters stage: predict, then check, in Bon
       expect(p.pad, method).toEqual({ min: 0, max: 10 });
       // A right fix celebrates, as in every game, with the model still in view.
       const fixed = present(drive(s, [tap(8)]));
-      expect(said(fixed), method).toBe('6 and 8 make 14.');
+      expect(said(fixed), method).toBe(method === 'missing-part' ? '6 and 8 make 14.' : '14 take away 6 is 8.');
       expect(shown(fixed), method).toEqual({ kind: 'uncovered' });
       // A wrong fix: the answer with the model.
       const wrong = present(drive(s, [tap(9)]));
@@ -239,13 +240,14 @@ describe('Subtracting across 10, the other stages', () => {
     }
   });
 
-  it('every stage celebrates the same way: the cover lifted, "6 and 8 make 14."', () => {
+  it('every stage celebrates the same way: the cover lifted, "14 take away 6 is 8." (take to ten, take from ten) or "6 and 8 make 14." (missing part)', () => {
     for (const method of METHODS) {
       for (const stage of ['blank', 'numerals', 'missing'] as const) {
         const q = sub(14, 6, method, stage);
         const p = present(drive(runner(q), [tap(q.expected[0]!)]));
         expect(shown(p), `${method} ${stage}`).toEqual({ kind: 'uncovered' });
-        expect(said(p), `${method} ${stage}`).toBe('6 and 8 make 14.');
+        expect(said(p), `${method} ${stage}`).toBe(method === 'missing-part' ? '6 and 8 make 14.' : '14 take away 6 is 8.');
+        expect(tokens(p.celebration), `${method} ${stage}`).toBe(method === 'missing-part' ? '6 + 8 = 14' : '14 − 6 = 8');
         expect(p.numerals, `${method} ${stage}`).toBeNull();
       }
     }

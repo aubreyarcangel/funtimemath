@@ -397,9 +397,10 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
     case 'showAnswer':
       return { ...asked, picture: model, prompt: [LINES.itIs(answer), LINES.makes(take, left, total)] };
     case 'celebrate': {
-      // The cover lifted and the maths restated: the question's own equation, completed.
+      // The cover lifted and the maths restated: the question's own equation, completed, said as the card shows it.
       const maths = missingPart ? [num(take), plus, num(left), eq, num(total)] : [num(total), minus, num(take), eq, num(left)];
-      return { ...EMPTY, picture: model, prompt: [LINES.makes(take, left, total)], celebration: maths };
+      const restated = missingPart ? LINES.makes(take, left, total) : LINES.takeAwayIs(total, take, left);
+      return { ...EMPTY, picture: model, prompt: [restated], celebration: maths };
     }
     case 'moveOn': {
       // An unhelped miss reveals nothing and moves nothing: the picture stays as it was asked.

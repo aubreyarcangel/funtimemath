@@ -2,7 +2,7 @@
 
 Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (all four skills built; in the hub for a grade 1 profile once the skill model has unlocked it, [app.md](../app.md) Interpretations 30 and 39). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
 
-Status: all four skills are built, as described below: adding across 10 is settled, and the next ten, adding across the next ten and subtracting across 10 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39. Points marked "not decided yet" are open, and every choice not marked **owner decision** is judgement the owner may overrule.
+Status: all four skills are built, as described below: adding across 10 is settled, and the next ten, adding across the next ten and subtracting across 10 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39. Every choice not marked **owner decision** is judgement the owner may overrule.
 
 ## Skills and stages it views
 
@@ -60,13 +60,13 @@ As built:
 
 Throughout:
 
-- After the answer the cover lifts: the celebration shows the picture of the method with nothing covered, the question's equation completed on the card (14 − 6 = 8, or 6 + 8 = 14 for the missing part), and says "6 and 8 make 14." for every method and stage.
+- After the answer the cover lifts: the celebration shows the picture of the method with nothing covered, the question's equation completed on the card (14 − 6 = 8, or 6 + 8 = 14 for the missing part), and says it as the card shows it: "14 take away 6 is 8." for take to ten and take from ten, "6 and 8 make 14." for the missing part, at every stage.
 - After a wrong first try on a helped question there is no buzzer and no "wrong". The cover lifts (at the blank, numerals and missing stages the method's picture appears, with the covers lifted, and stays), and the question is asked again: "Let's look together." and the stage's question without "Picture 14.". A wrong fix says "It's 8. 6 and 8 make 14." (at the missing stage "It's 6. 6 and 8 make 14.") with the picture in view.
 - **Delayed checks** look and sound exactly like practice up to the answer, the tap and the moves included. After a wrong first try they move on with "Next one."; nothing is revealed and nothing moves.
 - Nothing moves while a question is asked: the moves happen before it, after the tap. With reduced motion nothing slides: after the tap the covered picture appears and the question is asked at once.
 - One pad, 0 to 10, for every question of this skill, so the pad never narrows to hint at the answer. Answers are never timed; the tap is not timed either.
 - How a take splits is not stored by the engine; the picture's layout works it out from the total and the take (14 − 6 by take to ten: 4 from the ones, then 2 from the ten). The engine was not changed.
-- **How the picture is drawn**: the two ten frames side by side, the ten on the left and the ones on its right, as two ten frames are drawn everywhere else, and the taken counters' own dashed place, the shape of a ten frame, above the first frame. Three regions in one row would make the boxes about 41 px at 744×1133 against Bond builder's 62; stacked this way the picture is as wide as Bond builder's. Each group leaves as ones (only a full ten beside more ones is the tens colour), comes out from under its cover in front of it, and never passes over a counter in view. In landscape the picture stands beside the character, as large as fits, with the equation and the celebration card under it ([app.md](../app.md) Interpretations 37 and 38). Code: `src/pictures/take-across-ten.ts` and `take-across-ten-render.ts`.
+- **How the picture is drawn**: the two ten frames side by side, the ten on the left and the ones on its right, as two ten frames are drawn everywhere else, and the taken counters' own dashed place, the shape of a ten frame, above the first frame. Three regions in one row would make the boxes about 41 px at 744×1133 against Bond builder's 62; stacked this way the picture is as wide as Bond builder's. Each group leaves as ones (only a full ten beside more ones is the tens colour), comes out from under its cover in front of it, and never passes over a counter in view. When the covers lift, where each was stays marked: the cover's shape and colour, see-through, under the counters, so what was hidden is told from the rest by more than its place (for the missing part, the 8 from the 6 on the same frame). It is the cover's colour, not a new one, so it cannot be taken for the tens or ones colour. In landscape the picture stands beside the character, as large as fits, with the equation and the celebration card under it ([app.md](../app.md) Interpretations 37 and 38). Code: `src/pictures/take-across-ten.ts` and `take-across-ten-render.ts`.
 
 ## The next ten and adding across it
 
@@ -86,7 +86,8 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | Choice | Source | How it was checked |
 | --- | --- | --- |
 | Number ranges within the grade caps; no speed stage past 10 | CCSS 1.OA.6, 2.OA.2 | **secondary summary** |
-| Make-ten as the strategy for sums across 10; three ways to subtract across 10 | CCSS 1.OA.6 lists making ten, decomposing a number leading to a ten, and the relation between adding and subtracting | **secondary summary** |
+| Make-ten as the strategy for sums across 10 | CCSS 1.OA.6 lists making ten among its strategies | **secondary summary** |
+| Three ways to subtract across 10 | CCSS 1.OA.6 lists decomposing a number leading to a ten (its example, 13 − 4 = 13 − 3 − 1, is take to ten) and using the relation between adding and subtracting (missing part). Take from ten (14 − 6 as 10 − 6 and 4) is not among the strategies it lists. Which method goes with which strategy, and offering these three, is our mapping, not the standard's | **secondary summary** for what the standard lists; the mapping **judgement** |
 | Stages fade from counters to blank frame to numerals to a missing part | Concreteness fading, Fyfe et al. 2014 | **abstract only** |
 | No decoration or animation on the question | Hirsh-Pasek et al. 2015; Meyer et al. 2021 | **abstract only** / **snippet only** |
 | Split the second number first; groups, not ones; predict, then check; make-10 carried to totals within 100 | A practitioner's public teaching (design.md §8), read only to inform sequencing | **judgement** |
@@ -97,12 +98,13 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | The small tens in a row along the top with a gap after five; the pad's readout and its words | None | **judgement** |
 | The next ten's blank, numerals and missing lines, its help and its celebration's colours; adding across the next ten's lines as adding across 10's with the next ten for 10 | Kept parallel to Flash frame's "how many more make 10" and to adding across 10 | **judgement** |
 | Within 100 in landscape, the equation and the celebration card under the picture | None; the picture is taller than two ten frames | **judgement** |
-| After a key answers, the next pad ignores a repeat tap for a moment (about a double tap's gap) | None; a guard against an accidental double tap, not a time limit on answers | **judgement** |
+| After a key answers, the next pad ignores a repeat tap on the same spot for a moment (about a double tap's gap); a quick tap elsewhere answers | None; a guard against an accidental double tap, not a time limit on answers | **judgement** |
 | Predict, then check, at age 7 | No source found; explain-prompts are shown to help from about age 8 (design.md §7) | **judgement** |
 | Subtracting: two ten frames side by side and the taken counters' place above the first frame; covers on at the tap; a group comes out from under its cover in front of it | None; three regions in one row made the boxes too small in portrait | **judgement** |
 | Subtracting: "Here are 14." before the tap; "Picture 14." at the blank stage; "14 is 8 and how many?" for 14 − ☐ = 8 (Bond builder's line) and "How many and 8 make 14?" for ☐ + 8 = 14 | Kept parallel to Bond builder's lines and to the page's "6 and how many make 14?"; no "take away" line beyond the page's own question | **judgement** |
-| Subtracting: help and a wrong fix as Bond builder's ("Let's look together." and the question; "It's 8. 6 and 8 make 14."); the celebration says "6 and 8 make 14." for every method while its card shows the question's own equation (14 − 6 = 8, or 6 + 8 = 14) | Bond builder restates a bond as "2 and 3 make 5."; a spoken "14 take away 6 is 8." was left out because the page does not use it | **judgement** |
+| Subtracting: help and a wrong fix as Bond builder's ("Let's look together." and the question; "It's 8. 6 and 8 make 14."); the celebration says the card's own equation: "14 take away 6 is 8." (take to ten, take from ten) or "6 and 8 make 14." (missing part) | Bond builder restates a bond as "2 and 3 make 5."; the take methods' line was "6 and 8 make 14." until an independent review found the voice and the card disagreeing (14 − 6 = 8 on the card); the line now reads the card, in the page's own "take away" words | **judgement** |
 | Subtracting: the model after a helped wrong first try is the method's picture with the covers lifted, on every stage | Bond builder's model is its split with the cover lifted | **judgement** |
+| Subtracting: where a cover was stays marked once it lifts (its shape and colour, see-through, under the counters), the same for all three methods | None; without it the missing part's revealed 8 is told from the 6 only by position | **judgement** |
 | Subtracting in landscape: the picture beside the character's corner, the equation and the card under it | None; the picture is twice as tall as Bond builder's | **judgement** |
 | The wording of every line not listed above, the 600 ms move, pad sizes | None | **judgement** |
 

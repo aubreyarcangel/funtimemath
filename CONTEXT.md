@@ -92,6 +92,27 @@ _Avoid_: Fact family
 Moving part of one number to fill a ten, then naming the total (8 + 6 becomes 10 + 4).
 _Avoid_: Bridging, carrying
 
+**Tens colour / ones colour**:
+The two counter colours every game shares. A full ten is drawn in the tens colour only beside more ones; every other counter, a single full frame included, is in the ones colour.
+
+**Small tens**:
+Full tens within 100, each drawn as a small filled ten frame in the tens colour, in a row with a gap after the fifth. 65 is six small tens and 5 on the working frame.
+
+**Working frame**:
+The one normal-size ten frame beside the small tens, holding a number's ones with its empty boxes in view. Every move within 100 happens on it, as on the ten frame within 20.
+
+**Cover**:
+A plain, neutral shape over boxes of a frame, hiding the counters under it until it lifts. Nothing of what is under it is drawn while it is on, not even how many.
+_Avoid_: Mask, curtain
+
+**Tens and ones pad**:
+The pad for a two-digit total: a row of tens keys (10 to 90) and a row of ones keys (0 to 9), with a readout of the child's picks. The tap that completes the pair answers. It takes the 0 to 20 pad's place exactly.
+_Avoid_: Keypad, digit keys
+
+**Pad guard**:
+The rule that a quick repeat tap cannot answer the next part or the fix by accident: a press that began before an answer does not answer, nor does one that begins less than 400 ms after it on the same spot. A quick tap elsewhere answers. It is not a time limit on answers.
+_Avoid_: Cooldown, debounce
+
 ### Rewards, voice and theme
 
 **Collection**:

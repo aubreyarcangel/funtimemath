@@ -76,6 +76,8 @@ export const LINES = {
 
   /** Subtracting across 10, the take methods: "14 take away 6 is how many?" (the teaching page's line). */
   takeAwayHowMany: (total: number, take: number): Utterance => [line('?', n(total), w('take-away', 'take away'), n(take), w('is-how-many', 'is how many'))],
+  /** Subtracting across 10, the take methods' celebration, as the card shows it (14 − 6 = 8): "14 take away 6 is 8." */
+  takeAwayIs: (total: number, take: number, left: number) => line('.', n(total), w('take-away', 'take away'), n(take), w('is', 'is'), n(left)),
   /** Subtracting across 10, the missing part: "6 and how many make 14?" (the teaching page's line). */
   andHowManyMake: (part: number, total: number): Utterance => [line('?', n(part), w('and-how-many-make', 'and how many make'), n(total))],
   /** ☐ + 8 = 14 read aloud: "How many and 8 make 14?" */
@@ -196,7 +198,7 @@ export function allSampleUtterances(): Utterance[] {
       const left = total - take;
       out.push(LINES.takeAwayHowMany(total, take), LINES.andHowManyMake(take, total), LINES.howManyAndMake(left, total), LINES.bondAsk(total, left));
       out.push([LINES.letsLookTogether(), ...LINES.takeAwayHowMany(total, take)], [LINES.pictureNumber(total), ...LINES.takeAwayHowMany(total, take)]);
-      out.push([LINES.itIs(left)], [LINES.itIs(take)], [LINES.makes(take, left, total)]);
+      out.push([LINES.itIs(left)], [LINES.itIs(take)], [LINES.makes(take, left, total)], [LINES.takeAwayIs(total, take, left)]);
     }
   }
   for (let ones = 1; ones <= 9; ones++) {

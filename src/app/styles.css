@@ -231,7 +231,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
  * In landscape the numerals are a little smaller so all of it fits above the character's corner
  * and below the top bar; the model's counters stay 50 px or more across.
  */
-.picture.room { visibility: hidden; }
+/* Everything in it too: a picture may mark a part of itself visible (8 + 6's dashed place), which beats a hidden parent. */
+.picture.room, .picture.room * { visibility: hidden; }
 .ff-stage.written { justify-content: flex-start; padding-top: calc(clamp(64px, 10vmin, 104px) + 34px); }
 .bb-stage.written .bond-numerals, .bb-stage.written .numerals { order: -1; }
 @media (orientation: landscape) {
@@ -491,7 +492,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 @keyframes shine { 50% { box-shadow: 0 0 0 8px #ffe08a, 0 0 48px #fff3b0; } }
 
 /* ---------- Tens and ones, for totals above 20 (src/pictures/tens-and-ones-render.ts and
-   src/games/shared/tens-ones-pad-view.ts; not on a screen yet). The picture is as wide as two ten
+   src/games/shared/tens-ones-pad-view.ts; Make-ten mover's within 100, app.md Interpretation 36). The picture is as wide as two ten
    frames, so its working frame is their frames' size. The pad takes the 0 to 20 pad's place exactly:
    two rows of keys of its size, sharing a row as eleven keys do, so it is as tall and its keys as big
    (checked by src/games/shared/tens-ones-pad-layout.test.ts). The tens row is nine keys and the readout,

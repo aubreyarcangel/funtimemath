@@ -114,6 +114,35 @@ describe('make-ten renderer', () => {
     expect(tightest - 2 * r).toBeGreaterThanOrEqual(2);
   });
 
+  it('the group passes over counters that stay in 32 of the 36 facts (app.md, Interpretation 32)', () => {
+    // "Passes over": some counter of the group, on its straight path, comes within a counter's width
+    // (rims included) of a counter that stays, on the frame or in the place.
+    const r = MAKE_TEN_GEOMETRY.radius * (1 + MAKE_TEN_GEOMETRY.rim / 2);
+    const facts = factsForSkill('g1-add-across-10') as readonly Extract<Fact, { kind: 'add' }>[];
+    const clear: string[] = [];
+    for (const f of facts) {
+      const svg = render(f.a, f.b, { kind: 'moving', ms: MOVE });
+      const still = [...svg.querySelectorAll('[data-group="frame"] [data-cell], [data-group="place"] [data-cell]')].map((c) => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))] as const);
+      let closest = Infinity;
+      for (const c of svg.querySelector('.moving')!.children) {
+        const style = (c as SVGElement).getAttribute('style')!;
+        const [dx, dy] = [/--dx: (-?[\d.]+)px/, /--dy: (-?[\d.]+)px/].map((re) => Number(re.exec(style)![1]));
+        const circle = c.querySelector('[data-cell]')!;
+        const [x, y] = [Number(circle.getAttribute('cx')), Number(circle.getAttribute('cy'))];
+        // From where it starts (its offset) to where it lands; the closest point of the line to each still counter.
+        const [ax, ay] = [x + dx!, y + dy!];
+        for (const [qx, qy] of still) {
+          const len2 = dx! * dx! + dy! * dy!;
+          const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((qx - ax) * -dx! + (qy - ay) * -dy!) / len2));
+          closest = Math.min(closest, Math.hypot(ax - dx! * t - qx, ay - dy! * t - qy));
+        }
+      }
+      if (closest >= 2 * r) clear.push(`${f.a} + ${f.b}`);
+    }
+    expect(facts).toHaveLength(36);
+    expect(clear).toEqual(['6 + 9', '7 + 8', '8 + 7', '9 + 6']);
+  });
+
   it('the group lifts, travels and settles as one: one lift for the whole group, one timing for every counter', () => {
     const g = render(2, 9, { kind: 'moving', ms: MOVE }).querySelector('.moving')!;
     expect(g.getAttribute('style')).toBe(`--move-ms: ${MOVE}ms; --lift: ${MAKE_TEN_GEOMETRY.lift}px`);

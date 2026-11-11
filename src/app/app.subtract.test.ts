@@ -73,7 +73,8 @@ describe('Subtracting across 10 in the running app', () => {
     expect(root.querySelector('.celebrate')).not.toBeNull();
     expect(covers(root)).toBe(0);
     await vi.advanceTimersByTimeAsync(10);
-    expect(said().at(-1)).toBe('6 and 8 make 14.');
+    expect(said().at(-1)).toBe('14 take away 6 is 8.');
+    expect(root.querySelector('.celebrate .maths')!.textContent).toBe('14−6=8');
   });
 
   it('missing part: the tap only puts the covers on and the question is asked at once', async () => {

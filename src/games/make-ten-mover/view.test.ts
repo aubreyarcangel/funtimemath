@@ -1,4 +1,7 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildQuestion, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
@@ -144,5 +147,30 @@ describe('Make-ten mover view', () => {
     const helped = render(drive(runner(q), [tap(5)]));
     expect(helped.querySelector('.picture.room')).toBeNull();
     expect(helped.querySelectorAll('.picture.take-across-ten [data-cover]')).toHaveLength(0);
+  });
+});
+
+describe('a hidden room shows nothing', () => {
+  const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
+
+  it('the model’s place, kept while a written question is asked, hides everything in it, even what its picture draws as visible', () => {
+    const written = [
+      add(8, 6, 'missing'),
+      add(8, 6, 'numerals'),
+      buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'numerals', fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 }),
+      buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'missing', fact: { kind: 'add-across', a: 22, b: 9 }, flashMs: 3000 }),
+      buildQuestion({ skill: 'g1-next-ten', stage: 'missing', fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 }),
+      buildQuestion({ skill: 'g1-subtract-across-10', stage: 'numerals', fact: { kind: 'subtract', total: 14, take: 6, method: 'missing-part' }, flashMs: 3000 }),
+    ];
+    let visibleInRoom = 0;
+    for (const q of written) {
+      const room = render(runner(q)).querySelector('.picture.room');
+      expect(room, q.itemKey).not.toBeNull();
+      // A picture may mark parts of itself visible (8 + 6's dashed place does), which beats a hidden parent,
+      visibleInRoom += room!.querySelectorAll('[visibility="visible"]').length;
+    }
+    expect(visibleInRoom).toBeGreaterThan(0);
+    // so the stylesheet hides the room and everything in it: nothing in it can show itself.
+    expect(css).toMatch(/\.picture\.room, \.picture\.room \* \{ visibility: hidden; \}/);
   });
 });

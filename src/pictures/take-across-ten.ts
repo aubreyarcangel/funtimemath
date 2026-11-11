@@ -1,12 +1,13 @@
 /**
  * The three subtracting-across-10 pictures (14 − 6), as pure layouts: no DOM,
  * no theme, no game, no clock. A renderer draws the scenes and moves each
- * group between them. The plan is docs/teaching/make-ten-mover.md,
- * "Subtracting across 10 (plan)".
+ * group between them. How it teaches: docs/teaching/make-ten-mover.md,
+ * "Subtracting across 10"; how the app shows it: docs/app.md, Interpretation 37.
  *
  * The whole sits on two ten frames: a full ten on the first, the ones on the
- * second, fives first. Taken counters go to their own place beside the frames
- * (a ten frame's shape, drawn as a place, like Bond builder's part).
+ * second, fives first. Taken counters go to their own place (a ten frame's
+ * shape, drawn as a place, like Bond builder's part), which the renderer
+ * (take-across-ten-render.ts) draws above the first frame.
  *
  * - take to ten: the ones leave the second frame as one group, then the rest
  *   of the take (6 − 4 = 2) leaves the ten as one group. The taken sit together
@@ -35,11 +36,12 @@
  * ten, which are exactly the place boxes it fills after the ones' group, so it
  * slides too.
  *
- * Measured (tested, boxes 1 apart): with the place in line to the left of the
- * first frame, the second frame in line to its right, any gap, no moving
- * counter passes closer than a whole box to any counter in view, and the
- * ten's group lands a whole box from the ones' group. Put the place anywhere
- * else and that must be measured again: with the place to the right of the
+ * Measured here (tested, boxes 1 apart) for a place in line to the left of the
+ * first frame, the second frame in line to its right, any gap; the renderer's
+ * place above the first frame is measured again in take-across-ten-render.test.ts.
+ * In line, no moving counter passes closer than a whole box to any counter in
+ * view, and the ten's group lands a whole box from the ones' group. Put the
+ * place anywhere else and that must be measured again: with the place to the right of the
  * second frame, take from ten's group slides straight through the ones in
  * view, and take to ten's second group through the first.
  *

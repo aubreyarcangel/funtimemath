@@ -7,7 +7,7 @@
  * meets in a stage (R68, R137).
  */
 import { describe, expect, it } from 'vitest';
-import { SKILLS, buildQuestion, createChildState, deserialize, factsForSkill, getSkill, planSession, seededRng, serialize, type Fact } from './index';
+import { GAMES, SKILLS, buildQuestion, createChildState, deserialize, factsForSkill, finishSession, getSkill, planSession, recordAnswer, seededRng, serialize, type Fact } from './index';
 import { at, passGate } from './test-helpers';
 
 const NOW = at(2026, 11, 11);
@@ -66,6 +66,90 @@ describe('a double is not the first bond a child meets (R68, R137)', () => {
       const first = plan.steps.find((st) => st.type === 'question' && st.question.skill === 'k-join-to-5');
       expect(first && first.type === 'question' && isDouble(first.question.fact), `seed ${seed}`).toBe(false);
     }
+  });
+
+  /**
+   * A seeded simulation through the real planner and recordAnswer: many new
+   * kindergarten and grade 1 children, and old saves, play sessions of every
+   * game for a month of days, right or wrong at random. Whatever kind the
+   * question is (placement, warm-up, check or practice), the first question a
+   * child is ever shown on a stage of a bond or join skill is not a double.
+   * The one exception is an item brought back one stage lower after two
+   * misses: the child has met that very item already.
+   */
+  const firstShownNotDouble = (start: () => ReturnType<typeof createChildState>, seeds: number) => {
+    let checked = 0;
+    for (let seed = 1; seed <= seeds; seed++) {
+      const rng = seededRng(seed * 7919);
+      let s = start();
+      const shown = new Set<string>();
+      for (let day = 0; day < 30; day++) {
+        const now = at(2026, 11, 12 + day, 16);
+        for (const game of GAMES) {
+          const plan = planSession(s, game, now, rng);
+          for (const st of plan.steps) {
+            if (st.type !== 'question') continue;
+            const { question: q, meta } = st;
+            const key = `${q.skill}|${q.stage}`;
+            if (!shown.has(key) && meta.droppedFrom === null && factsForSkill(q.skill).some((f) => !isDouble(f))) {
+              checked++;
+              expect(isDouble(q.fact), `seed ${seed}, day ${day}, ${meta.kind} ${key} ${q.itemKey}`).toBe(false);
+            }
+            shown.add(key);
+            const ok = rng() < 0.75;
+            s = recordAnswer(
+              s,
+              { skill: q.skill, stage: q.stage, itemKey: q.itemKey, firstTryCorrect: ok, ...(ok || !meta.hints ? {} : { secondTryCorrect: rng() < 0.5 }), kind: meta.kind, muted: false, responseMs: 1500 },
+              now,
+            ).state;
+          }
+          s = finishSession(s, game, now).state;
+        }
+      }
+    }
+    return checked;
+  };
+
+  it('in placement, warm-up, checks and practice, for new kindergarten children', () => {
+    expect(firstShownNotDouble(() => createChildState('rex'), 40)).toBeGreaterThan(0);
+  });
+
+  it('in placement, warm-up, checks and practice, for new grade 1 children', () => {
+    expect(firstShownNotDouble(() => createChildState('sparkle'), 40)).toBeGreaterThan(0);
+  });
+
+  it('for a grade 1 child, the very first placement question of every bond or join skill is not a double', () => {
+    for (let seed = 1; seed <= 400; seed++) {
+      const plan = planSession(createChildState('sparkle'), 'bond-builder', NOW, seededRng(seed));
+      const seen = new Set<string>();
+      for (const st of plan.steps) {
+        if (st.type !== 'question' || seen.has(st.question.skill)) continue;
+        seen.add(st.question.skill);
+        expect(st.meta.kind, `seed ${seed}`).toBe('placement');
+        expect(isDouble(st.question.fact), `seed ${seed} ${st.question.skill} ${st.question.itemKey}`).toBe(false);
+      }
+      expect(seen.size).toBeGreaterThan(0);
+    }
+  });
+
+  it('for old saves: a grade 1 save from before the joins, and a kindergarten save with the split open', () => {
+    const g1 = () => {
+      const raw = JSON.parse(serialize(createChildState('sparkle')));
+      delete raw.skills['k-join-to-5'];
+      delete raw.skills['k-join-to-10'];
+      return deserialize(JSON.stringify(raw));
+    };
+    const k = () => {
+      let s = createChildState('rex');
+      s = passGate(s, 'k-see-to-5', 'counters', NOW);
+      const raw = JSON.parse(serialize(s));
+      delete raw.skills['k-join-to-5'];
+      delete raw.skills['k-join-to-10'];
+      raw.skills['k-split-to-5'].stages.counters.status = 'practice';
+      return deserialize(JSON.stringify(raw));
+    };
+    expect(firstShownNotDouble(g1, 25)).toBeGreaterThan(0);
+    expect(firstShownNotDouble(k, 25)).toBeGreaterThan(0);
   });
 });
 

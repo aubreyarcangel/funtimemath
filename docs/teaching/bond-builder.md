@@ -50,7 +50,7 @@ Throughout:
 - **Delayed checks** and placement look and sound exactly like practice up to the answer. After a wrong first try they move on with "Next one." and nothing is revealed.
 - A repeat tap does not answer for the child. After a wrong first try the fix is asked on the same pad, so the second tap of a quick double tap on the same key (beginning less than 400 ms after the first) is ignored; a tap on any other key, however quick, answers the fix, and any tap that begins later answers as usual ([app.md](../app.md), "Pad guard"). It is not a time limit on answers.
 - A part of 0 is shown as an empty group, and a covered part of 0 as nothing under the cover (`g1-pairs-to-10` only).
-- The first question of a stage the child has never answered is never a double (R68, R137): 2 = 1 + 1 or 6 = 3 + 3 does not open a stage.
+- The first question of a stage the child has never answered is never a double (R68, R137): 2 = 1 + 1 or 6 = 3 + 3 does not open a stage. That holds for every kind of question: a grade 1 child's placement, the warm-ups padding it, a delayed check and practice, so a new grade 1 child's first Bond builder question is never 1 + 1. The one exception is an item brought back one stage lower after two misses, which the child has already met. Only the first question of a stage is guarded; after it doubles come as often as any other bond, and nothing orders the other bonds from easy to odd ([engine.md](../engine.md) Interpretation 34).
 
 ## Following his teaching (ADR 0010)
 

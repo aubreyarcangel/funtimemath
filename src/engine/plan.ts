@@ -18,7 +18,7 @@ import { DEFAULTS } from './config';
 import { SHORTEST_FLASH_INDEX, flashDurationMs } from './flash';
 import { buildQuestion, factsForSkill, generateQuestion, isDouble, type AnswerKind, type QuestionSpec } from './items';
 import { pick, randomInt, type Rng } from './rng';
-import { GAMES, skillsForGrade, type GameId, type SkillDef, type SkillId, type Stage } from './skills';
+import { GAMES, getSkill, skillsForGrade, type GameId, type SkillDef, type SkillId, type Stage } from './skills';
 import { isStageOffered, stageRecord, type ChildState } from './state';
 
 /**
@@ -171,6 +171,19 @@ export function planSession(state: ChildState, game: GameId, now: number, rng: R
     checkTurn = !takeCheck;
   }
 
+  // A double is never the first bond a child meets in a stage (rules R68,
+  // R137), whatever kind the question is: placement, warm-up, check or practice.
+  const met = new Set<string>();
+  for (let i = 0; i < ordered.length; i++) {
+    const { question: q, meta } = ordered[i]!;
+    const key = `${q.skill}|${q.stage}`;
+    if (!met.has(key) && meta.droppedFrom === null && !answeredBefore(state, q.skill, q.stage)) {
+      const redrawn = notADouble(q, rng, flashDurationMs(state, q.skill, q.stage), ordered[i - 1]?.question);
+      if (redrawn !== q) ordered[i] = { ...ordered[i]!, question: redrawn };
+    }
+    met.add(key);
+  }
+
   const steps: PlanStep[] = [...ordered];
   if (ordered.length >= 2) steps.splice(Math.floor(ordered.length / 2), 0, { type: 'playBreak' });
   return { game, steps };
@@ -209,6 +222,27 @@ function practiceStep(
     while (isDouble(q.fact)) q = generateQuestion(skill, stage, rng, flashMs);
   }
   return step(q, 'practice');
+}
+
+/**
+ * Whether the child has answered a question on this stage before: a scored
+ * answer, a delayed check, or (for the first stage) a placement question.
+ */
+function answeredBefore(state: ChildState, skill: SkillId, stage: Stage): boolean {
+  const rec = stageRecord(state, skill, stage);
+  if (rec && (rec.scoredAnswers > 0 || rec.lastCheckDay !== null || rec.checkProgress !== null)) return true;
+  const placement = state.skills[skill]?.placement;
+  return stage === getSkill(skill).stages[0] && (placement?.results.length ?? 0) > 0;
+}
+
+/** The question, or one of the same skill and stage that is not a double (and not the previous item). */
+function notADouble(q: QuestionSpec, rng: Rng, flashMs: number, previous: QuestionSpec | undefined): QuestionSpec {
+  if (!isDouble(q.fact) || !factsForSkill(q.skill).some((f) => !isDouble(f))) return q;
+  let next = q;
+  for (let tries = 0; isDouble(next.fact) || (tries < 5 && previous && next.itemKey === previous.itemKey); tries++) {
+    next = generateQuestion(q.skill, q.stage, rng, q.flashMs ?? flashMs);
+  }
+  return next;
 }
 
 /** Games with anything to play: an open skill stage or a pending placement. */

@@ -46,6 +46,20 @@ The one pair to look at: **our Flash frame against his subitizing tool**, descri
 - Why it is flagged anyway: the combination is, as he describes it, his tool, and we never see its screen. If the owner wants to be sure, open his tool and compare the frame, the counters, the timing control and the wording with the screens above.
 - No change is suggested.
 
+## Ten Frame Mania (checked 2026-11-11 from one screenshot)
+
+The owner shared one screenshot of its tutorial: `reference/greg-tang/online-games/ten-frame-mania-tutorial.png`.
+
+| | His game, as the screenshot shows it | Flash frame | Verdict |
+| --- | --- | --- | --- |
+| Name | Ten Frame Mania | Flash frame | generic overlap only: "frame" is the shared word, from "ten frame" |
+| What the child does | Builds each number: numbered balls roll through a maze, and the child must show every number on an empty ten frame by tapping its boxes before a ball gets through | Reads a number: a filled frame is shown briefly, the child says how many and then how many more make 10, on a number pad | **clear**: build against a moving ball, against recognise from a short look |
+| Time | The ball's progress through the maze is a time limit on the answer | Only the picture's display time shrinks; answers are never timed | clear |
+| Layout | A notebook page: a maze on the left, a panel on the right with an empty ten frame to tap, and a lock control | A ten frame in a white panel over the child's world, with a number pad along the bottom | clear |
+| Shared | A ten frame in two rows of five | The same | generic teaching tool (ADR 0005) |
+
+Limit: this is one tutorial screen. How the game plays after the tutorial, its scoring and its later screens were not seen.
+
 ## What this page could not check
 
-His online games (Ten Frame Mania, Breakapart, Math Limbo, Numskill and any others) are not in the material and were not checked. His subitizing tool is only described aloud, never shown.
+Of his online games, only Ten Frame Mania has been seen, from one tutorial screenshot (above). Breakapart, Math Limbo, Numskill and any others are not in the material and were not checked. His subitizing tool is only described aloud, never shown.

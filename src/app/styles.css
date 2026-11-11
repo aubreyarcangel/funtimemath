@@ -493,3 +493,27 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* The character stands as it does over the 0 to 20 pad, which this pad matches in height. */
 .session:has(.tens-ones-pad) { --char-bottom: 186px; --char-h: min(19vh, 170px); }
 @media (orientation: portrait) { .session:has(.tens-ones-pad) { --char-h: min(19vh, 220px); } }
+
+/* ---------- Subtracting across 10 (src/pictures/take-across-ten-render.ts; not on a screen yet). The place
+   sits above the first frame, so the picture is as wide as Bond builder's (1056 by 456 units); it is never
+   wider than the panel's height allows, so the panel hugs it. Each group moves as one: it lifts a little
+   with a soft shadow under it, travels, and settles, every counter on the group's one timing (--move-ms)
+   from its own offset (--dx, --dy) and by the group's lift (--lift), all set by the renderer. */
+.picture.take-across-ten svg { width: min(calc(100vw - 80px), 1100px, calc(46vh * 1056 / 456)); }
+.take-across-ten .moving .piece { animation-name: take-lift; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
+.take-across-ten .moving .shadow { animation-name: take-shadow; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
+@keyframes take-lift {
+  0% { transform: translate(var(--dx), var(--dy)); }
+  20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))); }
+  80% { transform: translate(0px, calc(0px - var(--lift))); }
+  100% { transform: translate(0px, 0px); }
+}
+@keyframes take-shadow {
+  0% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+  20% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
+  80% { transform: translate(0px, 0px); opacity: 1; }
+  100% { transform: translate(0px, 0px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .take-across-ten .moving .piece, .take-across-ten .moving .shadow { animation: none; }
+}

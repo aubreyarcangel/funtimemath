@@ -96,4 +96,14 @@ describe('Make-ten mover view', () => {
     expect(room.querySelector('[data-counters]')!.getAttribute('visibility')).toBe('hidden');
     expect(room.querySelectorAll('[data-cell="more"]')).toHaveLength(0);
   });
+
+  it('within 100 the stage is marked tall (the stylesheet moves the equation and the card under the picture in landscape); 8 + 6 is not', () => {
+    const stage = (q: QuestionSpec) => render(runner(q)).querySelector('.mtm-stage')!.classList.contains('tall');
+    expect(stage(add(8, 6))).toBe(false);
+    expect(stage(add(8, 6, 'numerals'))).toBe(false);
+    for (const s of ['counters', 'blank', 'numerals', 'missing'] as const) {
+      expect(stage(buildQuestion({ skill: 'g1-add-across-next-ten', stage: s, fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 })), s).toBe(true);
+      expect(stage(buildQuestion({ skill: 'g1-next-ten', stage: s, fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 })), s).toBe(true);
+    }
+  });
 });

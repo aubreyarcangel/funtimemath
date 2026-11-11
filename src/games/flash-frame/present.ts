@@ -24,6 +24,13 @@ export interface Presentation {
    * kept at this size while nothing is asked, so the picture never moves.
    */
   readonly room: Pad | null;
+  /** Whether the question is written in numerals (the numerals and missing stages), in every state of it. */
+  readonly written: boolean;
+  /**
+   * On a written question with no picture of its own: the model's frame, empty.
+   * Its place is kept while the model is not shown, so nothing jumps when it appears.
+   */
+  readonly modelPlace: FrameLayout | null;
   /** The maths restated by a celebration. */
   readonly celebration: readonly Token[] | null;
 }
@@ -124,13 +131,16 @@ function model(q: QuestionSpec & { fact: PlayableFact }, withMore: boolean): Pre
   return { layout: layoutFrame(modelFrame(q), total(f), more), counters: 'shown' };
 }
 
-const EMPTY: Presentation = { picture: null, numerals: null, prompt: null, pad: null, room: null, celebration: null };
+const EMPTY: Presentation = { picture: null, numerals: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, celebration: null };
 
 export function present(state: RunnerState): Presentation {
   const shown = presentPhase(state);
   const st = state.step;
   if (!st || st.type !== 'question' || state.phase.kind === 'playBreak' || state.phase.kind === 'finished') return shown;
-  return { ...shown, room: padFor(st.question, 0) };
+  const q = st.question;
+  assertPlayable(q);
+  const written = numeralsFor(q) !== null;
+  return { ...shown, room: padFor(q, 0), written, modelPlace: written && q.frame === null ? layoutFrame(modelFrame(q), 0) : null };
 }
 
 function presentPhase(state: RunnerState): Presentation {

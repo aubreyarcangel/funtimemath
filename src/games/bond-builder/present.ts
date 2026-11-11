@@ -48,6 +48,12 @@ export interface Presentation {
    * kept at this size while nothing is asked, so the picture never moves.
    */
   readonly room: Pad | null;
+  /**
+   * On a question written in numerals (the numerals and missing stages), in every
+   * state of it: the model's layout. Its place is kept, empty, while the model is
+   * not shown, so nothing jumps when it appears.
+   */
+  readonly modelPlace: SplitLayout | null;
   /** The maths restated by a celebration. */
   readonly celebration: readonly Token[] | null;
 }
@@ -98,13 +104,16 @@ export function padFor(q: QuestionSpec): Pad {
   return { min: 0, max: Math.max(...totals) };
 }
 
-const EMPTY: Presentation = { picture: null, total: null, bond: null, numerals: null, prompt: null, pad: null, room: null, celebration: null };
+const EMPTY: Presentation = { picture: null, total: null, bond: null, numerals: null, prompt: null, pad: null, room: null, modelPlace: null, celebration: null };
 
 export function present(state: RunnerState): Presentation {
   const shown = presentPhase(state);
   const st = state.step;
   if (!st || st.type !== 'question' || state.phase.kind === 'playBreak' || state.phase.kind === 'finished') return shown;
-  return { ...shown, room: padFor(st.question) };
+  const q = st.question;
+  assertPlayable(q);
+  const written = q.equation !== 'none' && q.frame === null;
+  return { ...shown, room: padFor(q), modelPlace: written ? layoutSplit(modelFrame(q), q.fact.total, q.fact.part) : null };
 }
 
 function presentPhase(state: RunnerState): Presentation {

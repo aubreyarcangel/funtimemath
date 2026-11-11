@@ -9,15 +9,18 @@ import { renderCelebration, renderPad, renderTokens, type Decor } from '../share
 import type { Presentation } from './present';
 
 export function renderFlashFrame(doc: Document, p: Presentation, decor: Decor): HTMLElement {
+  // On a written question the model's place is kept, hidden and empty, while the model is not shown.
   const picture = p.picture
     ? h(doc, 'div', { class: `picture ${p.picture.layout.kind}` }, renderFrames(doc, p.picture.layout, { counters: p.picture.counters }))
-    : null;
+    : p.modelPlace
+      ? h(doc, 'div', { class: `picture ${p.modelPlace.kind} room`, 'aria-hidden': 'true' }, renderFrames(doc, p.modelPlace, { counters: 'hidden' }))
+      : null;
   const celebration = p.celebration ? renderCelebration(doc, p.celebration, decor) : null;
   return h(
     doc,
     'div',
     { class: 'flash-frame' },
-    h(doc, 'div', { class: 'ff-stage' }, picture, p.numerals ? renderTokens(doc, p.numerals, 'numerals') : null, celebration),
+    h(doc, 'div', { class: `ff-stage${p.written ? ' written' : ''}` }, picture, p.numerals ? renderTokens(doc, p.numerals, 'numerals') : null, celebration),
     renderPad(doc, p.pad, p.room),
   );
 }

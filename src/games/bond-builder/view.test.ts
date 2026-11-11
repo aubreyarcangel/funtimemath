@@ -103,3 +103,39 @@ describe('Bond builder keeps the pad’s room the same size through a whole ques
     });
   }
 });
+
+describe('Bond builder’s numerals and missing stages keep the model’s place', () => {
+  const numerals: QuestionSpec = { ...base, stage: 'numerals', frame: null, showCounters: false, equation: 'numerals' };
+  const missing: QuestionSpec = { ...base, stage: 'missing', frame: null, showCounters: false, equation: 'missing-part' };
+  /** The picture slot at each state: its classes, its size (viewBox) and whether it is the hidden place. */
+  const slot = (s: RunnerState) => {
+    const el = render(s);
+    const pictures = el.querySelectorAll('.picture');
+    expect(pictures).toHaveLength(1);
+    const p = pictures[0]!;
+    return { written: el.querySelector('.bb-stage')!.classList.contains('written'), viewBox: p.querySelector('svg')!.getAttribute('viewBox'), room: p.classList.contains('room'), counters: p.querySelectorAll('[data-cell]').length };
+  };
+  const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 });
+  for (const [name, q] of [['numerals', numerals], ['missing', missing]] as const) {
+    it(`${name}: asking, helped, the answer shown and the celebration all have the slot, the same size`, () => {
+      const asking = runner(q);
+      const helped = drive(asking, [tap(1)]);
+      const shown = drive(helped, [tap(1)]);
+      const celebrating = drive(asking, [tap(5)]);
+      expect(helped.phase).toMatchObject({ kind: 'answer', helped: true });
+      expect(shown.phase.kind).toBe('showAnswer');
+      expect(celebrating.phase.kind).toBe('celebrate');
+      const slots = [asking, helped, shown, celebrating].map(slot);
+      expect(new Set(slots.map((s) => s.viewBox)).size).toBe(1);
+      expect(slots.every((s) => s.written)).toBe(true);
+      // While only the numerals are asked, the place is kept hidden and empty: it says nothing about the answer.
+      expect(slots[0]).toMatchObject({ room: true, counters: 0 });
+      expect(slots[1]).toMatchObject({ room: false, counters: 7 });
+      expect(slots[3]).toMatchObject({ room: false, counters: 7 });
+    });
+  }
+
+  it('a picture stage is not a written stage', () => {
+    expect(render(runner(base)).querySelector('.bb-stage')!.classList.contains('written')).toBe(false);
+  });
+});

@@ -116,3 +116,43 @@ describe('Flash frame keeps the pad’s room the same size through a whole quest
     });
   }
 });
+
+describe('Flash frame’s numerals and missing stages keep the model’s place', () => {
+  const render = (s: RunnerState) => renderFlashFrame(document, present(s), { cheer: (d: Document) => d.createElement('span') });
+  const two = { skill: 'g1-see-to-20', itemKey: 'see:14/20', fact: { kind: 'see', count: 14, target: 20 }, expected: [6] } as const;
+  const cases: [string, QuestionSpec, number][] = [
+    ['missing, five frame', QUESTIONS[2]!, 2],
+    ['numerals, five frame', { ...QUESTIONS[2]!, stage: 'numerals', equation: 'numerals' }, 2],
+    ['numerals, two ten frames', { ...QUESTIONS[2]!, ...two, stage: 'numerals', equation: 'numerals' }, 6],
+  ];
+  const slot = (s: RunnerState) => {
+    const el = render(s);
+    const pictures = el.querySelectorAll('.picture');
+    expect(pictures).toHaveLength(1);
+    const p = pictures[0]!;
+    return { written: el.querySelector('.ff-stage')!.classList.contains('written'), viewBox: p.querySelector('svg')!.getAttribute('viewBox'), room: p.classList.contains('room'), counters: p.querySelectorAll('[data-cell]').length };
+  };
+  const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 });
+  for (const [name, q, answer] of cases) {
+    it(`${name}: asking, helped, the answer shown and the celebration all have the slot, the same size`, () => {
+      const asking = runner(q, 'practice');
+      const helped = drive(asking, [tap(answer + 1)]);
+      const shown = drive(helped, [tap(answer + 1)]);
+      const celebrating = drive(asking, [tap(answer)]);
+      expect(helped.phase).toMatchObject({ kind: 'answer', helped: true });
+      expect(shown.phase.kind).toBe('showAnswer');
+      expect(celebrating.phase.kind).toBe('celebrate');
+      const slots = [asking, helped, shown, celebrating].map(slot);
+      expect(new Set(slots.map((s) => s.viewBox)).size).toBe(1);
+      expect(slots.every((s) => s.written)).toBe(true);
+      expect(slots[0]).toMatchObject({ room: true, counters: 0 });
+      expect(slots[1]!.room).toBe(false);
+      expect(slots[1]!.counters).toBeGreaterThan(0);
+      expect(slots[3]!.room).toBe(false);
+    });
+  }
+
+  it('a picture stage is not a written stage', () => {
+    expect(render(runner(base, 'practice')).querySelector('.ff-stage')!.classList.contains('written')).toBe(false);
+  });
+});

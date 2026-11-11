@@ -171,13 +171,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .bb-stage { justify-content: flex-end; padding-bottom: calc(var(--char-h) + 12px); }
 /* Two ten frames are wide and tall: the panel stands just above the character's corner, leaving the
    top of the stage to the celebration card, so neither moves nor covers the other. */
-.ff-stage:has(.picture.two-ten-frames) { justify-content: flex-end; padding-bottom: calc(var(--char-h) + 6px); }
+.ff-stage:not(.written):has(.picture.two-ten-frames) { justify-content: flex-end; padding-bottom: calc(var(--char-h) + 6px); }
 /* Portrait has room under the picture: no lift, and a bigger character. */
 @media (orientation: portrait) {
   /* As specific as the pad rules above, so the portrait size wins in portrait. */
   .session, .session:has(.pad[data-size="6"]), .session:has(.pad[data-size="21"]) { --char-h: min(19vh, 220px); }
   .bb-stage { padding-bottom: calc(var(--char-h) + 8vh); }
-  .ff-stage:has(.picture.two-ten-frames) { justify-content: center; padding-bottom: 0; }
+  .ff-stage:not(.written):has(.picture.two-ten-frames) { justify-content: center; padding-bottom: 0; }
 }
 
 .flash-frame { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -201,6 +201,29 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .tok.op { color: var(--pop); }
 .tok.box { display: inline-block; width: 1.1em; height: 1.1em; border: 6px solid var(--ink); border-radius: 16px; background: #fff; box-shadow: inset 0 5px 0 rgba(35, 52, 92, 0.08); }
 .tok.to { color: var(--ink-soft); }
+
+/*
+ * Questions written in numerals (the numerals and missing stages). The model's place is always
+ * there (hidden and empty until the model is shown), so nothing jumps when the model appears
+ * or when the celebration takes the numerals' place.
+ *  - Flash frame: the stage fills from the top, under a strip kept for the celebration card;
+ *    the picture's place first, the numerals under it.
+ *  - Bond builder: the stage fills from the bottom (as always); the numerals sit above the
+ *    picture's place, where the celebration card goes.
+ * In landscape the helper model and the numerals are a little smaller, so all of it fits above
+ * the character's corner and below the top bar.
+ */
+.picture.room { visibility: hidden; }
+.ff-stage.written { justify-content: flex-start; padding-top: calc(clamp(64px, 10vmin, 104px) + 34px); }
+.ff-stage.written .numerals { font-size: clamp(48px, 8vmin, 92px); }
+.bb-stage.written .bond-numerals, .bb-stage.written .numerals { order: -1; }
+@media (orientation: landscape) {
+  .ff-stage.written .picture.two-ten-frames svg { width: min(66vw, 800px); }
+  .ff-stage.written .picture.ten-frame svg { width: min(52vw, 600px); }
+  .bb-stage.written .picture.split svg { width: min(54vw, 600px); }
+  .bb-stage.written .bond-numerals, .bb-stage.written .numerals { font-size: clamp(40px, 6.5vmin, 64px); }
+  .bb-stage.written .bond-numerals { gap: 12px 8vw; }
+}
 
 /* The celebration: a card with a rainbow over it, the character cheering, the maths bouncing in. */
 .celebrate {
@@ -257,7 +280,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation: none !important; transition: none !important; }
-.bond-numerals { display: grid; grid-template-columns: repeat(2, auto); gap: 4vh 8vw; justify-items: center; font-size: clamp(56px, 11vmin, 120px); font-weight: 900; }
+.bond-numerals { display: grid; grid-template-columns: repeat(2, auto); gap: 4vh 8vw; justify-items: center; align-items: center; font-size: clamp(56px, 11vmin, 120px); font-weight: 900; }
 .bond-numerals .whole, .bond-numerals .tok.num {
   text-align: center; border: 6px solid var(--ink); border-radius: 999px; background: #fff;
   box-shadow: 0 7px 0 var(--ink);

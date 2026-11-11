@@ -6,3 +6,4 @@ export { layoutTakeAcrossTen, type Cover, type TakeAcrossTenLayout, type TakeFra
 export { COVER_COLOUR, layoutSplit, renderSplit, type SplitCell, type SplitFrame, type SplitLayout, type SplitState } from './split';
 export { MAKE_TEN_GEOMETRY, renderMakeTen, type MakeTenState } from './make-ten-render';
 export { TENS_AND_ONES_GEOMETRY, renderTensAndOnes } from './tens-and-ones-render';
+export { TAKE_ACROSS_TEN_GEOMETRY, renderTakeAcrossTen, type TakeAcrossTenState } from './take-across-ten-render';

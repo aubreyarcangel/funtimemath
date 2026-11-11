@@ -724,10 +724,12 @@ export function createApp(deps: AppDeps): void {
   showPicker();
 }
 
-function offScreenArt(kind: OffScreenKind, fact: Fact): string {
+/** The off-screen prompt's card: an icon for the kind and the fact's numbers (exported for tests). */
+export function offScreenArt(kind: OffScreenKind, fact: Fact): string {
   const icon = kind === 'fingers' ? '🖐️' : kind === 'cubes' ? '🧊' : '🗣️';
   if (fact.kind === 'teen') return `${icon} 10 + ${fact.ones}`;
   if (fact.kind === 'see') return `${icon} ${fact.count} → ${fact.target}`;
   if (fact.kind === 'bond') return `${icon} ${fact.total} = ${fact.part} + ?`;
+  if (fact.kind === 'join') return `${icon} ${fact.a} + ${fact.b} = ?`;
   return icon;
 }

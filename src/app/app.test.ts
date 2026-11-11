@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, deserialize, seededRng, serialize, type KeyValueStorage } from '../engine';
 import { createSilentSpeaker } from '../voice';
-import { createApp } from './app';
+import { createApp, offScreenArt } from './app';
 
 function mount(storage: KeyValueStorage = createMemoryStorage()) {
   document.body.innerHTML = '<div id="app"></div>';
@@ -66,5 +66,14 @@ describe('the app', () => {
     expect(root.querySelector('.grown-up')).not.toBeNull();
     expect(root.querySelector('.tile')).toBeNull();
     expect(storage.getItem('funtimemath:profile:sparkle')).toBe(newer);
+  });
+});
+
+describe('the off-screen prompt\'s card', () => {
+  it('shows the numbers of every kind of fact a prompt can name, the join included', () => {
+    expect(offScreenArt('cubes', { kind: 'join', a: 2, b: 3 })).toBe('🧊 2 + 3 = ?');
+    expect(offScreenArt('fingers', { kind: 'bond', total: 5, part: 2 })).toBe('🖐️ 5 = 2 + ?');
+    expect(offScreenArt('grown-up', { kind: 'teen', ones: 4 })).toBe('🗣️ 10 + 4');
+    expect(offScreenArt('fingers', { kind: 'see', count: 7, target: 10 })).toBe('🖐️ 7 → 10');
   });
 });

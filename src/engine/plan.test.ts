@@ -8,6 +8,7 @@ import { recordAnswer } from './record';
 import { seededRng } from './rng';
 import { getSkill, skillsForGrade } from './skills';
 import { createChildState, type ChildState } from './state';
+import { tryOutState } from './tryout';
 import { answer, at, ok, passAllGates, passGate, play } from './test-helpers';
 
 const DAY0 = at(2026, 11, 2);
@@ -315,5 +316,29 @@ describe('games', () => {
     // Same day: no checks due. Every Flash frame skill has a stage through the gate;
     // Bond builder's k-split-to-5 has none.
     expect(suggestedGame(s, DAY0)).toBe('bond-builder');
+  });
+});
+
+describe('a first question redrawn because it was a double (R68, R137)', () => {
+  it('carries the same flash time as the question it replaces: the stage’s own', () => {
+    const isDouble = (q: QuestionSpec) => q.fact.kind === 'bond' && q.fact.part * 2 === q.fact.total;
+    const base = tryOutState('rex', 'k-split-to-5', 'fast', DAY0);
+    // A flash time that is not the first one, so a redraw that fell back to a default would show.
+    const rec = base.skills['k-split-to-5']!.stages.fast!;
+    const state: ChildState = {
+      ...base,
+      skills: { ...base.skills, 'k-split-to-5': { ...base.skills['k-split-to-5']!, stages: { ...base.skills['k-split-to-5']!.stages, fast: { ...rec, flashIndex: 2 } } } },
+    };
+    const ms = flashDurationMs(state, 'k-split-to-5', 'fast');
+    expect(ms).toBe(DEFAULTS.flashDurationsMs[2]);
+    // The first fact drawn by a source that always gives 0 is a double, so the first question is redrawn.
+    expect(isDouble(generateQuestion('k-split-to-5', 'fast', () => 0, ms))).toBe(true);
+    const rngs: [string, () => number][] = [['always 0', () => 0], ...Array.from({ length: 50 }, (_, i): [string, () => number] => [`seed ${i + 1}`, seededRng(i + 1)])];
+    for (const [name, rng] of rngs) {
+      const first = questions(planSession(state, 'bond-builder', DAY0, rng)).find((q) => q.skill === 'k-split-to-5' && q.stage === 'fast');
+      expect(first, name).toBeDefined();
+      expect(isDouble(first!), name).toBe(false);
+      expect(first!.flashMs, name).toBe(ms);
+    }
   });
 });

@@ -34,7 +34,7 @@ How much support a skill is shown with. In order: counters shown, blank frame (v
 _Avoid_: Level, rung, tier
 
 **Speed stage**:
-An extra "fast" stage that applies only within 5 for kindergarten and within 10 for grade 1. Teens (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
+An extra "fast" stage that applies only within 5 for kindergarten and within 10 for grade 1. Teens and quantities past 20 (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
 _Avoid_: Timed mode, race
 
 **First try**:

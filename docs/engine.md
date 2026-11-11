@@ -118,6 +118,8 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `k-join-to-10` | K | bond-builder | k-join-to-5, k-see-6-to-10 | no |
 | `k-split-to-10` | K | bond-builder | k-split-to-5, k-join-to-10 | no |
 | `k-teens` | K | flash-frame | k-more-to-10 | no |
+| `k-see-21-to-50` | K | flash-frame | k-teens | no |
+| `k-see-51-to-100` | K | flash-frame | k-see-21-to-50 | no |
 | `g1-pairs-to-10` | 1 | bond-builder | k-split-to-10 | yes |
 | `g1-see-to-20` | 1 | flash-frame | k-teens | no |
 | `g1-add-across-10` | 1 | make-ten-mover | g1-pairs-to-10, k-teens | no |
@@ -150,7 +152,7 @@ When the picture is shown, an addition across a ten (`add`, `add-across`) asks h
 
 Each skill's items are a finite list of facts (`factsForSkill`). Tests check every fact at every stage, and 300 seeds per skill stage, against the caps:
 
-- K: every number within 10. Teens appear only as 10 and n (11 to 19).
+- K: every number within 10. Teens appear only as 10 and n (11 to 19). Quantities past 20 appear only as tens and 1 to 9 ones (21 to 99, never a multiple of ten), in `k-see-21-to-50` and `k-see-51-to-100`; their missing stage asks the ones (the ADR 0001 amendment).
 - Grade 1: every number within 20. The exceptions are next-ten items (21–99 to the next ten, at most 100) and single-digit additions across the next ten (sum at most 100).
 
 Make-ten items split the second addend first: 8 + 6 shows `toTen: 2, rest: 4`. At the counters stage `toTen` is also the first answer part, so `expected[0] + rest = b` (tested). `toTen` is 1 to 8, so the caps hold.
@@ -220,7 +222,7 @@ A grade 1 profile places each kindergarten skill the child has never answered:
   - The speed stage, where it applies, opens for practice and is earned normally. When a placed skill slips, the speed stage keeps all its progress (status, window, checks and flash duration). It is just not offered, and its own due check is not asked, until counters passes its gate again.
 - **Fail**: the skill opens for practice at the counters stage.
 
-Placing all eight kindergarten skills brings eight checks, not one per stage. Grade 1 skills open once their prerequisites are met. The adult summary shows the track (`placementTrack`).
+Placing all ten kindergarten skills brings ten checks, not one per stage. Grade 1 skills open once their prerequisites are met. The adult summary shows the track (`placementTrack`).
 
 So a placed skill's speed stage starts slowly. A session's focus is the furthest-unlocked skill of the game, which in Flash frame and Bond builder is the grade 1 skill, so a placed `fast` stage comes up only as review until every stage of that grade 1 skill has passed its gate.
 
@@ -231,6 +233,7 @@ Each skill stage keeps a duration index into `[3000, 2000, 1500, 1000, 500]` ms,
 - 5 correct out of the last 5 at the current duration → one step shorter.
 - 2 misses in the last 3 at the current duration → one step longer.
 - Each step clears the record, so each duration is earned afresh. The duration never goes past either end.
+- A skill may stop short of 500 ms (`SkillDef.shortestFlashMs`, one of the durations). Quantities to 100 stop at 1000 ms (his 1 second by the end of kindergarten, rules R116); every other skill steps as before (tested).
 
 Pictures flash at the counters stage of Flash frame skills, and at the `fast` stage of every speed skill. At the `fast` stage, only first tries given at 500 ms enter the accuracy window. "Fast" means passing the gate at the shortest duration. The answer itself is never timed.
 
@@ -388,6 +391,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
    - split to 5: totals 2–5, parts 1 to total−1;
    - split to 10: totals 6–10, parts 1 to total−1;
    - teens: 11–19;
+   - quantities 21 to 50: 21–49, not multiples of 10; 51 to 100: 51–99, not multiples of 10 (fact kind `quantity`, key `quantity:37`; `expected` is the number, or its ones at the missing stage);
    - pairs to 10: totals 1–10, parts 0 to total;
    - see to 20: counts 11–19;
    - add across 10: a and b from 2 to 9, with a + b ≥ 11;
@@ -427,6 +431,10 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 35. **Saves from before round 1.** They load without quarantine: the new skills are filled in by `ensureSkills` and opened at once if their prerequisites are already met (a kindergarten child past `k-see-to-5` counters gets `k-join-to-5`; a child already secure in take to ten gets take from ten); skills already open stay open; a grade 1 save places joins it never answered. A dropped item of take from ten or missing part stored under `g1-subtract-across-10` is no longer one of its facts and is dropped, as any invalid drop is. Tested in [methods.test.ts](../src/engine/methods.test.ts) and [joins.test.ts](../src/engine/joins.test.ts).
 36. **A try-out's skill model** ([tryout.ts](../src/engine/tryout.ts)). Built from nothing but the profile id, so the child's real state is not an input. It is the skill's own grade (a kindergarten skill at grade K, so no grade 1 placement comes in; a grade 1 skill at grade 1, even for Rex). Every ancestor's stages, and the chosen skill's stages before the chosen one, are `mastered` (dated today, `masteryAwarded` true for ancestors), so no check is due; the chosen stage is `practice`; every other skill is locked with no placement. The ordinary planner then plans a normal practice session whose focus is the chosen stage, with every third question review from the game's other open stages (the mastered ones). `planSession`, the unlock rules and `recordAnswer` are unchanged; answers in a try-out score as usual on the throwaway. Tested for every skill and stage in both profiles in [tryout.test.ts](../src/engine/tryout.test.ts).
 37. **Adding across 10 the other way is its own skill (issue #10, rules R72; owner decisions 2026-11-11).** `g1-add-across-10-other-way` breaks the first number to fill the second's ten (9 + 6: 9 as 4 and 5). Its facts are `add` facts with `split: 'first'` (a and b from 2 to 9 across 10, not a double, the part moved 10 − b at most 5, `OTHER_WAY_MOST_MOVED`: 26; owner decision 2026-11-11), keyed `add:9+6:split-first`, so they are never the first way's (`add:9+6`, unchanged). Its expected answers: counters `[10 − b, a + b]`, blank and numerals `[a + b]`, missing `[a]` (the number broken, ☐ + 6 = 15); `makeTen` is `{ split: 'first', toTen: 10 − b, rest: a − toTen }`. It opens with `prerequisiteStage: 'missing'` on `g1-add-across-10`. It is the last skill in `SKILLS` (owner decision, 2026-11-11), so `focusStage`, which picks the furthest-listed skill with a stage in practice, makes it the session's focus once it opens; the review slots may ask the first way (one way per question, owner decision). While any stage of it is in practice, the other Make-ten mover skills still in practice (subtracting, the next ten) lose the focus slots: they are asked only in the review slots (every third question, shared with every other open stage of the game) until the other way's stages are through their gates. That is an accepted consequence of the owner's order decision (2026-11-11). What else reads the list's order: the try-out list and the adult summary (it is listed last), `dueChecks` (the order due checks are offered), `refreshUnlocks` and `ensureSkills` (order-free: a prerequisite is read from the gate record), and the key order of a new child's saved skill records, which `restoreMastery` walks when it gives back creatures missing from a collection. A mastery creature is chosen by how many the child has already earned, never by a skill's place in the list, so moving a skill changes no creature an existing skill earns (tested in [collection.test.ts](../src/rewards/collection.test.ts)). A save holding a fact no longer asked (none exists: the six were never shipped) lets that dropped item go on load. Saves from before it load: `ensureSkills` adds its record, locked, or open at counters for a child already secure in the first way; nothing else changes. If the first way slips after the other way has opened (a failed delayed check on any of its stages), the other way stays open with its progress, as each later subtracting method does when the one before slips; only the stage that slipped goes back to practice. **A grade complete before it is not complete after it**: the new skill is untouched, so `adultSummary().gradeComplete` turns false for a grade 1 child who had every skill solid, until it is mastered (every earned reward stays). Tested in [other-way.test.ts](../src/engine/other-way.test.ts).
+38. **Kindergarten quantities to 100** (issue #13; owner decisions 2026-11-11: two skills after the teens, 21 to 50 then 51 to 100, flashed down to a floor of 1 second). `k-see-21-to-50` needs `k-teens` and `k-see-51-to-100` needs `k-see-21-to-50`, each met at counters (the usual rule). No speed stage (kindergarten speed is within 5 only). Their frame is `frames-to-100`; their flash steps 3 s, 2 s, 1.5 s, 1 s by the usual rule and stops there (`shortestFlashMs: 1000`; the 3 s start is judgement). Never a multiple of ten is judgement (a quantity is tens and 1 to 9 ones, as a teen is 10 and 1 to 9). What two more kindergarten skills do (tested in [quantities.test.ts](../src/engine/quantities.test.ts)):
+    - **Grade 1 placement**: a new grade 1 child places ten kindergarten skills, six of them in Flash frame (24 placement questions there, over two sessions); the two new ones come last. A grade 1 save whose placement was all done finds both new skills pending, so Flash frame opens with their placement sets (`suggestedGame` puts a pending placement first).
+    - **Grade complete**: a kindergarten or grade 1 profile complete before is not complete after, until the two new skills are mastered (a grade 1 child must place them first). With them mastered, each grade is complete again.
+    - **Saves from before** load without quarantine; the two skills are filled in locked, and a kindergarten child already past the teens finds 21 to 50 open.
 
 ## Known limits
 

@@ -41,7 +41,7 @@ import {
 } from '../voice';
 import { voiceGateEvent } from './voice-gate';
 import { ICONS } from './icons';
-import { fromMarkup, poseFor, renderBurst, renderCharacter, renderCreature, renderScene } from './scene';
+import { fromMarkup, poseFor, renderBurst, renderCharacter, renderCreature, renderScene, resetCopies, setMood } from './scene';
 import { hubGames } from './hub';
 import { createPresenting } from './presenting';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
@@ -190,6 +190,7 @@ export function createApp(deps: AppDeps): void {
     onVisible = null;
     onHidden = null;
     cancelEffects();
+    resetCopies();
     section = h(
       doc,
       'section',
@@ -451,7 +452,7 @@ export function createApp(deps: AppDeps): void {
           f.dataset.pop = '1';
           setTimeout(() => {
             delete f.dataset.pop;
-          }, 450);
+          }, 350);
         });
         return f;
       });
@@ -472,7 +473,7 @@ export function createApp(deps: AppDeps): void {
       }
       // The character cheers only with a celebration or a play break; a right
       // answer's burst plays behind the picture and is gone by the next question.
-      stage.dataset.mood = poseFor(phase.kind);
+      setMood(stage, poseFor(phase.kind));
       const burst = stage.querySelector(':scope > .burst');
       if (phase.kind !== 'celebrate') burst?.remove();
       else if (!burst) stage.insertBefore(renderBurst(doc), main);
@@ -624,7 +625,7 @@ export function createApp(deps: AppDeps): void {
     if (!live()) return;
     if (hatchling) {
       egg.replaceWith(creatureArt(theme, hatchling, 'art hatched'));
-      section.dataset.mood = 'happy';
+      setMood(section, 'happy');
       hatch.prepend(renderBurst(doc, 20));
       name.textContent = hatchling.name;
       const word = theme.flavourWords[cur.collection.hatchlings.length % Math.max(1, theme.flavourWords.length)];

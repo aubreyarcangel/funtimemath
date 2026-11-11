@@ -13,10 +13,30 @@ export function poseFor(phase: RunnerState['phase']['kind']): Pose {
   return phase === 'celebrate' || phase === 'playBreak' ? 'happy' : 'calm';
 }
 
-/** Parse one element of trusted, theme-authored markup. */
+let copies = 0;
+
+/**
+ * Start counting copies again. Called when a new screen replaces the old one
+ * (nothing of the old screen is left), so the same screen always gets the same
+ * ids and ids never repeat on one screen.
+ */
+export function resetCopies(): void {
+  copies = 0;
+}
+
+/**
+ * Parse one element of trusted, theme-authored markup. Its ids (gradients) are
+ * made unique for this copy, so the same drawing can appear many times on one
+ * screen, in different colours, without one copy borrowing another's gradient.
+ */
 export function fromMarkup(doc: Document, markup: string): Element {
+  let text = markup.trim();
+  if (/\bid="/.test(text)) {
+    const n = ++copies;
+    text = text.replace(/\bid="([^"]+)"/g, (_, id: string) => `id="${id}-${n}"`).replace(/url\(#([^)]+)\)/g, (_, id: string) => `url(#${id}-${n})`);
+  }
   const t = doc.createElement('template');
-  t.innerHTML = markup.trim();
+  t.innerHTML = text;
   return t.content.firstElementChild!;
 }
 
@@ -37,10 +57,28 @@ export function renderScene(doc: Document, world: SceneWorld): HTMLElement {
   );
 }
 
-/** The character in both poses; the screen's data-mood shows one of them. */
+/** How each character on screen is drawn, so setMood can redraw it in another pose. */
+const drawers = new WeakMap<Element, (pose: Pose) => string>();
+
+const posed = (doc: Document, pose: Pose, markup: string) => h(doc, 'div', { class: `pose ${pose}` }, fromMarkup(doc, markup));
+
+/** The character, drawn in one pose (calm to start); setMood changes it. */
 export function renderCharacter(doc: Document, world: World, colours?: Colours, cls = 'character'): HTMLElement {
-  const pose = (p: Pose) => h(doc, 'div', { class: `pose ${p}` }, fromMarkup(doc, world.character(p, colours)));
-  return h(doc, 'div', { class: cls, 'aria-hidden': 'true' }, pose('calm'), pose('happy'));
+  const draw = (pose: Pose) => world.character(pose, colours);
+  const el = h(doc, 'div', { class: cls, 'aria-hidden': 'true', 'data-pose': 'calm' }, posed(doc, 'calm', draw('calm')));
+  drawers.set(el, draw);
+  return el;
+}
+
+/** Set a screen's mood: every character on it is drawn in that pose, and only in that pose. */
+export function setMood(screen: HTMLElement, pose: Pose): void {
+  screen.dataset.mood = pose;
+  for (const el of screen.querySelectorAll<HTMLElement>('.character')) {
+    const draw = drawers.get(el);
+    if (!draw || el.dataset.pose === pose) continue;
+    el.dataset.pose = pose;
+    el.replaceChildren(posed(el.ownerDocument, pose, draw(pose)));
+  }
 }
 
 /** One creature, drawn once, in one pose. */
@@ -48,7 +86,8 @@ export function renderCreature(doc: Document, world: World, colours: Colours | u
   return fromMarkup(doc, world.character(pose, colours));
 }
 
-const CONFETTI = ['#ff6f91', '#ffb347', '#ffe259', '#6ee07a', '#5bc0eb', '#ff8fd8', '#ffffff'];
+/** The burst's own colours: candy and sherbet tones, all well clear of the tens and ones colours. */
+export const CONFETTI = ['#ff7eb9', '#ffe14d', '#7fb2ff', '#ff9a62', '#ffffff', '#9be15d', '#ffc6a8', '#ffb3e0'];
 
 /**
  * A burst of confetti and sparkles for a right answer or a hatch. It is drawn

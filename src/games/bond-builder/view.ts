@@ -38,7 +38,7 @@ export function renderBondBuilder(doc: Document, p: Presentation, decor: Decor):
     h(
       doc,
       'div',
-      { class: `bb-stage${p.modelPlace ? ' written' : ''}` },
+      { class: `bb-stage${p.writtenAs ? ` written written-${p.writtenAs}` : ''}` },
       p.total !== null ? h(doc, 'div', { class: 'bb-total' }, String(p.total)) : null,
       p.picture ? picture(doc, p.picture) : p.modelPlace ? place(doc, p.modelPlace) : null,
       p.bond ? bondNumerals(doc, p.bond.total, p.bond.part) : null,

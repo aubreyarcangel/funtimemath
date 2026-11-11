@@ -54,6 +54,8 @@ export interface Presentation {
    * not shown, so nothing jumps when it appears.
    */
   readonly modelPlace: SplitLayout | null;
+  /** How a written question is written, in every state of it: as a bond (the numerals stage) or as an equation (the missing stage). */
+  readonly writtenAs: 'bond' | 'equation' | null;
   /** The maths restated by a celebration. */
   readonly celebration: readonly Token[] | null;
 }
@@ -104,7 +106,7 @@ export function padFor(q: QuestionSpec): Pad {
   return { min: 0, max: Math.max(...totals) };
 }
 
-const EMPTY: Presentation = { picture: null, total: null, bond: null, numerals: null, prompt: null, pad: null, room: null, modelPlace: null, celebration: null };
+const EMPTY: Presentation = { picture: null, total: null, bond: null, numerals: null, prompt: null, pad: null, room: null, modelPlace: null, writtenAs: null, celebration: null };
 
 export function present(state: RunnerState): Presentation {
   const shown = presentPhase(state);
@@ -113,7 +115,12 @@ export function present(state: RunnerState): Presentation {
   const q = st.question;
   assertPlayable(q);
   const written = q.equation !== 'none' && q.frame === null;
-  return { ...shown, room: padFor(q), modelPlace: written ? layoutSplit(modelFrame(q), q.fact.total, q.fact.part) : null };
+  return {
+    ...shown,
+    room: padFor(q),
+    modelPlace: written ? layoutSplit(modelFrame(q), q.fact.total, q.fact.part) : null,
+    writtenAs: !written ? null : q.equation === 'numerals' ? 'bond' : 'equation',
+  };
 }
 
 function presentPhase(state: RunnerState): Presentation {

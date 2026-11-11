@@ -14,9 +14,11 @@
   --ink: #23345c;
   --ink-soft: #5b6a8c;
   --panel: #ffffff;
-  --lift: rgba(35, 52, 92, 0.16);
   --glow: rgba(35, 52, 92, 0.18);
   --btn-edge: #b9c6de;
+  /* A thin soft ring in the board's navy family: the maths panel has a definite edge on any world. */
+  --panel-edge: 0 0 0 3px rgba(42, 49, 80, 0.2);
+  --lift: rgba(35, 52, 92, 0.24);
   --pop: #e0457b;
   --profile: #e0457b;
   --pad-t: env(safe-area-inset-top, 0px);
@@ -192,7 +194,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .picture {
   display: flex; justify-content: center; padding: 18px; border-radius: 36px;
   background: var(--panel); border: 4px solid #fff;
-  box-shadow: 0 8px 0 var(--lift), 0 18px 40px var(--glow);
+  box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
 }
 .picture svg { height: auto; max-height: 46vh; }
 .picture.five-frame svg { width: min(56vw, 640px); }
@@ -201,7 +203,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .numerals, .maths { display: flex; gap: 0.3em; align-items: center; font-size: clamp(56px, 11vmin, 120px); font-weight: 900; }
 .ff-stage .numerals, .bb-stage .numerals {
   padding: 0.1em 0.5em; border-radius: 36px; background: var(--panel); border: 4px solid #fff;
-  box-shadow: 0 8px 0 var(--lift), 0 18px 40px var(--glow);
+  box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
 }
 .tok.num { color: var(--ink); }
 .tok.op { color: var(--pop); }
@@ -214,21 +216,30 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
  * or when the celebration takes the numerals' place.
  *  - Flash frame: the stage fills from the top, under a strip kept for the celebration card;
  *    the picture's place first, the numerals under it.
- *  - Bond builder: the stage fills from the bottom (as always); the numerals sit above the
- *    picture's place, where the celebration card goes.
- * In landscape the helper model and the numerals are a little smaller, so all of it fits above
- * the character's corner and below the top bar.
+ *  - Bond builder: the stage fills from the bottom (as always). Portrait, and the missing stage:
+ *    the numerals sit above the picture's place, where the celebration card goes. Landscape,
+ *    numerals stage: the bond stands beside the picture's place in a column of its own, so the
+ *    model can be as wide as the rest of the screen; the card goes in a row above both.
+ * In landscape the numerals are a little smaller so all of it fits above the character's corner
+ * and below the top bar; the model's counters stay 50 px or more across.
  */
 .picture.room { visibility: hidden; }
 .ff-stage.written { justify-content: flex-start; padding-top: calc(clamp(64px, 10vmin, 104px) + 34px); }
-.ff-stage.written .numerals { font-size: clamp(48px, 8vmin, 92px); }
 .bb-stage.written .bond-numerals, .bb-stage.written .numerals { order: -1; }
 @media (orientation: landscape) {
-  .ff-stage.written .picture.two-ten-frames svg { width: min(66vw, 800px); }
-  .ff-stage.written .picture.ten-frame svg { width: min(52vw, 600px); }
-  .bb-stage.written .picture.split svg { width: min(54vw, 600px); }
+  .ff-stage.written .numerals { font-size: clamp(48px, 8vmin, 92px); }
+  .ff-stage.written .picture.two-ten-frames svg { width: min(88vw, 1100px); }
+  .bb-stage.written { gap: 12px; }
   .bb-stage.written .bond-numerals, .bb-stage.written .numerals { font-size: clamp(40px, 6.5vmin, 64px); }
-  .bb-stage.written .bond-numerals { gap: 12px 8vw; }
+  .bb-stage.written-bond {
+    --bond-w: calc(clamp(40px, 6.5vmin, 64px) * 3.4);
+    display: grid; grid-template-columns: var(--bond-w) auto; grid-template-rows: auto auto;
+    align-content: end; justify-content: center; align-items: end; column-gap: 20px; row-gap: 12px;
+  }
+  .bb-stage.written-bond .celebrate { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+  .bb-stage.written-bond .bond-numerals { grid-column: 1; grid-row: 2; gap: 12px 16px; }
+  .bb-stage.written-bond .picture { grid-column: 2; grid-row: 2; }
+  .bb-stage.written-bond .picture.split svg { width: min(calc(100vw - 32px - var(--bond-w) - 20px - 44px), 1100px); }
 }
 
 /* The celebration: a card with a rainbow over it, the character cheering, the maths bouncing in. */
@@ -241,9 +252,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 .celebrate .critter { position: relative; z-index: 0; display: block; width: clamp(64px, 10vmin, 104px); height: clamp(64px, 10vmin, 104px); }
 .celebrate .critter svg { display: block; width: 100%; height: 100%; }
-/* A rainbow rises from behind the card, above the cheering character (not behind it, where it hid the head). */
+/* A small rainbow in the corner behind the cheering character's tail: inside the card, clear of its
+   head (which is to the right) and of the maths, and never over the top bar. */
 .celebrate .rainbow {
-  position: absolute; left: 50%; bottom: calc(100% + 9px); width: 120%; aspect-ratio: 2 / 1; transform: translateX(-50%); z-index: -1;
+  position: absolute; left: -6%; top: 0; width: 56%; aspect-ratio: 2 / 1; z-index: -1;
   border-radius: 999px 999px 0 0;
   background: radial-gradient(circle farthest-side at 50% 100%, transparent 0 46%, #c39af2 46% 54%, #7cc6f2 54% 63%, #8edc7c 63% 72%, #ffe066 72% 81%, #ffb04d 81% 90%, #ff6f8e 90% 99%, transparent 99%);
 }
@@ -275,7 +287,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .bb-total {
   font-size: clamp(56px, 11vmin, 120px); font-weight: 900; line-height: 1.1; color: var(--ink);
   padding: 0 0.45em; border-radius: 999px; background: var(--panel); border: 4px solid #fff;
-  box-shadow: 0 8px 0 var(--lift), 0 18px 40px var(--glow);
+  box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
 }
 /* The part moves out as one group, away from the rest, while the question is presented. */
 .split .moving { animation-name: split-out; animation-timing-function: ease-out; animation-fill-mode: both; }

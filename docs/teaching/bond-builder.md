@@ -1,6 +1,6 @@
 # Bond builder
 
-A total is split into two parts; the child says the missing part. The question is always "total is part and how many?", for example "5 is 2 and how many?". Code: [src/games/bond-builder/](../../src/games/bond-builder/). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
+A total is split into two parts; the child says the missing part. The question is "total is part and how many?", for example "5 is 2 and how many?"; at the missing stage the equation is read "2 and what make 5?". Code: [src/games/bond-builder/](../../src/games/bond-builder/). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
 
 ## Skills and stages it views
 
@@ -18,16 +18,16 @@ Bond builder opens for a kindergarten child once `k-see-to-5` passes its counter
 
 | Stage | What the child sees and hears | Answer | Why |
 | --- | --- | --- | --- |
-| **counters** | The frame with all the counters; "Here are 5." It stays until the child taps the counters. Then the part moves out as one group and the rest goes under a plain cover. "5 is 2 and how many?" | The covered part. Then the cover lifts. | Predict, then check: the child commits to how many are hidden, then sees them. The whole stays in view as one quantity before it is split, and the split is a group move, never one by one. |
+| **counters** | The frame with all the counters; "Here are 5." Once that has been said it stays until the child taps the counters (a tap during the line does nothing). Then the part leaves the frame as one group for its own place beside it, and the rest stays in the frame under a plain cover. "5 is 2 and how many?" | The covered part. Then the cover lifts. | Predict, then check: the child commits to how many are hidden, then sees them. The whole stays in view as one quantity before it is split, and the split is a group move, never one by one. |
 | **blank** | An empty frame. The total and the part are only spoken: "Picture 5 counters. 5 is 2 and how many?" | The other part. | Visualising the split without counters. The **voice gate** applies: muted, it does not count. |
 | **numerals** | A plain part-part-total picture in numerals: the total, and below it the given part and an empty box. | The other part. | The same bond in symbols, only after the counters stage has passed (the engine's order rule). |
-| **missing** | An equation with a missing part: 2 + ☐ = 5. | The missing part. | The part-part-total relation as an equation. |
-| **fast** | "Look!" The split picture (the part in view, the rest covered, the total shown) **flashes** at the engine's current duration, then hides. | The covered part. | Speed applies only within 5 (kindergarten) and within 10 (grade 1). Nothing is tapped first: the picture is already split. |
+| **missing** | An equation with a missing part: 2 + ☐ = 5. "2 and what make 5?" | The missing part. | The part-part-total relation as an equation. |
+| **fast** | The total is written. "Look!" The split picture (the part in view, the rest covered) **flashes** at the engine's current duration, then hides; the total stays. | The covered part. | Speed applies only within 5 (kindergarten) and within 10 (grade 1). Nothing is tapped first: the picture is already split. |
 
 Throughout:
 
 - Counters sit in rows of five, fives first. Both parts are drawn in the ones colour, the same in every game; the parts are told apart only by where they sit. The cover is plain and neutral.
-- The group move and the cover happen while the question is being presented, before it is asked. Nothing moves once the question is asked.
+- The counters keep their size throughout. The group move and the cover happen while the question is being presented, before it is asked; nothing moves once the question is asked, and with reduced motion nothing slides at all. Nothing of the covered part is on the page until the cover lifts.
 - Every prompt is spoken, with a tap-to-repeat button. Answers are taps on a number pad from 0 to the skill's largest total (0 to 5 for split-to-5, 0 to 10 otherwise). The answer is never timed; only the fast stage's picture is.
 - A right first try gets a short celebration that restates the maths: "2 and 3 make 5." When the parts are equal it says it as groups: "Two groups of 3 make 6." This is the equal-groups way of seeing in [design.md §2](../design.md#depth-never-bigger-numbers): no multiplication sign, not tracked as a skill, and nothing else changes.
 - After a wrong first try on a helped question there is no buzzer and no "wrong". At the counters stage the cover lifts and the model stays; at the other stages the counters model (both parts, nothing covered) appears and stays. The child fixes the answer with it in view. A wrong fix shows the answer, calmly, and the question moves on.

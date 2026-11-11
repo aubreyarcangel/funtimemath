@@ -3,3 +3,4 @@ export { capacity, isPictureKind, layoutFrame, type Cell, type FrameLayout, type
 export { FRAME_FILL, FRAME_LINE, ONES_COLOUR, TENS_COLOUR, renderFrames, type RenderOptions } from './render';
 export { layoutMakeTen, layoutTensAndOnes, tenFrameRows, type Box, type FrameRows, type MakeTenLayout, type MakeTenScene, type Move, type TensAndOnesLayout } from './make-ten';
 export { COVER_COLOUR, layoutSplit, renderSplit, type SplitCell, type SplitFrame, type SplitLayout, type SplitState } from './split';
+export { TENS_AND_ONES_GEOMETRY, renderTensAndOnes } from './tens-and-ones-render';

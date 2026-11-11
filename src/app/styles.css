@@ -347,8 +347,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
      reaches the top bar; at the iPad sizes it is as wide as ever (this limit is wider than the screen). */
   .mtm-stage.tall { container-type: size; }
   .mtm-stage.tall .picture svg { width: min(calc(100vw - 80px), 1100px, calc((100cqh - 52px) * 3.8)); }
+  /* No `transform` here (the card's is already none): the build's minifier drops a `translate` that is
+     followed by `transform` in the same rule, which left the card off centre and over the picture. */
   .mtm-stage.tall .numerals, .mtm-stage .celebrate {
-    position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; transform: none; margin: 0;
+    position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; margin: 0;
   }
 }
 /* The group fills the ten as one, lifted, carried and set down (owner decision): in the first fifth the

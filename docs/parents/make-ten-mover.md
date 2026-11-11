@@ -8,27 +8,18 @@ Part of one number moves, as one group, to fill a ten. Then your child says the 
 
 **How to add and take away across ten without counting up or down by ones.** The idea is *make ten*: to add 8 + 6, split the 6 into 2 and 4. The 2 goes with the 8 to make 10, and 10 and 4 is 14.
 
-Why it matters later, in a parent's words: a child who counts "8, 9, 10, 11, 12, 13, 14" gets the right answer, but is still counting. That works for small sums and breaks down for big ones. A child who makes a ten can do 37 + 8 as "37 and 3 is 40, and 5 more is 45". It is the same idea, and it is the base of two-digit arithmetic.
+Why it matters: counting on gets the right answer but breaks down for big sums. A child who makes a ten can do 37 + 8 as "37 and 3 is 40, and 5 more".
 
-The game has three parts:
-
-- **Adding across 10**: 8 + 6, 7 + 5, and so on.
-- **Taking away across 10**: 14 − 6, in three ways, one at a time.
-- **The next ten**: how many more make 70 from 65, and adding across it, like 87 + 7. The same idea, with bigger numbers.
+The game has three parts: **adding across 10** (8 + 6), **taking away across 10** (14 − 6), and **the next ten** (65 to 70, and 87 + 7).
 
 ## 2. What your child sees and does
 
 **One question at the first stage: 8 + 6.**
 
-1. A ten frame holds 8 counters, with its two empty boxes in view. Beside it, in a dashed place, are the 6 counters.
-2. The voice says: "Here are 8 and 6. What goes with 8 to make 10?" Your child taps 2.
-3. The 2 lift out of the 6 and move into the frame as one group. The frame is now a full ten, and 4 are left beside it.
-4. The voice asks: "What's a 10 and a 4 called?" Your child taps 14.
-5. A short celebration shows the work on a card: the 6 as 2 and 4, and the two steps, 8 + 2 = 10 and then 10 + 4 = 14. The voice says them in order: "8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14."
-
-So your child does the thinking, which is working out how much must move. The game only does the moving afterwards, so your child sees that their answer was right.
-
-**How it gets deeper.** The numbers stay the same. The picture's help fades.
+1. A ten frame holds 8 counters, its two empty boxes in view. Beside it, in a dashed place, are the 6. The voice says "Here are 8 and 6. What goes with 8 to make 10?" Your child taps 2.
+2. The 2 lift out of the 6 and move into the frame as one group. The frame is a full ten, and 4 are left beside it.
+3. "What's a 10 and a 4 called?" Your child taps 14.
+4. The celebration shows the work on a card, and the voice says "8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14."
 
 | Stage | What your child sees | What the voice says (example) |
 | --- | --- | --- |
@@ -37,57 +28,35 @@ So your child does the thinking, which is working out how much must move. The ga
 | Numbers only | 8 + 6 = ☐ | "What's 8 plus 6?" |
 | A missing part | 8 + ☐ = 14 | "The total is 14. One part is 8. What's the other part?" |
 
-**Taking away across 10.** Your child sees 14 on two ten frames. The voice says "Here are 14." After a tap, counters move away in groups, and the rest is covered. The voice asks: "14 take away 6. How many are left?" There are three ways, and your child meets them one at a time. The next opens only when the one before is secure.
+**Taking away across 10.** Your child sees 14 on two ten frames ("Here are 14."). After a tap, counters move away in groups and the rest is covered. "14 take away 6. How many are left?" There are three ways, met one at a time: **take to ten** (the 4 ones, then 2 from the ten), **take from the ten** (6 from the ten, add back the 4 left), and **missing part** ("The total is 14. One part is 6. What's the other part?"). Each opens once the one before has passed 9 of 10 at every stage, without waiting for later checks. The game does not name the ways to your child.
 
-1. **Take to ten.** Take away the 4 ones first (14 − 4 = 10), then 2 more from the ten (10 − 2 = 8). He calls this "the make 10 strategy" for subtraction. The game does not name any of the three ways to your child.
-2. **Take from the ten.** Take 6 from the ten and add back the 4 that were left over (10 − 6 = 4, 4 + 4 = 8).
-3. **Missing part.** "The total is 14. One part is 6. What's the other part?"
-
-**The next ten.** "Here are 65. How many more make 70?" Later, "Here are 87 and 7. What goes with 87 to make 90?" Full tens appear as small filled frames in a row, and the ones sit on one normal frame, so a move looks exactly like 8 + 6. For totals over 20, your child taps the tens and the ones on two rows of keys.
+**The next ten.** "Here are 65. How many more make 70?" Later, "Here are 87 and 7. What goes with 87 to make 90?" Totals over 20 are tapped as tens and ones on two rows of keys.
 
 ## 3. What happens when they get one wrong
 
-- There is no buzzer and no "wrong".
-- **On "what goes with 8 to make 10":** the empty boxes are outlined. The voice says "Look at the empty boxes. What goes with 8 to make 10?" If your child misses again, it says "It's 2. 8 and 2 make 10." and the group moves.
-- **On the total:** the made ten and the rest stay in view, with the work written beside them. The voice says "Let's look together. Break apart the 6 into 2 and 4. 2 goes with 8. That makes a 10. What's a 10 and a 4 called?" If your child misses again: "It's 14. A 10 and a 4 is called 14."
-- For take-away, the cover lifts and the picture shows what was taken and what was left, with the work in view.
-- Only the first try counts towards mastery. Nothing is taken away: no points, no creature, no progress.
-- On a later-day check the game does not help or reveal. It says "Next one." and carries on.
-- One thing to know: a question counts as right only if both answers (how many fill the ten, and the total) were right first time. So a slip on the first can count against the whole question.
+- There is no buzzer and no "wrong". The empty boxes are outlined: "Look at the empty boxes. What goes with 8 to make 10?" After a second miss: "It's 2. 8 and 2 make 10."
+- **On the total:** the made ten and the work stay in view. "Let's look together. Break apart the 6 into 2 and 4. 2 goes with 8. That makes a 10. What's a 10 and a 4 called?" After a second miss: "It's 14. A 10 and a 4 is called 14."
+- For take-away, the cover lifts and shows what was taken and what was left.
+- Only the first try counts. A question is right only if both answers (how many fill the ten, and the total) are right first time. Nothing is taken away.
+- On a later-day check (section 7) there is no help: "Next one."
 
 ## 4. Where this comes from in Greg Tang's teaching
 
 | Idea | What he says or shows | Where |
 | --- | --- | --- |
-| Make ten is the key addition idea | For 8 + 7, he asks "what's the most important number?" and the answer is "Think 10." He takes 2 from the 7 to fill the ten, so the 7 is broken into 2 and 5, then 10 and 5 is 15. He calls the make-10 strategy the single most important one. | Bethlehem parent workshop, K-1; K-2 Intervention and Enrichment workshop |
-| Ask before you move | "What goes with six?" The child answers, then the counters move. He says the child should know "6 goes with 4" from kindergarten. | Bethlehem parent workshop, K-1 |
-| Concrete, then picture, then equation | Real counters first, then a drawing with the ten circled, then the equation. "8 plus 2 is 10", then the 10 and the rest. He warns that going to equations too soon confuses children, and gives "2 minus 5" as an example. | Bethlehem parent workshop, K-1; Downingtown parent workshop, K-2 |
-| The bond is the picture step | The number being broken apart is drawn as a number bond, then the equation is written. | K-2 Intervention and Enrichment workshop |
-| Groups move as one | His tool highlights the counters that will move. With real counters, "pick them up and move them over". He is against working in ones. | Bethlehem parent workshop, K-1; Manipulatives and Models short clip |
-| Teens named without counting | "A 10 and a 5 is called 15." | Bethlehem parent workshop, K-1; Downingtown parent workshop, K-2 |
-| The same idea with bigger numbers | He does 37 + 8, 56 + 6 and 97 + 7 the same way: find the next ten, and break the second number to reach it. | Bethlehem parent workshop, K-1 |
-| Subtraction: the make 10 strategy | For 15 − 6, take the 5 to make a 10, then 1 more. He calls it "the single most important subtraction strategy in first grade." 12 − 5 is 2, then 3. | Bethlehem parent workshop, K-1; Downingtown parent workshop, K-2 |
-| Other ways to subtract | Take the top row away; or think "total, part, what's the other part?" | Downingtown parent workshop, K-2 |
-| One new way at a time | "Less is more, but it has to be the right less." He says most children who struggle were "overwhelmed by too many different ways of doing things too soon." | Downingtown parent workshop, K-2; K-2 Intervention and Enrichment workshop |
-| Counting is a starting point | Counting "8, 9, 10..." is fine at the start of grade 1. The problem is a child still doing it in grades 2, 3 and 4. | Bethlehem parent workshop, K-1; Downingtown parent workshop, K-2 |
+| Make ten is the key addition idea | For 8 + 7, "Think 10." Ask "What goes with six?" first, then move the counters as one group. The same for 37 + 8 and 97 + 7. | Bethlehem parent workshop, K-1 |
+| Subtraction: make 10 first | For 15 − 6, take 5 to make a ten, then 1 more: "the single most important subtraction strategy in first grade." | Bethlehem parent workshop, K-1 |
+| One new way at a time | Too many ways too soon overwhelms children. | Downingtown parent workshop, K-2 |
 
-**Closest of his games and lessons.**
+**What ours follows most closely.** His "shift" make-ten lessons (grade 1, "add to 20"): a prompt asks how many to add to make 10, the counters that will move are highlighted, then the child says "10 and some". Ours follows the same order. We know it from the K-2 Intervention and Enrichment and Bethlehem recordings, not the lesson screens, which we did not see. His Breakapart game (four screenshots) has the same idea of breaking the second number to make ten.
 
-- **His "shift" make-ten lessons** (grade 1, "add to 20"), as described in the K-2 Intervention and Enrichment workshop and shown as a click-through in the Bethlehem parent workshop, K-1. A prompt asks how many to add to make 10, the counters that will move are highlighted, and then the child says "10 and some". Make-ten mover follows the same order. We know it from what he says and does in the recordings, not from the lesson screens, which we did not see.
-- **Breakapart, the Make 10 strategy** (four screenshots). His game shows a written sum, such as 8 + 9, with two boxes under the second number for the break-apart, and four number tiles to pick from. The screenshots we have show a Doubles question, not a Make 10 one, so we are assuming Make 10 works the same way. It shares the idea of breaking the second number to make ten. His game is against a clock, adds 5 seconds for each wrong pick or hint, and has no counters. Ours is counters and an open number pad, with no clock.
+## 5. Where ours differs from his
 
-## 5. Where ours differs from his, and why
-
-- **Untimed.** His Breakapart game adds seconds for mistakes. We do not time answers. He says a learner should never be rushed.
-- **Later-day checks.** He does not talk about these. We add them.
-- **Both numbers are on screen at the start.** In his teaching, the child is asked "What do you hope I add?" before the second number shows. We show both numbers, then ask what goes with the first.
-- **No ring round the ten.** He has children circle the ten. In ours, the full ten changes colour. A ring could be added.
-- **Only the second number is broken.** His grade 1 set has three make-ten ways: break the second number, break the first number the other way, and "five and five" when nothing needs to move. We do the first. The others are for later.
-- **The bond sits beside the steps, not under the 6.** There is no room under the equation on a wide screen. We also do not show the work while a question is first being asked. It would give the answer away. It appears with the help, the answer and the celebration.
-- **Subtraction order.** He puts the make 10 strategy first and is clear on that. The order of the other two ways, he does not state. We chose to put "take from the ten" second and the missing part third.
-- **Counters move to a place, not crossed off.** On paper he crosses them off and redraws them.
-- **Not built yet:** taking away within 100, and "shifting a ten" with bigger numbers.
-- **Our own look.** The pictures, characters and wording of the game are ours.
+- **Agreed:** both numbers are on screen before the first question (he asks "What do you hope I add?" first); "Were you right?" is left out; the ten turns a colour instead of being ringed; the work shows only after a miss or an answer, so it never gives the answer away.
+- **Not yet agreed:** the bond sits beside the two steps, not under the 6; taken counters move to a place, not crossed off.
+- **Not built yet:** breaking the first number, and "five and five"; the child moving the group; shifting a ten; taking away within 100; "Show me" and "How do you know?".
+- **Answers are not timed**, a rule of this app. His Breakapart game runs a clock.
+- **Not copied:** his names, pictures, worksheets and screens.
 
 ## 6. Try this at home
 
@@ -102,4 +71,4 @@ Counting is fine to start with. Try to move on to groups as soon as your child i
 
 ## 7. What "mastered" means here
 
-A skill is mastered when your child gets 9 of the last 10 first tries right at each stage, and then passes short, silent checks on later days (about 1, 3 and 7 days afterwards). No answer is timed.
+At each stage, 9 of the last 10 first tries must be right. Then three checks on later days (about 1, 3 and 7 days afterwards) must be passed: 6 questions with no help, 5 right. A failed check sends the stage back to practice.

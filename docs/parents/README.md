@@ -16,7 +16,7 @@ The games follow Greg Tang's way of teaching number sense, as we read it in reco
 - **Make ten**: for 8 + 6, split the 6 into 2 and 4. The 2 fills the ten, and 10 and 4 is 14.
 - **Real things, then pictures, then symbols.**
 
-The app is not made, checked or endorsed by Greg Tang, and his name is not in it. The games, pictures and words are our own. His recordings are talks for adults, not a children's lesson plan, so each page says where we copied his teaching and where we chose differently.
+The app is not made, checked or endorsed by Greg Tang, and his name is not in it. The games have their own names, pictures and look; his names, artwork, worksheet pages and screens are not copied. His recordings are talks for adults, not a children's lesson plan, so each page says what ours follows of his teaching and where it differs.
 
 ## The three games
 
@@ -26,11 +26,11 @@ The app is not made, checked or endorsed by Greg Tang, and his name is not in it
 | [Bond builder](bond-builder.md) | Two parts and a total. Find the total, or the missing part. | Kindergarten and grade 1 |
 | [Make-ten mover](make-ten-mover.md) | Add and take away across ten by moving part of a number to fill the ten. | Grade 1 only |
 
-Rex (kindergarten) plays the first two. Sparkle (grade 1) plays all three, after a few quick questions from the kindergarten skills. A grown-up chooses the grade. The numbers stay inside the grade, and the work gets deeper, not bigger.
+Rex (kindergarten) plays the first two. Sparkle (grade 1) plays all three. Each profile has its grade built in, and the app has no setting to change it. The first sessions include four quick questions on each kindergarten skill not yet answered, to see whether it is already known. A game appears on the hub only when its skills are open. The numbers stay inside the grade, and the work gets deeper, not bigger.
 
 ## How a session goes
 
-About 12 to 15 questions, spoken aloud, answered by tapping big number keys, with an unscored play break in the middle. Nothing is timed. A wrong answer gets a calm second look with the picture in view, and nothing earned is ever taken away. Each session ends with one off-screen idea (fingers, real cubes, or telling a grown-up). Behind a hold-to-open button, a grown-up screen shows each skill as solid, shaky or untouched.
+About 12 to 15 questions, spoken aloud, answered by tapping big number keys, with an unscored play break in the middle. No answer is timed. A wrong answer gets a calm second look with the picture in view (not in the later-day checks, which give no help), and nothing earned is ever taken away. Each session ends with one off-screen idea (fingers, real cubes, or telling a grown-up), an egg hatches, and a mastered skill brings a new creature. Progress is saved on the device and nothing is sent anywhere. There is no grown-up progress screen in the app yet.
 
 ## Where "he says" comes from
 

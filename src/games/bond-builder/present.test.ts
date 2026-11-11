@@ -116,7 +116,8 @@ describe('Bond builder presentation: the other stages', () => {
       { kind: 'op', text: '=' },
       { kind: 'num', value: 8 },
     ]);
-    expect(said(p)).toBe('8 is 3 and how many?');
+    // An equation with a box is read as Flash frame reads one.
+    expect(said(p)).toBe('3 and what make 8?');
   });
 
   it('fast: "Look!", then the already-split picture flashes and hides, then it asks; no tap to split', () => {
@@ -136,15 +137,15 @@ describe('Bond builder presentation: the other stages', () => {
   });
 
   it('a helped wrong first try at blank, numerals, missing or fast brings in the counters model, nothing covered', () => {
-    for (const [q, events] of [
-      [blank(5, 2), []],
-      [numerals(5, 2), []],
-      [missing(5, 2), []],
-      [fast(5, 2), flashed],
+    for (const [q, events, again] of [
+      [blank(5, 2), [], '5 is 2 and how many?'],
+      [numerals(5, 2), [], '5 is 2 and how many?'],
+      [missing(5, 2), [], '2 and what make 5?'],
+      [fast(5, 2), flashed, '5 is 2 and how many?'],
     ] as const) {
       const p = present(drive(runner(q), [...events, tap(1)]));
       expect(p.picture, q.stage).toMatchObject({ kind: 'split', counters: 'shown', cover: 'off', layout: { total: 5, part: 2 } });
-      expect(said(p), q.stage).toBe("Let's look together. 5 is 2 and how many?");
+      expect(said(p), q.stage).toBe(`Let's look together. ${again}`);
     }
   });
 });

@@ -2,7 +2,8 @@
  * What Bond builder shows and says for each state of the session runner.
  * Pure: no DOM, no theme, no timers.
  *
- * Every question is a number bond, asked as "total is part and how many?".
+ * Every question is a number bond, asked as "total is part and how many?",
+ * except the missing stage, whose equation is read "2 and what make 5?".
  * It reads only the runner's phase and the question (`QuestionSpec`), never the
  * plan step's meta, so a delayed check or placement question looks and sounds
  * exactly like practice until the child answers (tested).
@@ -129,7 +130,9 @@ export function present(state: RunnerState): Presentation {
     bond: q.equation === 'numerals' ? { total, part } : null,
     numerals: q.equation === 'missing-part' ? [num(part), plus, box, eq, num(total)] : null,
   };
-  const ask: Utterance = q.frame !== null && !q.showCounters ? LINES.blankBond(total, part) : LINES.bondAsk(total, part);
+  // The question as asked again with the model in view: the bond sentence, or the equation read aloud.
+  const again: Utterance = q.equation === 'missing-part' ? LINES.missingSee(part, total) : LINES.bondAsk(total, part);
+  const ask: Utterance = q.frame !== null && !q.showCounters ? LINES.blankBond(total, part) : again;
   const restated = part === rest ? LINES.groupsOf(part, total) : LINES.makes(part, rest, total);
 
   const phase = state.phase;
@@ -144,7 +147,7 @@ export function present(state: RunnerState): Presentation {
     case 'flash':
       return { ...base, picture: splitPicture('shown', 'on') };
     case 'answer':
-      if (phase.helped) return { ...base, picture: model, prompt: [LINES.letsLookTogether(), ...LINES.bondAsk(total, part)], pad: padFor(q) };
+      if (phase.helped) return { ...base, picture: model, prompt: [LINES.letsLookTogether(), ...again], pad: padFor(q) };
       return { ...base, prompt: ask, pad: padFor(q) };
     case 'showAnswer':
       return { ...base, picture: model, prompt: [LINES.itIs(rest), LINES.makes(part, rest, total)] };

@@ -22,7 +22,7 @@ Import from `src/engine` (the `index.ts` barrel).
 | `flashDurationMs(state, skill, stage)` | The current **flash** duration for a skill stage. |
 | `isStageOffered(state, skill, stage)` | Whether a skill stage can be played now. |
 | `tryOutState(profileId, skill, stage, now)` | A throwaway **skill model** for a grown-up's **try-out**: the skill's grade, every prerequisite (all the way back) and the skill's earlier stages mastered, the chosen stage in practice, everything else locked, no placement. `planSession` on it focuses on the chosen stage. Never saved (Interpretation 36). |
-| `adultSummary(state, now)` | Per skill: untouched, shaky or solid, plus the true stage and check state. |
+| `adultSummary(state, now)` | `{ gradeComplete, skills }`: whether the **grade is complete**, and per skill: untouched, shaky or solid, plus the true stage and check state. |
 | `serialize` / `deserialize` / `migrate` | Versioned JSON saves, validated on load. |
 | `createLocalStorageAdapter(storage?, prefix?)` | Saves under `funtimemath:profile:<id>`, one key per **profile**. |
 | `createMemoryAdapter(storage?)` / `createMemoryStorage()` | In-memory saves for tests and previews. |
@@ -219,7 +219,9 @@ A grade 1 profile places each kindergarten skill the child has never answered:
   - The speed stage, where it applies, opens for practice and is earned normally. When a placed skill slips, the speed stage keeps all its progress (status, window, checks and flash duration). It is just not offered, and its own due check is not asked, until counters passes its gate again.
 - **Fail**: the skill opens for practice at the counters stage.
 
-Placing all six kindergarten skills brings six checks, not one per stage. Grade 1 skills open once their prerequisites are met. The adult summary shows the track (`placementTrack`).
+Placing all eight kindergarten skills brings eight checks, not one per stage. Grade 1 skills open once their prerequisites are met. The adult summary shows the track (`placementTrack`).
+
+So a placed skill's speed stage starts slowly. A session's focus is the furthest-unlocked skill of the game, which in Flash frame and Bond builder is the grade 1 skill, so a placed `fast` stage comes up only as review until every stage of that grade 1 skill has passed its gate.
 
 ### Flash timing
 
@@ -266,6 +268,13 @@ Each skill also shows its placement status, its placement track, whether its mas
 - date mastered;
 - slips, and date of the last slip;
 - current flash duration and number of scored answers.
+
+The summary is `{ gradeComplete, skills }`, with the skills above in `skills`. `gradeComplete` is true when every skill of the profile's grade is solid, so every stage of every one of them is mastered. ADR 0001 asks for it: promotion is an adult action, and this reports when the grade is done. No screen shows it yet.
+
+- It uses the same skills as the ratings: the kindergarten skills for a kindergarten profile, and every skill, placed kindergarten skills included, for a grade 1 profile. Grade 1 records kept on a profile set back to kindergarten are ignored (Interpretation 15). Each skill's stages are its own, so `fast` counts only where the speed stage applies.
+- It reuses the mastery rules: a stage counts once its three delayed checks have passed. One stage still in practice or awaiting checks makes it false. So does a **slip**, because a failed check sends the stage back to practice (on a placed skill's check track, all four support stages restart at counters). A stage mastered again after a slip counts; the slip count is history.
+- A new profile is not complete.
+- It is worked out each time the summary is computed. Nothing is saved, and planning and unlocking do not read it.
 
 ### Persistence
 
@@ -355,7 +364,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 22. **Focus and review.** The focus is the furthest skill's lowest practice stage. Review is every 3rd practice question, drawn uniformly from the game's other open stages.
 23. **`suggestedGame`** prefers due checks or placement, then the least-advanced open skill by share of stages through the gate.
 24. **When `skillMastered` fires.** It needs every stage mastered, and fires once per skill per profile.
-25. **Adult summary** definitions are as above.
+25. **Adult summary** definitions are as above. A grade is complete when every skill the profile's grade shows is solid; for grade 1 that includes the placed kindergarten skills.
 26. **`finishSession` always emits `sessionFinished`,** even for a session with no answers.
 27. **Answers for a locked or not-offered stage are not scored.**
 28. **Clock safety.** Future stored days are read as today when planning, and written back as today by `settleClock`, `recordAnswer` and `finishSession`. Reading them as today alone is not enough: the due day would move to tomorrow every day. The engine cannot write during `planSession` or `dueChecks`, which are pure queries, so the app should call `settleClock` when a profile opens.

@@ -59,7 +59,7 @@ function assertPlayable(q: QuestionSpec): asserts q is QuestionSpec & { fact: Pl
   if (!canPresent(q)) throw new Error(`Flash frame cannot present ${q.skill}/${q.stage} ${q.itemKey}`);
 }
 
-const total = (f: Fact): number => (f.kind === 'teen' ? 10 + f.ones : f.kind === 'see' ? f.count : NaN);
+export const total = (f: Fact): number => (f.kind === 'teen' ? 10 + f.ones : f.kind === 'see' ? f.count : NaN);
 
 /** The picture the model is drawn on when the question itself shows none. */
 function modelFrame(q: QuestionSpec): PictureKind {
@@ -167,9 +167,10 @@ function presentPhase(state: RunnerState): Presentation {
   assertPlayable(q);
   const f = q.fact;
   const numerals = numeralsFor(q);
-  // The question's own picture, as it is before any answer.
+  // The question's own picture, as it is before any answer. Hidden, it is the same frame laid
+  // out empty: its place and size are kept, and the page holds no counter to read.
   const own = (counters: 'shown' | 'hidden'): Presentation['picture'] =>
-    q.frame === null ? null : { layout: layoutFrame(q.frame, q.showCounters ? total(f) : 0), counters };
+    q.frame === null ? null : { layout: layoutFrame(q.frame, q.showCounters && counters === 'shown' ? total(f) : 0), counters };
   const phase = state.phase;
   switch (phase.kind) {
     case 'present':

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AnswerKind, PlanStep, QuestionSpec } from '../../engine';
+import { layoutFrame } from '../../pictures';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { canPresent, padFor, present, type Presentation } from './present';
@@ -67,6 +68,20 @@ describe('Flash frame presentation', () => {
     expect(p.picture?.counters).toBe('hidden');
     expect(said(p)).toBe('How many?');
     expect(p.pad).toEqual({ min: 0, max: 10 });
+  });
+
+  it('hidden, the picture is its frame laid out empty: no counter is drawn to read', () => {
+    let s = runner(counters);
+    const before = present(s).picture;
+    s = drive(s, [{ type: 'show' }, { type: 'flashEnded', now: T0 }]);
+    const after = present(s).picture;
+    for (const p of [before, after]) expect(p).toEqual({ counters: 'hidden', layout: layoutFrame('ten-frame', 0) });
+  });
+
+  it('after the flash, a wrong first try on a helped question shows the counters again', () => {
+    const p = present(drive(runner(counters), [{ type: 'show' }, { type: 'flashEnded', now: T0 }, tap(6)]));
+    expect(p.picture).toMatchObject({ counters: 'shown', layout: { kind: 'ten-frame', count: 7, more: 0 } });
+    expect(said(p)).toBe("Let's look together. How many?");
   });
 
   it('after a right count, the counters come back for "how many more"', () => {

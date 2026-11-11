@@ -79,7 +79,7 @@ describe('delayed-check scheduling', () => {
     // The gate passed while the device clock wrongly read 2030.
     let s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', at(2030, 6, 1));
     // Even before anything is played, nothing is scheduled years ahead.
-    expect(adultSummary(s, at(2026, 11, 10))[0]!.stages[0]!.nextCheckDate).toBe('2026-11-11');
+    expect(adultSummary(s, at(2026, 11, 10)).skills[0]!.stages[0]!.nextCheckDate).toBe('2026-11-11');
     // The first session on the corrected clock writes the future day back as today.
     s = finishSession(s, 'flash-frame', at(2026, 11, 10)).state;
     expect(counters(s).gatePassedDay).toBe(dayNumber(at(2026, 11, 10)));

@@ -51,6 +51,10 @@ _Avoid_: Review, quiz, test
 **Mastered**:
 A skill that has passed all three delayed checks. Only then does the mastery creature arrive.
 
+**Grade complete**:
+Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote (no screen shows it yet); the engine never promotes.
+_Avoid_: Level up, finished, graduated
+
 **Slip**:
 A failed delayed check. The skill returns to practice, framed to the child as "let's practise this one". Nothing earned is visibly removed; only the adult view shows the true state.
 _Avoid_: Demotion, drop, lose a level

@@ -38,3 +38,19 @@ Each is a recorded decision in [docs/adr/](docs/adr/). If the owner asks to chan
 
 - Use nicknames only; never add a child's real name or personal data anywhere.
 - Collect nothing from players. Progress stays on the device.
+
+## Agent skills
+
+The skills in [.claude/skills/](.claude/skills/) (`pr`, `handoff`, `triage`, `to-tickets`) are copied from mattpocock/skills so every session has them. Use `pr` for every pull request body.
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

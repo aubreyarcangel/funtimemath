@@ -18,11 +18,11 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 4. **Our missing-part wording is the phrasing he says to avoid.** He prefers "total six, one part five, what's the other part?" to "five plus what equals six". We said "8 and what make 14?" and "How many and 8 make 14?", and never said "part" or "total" aloud. **Fixed in round 1** (commit 89f5814): every missing part is "The total is 14. One part is 8. What's the other part?", with the total and the parts labelled on screen (R55). "Number bond" is still not said aloud.
 5. **Bond builder never asks two parts for the total, and starts with the missing part.** His order puts two parts to the total first (inferred from "result unknown first" and a K worksheet, R105). **Fixed in round 1** (commit b134f83): a join skill in each range comes before the split skill.
 
-**Things he teaches in K-1 that we don't have.** Comparing two quantities side by side (more, fewer, how many more). Counting sequences and one more or less. "Shift a ten" with number bonds (43 as 40 and 3, then 30 and 13). Subtraction within 100 (25 − 6, 84 − 9). Subitizing past 20. Equal groups beyond one celebration line. Word problems (already our planned strand). Real cubes before the screen.
+**Things he teaches in K-1 that we don't have.** Comparing two quantities side by side (more, fewer, how many more). Counting sequences and one more or less. "Shift a ten" with number bonds (43 as 40 and 3, then 30 and 13), which is regrouping and not his "Shift left" lessons (section 6). Subtraction within 100 (25 − 6, 84 − 9). Subitizing past 20. Equal groups beyond one celebration line. Word problems (already our planned strand). Real cubes before the screen.
 
 **He is silent on:** delayed checks, covers, the voice gate, rewards, the hub, play breaks, tap pads, and our 3-second starting flash (he gives only 1 s and 0.5 s for teens by the end of kindergarten, and says half a second is not for the start of the year).
 
-**Cannot settle from this material.** Whether two ten frames sit stacked or side by side (one workshop says "move up from the bottom", a lesson title says "shift left"). His tool screens. His kindergarten sequence. Whether predict-then-check works at age 5. His online games.
+**Cannot settle from this material.** Whether two ten frames sit stacked or side by side (one workshop says "take two from the bottom and move it up", a lesson title says "shift left"). His tool screens. His kindergarten sequence. Whether predict-then-check works at age 5. His online games.
 
 ## 1. Ten frames
 
@@ -44,7 +44,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | --- | --- | --- | --- |
 | Wording | "A 10 and a 2 is called 12" (DT, BW, PD) | "A 10 and a 4 is called 14", "What's a 10 and a 4 called?" (was "10 and 4 make 14", changed in round 1) | Matches |
 | Colour of the ten | Same colour for tens, another for ones (PD, BW); only PD says a multicoloured ten is "not unitizing" | Full ten purple, ones teal, everywhere | Matches |
-| Two frames | "Move it up from the bottom" (BW) but lesson title "Shift left" (PD); a grade 1 card stacks them | Ten on the left, ones on the right | Cannot tell; his material points both ways |
+| Two frames | "Take two from the bottom and move it up" (BW) but lesson title "Shift left" (PD; the title only, no screens of it are in the material, rules Q24); a grade 1 card stacks them | Ten on the left, ones on the right | Cannot tell; his material points both ways |
 | Mastery | Teens without counting by end of K | Same | Matches |
 
 ## 3. Number bonds
@@ -69,6 +69,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | Bond under the number | Written: 6 as 2 and 4; circle the ten | Since round 1 the bond of 6 as 2 and 4 beside the steps (not under the 6), with the model and on the celebration card; the ten is not circled | Matches the bond; differs on its place and the circle (teaching page) |
 | Equations | Two steps: 8 + 2 = 10, then 10 + 5 = 15 | Since round 1 both steps are written and said in order in the celebration, and written with the model after a helped wrong try | Matches |
 | Two-part question | "What goes with 8?", move, then "10 and n"; "we always predict, then we do it" | Same order, predict first | Matches |
+| His "Shift left" lessons | Two grade 1 lessons in his "add to 20" unit, "Shift left with 10 frames" and then "Shift left with a number bond", known only from what he says while clicking through them. The first: "What goes with eight?", a prompt to add how many to make 10, the ten fills, then the rest: "10 plus one, it's called 11". The second: "What goes with seven to make 10?", circle the ten, write the equation. Source: PD near "Shift left with 10 frames" (**full text read**; the second title is garbled in the captions, but he names the two lessons "10 frames, number bonds") | Adding across 10 (`g1-add-across-10`): the same make-ten in the same order. Nothing new to build for these two lessons; ours breaks the second number only, which differs from his fuller grade 1 set (section 4, "Which number breaks") | Matches on the make-ten and its order; the ten is not circled (row "Bond under the number"). That these lessons are the make-ten is **inferred** from his narration. No screens of them have been supplied (rules Q24), so their look cannot be compared |
 | Concrete, pictorial, abstract | All three shown together in a lesson; visualise with eyes closed, then check | Counters, blank frame, numerals, missing part, one after another; since round 1 the bond and the steps join the counters model | Partly matches |
 | Real objects first | Real cubes and frames on the desk at first | Screen only, with an off-screen prompt | Differs, partly bridged |
 
@@ -89,14 +90,16 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | --- | --- | --- | --- |
 | Next ten | "56 plus... what do you hope I put up? Four"; 37 + 8; 97 + 7 | Next ten; add across the next ten | Matches |
 | Subtraction within 100 | 25 − 6, 52 − 5, 84 − 9, 103 − 8 | None | Differs; our grade cap |
-| Shift a ten | 43 as 40 and 3, then 30 and 13; "second most important tool after subitizing" | None | Differs; an omission |
+| Shift a ten | Regrouping: break a number into tens and ones, then move one ten to the ones, 43 as 40 and 3, then 30 and 13 (R19, R85; his lessons "Shift within 50" and "Shift 10 pro"). To subtract when the ones are too few, 73 is 70 and 3 or 60 and 13 (R86). A grade 1 skill (R101), his "second most important tool" after subitizing (R87). Source: DT, PD (**full text read**); the rules are **plain** | None; not built | Differs; an omission |
 | Tens | One colour for tens, another for ones | Small purple ten frames and a working frame | Matches on colour; small frames are ours |
 | Answering | Expanded form first (30 and 1) | Tens row and ones row; "90 and 4" | Matches in thinking |
+
+**Two things called "shift".** He uses the word for two skills. "Shift left" (section 4) is the make-ten within 20, which adding across 10 builds. Shift a ten (above) is regrouping within 100, which nothing builds. That these are two separate skills, linked only by his use of the word "shift", is an inference: he uses the word broadly (PD: "Shifting. So shifting is everything"), and the rule book gives no statement of his that separates them. Reading "Shift left" as the make-ten is also an inference, from what he says while demonstrating. No screens of those lessons have been supplied (rules Q24).
 
 ## 7. Sequence
 
 - **Kindergarten**: within 5 and 10, all ways to make 10, teens by the end of the year. We match on those. He also subitizes to 100, compares and counts; we don't.
-- **Grade 1**: add to 20 with make-ten, subtract across 10, then add and subtract within 100. We match except for subtraction within 100, shift-a-ten and word problems.
+- **Grade 1**: add to 20 with make-ten, subtract across 10, then add and subtract within 100. We match except for subtraction within 100, shift a ten (regrouping) and word problems.
 - **Catching up**: a child behind in kindergarten stays behind. Our grade 1 child starts with a kindergarten placement check, which fits.
 
 ## 8. What he warns against
@@ -146,9 +149,9 @@ Layout cautions, for the originality rule, not as goals:
 | 8 | Add a real-cubes step in the grown-up routine when a skill first appears | Small | No |
 | 9 | Introduce "part", "total" and "number bond" aloud | Small to medium | No. **Done for "part" and "total"** (89f5814); "number bond" is not said |
 | 10 | Add total-first equations (14 = 8 + 6) | Small | No |
-| 11 | Subtraction within 100 and shift-a-ten | Large | Yes: ADR 0001 caps grade 1 at adding within 100 |
+| 11 | Subtraction within 100 (R81) and shift a ten, the regrouping of section 6 (R85, R86) | Large | Yes: ADR 0001 caps grade 1 at adding within 100 |
 | 12 | Subitize past 20 in kindergarten | Medium | Yes: ADR 0001 caps kindergarten |
 | 13 | Correct the design doc's claim that flash durations "rest on his practice" | Small | No. **Done** (c67c87b) |
-| 14 | Owner looks at his "Shift left" screens to settle the two-frame orientation | Small | No |
+| 14 | If screens of his "Shift left" lessons are supplied (none are, rules Q24), the owner looks at them to settle the two-frame orientation. The lessons themselves need no change: adding across 10 builds their make-ten (section 4) | Small | No |
 
 Not recommended: timing answers, or copying his Start/More/Total box or any worksheet page layout. (The joined bond itself is standard notation, drawn the way he draws it: ADR 0010.)

@@ -265,6 +265,14 @@ describe('the other way: what it can present', () => {
     expect(canPresent({ ...first(9, 6), skill: SKILL })).toBe(false);
     expect(canPresent({ ...other(9, 6), skill: 'g1-add-across-10' })).toBe(false);
     expect(canPresent({ ...other(9, 6), fact: { kind: 'add', a: 7, b: 7, split: 'first' }, expected: [3, 14] })).toBe(false);
+    // A part of 6 or more is not this skill's (owner decision, 2026-11-11), at any stage, even with its right answer key.
+    for (const [a, b] of [[7, 4], [8, 4], [9, 4], [8, 3], [9, 3], [9, 2]] as const) {
+      for (const stage of STAGES) {
+        const q = buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
+        const expected = stage === 'counters' ? [10 - b, a + b] : stage === 'missing' ? [a] : [a + b];
+        expect(canPresent({ ...q, skill: SKILL, itemKey: `add:${a}+${b}:split-first`, fact: { kind: 'add', a, b, split: 'first' }, expected }), `${a} + ${b} ${stage}`).toBe(false);
+      }
+    }
     expect(canPresent({ ...other(9, 6), expected: [1, 15] })).toBe(false);
     expect(canPresent({ ...other(9, 6, 'missing'), expected: [6] })).toBe(false);
     expect(canPresent({ ...other(9, 6), flashMs: 1000 })).toBe(false);

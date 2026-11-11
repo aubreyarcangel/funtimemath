@@ -21,6 +21,7 @@ import {
   factsForSkill,
   getSkill,
   planSession,
+  recordAnswer,
   seededRng,
   serialize,
   DEFAULTS,
@@ -59,9 +60,22 @@ describe('adding across 10 the other way: the skill and when it opens', () => {
     const def = getSkill(OTHER);
     expect(def).toMatchObject({ grade: '1', game: 'make-ten-mover', prerequisites: [FIRST], prerequisiteStage: 'missing', speed: false, frame: getSkill(FIRST).frame, flashCounters: false });
     expect(def.stages).toEqual(getSkill(FIRST).stages);
-    // In teaching order, straight after the first way: both belong to adding within 20.
-    const ids = SKILLS.map((d) => d.id);
-    expect(ids.indexOf(OTHER)).toBe(ids.indexOf(FIRST) + 1);
+    // Last of the Make-ten mover skills (owner decision, 2026-11-11), so it is the session's focus once open.
+    expect(SKILLS.filter((d) => d.game === 'make-ten-mover').map((d) => d.id).at(-1)).toBe(OTHER);
+    expect(SKILLS.at(-1)!.id).toBe(OTHER);
+  });
+
+  it('once open it is the session\'s focus, even while a later-listed skill before it is in practice', () => {
+    // The first way secure, and the next ten and subtracting open at counters (they open from its counters stage).
+    const s = passAllGates(sparkleAdding(), FIRST, SUPPORT, NOW);
+    for (const id of ['g1-subtract-across-10', 'g1-next-ten'] as const) expect(s.skills[id]!.stages.counters!.status, id).toBe('practice');
+    for (let seed = 1; seed <= 20; seed++) {
+      const qs = planSession(s, 'make-ten-mover', NOW, seededRng(seed)).steps.flatMap((st) => (st.type === 'question' && st.meta.kind === 'practice' ? [st.question] : []));
+      // Every question but the review slots (every third) is the other way's counters stage.
+      const focus = qs.filter((_, i) => i % 3 !== 2);
+      expect(focus.length, `seed ${seed}`).toBeGreaterThan(0);
+      for (const q of focus) expect(`${q.skill}/${q.stage}`, `seed ${seed}`).toBe(`${OTHER}/counters`);
+    }
   });
 
   it('stays locked until every support stage of the first way has passed the accuracy gate', () => {
@@ -130,14 +144,19 @@ describe('adding across 10 the other way: when the first way slips after it has 
 });
 
 describe('adding across 10 the other way: which facts it asks', () => {
-  it('a and b from 2 to 9, a + b over 10, as the first way, but never a double: there the two ways are one move', () => {
+  it('a and b from 2 to 9, a + b over 10, never a double, and the part moved at most 5 (owner decision): 26 facts', () => {
     const facts = factsForSkill(OTHER) as readonly AddFact[];
     expect(facts.every((f) => f.kind === 'add' && f.split === 'first')).toBe(true);
     const pairs = facts.map((f) => `${f.a}+${f.b}`);
     const expected: string[] = [];
-    for (let a = 2; a <= 9; a++) for (let b = 2; b <= 9; b++) if (a + b > 10 && a !== b) expected.push(`${a}+${b}`);
+    for (let a = 2; a <= 9; a++) for (let b = 2; b <= 9; b++) if (a + b > 10 && a !== b && 10 - b <= 5) expected.push(`${a}+${b}`);
     expect(pairs).toEqual(expected);
-    expect(facts).toHaveLength(32);
+    expect(facts).toHaveLength(26);
+    // The six with a part of 6 or more are not asked.
+    for (const gone of ['7+4', '8+4', '9+4', '8+3', '9+3', '9+2']) expect(pairs).not.toContain(gone);
+    // How many facts move each size of part: 1 to 5.
+    const bySize = [1, 2, 3, 4, 5].map((n) => facts.filter((f) => 10 - f.b === n).length);
+    expect(bySize).toEqual([7, 6, 5, 4, 4]);
     // Both orders: 9 + 6 (the part moves to the smaller number, his example) and 4 + 9 (the issue's).
     expect(pairs).toContain('9+6');
     expect(pairs).toContain('4+9');
@@ -195,6 +214,23 @@ describe('saves from before the other way still load', () => {
     const s = deserialize(oldSave(passAllGates(sparkleAdding(), FIRST, SUPPORT, NOW)));
     expect(s.skills[OTHER]!.stages.counters!.status).toBe('practice');
     expect(s.skills[OTHER]!.placement).toBeNull();
+  });
+
+  it('a save holding a fact no longer asked (9 + 2, a part of 8) loads; that drop is let go and nothing else changes', () => {
+    // The skill never shipped with these facts, so no real save holds them; this checks nothing would break if one did.
+    const s = passGate(passAllGates(sparkleAdding(), FIRST, SUPPORT, NOW), OTHER, 'counters', NOW);
+    const raw = JSON.parse(serialize(s));
+    raw.itemDrops = [
+      { skill: OTHER, itemKey: 'add:9+2:split-first', homeStage: 'blank', shownAt: 'counters', fact: { kind: 'add', a: 9, b: 2, split: 'first' } },
+      { skill: OTHER, itemKey: 'add:9+6:split-first', homeStage: 'blank', shownAt: 'counters', fact: { kind: 'add', a: 9, b: 6, split: 'first' } },
+    ];
+    const loaded = deserialize(JSON.stringify(raw));
+    expect(loaded.itemDrops.map((d) => d.itemKey)).toEqual(['add:9+6:split-first']);
+    expect(loaded.skills).toEqual(s.skills);
+    // An answer recorded under that key still counts toward the stage and drops nothing.
+    const after = recordAnswer(loaded, { skill: OTHER, stage: 'blank', itemKey: 'add:9+2:split-first', firstTryCorrect: false, kind: 'practice', muted: false, responseMs: 1 }, NOW).state;
+    expect(after.skills[OTHER]!.stages.blank!.window).toEqual([false]);
+    expect(after.itemDrops).toEqual(loaded.itemDrops);
   });
 
   it('a child whose grade was complete is no longer complete: the new skill is untouched; every other skill is still solid', () => {

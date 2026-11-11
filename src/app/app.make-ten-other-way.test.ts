@@ -161,12 +161,12 @@ describe('Make-ten mover the other way, in the running app', () => {
       return seen;
     }
 
-    it('blank, numerals and missing: the picture\'s markup is the same for 9 + 6, 4 + 9, 7 + 5, 8 + 3 and 9 + 2, asked and after an unhelped miss, with no counter', async () => {
+    it('blank, numerals and missing: the picture\'s markup is the same for 9 + 6, 4 + 9, 7 + 5, 6 + 5 and 2 + 9, asked and after an unhelped miss, with no counter', async () => {
       for (const stage of ['blank', 'numerals', 'missing'] as const) {
         const first = await pictures(other(9, 6, stage));
         expect(first.length, stage).toBeGreaterThan(0);
         expect(first.every((html) => html.includes('picture make-ten')), stage).toBe(true);
-        for (const [a, b] of [[4, 9], [7, 5], [8, 3], [9, 2]] as const) expect(await pictures(other(a, b, stage)), `${a} + ${b} ${stage}`).toEqual(first);
+        for (const [a, b] of [[4, 9], [7, 5], [6, 5], [2, 9]] as const) expect(await pictures(other(a, b, stage)), `${a} + ${b} ${stage}`).toEqual(first);
       }
     });
 

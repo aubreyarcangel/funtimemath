@@ -210,7 +210,7 @@ describe('make-ten layout, the other way (rules R72): the first number broken to
   });
 
   it('every fact of the other way: a + b moves exactly as b + a does the first way, with the roles of the two numbers swapped', () => {
-    expect(otherFacts).toHaveLength(32);
+    expect(otherFacts).toHaveLength(26);
     for (const f of otherFacts) {
       const l = layoutMakeTen(f.a, f.b, 'first');
       const mirror = checkLayout(f.b, f.a);

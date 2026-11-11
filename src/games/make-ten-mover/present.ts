@@ -38,7 +38,7 @@
  * question (`QuestionSpec`), never the plan step's meta, so a delayed check
  * looks and sounds exactly like practice until the child answers (tested).
  */
-import { getSkill, type Fact, type QuestionSpec } from '../../engine';
+import { OTHER_WAY_MOST_MOVED, getSkill, type Fact, type QuestionSpec } from '../../engine';
 import {
   BOND_BLANK,
   BOND_UNKNOWN,
@@ -178,9 +178,9 @@ export function canPresent(q: QuestionSpec): boolean {
   // Each subtracting skill is one method (rules R76 to R79).
   if (f.kind === 'subtract' && METHOD_OF[q.skill] !== f.method) return false;
   // Each adding skill is one way (rules R72): the first way never asks the other's move, nor the other the first's.
-  // A double is not the other way: there both ways are one move.
+  // A double is not the other way: there both ways are one move. Nor is a part of more than 5 (owner decision).
   if ((f.kind === 'add' || f.kind === 'add-across') && splitOf(f) !== (SPLIT_OF[q.skill] ?? 'second')) return false;
-  if (f.kind === 'add' && f.split === 'first' && f.a === f.b) return false;
+  if (f.kind === 'add' && f.split === 'first' && (f.a === f.b || 10 - f.b > OTHER_WAY_MOST_MOVED)) return false;
   const first = f.kind === 'next-ten' ? f.n : f.kind === 'subtract' ? f.total : f.a;
   if (first < built.from || first > built.to || first % 10 === 0) return false;
   const shape = shapeOf(q);

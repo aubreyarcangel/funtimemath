@@ -146,10 +146,11 @@ function enumerateFacts(skill: SkillId): Fact[] {
       );
     // The other way: the first number broken to fill the second's ten (rules R72). Never a double:
     // there both ways are the same move (7 + 7: 3 from either 7), so it would not be the other way.
+    // The part moved is at most 5 (owner decision, 2026-11-11): not 9 + 2, 8 of the 9 to the 2.
     case 'g1-add-across-10-other-way':
       return range(2, 9).flatMap((a) =>
         range(2, 9)
-          .filter((b) => a + b > 10 && a !== b)
+          .filter((b) => a + b > 10 && a !== b && 10 - b <= OTHER_WAY_MOST_MOVED)
           .map((b) => ({ kind: 'add', a, b, split: 'first' }) as const),
       );
     // One method per skill, the make 10 strategy first (rules R76 to R79).
@@ -173,6 +174,9 @@ function enumerateFacts(skill: SkillId): Fact[] {
         );
   }
 }
+
+/** The most the other way moves from the first number to the second's ten (owner decision, 2026-11-11). */
+export const OTHER_WAY_MOST_MOVED = 5;
 
 const FACTS = new Map<SkillId, readonly Fact[]>();
 

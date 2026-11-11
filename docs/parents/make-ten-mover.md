@@ -10,7 +10,7 @@ Part of one number moves, as one group, to fill a ten. Then your child says the 
 
 Why it matters: counting on gets the right answer but breaks down for big sums. A child who makes a ten can do 37 + 8 as "37 and 3 is 40, and 5 more".
 
-The game has four parts: **adding across 10** (8 + 6), **adding across 10 the other way** (9 + 6, splitting the 9 instead), **taking away across 10** (14 − 6), and **the next ten** (65 to 70, and 87 + 7).
+The game has four parts: **adding across 10** (8 + 6), **taking away across 10** (14 − 6), **the next ten** (65 to 70, and 87 + 7), and **adding across 10 the other way** (9 + 6, splitting the 9 instead). Taking away and the next ten start once adding across 10 is under way; the other way comes later still, once adding across 10 is secure.
 
 ## 2. What your child sees and does
 
@@ -28,11 +28,11 @@ The game has four parts: **adding across 10** (8 + 6), **adding across 10 the ot
 | Numbers only | 8 + 6 = ☐ | "What's 8 plus 6?" |
 | A missing part | 8 + ☐ = 14 | "The total is 14. One part is 8. What's the other part?" |
 
-**Adding across 10 the other way.** Later, your child splits the *first* number instead. For 9 + 6, the 9 sits in a dashed place and the 6 is on the ten frame. "Here are 9 and 6. What goes with 6 to make 10?" Your child taps 4, and 4 of the 9 move across to fill the 6's frame; 5 are left. "What's a 10 and a 5 called?" The celebration says "6 plus 4 is 10. Then 10 plus 5 is 15. 9 plus 6 is 15." The same four stages are used; at the missing-part stage the first number is the one hidden (☐ + 6 = 15). This way opens only after the first way has passed 9 of 10 at every stage, and from then on it is what the game mostly practises, with some first-way questions mixed in for review; each question uses one way only. At most 5 counters ever move this way, so a sum like 9 + 2 (moving 8 of the 9) is not asked. He teaches it because a child who only ever moves counters onto the bigger number gets stuck when the numbers grow. Which number he splits is our reading of an automatic transcript of one of his talks, so it may be corrected if his own lesson shows otherwise.
-
 **Taking away across 10.** Your child sees 14 on two ten frames ("Here are 14."). After a tap, counters move away in groups and the rest is covered. "14 take away 6. How many are left?" There are three ways, met one at a time: **take to ten** (the 4 ones, then 2 from the ten), **take from the ten** (6 from the ten, add back the 4 left), and **missing part** ("The total is 14. One part is 6. What's the other part?"). Each opens once the one before has passed 9 of 10 at every stage, without waiting for later checks. The game does not name the ways to your child.
 
 **The next ten.** "Here are 65. How many more make 70?" Later, "Here are 87 and 7. What goes with 87 to make 90?" Totals over 20 are tapped as tens and ones on two rows of keys.
+
+**Adding across 10 the other way.** This part comes later, usually after taking away and the next ten have begun. Here your child splits the *first* number instead. For 9 + 6, the 9 sits in a dashed place and the 6 is on the ten frame. "Here are 9 and 6. What goes with 6 to make 10?" Your child taps 4, and 4 of the 9 move across to fill the 6's frame; 5 are left. "What's a 10 and a 5 called?" The celebration says "6 plus 4 is 10. Then 10 plus 5 is 15. 9 plus 6 is 15." The same four stages are used; at the missing-part stage the first number is the one hidden (☐ + 6 = 15). This way opens only after the first way has passed 9 of 10 at every stage. When it opens, sessions concentrate on it for a while: any other part of this game your child is still practising, such as taking away, comes up only now and then, as review, until the other way is learned. Each question uses one way only. At most 5 counters ever move this way, so a sum like 9 + 2 (moving 8 of the 9) is not asked. He teaches it because a child who only ever moves counters onto the bigger number gets stuck when the numbers grow. Which number he splits is our reading of an automatic transcript of one of his talks, so it may be corrected if his own lesson shows otherwise.
 
 ## 3. What happens when they get one wrong
 

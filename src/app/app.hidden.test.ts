@@ -149,6 +149,28 @@ describe('what is said again on return', () => {
   });
 });
 
+describe('an app opened while the page is hidden', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    setHidden(false);
+  });
+
+  it('waits, then speaks when the page first becomes visible', async () => {
+    setHidden(true); // before the app exists: it must start out knowing the page is hidden
+    const { root, speech } = mountApp({ lineMs: LINE_MS });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(speech.texts()).toEqual([]);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(speech.texts()).toEqual(['Hi Rex! Pick a game!']);
+  });
+});
+
 describe('a collection from a newer app', () => {
   beforeEach(() => {
     vi.useFakeTimers();

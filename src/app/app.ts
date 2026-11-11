@@ -188,7 +188,7 @@ export function createApp(deps: AppDeps): void {
     if (!speaker.hasStarted()) speaker.unlock();
   };
   for (const type of ['pointerup', 'touchend', 'click']) doc.addEventListener(type, unlock, { capture: true });
-  let pageHidden = false;
+  let pageHidden = doc.hidden;
   doc.addEventListener('visibilitychange', () => {
     // Some browsers send the same state twice; act only on a real change.
     if (doc.hidden === pageHidden) return;

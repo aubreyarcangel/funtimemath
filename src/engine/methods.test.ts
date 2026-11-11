@@ -6,7 +6,7 @@
  * "Secure" uses the engine's own signals, no new rule: each method is its own
  * skill with the four support stages, and the next method opens once every
  * support stage of the one before has passed its accuracy gate (9 of the last
- * 10 first tries, ADR 0002). No streak, no timing.
+ * 10 first tries, ADR 0002). Nothing new: no timing, no other count.
  */
 import { describe, expect, it } from 'vitest';
 import { SKILLS, createChildState, deserialize, factsForSkill, getSkill, planSession, seededRng, serialize, type SkillId } from './index';

@@ -85,12 +85,24 @@ A two-row grid of ten boxes, five per row, in which counters sit in structured r
 One row of five boxes, used to see 1 to 5 and to anchor on 5.
 
 **Number bond (part-part-total)**:
-A total and two parts that make it, such as 10 as 6 and 4. Includes seeing a total as equal groups ("two groups of four"), without multiplication notation.
-_Avoid_: Fact family
+A total and two parts that make it, such as 10 as 6 and 4. Drawn the standard way: the total in a circle on top, the two parts in smaller circles below, each joined to the total by a line, labelled "total" and "part" while a child is learning it. Said with "total", never "whole": "The total is 10. One part is 6. What's the other part?". Includes seeing a total as equal groups ("two groups of four"), without multiplication notation.
+_Avoid_: Fact family, whole
+
+**Join**:
+A number bond asked the other way: two parts are given and the total is asked ("One part is 2. The other part is 3. What's the total?"). It comes before the missing part in each range.
+_Avoid_: Combine, sum question
+
+**Work**:
+The written steps of a method shown with its picture: the bond of the number broken apart and the two equations in order (8 + 2 = 10, then 10 + 4 = 14; or 14 − 4 = 10, then 10 − 2 = 8). It never shows the number being asked for.
+_Avoid_: Working out, solution
 
 **Make-ten**:
 Moving part of one number to fill a ten, then naming the total (8 + 6 becomes 10 + 4).
 _Avoid_: Bridging, carrying
+
+**Make 10 strategy (subtracting)**:
+His name for taking away across 10 by first taking the ones to reach 10, then the rest from the ten (14 − 6: 14 − 4 = 10, then 10 − 2 = 8). The first subtracting method a child meets; the other two (take from ten, missing part) have no name for the child.
+_Avoid_: Naming the other ways to the child
 
 **Tens colour / ones colour**:
 The two counter colours every game shares. A full ten is drawn in the tens colour only beside more ones; every other counter, a single full frame included, is in the ones colour.

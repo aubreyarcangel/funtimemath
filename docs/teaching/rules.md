@@ -147,7 +147,7 @@ Lines that already match: "How many" (41), "How many more make N" (42, 47, 55), 
 | R61 | A teen's go-to bond is expanded form: 13 is 10 and 3. | PD "go-to number bond for 13, 10 and three" | plain |
 | R62 | A frame can be read as equal groups both ways (2 groups of 4, 4 groups of 2). Show both directions early. | DT "horizontal and vertical from the very beginning" | plain |
 
-Note: the earlier fidelity page ([§9 and change 1](../fidelity/README.md)) says to omit the joining lines. ADR 0010 is later and says the bond is drawn joined. R52 follows the ADR.
+Note: the earlier fidelity page said to omit the joining lines; it was corrected in round 1. ADR 0010 says the bond is drawn joined, and R52 follows the ADR.
 
 ---
 

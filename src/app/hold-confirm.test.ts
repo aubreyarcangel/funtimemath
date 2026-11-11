@@ -56,8 +56,9 @@ describe('a button held to confirm', () => {
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(done).toHaveBeenCalledTimes(1);
-    expect(progress.at(-1)).toBe(1);
-    expect(states).toEqual(['holding', 'done']);
+    // Then it is ready again (if the confirmation was ignored, it must not stay "done").
+    expect(progress.slice(-2)).toEqual([1, 0]);
+    expect(states).toEqual(['holding', 'done', 'idle']);
     pointer(el, 'pointerup');
     await vi.advanceTimersByTimeAsync(MS * 2);
     expect(done).toHaveBeenCalledTimes(1);
@@ -107,6 +108,21 @@ describe('a button held to confirm', () => {
     control.cancel();
     await vi.advanceTimersByTimeAsync(MS * 2);
     expect(done).not.toHaveBeenCalled();
+  });
+
+  it('works where pointer capture throws; a finger moved off it then ends the hold', async () => {
+    const { el, done } = setup();
+    el.setPointerCapture = () => {
+      throw new DOMException('no capture', 'NotFoundError');
+    };
+    pointer(el, 'pointerdown');
+    await vi.advanceTimersByTimeAsync(1000);
+    pointer(el, 'pointerleave');
+    await vi.advanceTimersByTimeAsync(MS * 2);
+    expect(done).not.toHaveBeenCalled();
+    pointer(el, 'pointerdown');
+    await vi.advanceTimersByTimeAsync(MS);
+    expect(done).toHaveBeenCalledTimes(1);
   });
 
   it('takes no callout or menu on a long press', () => {

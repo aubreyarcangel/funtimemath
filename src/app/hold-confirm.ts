@@ -53,6 +53,11 @@ export function holdToConfirm(el: HTMLElement, opts: HoldOptions): HoldControl {
       opts.onProgress(1);
       set('done');
       opts.onDone();
+      // Ready again: if the confirmation was ignored (or the button is still on screen), it must not stay "done".
+      if (state === 'done') {
+        opts.onProgress(0);
+        set('idle');
+      }
     }, opts.ms);
   };
   const cancel = () => {

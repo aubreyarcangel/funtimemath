@@ -19,6 +19,26 @@ export function svg(viewBox: string, fit: string, body: string, extra: Attrs = {
   return `<svg viewBox="${viewBox}" preserveAspectRatio="${fit}" aria-hidden="true" focusable="false"${attrs(extra)}>${tight}</svg>`;
 }
 
+/** Gradient stops: [offset, colour] or [offset, colour, opacity]. */
+type Stop = readonly [number, string] | readonly [number, string, number];
+const stops = (list: readonly Stop[]) =>
+  list.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a === undefined ? '' : ` stop-opacity="${a}"`}/>`).join('');
+
+/** A radial gradient lit from the upper left (the style's soft modelling). */
+export function radial(id: string, list: readonly Stop[], at: Attrs = { cx: 0.45, cy: 0.32, r: 0.72, fx: 0.4, fy: 0.22 }): string {
+  return `<radialGradient id="${id}"${attrs(at)}>${stops(list)}</radialGradient>`;
+}
+
+export function linear(id: string, list: readonly Stop[], at: Attrs = { x1: 0, y1: 0, x2: 0, y2: 1 }): string {
+  return `<linearGradient id="${id}"${attrs(at)}>${stops(list)}</linearGradient>`;
+}
+
+/** A four-pointed sparkle with soft, curved sides (the characters' style). */
+export function twinkle(x: number, y: number, r: number, fill: string): string {
+  const k = r * 0.2;
+  return `<path fill="${fill}" d="M${x} ${y - r}Q${x + k} ${y - k} ${x + r} ${y}Q${x + k} ${y + k} ${x} ${y + r}Q${x - k} ${y + k} ${x - r} ${y}Q${x - k} ${y - k} ${x} ${y - r}Z"/>`;
+}
+
 /** A puffy cloud with a soft, flat-bottomed shadow under it. Centred on x, y. */
 export function cloud(x: number, y: number, s: number, fill = '#ffffff', under = '#cfe3f5', opacity = 0.95): string {
   const puffs = (dy: number, colour: string) =>

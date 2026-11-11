@@ -50,18 +50,33 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('the %s world', (_id, theme
     selfContained(happy);
   });
 
-  it('draws characters and the egg with no ids, so many can share a page', () => {
-    for (const markup of [world.character('calm'), world.character('happy'), world.egg]) {
-      expect(markup).not.toMatch(/\bid="/);
+  it('draws characters and the egg with no outlines, and gradients of their own', () => {
+    for (const markup of [world.character('calm'), world.character('happy'), world.egg, world.left, world.right]) {
       selfContained(markup);
+      const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]!);
+      // Every id is the theme's, and every gradient used is defined in the same drawing.
+      for (const id of ids) expect(id.startsWith(`${theme.id}-`)).toBe(true);
+      for (const [, ref] of markup.matchAll(/url\(#([^)]+)\)/g)) expect(ids).toContain(ref);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+    // The style has no outlines: no dark stroke goes round a shape.
+    for (const markup of [world.character('calm'), world.character('happy'), world.egg]) {
+      for (const [, colour] of markup.matchAll(/stroke="(#[0-9a-f]{6})"/gi)) {
+        const tag = markup.slice(markup.lastIndexOf('<', markup.indexOf(`stroke="${colour}"`)), markup.indexOf('>', markup.indexOf(`stroke="${colour}"`)));
+        expect(tag, 'a stroke is only a line inside a shape: fill="none"').toMatch(/fill="none"|<g fill="none"/);
+      }
     }
   });
 
-  it('draws a creature in the colours it is given', () => {
-    const family = theme.hatchlingFamilies[0]!.colours;
-    const drawn = world.character('happy', family);
-    expect(drawn).toContain(family.body);
-    expect(drawn).not.toBe(world.character('happy'));
+  it('draws a creature in the colours it is given, its tones made from them', () => {
+    for (const family of theme.hatchlingFamilies) {
+      const drawn = world.character('happy', family.colours);
+      expect(drawn).toContain(family.colours.body);
+      expect(drawn).toContain(family.colours.accent);
+      expect(drawn).not.toBe(world.character('happy'));
+      // None of the character's own body tones are left behind.
+      expect(drawn).not.toContain(world.colours.body);
+    }
   });
 
   it('gives every hatchling its family’s colours and every mastery creature the mastery colours', () => {

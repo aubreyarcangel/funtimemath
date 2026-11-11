@@ -23,7 +23,7 @@ export const unicorns: Theme = {
   hatchlingFamilies: [
     {
       id: 'moonhooves',
-      colours: { body: '#e6defc', shade: '#7a62b8', belly: '#f6f0ff', accent: '#8f7cf0' },
+      colours: { body: '#e2dcff', belly: '#f6f2ff', accent: '#a99cff' },
       name: 'the Moonhooves',
       members: [
         c('glimmer', 'Glimmer the Moonhoof', '🦄', '#e3e4f7', '🌙'),
@@ -34,7 +34,7 @@ export const unicorns: Theme = {
     },
     {
       id: 'cloudmanes',
-      colours: { body: '#f2f9ff', shade: '#6a94c4', belly: '#ffffff', accent: '#8fd0ff' },
+      colours: { body: '#eaf6ff', belly: '#ffffff', accent: '#8fd8ff' },
       name: 'the Cloudmanes',
       members: [
         c('dewdrop', 'Dewdrop the Cloudmane', '🦄', '#e4f1f8', '☁️'),
@@ -45,7 +45,7 @@ export const unicorns: Theme = {
     },
     {
       id: 'starhorns',
-      colours: { body: '#fff3c4', shade: '#b0862a', belly: '#fffbe6', accent: '#ffb84a' },
+      colours: { body: '#fff4cf', belly: '#fffbea', accent: '#ffc27a' },
       name: 'the Starhorns',
       members: [
         c('comet', 'Comet the Starhorn', '🦄', '#f6efd2', '⭐'),
@@ -56,7 +56,7 @@ export const unicorns: Theme = {
     },
     {
       id: 'petaltails',
-      colours: { body: '#ffe1ee', shade: '#c0608e', belly: '#fff3f8', accent: '#ff7fae' },
+      colours: { body: '#ffe6f1', belly: '#fff6fa', accent: '#ff9fcf' },
       name: 'the Petaltails',
       members: [
         c('petal', 'Petal the Petaltail', '🦄', '#f7e1ea', '🌸'),

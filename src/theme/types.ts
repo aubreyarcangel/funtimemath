@@ -8,22 +8,25 @@
 /** How the theme's character stands: calm while a question is asked, happy when it cheers. */
 export type Pose = 'calm' | 'happy';
 
-/** The colours a creature of the theme's kind is drawn in. */
+/**
+ * The base colours a creature of the theme's kind is drawn in. Every other tone
+ * (highlights, rims, far limbs, eyes, mouth) is derived from these, so any
+ * family can be drawn in the same soft, outline-free style.
+ */
 export interface Colours {
   readonly body: string;
-  /** Outline and shading. */
-  readonly shade: string;
   /** Belly or muzzle. */
   readonly belly: string;
-  /** Spikes, or mane and tail. */
+  /** Back plates, or mane and tail. */
   readonly accent: string;
 }
 
 /**
  * The world around the maths: original inline SVG, drawn behind everything and
  * never over a picture. Every layer is a complete, still <svg> (nothing in it
- * animates by itself; the stylesheet decides what may move, and when). Scene
- * ids are prefixed with the theme id; characters and eggs carry no ids.
+ * animates by itself; the stylesheet decides what may move, and when). Ids
+ * (gradients) are prefixed with the theme id; the app makes them unique for
+ * each copy on screen, so one creature can appear many times in many colours.
  */
 export interface World {
   /** The sky's top and horizon colours. */

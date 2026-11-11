@@ -79,6 +79,22 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 @keyframes pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 @keyframes hop { 50% { transform: translateY(-14px); } }
 
+/* Bond builder */
+.bond-builder { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.bb-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; min-height: 0; position: relative; }
+.split-tap { border: 0; background: transparent; padding: 12px; border-radius: 28px; touch-action: manipulation; }
+.split-tap:active { background: rgba(0,0,0,.05); }
+.picture.split.five-frame svg { width: min(80vw, 900px); }
+.picture.split.ten-frame svg { width: min(84vw, 940px); }
+.bb-total { font-size: clamp(56px, 11vmin, 120px); font-weight: 800; }
+/* The part moves out as one group, away from the rest, while the question is presented. */
+.split .moving { animation-name: split-out; animation-timing-function: ease-out; animation-fill-mode: both; }
+@keyframes split-out { from { transform: translateX(580px); } to { transform: translateX(0); } }
+.bond-numerals { display: grid; grid-template-columns: repeat(2, auto); gap: 4vh 8vw; justify-items: center; font-size: clamp(56px, 11vmin, 120px); font-weight: 800; }
+.bond-numerals .whole { grid-column: 1 / span 2; min-width: 1.6em; text-align: center; border: 6px solid var(--ink); border-radius: 999px; padding: 0.1em 0.4em; }
+.bond-numerals .parts { display: contents; }
+.bond-numerals .tok.num { min-width: 1.4em; text-align: center; border: 6px solid var(--ink); border-radius: 999px; padding: 0.1em 0.3em; }
+
 .pad { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; min-height: 100px; }
 .pad.off { visibility: hidden; }
 .pad-row { display: flex; gap: 8px; justify-content: center; }

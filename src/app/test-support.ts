@@ -138,6 +138,30 @@ export function blankQuestion(count: number): QuestionSpec {
   return seeQuestion({ count, stage: 'blank', showCounters: false, flashMs: null, expected: [5 - count], needsHearing: true });
 }
 
+/** A number bond question: `total` is `part` and how many? Defaults to the counters stage of the skill the total belongs to. */
+export function bondQuestion(over: Partial<QuestionSpec> & { total: number; part: number }): QuestionSpec {
+  const { total, part, ...rest } = over;
+  return {
+    skill: total <= 5 ? 'k-split-to-5' : 'k-split-to-10',
+    stage: 'counters',
+    itemKey: `bond:${total}=${part}+?`,
+    fact: { kind: 'bond', total, part },
+    frame: total <= 5 ? 'five-frame' : 'ten-frame',
+    showCounters: true,
+    flashMs: null,
+    equation: 'none',
+    expected: [total - part],
+    needsHearing: false,
+    makeTen: null,
+    ...rest,
+  };
+}
+
+/** Whether the split picture's part is on screen (`[data-group="visible"]`). */
+export function splitVisible(root: HTMLElement): boolean {
+  return root.querySelector('[data-group="visible"]')?.getAttribute('visibility') === 'visible';
+}
+
 export function qstep(question: QuestionSpec, kind: AnswerKind = 'practice'): PlanStep {
   const helped = kind === 'practice' || kind === 'warmup';
   return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };

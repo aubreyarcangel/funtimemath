@@ -4,8 +4,9 @@
  * renders the session runner's states and says their prompts.
  */
 import type { GameId } from '../engine';
-import type { RunnerState } from '../session';
+import type { PresentSteps, RunnerState } from '../session';
 import type { Utterance } from '../voice';
+import { bondBuilder } from './bond-builder';
 import { flashFrame } from './flash-frame';
 import type { Decor } from './shared/view';
 
@@ -18,12 +19,17 @@ export interface GameModule {
   readonly name: Utterance;
   /** The hub tile's picture. */
   tile(doc: Document): Element;
+  /**
+   * Steps that present a question before it is asked (for example, tap the
+   * counters to split them). Read only from the question. None if omitted.
+   */
+  readonly presentSteps?: PresentSteps;
   /** What to say on entering the runner's current state; also what the repeat button says. */
   prompt(runner: RunnerState): Utterance | null;
   render(doc: Document, runner: RunnerState, decor: GameDecor): HTMLElement;
 }
 
-export const GAME_MODULES: readonly GameModule[] = [flashFrame];
+export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder];
 
 export const BUILT_GAMES: readonly GameId[] = GAME_MODULES.map((g) => g.id);
 

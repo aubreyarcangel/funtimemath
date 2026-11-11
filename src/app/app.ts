@@ -412,6 +412,21 @@ export function createApp(deps: AppDeps): void {
         if (still(run)) dispatch({ type: 'next', now: now() });
       };
       switch (phase.kind) {
+        case 'present': {
+          // A step the game declared, before the question is asked: a tap the
+          // child makes (untimed; see the click handler), or a short settle.
+          const q = runner.step?.type === 'question' ? runner.step.question : null;
+          const current = q ? runner.presentSteps(q)[phase.step] : undefined;
+          if (prompt) void sayPrompt(prompt);
+          if (current?.kind === 'wait') {
+            afterPaint(() =>
+              later(current.ms, () => {
+                if (still(run)) dispatch({ type: 'presented', now: now() });
+              }),
+            );
+          }
+          return;
+        }
         case 'ready': {
           // The picture never appears over a prompt still being said.
           if (prompt) await promptFinished(sayPrompt(prompt));
@@ -455,7 +470,15 @@ export function createApp(deps: AppDeps): void {
     };
 
     main.addEventListener('click', (e) => {
-      const b = (e.target as Element).closest<HTMLElement>('.num-btn');
+      const target = e.target as Element;
+      const phase = play.runner.phase;
+      if (phase.kind === 'present' && target.closest('[data-present]')) {
+        const st = play.runner.step;
+        const current = st?.type === 'question' ? play.runner.presentSteps(st.question)[phase.step] : undefined;
+        if (current?.kind === 'tap') dispatch({ type: 'presented', now: now() });
+        return;
+      }
+      const b = target.closest<HTMLElement>('.num-btn');
       if (b?.dataset.value !== undefined) dispatch({ type: 'tap', value: Number(b.dataset.value), now: now() });
     });
     // Back from the background: a flash may not have been seen, so present it again.
@@ -557,5 +580,6 @@ function offScreenArt(kind: OffScreenKind, fact: Fact): string {
   const icon = kind === 'fingers' ? '🖐️' : kind === 'cubes' ? '🧊' : '🗣️';
   if (fact.kind === 'teen') return `${icon} 10 + ${fact.ones}`;
   if (fact.kind === 'see') return `${icon} ${fact.count} → ${fact.target}`;
+  if (fact.kind === 'bond') return `${icon} ${fact.total} = ${fact.part} + ?`;
   return icon;
 }

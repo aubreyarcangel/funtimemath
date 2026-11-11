@@ -243,11 +243,15 @@ describe('subtracting across 10: the pictures', () => {
           prev.taken.forEach((row, r) => row.forEach((c, col) => c !== 'empty' && still.push(pos('taken', { row: r, col }))));
           for (const m of g.moves) {
             const [a, b] = [pos(g.from, m.from), pos('taken', m.to)];
+            // The closest the counter comes to any still one, found first and checked once: an expect
+            // for every point of every path (millions) made this test slow enough to time out under load.
+            let closest = Infinity;
             for (let k = 0; k <= 200; k++) {
               const t = k / 200;
               const p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-              for (const q of still) expect(Math.hypot(p[0]! - q[0], p[1]! - q[1])).toBeGreaterThanOrEqual(1 - 1e-9);
+              for (const q of still) closest = Math.min(closest, Math.hypot(p[0]! - q[0], p[1]! - q[1]));
             }
+            expect(closest, `${l.total} − ${l.take} by ${l.method}, gap ${gap}`).toBeGreaterThanOrEqual(1 - 1e-9);
           }
           prev = g.after;
         }

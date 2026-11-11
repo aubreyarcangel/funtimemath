@@ -27,10 +27,10 @@ describe('game registry', () => {
     for (const g of GAME_MODULES) expect(BUILT_GAMES.includes(g.id) !== IN_PROGRESS_GAMES.includes(g.id), g.id).toBe(true);
   });
 
-  it('Make-ten mover presents all its skills: adding across 10, subtracting across 10 by each method in turn, the next ten and adding across it', () => {
+  it('Make-ten mover presents all its skills: adding across 10 both ways, subtracting across 10 by each method in turn, the next ten and adding across it', () => {
     const mod = gameModule('make-ten-mover')!;
     const skills = SKILLS.filter((s) => s.game === 'make-ten-mover').map((s) => s.id);
-    expect(skills).toEqual(['g1-add-across-10', 'g1-subtract-across-10', 'g1-subtract-from-ten', 'g1-subtract-missing-part', 'g1-next-ten', 'g1-add-across-next-ten']);
+    expect(skills).toEqual(['g1-add-across-10', 'g1-subtract-across-10', 'g1-subtract-from-ten', 'g1-subtract-missing-part', 'g1-next-ten', 'g1-add-across-next-ten', 'g1-add-across-10-other-way']);
     for (const skill of skills) {
       const all = questions('make-ten-mover').filter((q) => q.skill === skill);
       expect(all.length, skill).toBeGreaterThan(0);

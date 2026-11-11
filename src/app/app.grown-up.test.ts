@@ -150,7 +150,7 @@ describe('the progress screen is read only', () => {
     expect(text(screen.querySelector('.topbar .gu-title'))).toBe('Sparkle’s progress');
     const view = progressView(adultSummary(state, NOW), '1', 'Sparkle');
     const rows = [...screen.querySelectorAll('tbody tr.gu-row')];
-    expect(rows).toHaveLength(16);
+    expect(rows).toHaveLength(skillsForGrade('1').length); // every skill of the grade, however many there are
     expect([...screen.querySelectorAll('tbody tr.gu-group')].map(text)).toEqual(['Kindergarten skills', 'Grade 1 skills']);
     const want = view.groups.flatMap((g) => g.rows);
     rows.forEach((r, i) => {
@@ -280,11 +280,12 @@ describe('the grade setting', () => {
     expect(data.get(colKey('rex'))).toBe(COLLECTION('rex'));
     expect(tiles(root)).toEqual(hubGames(up, NOW, BUILT_GAMES).games);
     expect(tiles(root)).not.toContain('make-ten-mover');
-    // The menu now says grade 1, and the progress screen lists 16 skills.
+    // The menu now says grade 1, and the progress screen lists every grade 1 skill, kindergarten ones included.
     await openMenu(root);
     expect(text(root.querySelector('.gu-sub'))).toBe('Rex · Grade 1');
     go(root, 'progress');
-    expect(root.querySelectorAll('tbody tr.gu-row')).toHaveLength(16);
+    expect([...root.querySelectorAll('tbody tr.gu-row')].map((r) => r.getAttribute('data-skill'))).toEqual(adultSummary(up, NOW).skills.map((s) => s.skill));
+    expect(root.querySelectorAll('tbody tr.gu-row')).toHaveLength(skillsForGrade('1').length);
     back(root);
 
     // Back again: nothing deleted, grade 1 put away.

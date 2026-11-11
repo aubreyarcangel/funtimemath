@@ -34,6 +34,8 @@ const NAMES: Record<GameId, string> = { 'flash-frame': 'Flash frame', 'bond-buil
 const gameName = (g: GameId) => NAMES[g];
 const built = BUILT_GAMES;
 const rexMidway = () => rexMidwayAt(NOW);
+/** How many grade 1 skills there are, from the skill model (it grows as skills are added). */
+const G1_COUNT = SKILLS.filter((d) => d.grade === '1').length;
 
 /** Every stage of every skill of the profile's grade mastered (and placements passed). */
 function allMastered(state: ChildState, now = NOW): ChildState {
@@ -69,12 +71,15 @@ describe('the words for parents', () => {
 });
 
 describe('the progress screen’s rows: only what adultSummary returns', () => {
-  it('a new grade 1 child: two groups of 8, kindergarten skills waiting for their quick questions, grade 1 skills not open', () => {
+  it('a new grade 1 child: a kindergarten group and a grade 1 group, kindergarten skills waiting for their quick questions, grade 1 skills not open', () => {
     const v = progressView(adultSummary(createChildState('sparkle'), NOW), '1', 'Sparkle');
     expect(v.title).toBe('Sparkle’s progress');
     expect(v.banner).toBeNull();
     expect(v.groups.map((g) => g.heading)).toEqual(['Kindergarten skills', 'Grade 1 skills']);
-    expect(v.groups.map((g) => g.rows.length)).toEqual([8, 8]);
+    expect(v.groups.map((g) => g.rows.map((r) => r.skill))).toEqual([
+      skillsForGrade('K').map((d) => d.id),
+      SKILLS.filter((d) => d.grade === '1').map((d) => d.id),
+    ]);
     for (const r of v.groups[0]!.rows) {
       expect(r.rating).toBe('untouched');
       expect(r.workingOn).toEqual({ stage: null, how: 'Quick questions waiting' });
@@ -84,7 +89,7 @@ describe('the progress screen’s rows: only what adultSummary returns', () => {
     expect(v.note).toBe(`Nothing played yet. Grade 1 starts with ${DEFAULTS.placementLength} quick questions on each kindergarten skill, to see what is known already.`);
   });
 
-  it('a new kindergarten child: one list of 8, the first skill open at its first stage', () => {
+  it('a new kindergarten child: one list of every kindergarten skill, the first skill open at its first stage', () => {
     const v = progressView(adultSummary(createChildState('rex'), NOW), 'K', 'Rex');
     expect(v.groups).toHaveLength(1);
     expect(v.groups[0]!.heading).toBeNull();
@@ -147,7 +152,7 @@ describe('the grade panel’s lines are worked out from the real state, and are 
     expect(c.confirm).toBe('Yes, move up');
     expect(c.stays).toEqual(['Everything Rex has done so far.', 'Kindergarten skills Rex has tried carry on as they are.', 'Eggs and creatures Rex has earned.']);
     expect(c.changes).toEqual([
-      '8 grade 1 skills are added. 1 can be played now (See numbers to 20 on two frames); the others follow one by one, as the skills they build on are going well.',
+      `${G1_COUNT} grade 1 skills are added. 1 can be played now (See numbers to 20 on two frames); the others follow one by one, as the skills they build on are going well.`,
       `1 kindergarten skill Rex has not tried yet starts with ${DEFAULTS.placementLength} quick questions, to see if Rex knows it already (Split numbers 6 to 10).`,
       'Make-ten mover joins the games once its first skill can be played.',
       'Numbers go up to 20, and to 100 in the next-ten skills.',
@@ -163,7 +168,6 @@ describe('the grade panel’s lines are worked out from the real state, and are 
       expect(after.skills[def.id], def.id).toEqual(before.skills[def.id]); // carry on as they are
     }
     const g1 = SKILLS.filter((d) => d.grade === '1');
-    expect(g1).toHaveLength(8);
     const open = g1.filter((d) => Object.values(after.skills[d.id]!.stages).some((t) => t.status !== 'locked')).map((d) => d.id);
     expect(open).toEqual(['g1-see-to-20']);
     expect(after.itemDrops).toEqual(before.itemDrops);
@@ -174,7 +178,7 @@ describe('the grade panel’s lines are worked out from the real state, and are 
     const c = gradeChange(createChildState('rex'), 'Rex', built, gameName);
     expect(c.stays).toEqual(['Everything Rex has done so far.', 'Eggs and creatures Rex has earned.']);
     expect(c.changes).toEqual([
-      '8 grade 1 skills are added. They follow one by one, as the skills they build on are going well.',
+      `${G1_COUNT} grade 1 skills are added. They follow one by one, as the skills they build on are going well.`,
       `Rex has not tried any kindergarten skill yet: each starts with ${DEFAULTS.placementLength} quick questions, to see what Rex knows already.`,
       // A new Rex has only Flash frame; Bond builder's quick questions open it at once.
       'Bond builder joins the games now.',

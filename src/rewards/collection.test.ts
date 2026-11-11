@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMemoryStorage, seededRng, type EngineEvent } from '../engine';
+import { SKILLS, createMemoryStorage, seededRng, type EngineEvent, type SkillId } from '../engine';
 import {
   CollectionLoadError,
   applyEvents,
@@ -129,5 +129,32 @@ describe('collection saves', () => {
 
   it('fills in lists missing from a save', () => {
     expect(parseCollection(JSON.stringify({ version: 1, profileId: 'rex' }), 'rex')).toEqual(emptyCollection('rex'));
+  });
+});
+
+describe('a new skill, wherever it sits in the skill list, changes no creature an existing skill earns', () => {
+  // The skill list before adding across 10 the other way, in its order.
+  const BEFORE = [
+    'k-see-to-5', 'k-see-6-to-10', 'k-more-to-10', 'k-join-to-5', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10', 'k-teens',
+    'g1-pairs-to-10', 'g1-see-to-20', 'g1-add-across-10', 'g1-subtract-across-10', 'g1-subtract-from-ten', 'g1-subtract-missing-part',
+    'g1-next-ten', 'g1-add-across-next-ten',
+  ] as const;
+  const twelve: Roster = { hatchlings: ['a'], mastery: Array.from({ length: 12 }, (_, i) => `c${i + 1}`) };
+  const masterAll = (skills: readonly SkillId[], from = emptyCollection('sparkle')) =>
+    applyEvents(from, skills.map((skill, i): EngineEvent => ({ type: 'skillMastered', skill, day: 100 + i })), twelve).collection;
+
+  it('the existing skills keep their order in the list, with the new one only added', () => {
+    expect(SKILLS.map((d) => d.id).filter((id) => id !== 'g1-add-across-10-other-way')).toEqual(BEFORE);
+  });
+
+  it('a creature is chosen by how many the child has earned, never by the skill\'s place in the list', () => {
+    const before = masterAll(BEFORE).mastery.map((m) => `${m.skill}:${m.creatureId}`);
+    expect(before).toEqual(BEFORE.map((skill, i) => `${skill}:c${(i % 12) + 1}`));
+    // Mastering the new skill after them all: it takes the next creature, and nothing earned changes.
+    const after = masterAll(['g1-add-across-10-other-way'], masterAll(BEFORE));
+    expect(after.mastery.slice(0, BEFORE.length).map((m) => `${m.skill}:${m.creatureId}`)).toEqual(before);
+    expect(after.mastery.at(-1)).toMatchObject({ skill: 'g1-add-across-10-other-way', creatureId: 'c5' });
+    // Mastered first instead, it takes the first creature: the order earned decides, not the list.
+    expect(masterAll(['g1-add-across-10-other-way']).mastery[0]!.creatureId).toBe('c1');
   });
 });

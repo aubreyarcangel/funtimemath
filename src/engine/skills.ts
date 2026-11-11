@@ -33,6 +33,7 @@ export type SkillId =
   | 'g1-pairs-to-10'
   | 'g1-see-to-20'
   | 'g1-add-across-10'
+  | 'g1-add-across-10-other-way'
   | 'g1-subtract-across-10'
   | 'g1-subtract-from-ten'
   | 'g1-subtract-missing-part'
@@ -234,6 +235,22 @@ export const SKILLS: readonly SkillDef[] = [
     prerequisites: ['g1-next-ten'],
     speed: false,
     frame: 'tens-and-ones',
+    flashCounters: false,
+  }),
+  // The other make-ten way (docs/teaching/rules.md R72): the first number is broken and a part of it
+  // fills the second number's ten (owner decision, 2026-11-11). It waits until the first way is secure,
+  // as each later subtracting method waits for the one before. Last of the game's skills (owner
+  // decision, 2026-11-11), so once open it is the session's focus (the planner focuses the
+  // furthest-listed skill with a stage in practice).
+  skill({
+    id: 'g1-add-across-10-other-way',
+    grade: '1',
+    title: 'Add across 10 by making ten the other way, splitting the first number to fill the second number\'s ten',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-add-across-10'],
+    prerequisiteStage: 'missing',
+    speed: false,
+    frame: 'two-ten-frames',
     flashCounters: false,
   }),
 ];

@@ -20,6 +20,7 @@ export {
   type Stage,
 } from './skills';
 export {
+  OTHER_WAY_MOST_MOVED,
   buildQuestion,
   factsForSkill,
   type AnswerKind,

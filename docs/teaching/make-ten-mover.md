@@ -54,7 +54,8 @@ At the numerals and missing stages the first two methods read 14 − 6 = ☐ and
 - **Tens and ones picture (owner decision)**: each full ten is a small filled ten frame in the tens colour, in a row; the ones sit on one normal-size ten frame, the working frame, with its empty boxes in view. 65 is six small tens and a working frame holding 5. Every move happens on the working frame, so it looks and works exactly as 8 + 6 does.
 - **Next ten**: "Here are 65. How many more make 70?" One answer, on the 0 to 10 pad. The stages follow Flash frame's "how many more make 10". The celebration fills the working frame: "65 and 5 make 70."
 - **Adding across the next ten**: the same two parts as adding across 10. "Here are 87 and 7. 87 needs how many to make 90?", the 3 moves as one group and the working frame becomes one more small ten, then "90 and 4 make how many?"
-- **How a child taps a two-digit total** (94): not decided yet. A pad of every number to 100 is too large, and a pad of one decade hints at the answer.
+- **How the picture is drawn**: the small tens sit in one row along the top, left to right, with a wider gap after the fifth so that nine read as five and four, as counters do in a frame; the working frame sits under the row at its left, leaving room on its right for the second number's place (87 + 7). The picture is as wide as two ten frames, so the working frame is drawn the size of their frames. Code: `src/pictures/tens-and-ones-render.ts`.
+- **How a child taps a two-digit total** (94) (**owner decision**, 2026-11-11): on a tens row (10, 20 … 90) and a ones row (0 … 9). Both rows are always complete, so the pad never narrows to hint at the answer. The child picks one key in each row, in either order; a picked key stays picked, and until both rows have a pick another key in the same row changes that pick. The pick that completes the pair is the answer, tens + ones; there is no "done" key and no "undo" key. A readout at the end of the tens row says what is picked as tens and ones ("90 and 4", then "make 94"). Only for totals above 20; teen totals keep the 0 to 20 pad. Answers are never timed. Why: it matches the picture and the words "90 and 4", and a reversal (49) cannot happen by tapping in the wrong order. Code: `src/games/shared/tens-ones-pad.ts`.
 
 ## Sources
 
@@ -69,6 +70,8 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | Split the second number first; groups, not ones; predict, then check; make-10 carried to totals within 100 | A practitioner's public teaching (design.md §8), read only to inform sequencing | **judgement** |
 | The child answers how many fill the ten before the group moves | Owner decision, 2026-11-11, chosen over a tap that moves the group and over a drag | **judgement** |
 | Small full tens beside one working frame | Owner decision, 2026-11-11 | **judgement** |
+| A two-digit total tapped as a tens row and a ones row | Owner decision, 2026-11-11, chosen over digit keys, a hundred chart, and a choice of four | **judgement** |
+| The small tens in a row along the top with a gap after five; the pad's readout and its words | None | **judgement** |
 | Predict, then check, at age 7 | No source found; explain-prompts are shown to help from about age 8 (design.md §7) | **judgement** |
 | The subtraction pictures, the wording of every line, the 600 ms move, pad sizes | None | **judgement** |
 

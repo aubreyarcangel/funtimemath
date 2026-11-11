@@ -238,9 +238,14 @@ export function createApp(deps: AppDeps): void {
   // Which fingers and keys are down, so a repeat tap cannot answer the next part (pad-guard.ts).
   const padGuard = createPadGuard(now);
   doc.addEventListener('pointerdown', (e) => padGuard.pressed(`pointer:${e.pointerId}`), { capture: true });
-  for (const type of ['pointerup', 'pointercancel']) doc.addEventListener(type, (e) => padGuard.released(`pointer:${(e as PointerEvent).pointerId}`), { capture: true });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    doc.addEventListener(type, (e) => padGuard.released(`pointer:${(e as PointerEvent).pointerId}`), { capture: true });
+  }
   doc.addEventListener('keydown', (e) => !e.repeat && padGuard.pressed(`key:${e.code || e.key}`), { capture: true });
   doc.addEventListener('keyup', (e) => padGuard.released(`key:${e.code || e.key}`), { capture: true });
+  // A release can be lost when the window loses focus or the page is hidden: every press is over then.
+  doc.addEventListener('visibilitychange', () => padGuard.releaseAll());
+  for (const type of ['blur', 'pagehide']) doc.defaultView?.addEventListener(type, () => padGuard.releaseAll());
   let pageHidden = doc.hidden;
   doc.addEventListener('visibilitychange', () => {
     // Some browsers send the same state twice; act only on a real change.
@@ -480,11 +485,19 @@ export function createApp(deps: AppDeps): void {
       main.replaceChildren(h(doc, 'div', { class: 'play-break' }, ...floaters, go));
     };
 
-    /** A tap on a pad answers the current part; a repeat tap right after it cannot answer the next one. */
+    /** The pad key the last tap landed on (its value, or row and key on the tens and ones pad). */
+    let tappedKey = '';
+    /**
+     * A tap on a pad answers the current part; a repeat tap right after it cannot answer the next one.
+     * After a wrong first try the fix is asked on the same pad, so only the same key is held back.
+     */
     const answerTap = (value: number) => {
-      const answering = play.runner.phase.kind === 'answer';
+      const before = play.runner.phase;
       dispatch({ type: 'tap', value, now: now() });
-      if (answering) padGuard.answered();
+      if (before.kind !== 'answer') return;
+      const after = play.runner.phase;
+      const fix = !before.helped && after.kind === 'answer' && after.helped && after.part === before.part;
+      padGuard.answered(fix ? { fix, key: tappedKey } : { fix: false });
     };
     // The tens and ones pad keeps its own pick (tens-ones-pad-view.ts). The screen is redrawn whenever
     // the runner's state changes, so a half-made pick is carried over to the redrawn pad of the same
@@ -581,7 +594,10 @@ export function createApp(deps: AppDeps): void {
     main.addEventListener(
       'click',
       (e) => {
-        if ((e.target as Element).closest('.num-btn') && !padGuard.accepts()) e.stopPropagation();
+        const key = (e.target as Element).closest<HTMLElement>('.num-btn');
+        if (!key) return;
+        tappedKey = key.dataset.value ?? `${key.dataset.row}:${key.dataset.key}`;
+        if (!padGuard.accepts(tappedKey)) e.stopPropagation();
       },
       { capture: true },
     );

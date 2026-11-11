@@ -316,8 +316,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* The part moves out as one group, away from the rest, while the question is presented. */
 .split .moving { animation-name: split-out; animation-timing-function: ease-out; animation-fill-mode: both; }
 @keyframes split-out { from { transform: translateX(var(--split-from)); } to { transform: translateX(0); } }
-/* Make-ten mover: the picture fills from the bottom, as Bond builder's does, so the celebration card
-   joins above it and nothing moves; a written question's equation sits above the model's place. */
+/* Make-ten mover: the picture fills from the bottom, as Bond builder's does, so nothing moves when the
+   celebration card joins (in portrait above the picture; in landscape under it, see below); a written
+   question's equation sits above the model's place. */
 .make-ten-mover { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .mtm-stage {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3vh; min-height: 0; position: relative;
@@ -336,16 +337,17 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 @media (orientation: portrait) {
   .mtm-stage { padding-bottom: calc(var(--char-h) + 8vh); }
 }
-/* Within 100 (the next ten, 87 + 7) the picture is taller: in landscape only about 50 px is left above
-   it. So the equation and the celebration card stand under the picture instead, centred in the band
-   beside the character's corner (the stage's bottom padding), as Flash frame puts its numerals under
-   the picture's place. The picture keeps its place and size in every state, as always. */
+/* In landscape the celebration card stands under the picture, centred in the band beside the
+   character's corner (the stage's bottom padding), as Flash frame puts its numerals under the picture's
+   place: above 8 + 6's picture it would reach into the top bar's band. Within 100 (the next ten, 87 + 7)
+   the picture is taller, with only about 50 px left above it, so the equation stands there too. The
+   picture keeps its place and size in every state, as always. */
 @media (orientation: landscape) {
   /* On a short landscape screen (1280×720) the picture is narrowed until it fits the stage, so it never
      reaches the top bar; at the iPad sizes it is as wide as ever (this limit is wider than the screen). */
   .mtm-stage.tall { container-type: size; }
   .mtm-stage.tall .picture svg { width: min(calc(100vw - 80px), 1100px, calc((100cqh - 52px) * 3.8)); }
-  .mtm-stage.tall .numerals, .mtm-stage.tall .celebrate {
+  .mtm-stage.tall .numerals, .mtm-stage .celebrate {
     position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; transform: none; margin: 0;
   }
 }

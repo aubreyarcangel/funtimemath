@@ -267,18 +267,25 @@ export function unlockedGames(state: ChildState): GameId[] {
 }
 
 /**
- * Today's suggestion: the first unlocked game with pending placement;
- * otherwise the unlocked game with the most unfinished stages (stages of the
- * grade's skills in that game, locked ones included, that are not mastered).
- * Ties go to game order. Due checks play no part, so checks due in an earlier
- * game cannot keep a later game from being suggested (issue #25). The clock
- * is not read; `_now` is kept so callers need not change.
+ * Today's suggestion, in three steps (issue #25):
+ * 1. the first unlocked game, in game order, with pending placement;
+ * 2. otherwise the game of the most overdue askable check (earliest due day;
+ *    ties to game order), so a game with an older check comes first whatever
+ *    its place in game order;
+ * 3. otherwise the unlocked game with the most unfinished stages (stages of
+ *    the grade's skills in that game, locked ones included, that are not
+ *    mastered); ties to game order.
  */
-export function suggestedGame(state: ChildState, _now: number): GameId | null {
+export function suggestedGame(state: ChildState, now: number): GameId | null {
   const games = unlockedGames(state);
   if (games.length === 0) return null;
   const placing = games.find((g) => gameSkills(state, g).some((def) => placementPending(state, def.id)));
   if (placing) return placing;
+  const due = askableChecks(state, now).filter((d) => games.includes(getSkill(d.skill).game));
+  if (due.length > 0) {
+    const oldest = Math.min(...due.map((d) => d.dueDay));
+    return games.find((g) => due.some((d) => d.dueDay === oldest && getSkill(d.skill).game === g)) as GameId;
+  }
   let best: GameId = games[0] as GameId;
   let bestCount = -1;
   for (const game of games) {

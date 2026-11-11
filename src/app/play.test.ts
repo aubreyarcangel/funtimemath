@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createChildState, seededRng, type ChildState, type ProfileId, type Rng } from '../engine';
+import { createChildState, seededRng, unlockedGames, type ChildState, type GameId, type ProfileId, type QuestionSpec, type Rng, type SkillId, type Stage } from '../engine';
+import * as bond from '../games/bond-builder/present';
 import { canPresent, padFor, present } from '../games/flash-frame/present';
 import type { RunnerEvent } from '../session';
 import { advancePlay, beginPlay, type Play } from './play';
@@ -11,6 +12,8 @@ const HOUR = 3_600_000;
 function childEvent(play: Play, rng: Rng, now: number, accuracy: number, fix: number): RunnerEvent {
   const { phase, step } = play.runner;
   switch (phase.kind) {
+    case 'present':
+      return { type: 'presented', now };
     case 'ready':
       return { type: 'show' };
     case 'flash':
@@ -19,7 +22,7 @@ function childEvent(play: Play, rng: Rng, now: number, accuracy: number, fix: nu
       if (step?.type !== 'question') throw new Error('answer phase without a question');
       const q = step.question;
       const right = q.expected[phase.part]!;
-      const pad = padFor(q, phase.part);
+      const pad = play.game === 'bond-builder' ? bond.padFor(q) : padFor(q, phase.part);
       if (rng() < (phase.helped ? fix : accuracy)) return { type: 'tap', value: right, now };
       const wrong = right === pad.max ? right - 1 : right + 1;
       return { type: 'tap', value: wrong, now };
@@ -29,10 +32,10 @@ function childEvent(play: Play, rng: Rng, now: number, accuracy: number, fix: nu
   }
 }
 
-function playSession(child: ChildState, now: number, rng: Rng, accuracy = 0.88, onState?: (p: Play) => void) {
+function playSession(child: ChildState, now: number, rng: Rng, accuracy = 0.88, onState?: (p: Play) => void, game: GameId = 'flash-frame') {
   const saves: ChildState[] = [];
   const deps = { save: (s: ChildState) => void saves.push(s) };
-  let play = beginPlay(child, 'flash-frame', now, rng, deps);
+  let play = beginPlay(child, game, now, rng, deps);
   for (let i = 0; i < 500 && !play.finished; i++) {
     onState?.(play);
     play = advancePlay(play, childEvent(play, rng, now + i * 1000, accuracy, 0.7), now + i * 1000, deps);
@@ -118,6 +121,60 @@ describe('Flash frame can present every question the engine plans for it', () =>
       expect(seen.kinds.has('practice') && seen.kinds.has('check')).toBe(true);
       if (profile === 'sparkle') expect(seen.kinds.has('placement')).toBe(true);
       expect(mastered).toBeGreaterThan(0);
+    });
+  }
+});
+
+describe('Bond builder can present every question the engine plans for it', () => {
+  const STAGES: Record<string, readonly Stage[]> = {
+    'k-split-to-5': ['blank', 'counters', 'fast', 'missing', 'numerals'],
+    'k-split-to-10': ['blank', 'counters', 'missing', 'numerals'],
+    'g1-pairs-to-10': ['blank', 'counters', 'fast', 'missing', 'numerals'],
+  };
+  for (const profile of ['rex', 'sparkle'] as ProfileId[]) {
+    it(`${profile}: many seeded sessions through simulated play`, () => {
+      const stages = new Map<SkillId, Set<Stage>>();
+      const kinds = new Set<string>();
+      const zero = { part: 0, rest: 0 };
+      let bondSessions = 0;
+      let child = createChildState(profile);
+      const rng = seededRng(profile === 'rex' ? 303 : 404);
+      const onState = (p: Play) => {
+        const st = p.runner.step;
+        if (st?.type === 'question') {
+          const q: QuestionSpec = st.question;
+          expect(bond.canPresent(q), `${q.skill}/${q.stage} ${q.itemKey}`).toBe(true);
+          if (!stages.has(q.skill)) stages.set(q.skill, new Set());
+          stages.get(q.skill)!.add(q.stage);
+          kinds.add(st.meta.kind);
+          if (q.fact.kind === 'bond' && q.fact.part === 0) zero.part++;
+          if (q.fact.kind === 'bond' && q.fact.part === q.fact.total) zero.rest++;
+          // The tap to split comes exactly on the counters stage.
+          expect(bond.presentSteps(q).length > 0, q.stage).toBe(q.stage === 'counters');
+        }
+        // Every state renders without an unhandled shape.
+        bond.present(p.runner);
+      };
+      for (let session = 0; session < 160; session++) {
+        const now = DAY0 + session * 12 * HOUR;
+        // Bond builder whenever it is open, with a Flash frame session every third time.
+        const game: GameId = unlockedGames(child).includes('bond-builder') && session % 3 !== 0 ? 'bond-builder' : 'flash-frame';
+        if (game === 'bond-builder') bondSessions++;
+        const { play } = playSession(child, now, rng, 0.9, game === 'bond-builder' ? onState : undefined, game);
+        child = play.child;
+      }
+      expect(bondSessions).toBeGreaterThan(50);
+      const expected = profile === 'rex' ? ['k-split-to-5', 'k-split-to-10'] : ['k-split-to-5', 'k-split-to-10', 'g1-pairs-to-10'];
+      expect([...stages.keys()].sort()).toEqual([...expected].sort());
+      for (const skill of expected) {
+        expect([...stages.get(skill as SkillId)!].sort(), skill).toEqual(STAGES[skill]);
+      }
+      expect(kinds.has('practice') && kinds.has('check'), [...kinds].join()).toBe(true);
+      if (profile === 'sparkle') {
+        expect(kinds.has('placement')).toBe(true);
+        expect(zero.part).toBeGreaterThan(0);
+        expect(zero.rest).toBeGreaterThan(0);
+      }
     });
   }
 });

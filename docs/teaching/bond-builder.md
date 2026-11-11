@@ -32,6 +32,7 @@ Throughout:
 - A right first try gets a short celebration that restates the maths: "2 and 3 make 5." When the parts are equal it says it as groups: "Two groups of 3 make 6." This is the equal-groups way of seeing in [design.md §2](../design.md#depth-never-bigger-numbers): no multiplication sign, not tracked as a skill, and nothing else changes.
 - After a wrong first try on a helped question there is no buzzer and no "wrong". At the counters stage the cover lifts and the model stays; at the other stages the counters model (both parts, nothing covered) appears and stays. The child fixes the answer with it in view. A wrong fix shows the answer, calmly, and the question moves on.
 - **Delayed checks** and placement look and sound exactly like practice up to the answer. After a wrong first try they move on with "Next one." and nothing is revealed.
+- A repeat tap does not answer for the child. After a wrong first try the fix is asked on the same pad, so the second tap of a quick double tap on the same key (beginning less than 400 ms after the first) is ignored; a tap on any other key, however quick, answers the fix, and any tap that begins later answers as usual ([app.md](../app.md), "Pad guard"). It is not a time limit on answers.
 - A part of 0 is shown as an empty group, and a covered part of 0 as nothing under the cover (`g1-pairs-to-10` only).
 
 ## Sources
@@ -51,5 +52,6 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | Equal groups said as "two groups of 3", without notation | design.md §2 | **judgement** |
 | The numerals picture: the total above, the parts below | A generic part-part-total picture; no published layout is copied | **judgement** |
 | Celebration length, cover look, how a 0 part is shown and said | None | **judgement** |
+| A quick repeat tap on the same key, right after a wrong first try, does not answer the fix; another key does | None; a guard against an accidental double tap, not a time limit on answers | **judgement** |
 
 No play has been watched with Bond builder itself, so nothing about this game is **observed** yet.

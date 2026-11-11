@@ -1,8 +1,8 @@
 # Make-ten mover
 
-Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (adding across 10, the next ten and adding across the next ten built; the game is not in the hub until all four skills are, [app.md](../app.md) Interpretation 30). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
+Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (all four skills built; in the hub for a grade 1 profile once the skill model has unlocked it, [app.md](../app.md) Interpretations 30 and 39). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
 
-Status: adding across 10 is settled and built, and the next ten and adding across the next ten are built, as described below; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 36. Subtracting across 10 is written here as the plan. Points marked "not decided yet" are open, and every choice not marked **owner decision** is judgement the owner may overrule.
+Status: all four skills are built, as described below: adding across 10 is settled, and the next ten, adding across the next ten and subtracting across 10 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39. Points marked "not decided yet" are open, and every choice not marked **owner decision** is judgement the owner may overrule.
 
 ## Skills and stages it views
 
@@ -37,7 +37,7 @@ Throughout:
 - **Delayed checks** look and sound exactly like practice up to the answer. After a wrong first try on either part they move on with "Next one."; nothing moves and nothing is revealed.
 - The question is right on its first try only if both parts were (app.md, Interpretation 1). A slip on "how many make 10" therefore counts against this skill, although it belongs to an earlier one; that skill is a prerequisite here.
 
-## Subtracting across 10 (plan)
+## Subtracting across 10
 
 One answer per question, the difference (the missing stage asks for the number taken). The method is a property of the item, so the child meets all three. Each is predict, then check, in Bond builder's way: the whole is shown and named, an untimed tap starts the group move, what is left is covered, the child says how many, and the cover lifts.
 
@@ -48,6 +48,25 @@ One answer per question, the difference (the missing stage asks for the number t
 | missing part | 6 stay in view on the first frame; the rest of the 14 is covered. "6 and how many make 14?" |
 
 At the numerals and missing stages the first two methods read 14 − 6 = ☐ and 14 − ☐ = 8, and the missing-part method reads 6 + ☐ = 14 and ☐ + 8 = 14. The method shows again only in the model after a helped wrong first try.
+
+As built:
+
+| Stage | What the child sees and hears | Answer |
+| --- | --- | --- |
+| **counters** | 14 on two ten frames, a full ten in the tens colour beside 4 ones, and the taken counters' empty place above the first frame. "Here are 14." Nothing is asked and no pad is shown. An untimed tap on the picture (only once "Here are 14." has finished, as in Bond builder) puts the covers on and starts the method's moves, one group at a time, each lifted, carried and set down in its place as one, as adding's group is (**owner decision**), in 600 ms with nothing said: take to ten two (the 4 ones, then 2 from the ten), take from ten one (the 6), missing part none (the tap only puts the covers on). When everything has landed the question is asked and the pad shown: "14 take away 6 is how many?" or "6 and how many make 14?". | The difference, on the 0 to 10 pad. |
+| **blank** | The two empty ten frames and the empty place. "Picture 14. 14 take away 6 is how many?" (missing part: "Picture 14. 6 and how many make 14?") | The difference. |
+| **numerals** | 14 − 6 = ☐, "14 take away 6 is how many?"; missing part: 6 + ☐ = 14, "6 and how many make 14?" | The difference. |
+| **missing** | 14 − ☐ = 8, "14 is 8 and how many?"; missing part: ☐ + 8 = 14, "How many and 8 make 14?" | The number taken. |
+
+Throughout:
+
+- After the answer the cover lifts: the celebration shows the picture of the method with nothing covered, the question's equation completed on the card (14 − 6 = 8, or 6 + 8 = 14 for the missing part), and says "6 and 8 make 14." for every method and stage.
+- After a wrong first try on a helped question there is no buzzer and no "wrong". The cover lifts (at the blank, numerals and missing stages the method's picture appears, with the covers lifted, and stays), and the question is asked again: "Let's look together." and the stage's question without "Picture 14.". A wrong fix says "It's 8. 6 and 8 make 14." (at the missing stage "It's 6. 6 and 8 make 14.") with the picture in view.
+- **Delayed checks** look and sound exactly like practice up to the answer, the tap and the moves included. After a wrong first try they move on with "Next one."; nothing is revealed and nothing moves.
+- Nothing moves while a question is asked: the moves happen before it, after the tap. With reduced motion nothing slides: after the tap the covered picture appears and the question is asked at once.
+- One pad, 0 to 10, for every question of this skill, so the pad never narrows to hint at the answer. Answers are never timed; the tap is not timed either.
+- How a take splits is not stored by the engine; the picture's layout works it out from the total and the take (14 − 6 by take to ten: 4 from the ones, then 2 from the ten). The engine was not changed.
+- **How the picture is drawn**: the two ten frames side by side, the ten on the left and the ones on its right, as two ten frames are drawn everywhere else, and the taken counters' own dashed place, the shape of a ten frame, above the first frame. Three regions in one row would make the boxes about 41 px at 744×1133 against Bond builder's 62; stacked this way the picture is as wide as Bond builder's. Each group leaves as ones (only a full ten beside more ones is the tens colour), comes out from under its cover in front of it, and never passes over a counter in view. In landscape the picture stands beside the character, as large as fits, with the equation and the celebration card under it ([app.md](../app.md) Interpretations 37 and 38). Code: `src/pictures/take-across-ten.ts` and `take-across-ten-render.ts`.
 
 ## The next ten and adding across it
 
@@ -80,6 +99,11 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | Within 100 in landscape, the equation and the celebration card under the picture | None; the picture is taller than two ten frames | **judgement** |
 | After a key answers, the next pad ignores a repeat tap for a moment (about a double tap's gap) | None; a guard against an accidental double tap, not a time limit on answers | **judgement** |
 | Predict, then check, at age 7 | No source found; explain-prompts are shown to help from about age 8 (design.md §7) | **judgement** |
-| The subtraction pictures, the wording of every line, the 600 ms move, pad sizes | None | **judgement** |
+| Subtracting: two ten frames side by side and the taken counters' place above the first frame; covers on at the tap; a group comes out from under its cover in front of it | None; three regions in one row made the boxes too small in portrait | **judgement** |
+| Subtracting: "Here are 14." before the tap; "Picture 14." at the blank stage; "14 is 8 and how many?" for 14 − ☐ = 8 (Bond builder's line) and "How many and 8 make 14?" for ☐ + 8 = 14 | Kept parallel to Bond builder's lines and to the page's "6 and how many make 14?"; no "take away" line beyond the page's own question | **judgement** |
+| Subtracting: help and a wrong fix as Bond builder's ("Let's look together." and the question; "It's 8. 6 and 8 make 14."); the celebration says "6 and 8 make 14." for every method while its card shows the question's own equation (14 − 6 = 8, or 6 + 8 = 14) | Bond builder restates a bond as "2 and 3 make 5."; a spoken "14 take away 6 is 8." was left out because the page does not use it | **judgement** |
+| Subtracting: the model after a helped wrong first try is the method's picture with the covers lifted, on every stage | Bond builder's model is its split with the cover lifted | **judgement** |
+| Subtracting in landscape: the picture beside the character's corner, the equation and the card under it | None; the picture is twice as tall as Bond builder's | **judgement** |
+| The wording of every line not listed above, the 600 ms move, pad sizes | None | **judgement** |
 
 No play has been watched with Make-ten mover, so nothing about this game is **observed** yet.

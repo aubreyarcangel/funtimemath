@@ -228,6 +228,33 @@ describe('the stylesheet keeps a question still', () => {
   });
 });
 
+describe('the far land reaches down behind the hills', () => {
+  const decl = (selector: string) => rules(css).find((r) => r.selector === selector)?.body ?? '';
+  const pct = (body: string, prop: string) => Number(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([\\d.]+)%?\\s*(?:;|$)`).exec(body)?.[1]);
+
+  it('the far land’s foot starts where the far layer ends and runs to the bottom, at any size', () => {
+    // Both are set in percent of the scene's height, so this holds at every aspect ratio.
+    const far = decl('.scene .far');
+    const foot = decl('.scene .far-foot');
+    expect(pct(far, 'bottom')).toBeGreaterThan(0);
+    expect(pct(foot, 'bottom')).toBe(0);
+    // One percent of overlap, so no hairline shows between the two.
+    expect(pct(foot, 'height')).toBe(pct(far, 'bottom') + 1);
+  });
+
+  it('every themed screen draws the foot, in the world’s own base colour, behind the ground', () => {
+    vi.useFakeTimers();
+    const { root } = mountApp();
+    expect(root.querySelector('.picker .scene .far-foot')).toBeNull(); // the picker's world has no far land
+    click(root.querySelector('.card.sparkle'));
+    const layers = [...root.querySelectorAll('.hub .scene > .layer')].map((e) => e.className);
+    expect(layers.indexOf('layer far-foot')).toBe(layers.indexOf('layer far') + 1);
+    expect(layers.indexOf('layer ground')).toBeGreaterThan(layers.indexOf('layer far-foot'));
+    expect(root.querySelector<HTMLElement>('.hub .scene .far-foot')!.getAttribute('style')).toMatch(/background:\s*#[0-9a-f]{6}/i);
+    vi.useRealTimers();
+  });
+});
+
 describe('the burst’s colours', () => {
   const hueGap = (a: string, b: string) => {
     const d = Math.abs(hexToHsl(a)[0] - hexToHsl(b)[0]);

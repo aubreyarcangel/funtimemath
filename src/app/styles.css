@@ -52,6 +52,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .scene .layer svg { display: block; width: 100%; height: 100%; }
 .scene .heavens { top: 0; height: 64%; }
 .scene .far { bottom: 22%; height: 26%; }
+/* The far land's foot fills from the far layer's bottom edge down behind the hills (1% of overlap),
+   so the sky never shows between the far land and the ground at any aspect ratio. */
+.scene .far-foot { bottom: 0; height: 23%; }
 .scene .ground { bottom: 0; height: 30%; }
 .scene .edge { bottom: 0; height: 44%; aspect-ratio: 320 / 520; }
 .scene .edge.left { left: 0; right: auto; }
@@ -245,21 +248,30 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* The celebration: a card with a rainbow over it, the character cheering, the maths bouncing in. */
 .celebrate {
   position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 3;
+  --critter: clamp(64px, 10vmin, 104px);
   background: #fff; border: 5px solid var(--ink); border-radius: 32px; padding: 6px 28px 6px 12px;
-  display: flex; align-items: center; gap: 22px;
+  display: flex; align-items: center; gap: 34px;
   box-shadow: 0 8px 0 var(--ink), 0 18px 34px var(--glow);
   animation: pop .5s cubic-bezier(.3, 1.6, .5, 1) both;
 }
-.celebrate .critter { position: relative; z-index: 0; display: block; width: clamp(64px, 10vmin, 104px); height: clamp(64px, 10vmin, 104px); }
+.celebrate .critter { position: relative; z-index: 0; display: block; width: var(--critter); height: var(--critter); }
 .celebrate .critter svg { display: block; width: 100%; height: 100%; }
-/* A small rainbow in the corner behind the cheering character's tail: inside the card, clear of its
-   head (which is to the right) and of the maths, and never over the top bar. */
+/* One picture: the character stands in front of a rainbow. The arch rises out of the card's left edge,
+   passes behind the character and comes down between it and the maths; both feet end in the card's
+   own edge. Its box is the card's inside from the left edge to just short of the maths, so it can
+   never reach a numeral, the outside of the card or the top bar. The open middle of the arch is where
+   the character's body and face are. Sizes follow the character's (--critter). */
 .celebrate .rainbow {
-  position: absolute; left: -6%; top: 0; width: 56%; aspect-ratio: 2 / 1; z-index: -1;
-  border-radius: 999px 999px 0 0;
-  background: radial-gradient(circle farthest-side at 50% 100%, transparent 0 46%, #c39af2 46% 54%, #7cc6f2 54% 63%, #8edc7c 63% 72%, #ffe066 72% 81%, #ffb04d 81% 90%, #ff6f8e 90% 99%, transparent 99%);
+  --r: var(--critter);
+  position: absolute; left: -12px; top: -6px; right: -28px; bottom: -6px; z-index: -1;
+  border-radius: 27px 0 0 27px;
+  background: radial-gradient(circle at calc(12px + var(--r) * 0.3) 100%,
+    transparent calc(var(--r) * 0.85), #c39af2 calc(var(--r) * 0.85) calc(var(--r) * 0.885), #7cc6f2 calc(var(--r) * 0.885) calc(var(--r) * 0.92),
+    #8edc7c calc(var(--r) * 0.92) calc(var(--r) * 0.955), #ffe066 calc(var(--r) * 0.955) calc(var(--r) * 0.99),
+    #ffb04d calc(var(--r) * 0.99) calc(var(--r) * 1.025), #ff6f8e calc(var(--r) * 1.025) calc(var(--r) * 1.06), transparent calc(var(--r) * 1.06));
 }
-.celebrate .critter { animation: cheer .5s ease-in-out .2s 2; transform-origin: 50% 100%; }
+/* Only the character cheers; the rainbow behind it stays put in the card. */
+.celebrate .critter svg { animation: cheer .5s ease-in-out .2s 2; transform-origin: 50% 100%; }
 .celebrate .maths { font-size: clamp(38px, 6.5vmin, 64px); }
 .celebrate .maths .tok { display: inline-block; animation: bounce-in .55s cubic-bezier(.3, 1.8, .5, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 60ms); }
 .celebrate .maths .tok.num { color: var(--pop); text-shadow: 0 3px 0 rgba(35, 52, 92, 0.15); }

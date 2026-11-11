@@ -34,6 +34,18 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('the %s world', (_id, theme
     }
   });
 
+  it('names the far land’s base colour: the band along the bottom of the far layer, edge to edge', () => {
+    // The app runs this colour on down behind the hills, so the sky never shows between the far land and the ground.
+    expect(world.farBase).toMatch(/^#[0-9a-f]{6}$/i);
+    const paths = [...world.far.matchAll(/<path[^>]*>/g)].map((m) => m[0]);
+    const last = paths.filter((t) => /fill="#/.test(t) && /d="M0 /.test(t)).at(-1)!;
+    // The last full-width shape starts at the left edge, reaches the right edge and closes along the bottom of the box.
+    expect(last).toMatch(/V360H0Z"/);
+    expect(last).toContain('1600');
+    expect(last).toContain(`fill="${world.farBase}"`);
+    expect(last).not.toMatch(/opacity/);
+  });
+
   it('prefixes every id in its scene with the theme id, so two worlds can share a page', () => {
     for (const layer of [world.heavens, world.far, world.ground, world.left, world.right]) {
       for (const [, id] of layer.matchAll(/\bid="([^"]+)"/g)) expect(id!.startsWith(`${theme.id}-`)).toBe(true);

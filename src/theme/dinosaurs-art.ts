@@ -192,6 +192,7 @@ const right = svg(
 export const dinosaurWorld: World = {
   sky: ['#69bff2', '#fde9bd'],
   stands: 'deeper',
+  farBase: '#d0ea90',
   heavens: svg(
     '0 0 1600 640',
     'xMidYMin slice',

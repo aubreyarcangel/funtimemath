@@ -41,6 +41,11 @@ export interface World {
   readonly heavens: string;
   /** Far away on the horizon, behind the hills. */
   readonly far: string;
+  /**
+   * The colour of the far land's base: the band along the bottom of `far`. The
+   * app runs it on down behind the hills, so the sky never shows in between.
+   */
+  readonly farBase: string;
   /** The hills and flowers along the bottom. */
   readonly ground: string;
   /** Plants at the left and right edges. */

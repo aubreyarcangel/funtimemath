@@ -48,7 +48,7 @@ export function fromMarkup(doc: Document, markup: string): Element {
   return t.content.firstElementChild!;
 }
 
-type SceneWorld = Pick<World, 'sky' | 'heavens' | 'ground'> & Partial<Pick<World, 'far' | 'left' | 'right'>>;
+type SceneWorld = Pick<World, 'sky' | 'heavens' | 'ground'> & Partial<Pick<World, 'far' | 'farBase' | 'left' | 'right'>>;
 
 /** The full-bleed backdrop: sky, then far land, hills and the plants at the edges. */
 export function renderScene(doc: Document, world: SceneWorld): HTMLElement {
@@ -59,6 +59,8 @@ export function renderScene(doc: Document, world: SceneWorld): HTMLElement {
     { class: 'scene', 'aria-hidden': 'true', style: `--sky-top:${world.sky[0]};--sky-low:${world.sky[1]}` },
     layer('heavens', world.heavens),
     layer('far', world.far),
+    // The far land's foot: its base colour, from where the far layer ends down behind the hills.
+    world.farBase ? h(doc, 'div', { class: 'layer far-foot', style: `background:${world.farBase}` }) : null,
     layer('ground', world.ground),
     layer('edge left', world.left),
     layer('edge right', world.right),

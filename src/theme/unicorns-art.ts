@@ -173,6 +173,7 @@ const right = svg(
 export const unicornWorld: World = {
   sky: ['#86bdf7', '#ffe0f1'],
   stands: 'lighter',
+  farBase: '#58b673',
   heavens: svg(
     '0 0 1600 640',
     'xMidYMin slice',

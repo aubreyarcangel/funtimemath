@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildQuestion, factsForSkill, type AnswerKind, type PlanStep, type QuestionSpec, type Stage, type SubtractMethod } from '../../engine';
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
-import type { Token } from '../shared/view';
+import type { Token, Work } from '../shared/view';
 import { GROUP_MOVE_MS, canPresent, padFor, partSteps, present, presentSteps, type Presentation } from './present';
 
 const T0 = 9_000_000;
@@ -24,9 +24,15 @@ const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 }
 /** A presentation step done: the child's tap on the picture, or a group that has landed. */
 const done: RunnerEvent = { type: 'presented', now: T0 + 2 };
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
-const shown = (p: Presentation) => (p.picture?.kind === 'take-across-ten' ? p.picture.state : null);
+/** The picture's state, without the work drawn in it (the work has its own tests below). */
+const shown = (p: Presentation) => {
+  if (p.picture?.kind !== 'take-across-ten') return null;
+  const { work: _work, ...state } = p.picture.state as { work?: unknown };
+  return state;
+};
+const workOf = (p: Presentation) => (p.picture?.kind === 'take-across-ten' && 'work' in p.picture.state ? p.picture.state.work : undefined);
 const tapped = (p: Presentation) => (p.picture?.kind === 'take-across-ten' ? p.picture.tap : null);
-const tokens = (list: readonly Token[] | null) => list?.map((t) => (t.kind === 'num' ? String(t.value) : t.kind === 'op' ? t.text : t.kind === 'box' ? '☐' : '→')).join(' ') ?? null;
+const tokens = (list: readonly Token[] | Work | null) => (!Array.isArray(list) ? null : (list as readonly Token[]).map((t) => (t.kind === 'num' ? String(t.value) : t.kind === 'op' ? t.text : t.kind === 'box' ? '☐' : '→')).join(' '));
 /** Through the tap and every group's move, to the question. */
 const asked = (q: QuestionSpec) => drive(runner(q), Array<RunnerEvent>(presentSteps(q).length).fill(done));
 
@@ -45,7 +51,7 @@ describe('Subtracting across 10, the counters stage: predict, then check, in Bon
     }
   });
 
-  it('take to ten: the tap starts the 4 ones moving, then the 2 from the ten, each for 600 ms with nothing said; then "14 take away 6 is how many?"', () => {
+  it('take to ten: the tap starts the 4 ones moving, then the 2 from the ten, each for 600 ms with nothing said; then "14 take away 6. How many are left?"', () => {
     const q = sub(14, 6, 'take-to-ten');
     expect(presentSteps(q)).toEqual([{ kind: 'tap' }, { kind: 'wait', ms: GROUP_MOVE_MS }, { kind: 'wait', ms: GROUP_MOVE_MS }]);
     const first = present(drive(runner(q), [done]));
@@ -60,7 +66,7 @@ describe('Subtracting across 10, the counters stage: predict, then check, in Bon
     }
     const a = present(asked(q));
     expect(shown(a)).toEqual({ kind: 'covered' });
-    expect(said(a)).toBe('14 take away 6 is how many?');
+    expect(said(a)).toBe('14 take away 6. How many are left?');
     expect(a.pad).toEqual({ min: 0, max: 10 });
   });
 
@@ -73,18 +79,18 @@ describe('Subtracting across 10, the counters stage: predict, then check, in Bon
     expect(moving.prompt).toBeNull();
     const a = present(asked(q));
     expect(shown(a)).toEqual({ kind: 'covered' });
-    expect(said(a)).toBe('14 take away 6 is how many?');
+    expect(said(a)).toBe('14 take away 6. How many are left?');
     expect(a.pad).toEqual({ min: 0, max: 10 });
   });
 
-  it('missing part: nothing moves; the tap only puts the covers on, and "6 and how many make 14?" is asked at once', () => {
+  it(`missing part: nothing moves; the tap only puts the covers on, and "The total is 14. One part is 6. What's the other part?" is asked at once`, () => {
     const q = sub(14, 6, 'missing-part');
     expect(presentSteps(q)).toEqual([{ kind: 'tap' }]);
     const s = drive(runner(q), [done]);
     expect(s.phase).toEqual({ kind: 'answer', part: 0, helped: false });
     const a = present(s);
     expect(shown(a)).toEqual({ kind: 'covered' });
-    expect(said(a)).toBe('6 and how many make 14?');
+    expect(said(a)).toBe(`The total is 14. One part is 6. What's the other part?`);
     expect(a.pad).toEqual({ min: 0, max: 10 });
   });
 
@@ -106,7 +112,7 @@ describe('Subtracting across 10, the counters stage: predict, then check, in Bon
       const s = drive(asked(sub(14, 6, method)), [tap(7)]);
       const p = present(s);
       expect(shown(p), method).toEqual({ kind: 'uncovered' });
-      expect(said(p), method).toBe(method === 'missing-part' ? "Let's look together. 6 and how many make 14?" : "Let's look together. 14 take away 6 is how many?");
+      expect(said(p), method).toBe(method === 'missing-part' ? "Let's look together. The total is 14. One part is 6. What's the other part?" : "Let's look together. 14 take away 6. How many are left?");
       expect(p.pad, method).toEqual({ min: 0, max: 10 });
       // A right fix celebrates, as in every game, with the model still in view.
       const fixed = present(drive(s, [tap(8)]));
@@ -174,19 +180,19 @@ describe('Subtracting across 10, the other stages', () => {
       const p = present(runner(sub(14, 6, method, 'blank')));
       expect(shown(p), method).toEqual({ kind: 'empty' });
       expect(tapped(p), method).toBe(false);
-      expect(said(p), method).toBe(method === 'missing-part' ? 'Picture 14. 6 and how many make 14?' : 'Picture 14. 14 take away 6 is how many?');
+      expect(said(p), method).toBe(method === 'missing-part' ? `Picture 14. The total is 14. One part is 6. What's the other part?` : 'Picture 14. 14 take away 6. How many are left?');
       expect(p.pad, method).toEqual({ min: 0, max: 10 });
       const helped = present(drive(runner(sub(14, 6, method, 'blank')), [tap(7)]));
       expect(shown(helped), method).toEqual({ kind: 'uncovered' });
-      expect(said(helped), method).toBe(method === 'missing-part' ? "Let's look together. 6 and how many make 14?" : "Let's look together. 14 take away 6 is how many?");
+      expect(said(helped), method).toBe(method === 'missing-part' ? "Let's look together. The total is 14. One part is 6. What's the other part?" : "Let's look together. 14 take away 6. How many are left?");
     }
   });
 
   it('numerals: 14 − 6 = ☐ for the first two methods, 6 + ☐ = 14 for the missing part; the difference', () => {
     const cases = [
-      ['take-to-ten', '14 − 6 = ☐', '14 take away 6 is how many?'],
-      ['take-from-ten', '14 − 6 = ☐', '14 take away 6 is how many?'],
-      ['missing-part', '6 + ☐ = 14', '6 and how many make 14?'],
+      ['take-to-ten', '14 − 6 = ☐', '14 take away 6. How many are left?'],
+      ['take-from-ten', '14 − 6 = ☐', '14 take away 6. How many are left?'],
+      ['missing-part', '6 + ☐ = 14', `The total is 14. One part is 6. What's the other part?`],
     ] as const;
     for (const [method, eq, line] of cases) {
       const q = sub(14, 6, method, 'numerals');
@@ -203,9 +209,9 @@ describe('Subtracting across 10, the other stages', () => {
 
   it('missing: 14 − ☐ = 8 for the first two methods, ☐ + 8 = 14 for the missing part; the number taken', () => {
     const cases = [
-      ['take-to-ten', '14 − ☐ = 8', '14 is 8 and how many?'],
-      ['take-from-ten', '14 − ☐ = 8', '14 is 8 and how many?'],
-      ['missing-part', '☐ + 8 = 14', 'How many and 8 make 14?'],
+      ['take-to-ten', '14 − ☐ = 8', `The total is 14. One part is 8. What's the other part?`],
+      ['take-from-ten', '14 − ☐ = 8', `The total is 14. One part is 8. What's the other part?`],
+      ['missing-part', '☐ + 8 = 14', `The total is 14. One part is 8. What's the other part?`],
     ] as const;
     for (const [method, eq, line] of cases) {
       const q = sub(14, 6, method, 'missing');
@@ -299,5 +305,37 @@ describe('Subtracting across 10: the same place for everything, and what it can 
     // Not across 10: 14 − 4 leaves 10.
     expect(canPresent({ ...sub(14, 6, 'take-to-ten'), fact: { kind: 'subtract', total: 14, take: 4, method: 'take-to-ten' }, expected: [10] })).toBe(false);
     expect(() => present(runner({ ...sub(14, 6, 'missing-part'), expected: [6] }))).toThrow();
+  });
+});
+
+describe('Subtracting across 10: the method\'s work, drawn in the picture (rules R56 to R59, R76 to R79)', () => {
+  const items = (w: ReturnType<typeof workOf>) => w && { bond: [w.bond.total, ...w.bond.parts].map((c) => (c.kind === 'num' ? c.value : c.kind === 'unknown' ? '?' : '')), steps: w.steps.map((s) => s.join(' ')), labels: w.bond.labels };
+  it('take to ten: the bond of the 6 taken, 4 and 2, and 14 − 4 = 10, 10 − 2 = 8; the number asked is a box in help', () => {
+    const q = sub(14, 6, 'take-to-ten', 'numerals');
+    const helped = present(drive(runner(q), [tap(7)]));
+    expect(items(workOf(helped))).toEqual({ bond: [6, 4, 2], steps: ['14 − 4 = 10', '10 − 2 = box'], labels: false });
+    const done = present(drive(runner(q), [tap(8)]));
+    expect(items(workOf(done))).toEqual({ bond: [6, 4, 2], steps: ['14 − 4 = 10', '10 − 2 = 8'], labels: false });
+    // Asked, before any answer: no work, nothing given away.
+    expect(workOf(present(runner(sub(14, 6, 'take-to-ten', 'counters'))))).toBeUndefined();
+  });
+
+  it('the missing stage asks for the 6 taken: its bond keeps it a question mark in help', () => {
+    const helped = present(drive(runner(sub(14, 6, 'take-to-ten', 'missing')), [tap(5)]));
+    expect(items(workOf(helped))).toEqual({ bond: ['?', 4, 2], steps: ['14 − 4 = 10', '10 − 2 = 8'], labels: false });
+  });
+
+  it('take from ten: the bond of 14 as 10 and 4, and 10 − 6 = 4, 4 + 4 = 8', () => {
+    const done = present(drive(runner(sub(14, 6, 'take-from-ten', 'numerals')), [tap(8)]));
+    expect(items(workOf(done))).toEqual({ bond: [14, 10, 4], steps: ['10 − 6 = 4', '4 + 4 = 8'], labels: false });
+  });
+
+  it('missing part: the labelled bond, in the picture from the moment it is asked, since its question says "total" and "part" (R55)', () => {
+    const asked = present(drive(runner(sub(14, 6, 'missing-part', 'counters')), [{ type: 'presented', now: 0 }]));
+    expect(items(workOf(asked))).toEqual({ bond: [14, 6, '?'], steps: [], labels: true });
+    const blank = present(runner(sub(14, 6, 'missing-part', 'blank')));
+    expect(items(workOf(blank))).toEqual({ bond: ['', '', '?'], steps: [], labels: true });
+    const done = present(drive(runner(sub(14, 6, 'missing-part', 'counters')), [{ type: 'presented', now: 0 }, tap(8)]));
+    expect(items(workOf(done))).toEqual({ bond: [14, 6, 8], steps: [], labels: true });
   });
 });

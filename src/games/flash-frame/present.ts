@@ -10,7 +10,7 @@ import type { Fact, FrameKind, QuestionSpec } from '../../engine';
 import { isPictureKind, layoutFrame, type FrameLayout, type PictureKind } from '../../pictures';
 import type { RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
-import { eq, num, plus, type Pad, type Token } from '../shared/view';
+import { eq, labelled, num, plus, type Pad, type Token } from '../shared/view';
 
 export interface Presentation {
   readonly picture: { readonly layout: FrameLayout; readonly counters: 'shown' | 'hidden' } | null;
@@ -89,7 +89,10 @@ function numeralsFor(q: QuestionSpec & { fact: PlayableFact }): Token[] | null {
     return f.kind === 'see' ? [num(f.count), { kind: 'to' }, num(f.target)] : [num(10), plus, num(f.ones)];
   }
   if (q.equation === 'missing-part') {
-    return f.kind === 'see' ? [num(f.count), plus, { kind: 'box' }, eq, num(f.target)] : [num(10), plus, { kind: 'box' }, eq, num(10 + f.ones)];
+    // A teen's missing part is asked with "total" and "part" (R8), so the equation's numbers are labelled (R55).
+    return f.kind === 'see'
+      ? [num(f.count), plus, { kind: 'box' }, eq, num(f.target)]
+      : [labelled(num(10), 'part'), plus, labelled({ kind: 'box' }, 'part'), eq, labelled(num(10 + f.ones), 'total')];
   }
   return null;
 }
@@ -118,6 +121,12 @@ function askAgain(q: QuestionSpec & { fact: PlayableFact }, part: number): Utter
   if (asksMore) return [LINES.lookAtEmptyBoxes(), LINES.howManyMore(f.target)];
   if (f.kind === 'teen' && q.equation === 'missing-part') return [LINES.letsLookTogether(), ...LINES.missingTeen(f.ones)];
   return [LINES.letsLookTogether(), f.kind === 'teen' ? LINES.whatNumber() : LINES.howMany()];
+}
+
+/** The maths restated: "7 and 3 make 10.", and a teen as "A 10 and a 4 is called 14." (R5). */
+function restate(f: PlayableFact): Utterance[number] {
+  const [a, b, t] = sum(f);
+  return f.kind === 'teen' ? LINES.tenIsCalled(f.ones) : LINES.makes(a, b, t);
 }
 
 /** a + b = total, as the maths is restated. */
@@ -172,12 +181,11 @@ function presentPhase(state: RunnerState): Presentation {
     case 'showAnswer': {
       const answer = q.expected[phase.part]!;
       const asksCount = q.showCounters && phase.part === 0;
-      const [a, b, t] = sum(f);
       return {
         ...EMPTY,
         picture: model(q, !asksCount),
         numerals,
-        prompt: asksCount && f.kind === 'see' ? [LINES.itIs(answer)] : [LINES.itIs(answer), LINES.makes(a, b, t)],
+        prompt: asksCount && f.kind === 'see' ? [LINES.itIs(answer)] : [LINES.itIs(answer), restate(f)],
       };
     }
     case 'celebrate': {
@@ -185,7 +193,7 @@ function presentPhase(state: RunnerState): Presentation {
       return {
         ...EMPTY,
         picture: model(q, true),
-        prompt: [LINES.makes(a, b, t)],
+        prompt: [restate(f)],
         celebration: [num(a), plus, num(b), eq, num(t)],
       };
     }

@@ -2,13 +2,17 @@
  * What every game draws the same way: numerals as tokens, the number pad and
  * the between-question celebration. Pure DOM building, no theme, no timers.
  */
+import { renderBond, type Bond } from '../../pictures';
 import { h } from '../../ui/dom';
+
+/** What a number in a written bond-equation is, labelled under it while the words are said (rules R55). */
+export type TokenLabel = 'part' | 'total';
 
 /** One piece of written maths. */
 export type Token =
-  | { readonly kind: 'num'; readonly value: number }
+  | { readonly kind: 'num'; readonly value: number; readonly label?: TokenLabel }
   | { readonly kind: 'op'; readonly text: '+' | '−' | '=' }
-  | { readonly kind: 'box' }
+  | { readonly kind: 'box'; readonly label?: TokenLabel }
   /** "and how many more make": an arrow to the target. */
   | { readonly kind: 'to' };
 
@@ -18,6 +22,32 @@ export const plus: Token = { kind: 'op', text: '+' };
 export const minus: Token = { kind: 'op', text: '−' };
 export const eq: Token = { kind: 'op', text: '=' };
 export const box: Token = { kind: 'box' };
+
+/** The same number or box, labelled "part" or "total" under it (R55). */
+export function labelled(t: Token, label: TokenLabel): Token {
+  if (t.kind !== 'num' && t.kind !== 'box') throw new Error('only a number or a box is labelled');
+  return { ...t, label };
+}
+
+/**
+ * The work of a make-ten method, shown with its model and in its celebration:
+ * the bond of the number broken apart (6 as 2 and 4) and the two written steps
+ * in order (8 + 2 = 10, then 10 + 4 = 14), horizontal (rules R56 to R58).
+ */
+export interface Work {
+  readonly bond: Bond;
+  readonly steps: readonly (readonly Token[])[];
+}
+
+export function renderWork(doc: Document, work: Work, cls = 'work'): HTMLElement {
+  return h(
+    doc,
+    'div',
+    { class: cls },
+    h(doc, 'div', { class: 'work-bond' }, renderBond(doc, work.bond)),
+    h(doc, 'div', { class: 'work-steps' }, ...work.steps.map((s) => renderTokens(doc, s, 'step'))),
+  );
+}
 
 /** The number pad: every whole number from `min` to `max`. */
 export interface Pad {
@@ -33,18 +63,19 @@ export interface Decor {
 export function renderToken(doc: Document, t: Token): HTMLElement {
   switch (t.kind) {
     case 'num':
-      return h(doc, 'span', { class: 'tok num' }, String(t.value));
+      return h(doc, 'span', { class: 'tok num', 'data-label': t.label }, String(t.value));
     case 'op':
       return h(doc, 'span', { class: 'tok op' }, t.text);
     case 'box':
-      return h(doc, 'span', { class: 'tok box', 'aria-label': 'missing number' });
+      return h(doc, 'span', { class: 'tok box', 'aria-label': 'missing number', 'data-label': t.label });
     case 'to':
       return h(doc, 'span', { class: 'tok to', 'aria-hidden': 'true' }, '→');
   }
 }
 
 export function renderTokens(doc: Document, list: readonly Token[], cls: string): HTMLElement {
-  return h(doc, 'div', { class: cls }, ...list.map((t) => renderToken(doc, t)));
+  const labels = list.some((t) => (t.kind === 'num' || t.kind === 'box') && t.label !== undefined);
+  return h(doc, 'div', { class: labels ? `${cls} labelled` : cls }, ...list.map((t) => renderToken(doc, t)));
 }
 
 /**
@@ -112,13 +143,14 @@ function keys(doc: Document, p: Pad): HTMLElement {
  * rainbow over it and the theme's character cheering beside it. Each piece of
  * the maths bounces in, one after another (--i), after the answer, never on a question.
  */
-export function renderCelebration(doc: Document, maths: readonly Token[], decor: Decor): HTMLElement {
-  const line = renderTokens(doc, maths, 'maths');
-  [...line.children].forEach((t, i) => (t as HTMLElement).style.setProperty('--i', String(i)));
+export function renderCelebration(doc: Document, maths: readonly Token[] | Work, decor: Decor): HTMLElement {
+  const isWork = !Array.isArray(maths);
+  const line = isWork ? renderWork(doc, maths as Work, 'maths work') : renderTokens(doc, maths as readonly Token[], 'maths');
+  [...line.querySelectorAll('.tok')].forEach((t, i) => (t as HTMLElement).style.setProperty('--i', String(i)));
   return h(
     doc,
     'div',
-    { class: 'celebrate' },
+    { class: isWork ? 'celebrate with-work' : 'celebrate' },
     h(doc, 'span', { class: 'critter', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'rainbow' }), decor.cheer(doc)),
     line,
   );

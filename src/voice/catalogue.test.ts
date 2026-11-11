@@ -8,20 +8,20 @@ describe('spoken line catalogue', () => {
     expect(utteranceText([LINES.makes(7, 3, 10)])).toBe('7 and 3 make 10.');
     expect(utteranceText(LINES.blankSee(7, 10))).toBe('Picture 7 counters. How many more make 10?');
     expect(utteranceText(LINES.blankSee(1, 10))).toBe('Picture 1 counter. How many more make 10?');
-    expect(utteranceText(LINES.missingTeen(4))).toBe('10 and what make 14?');
+    expect(utteranceText(LINES.missingTeen(4))).toBe(`The total is 14. One part is 10. What's the other part?`);
   });
 
-  it('says a number bond as "total is part and how many?"', () => {
+  it('says a number bond in his words: "The total is 5. One part is 2. What\'s the other part?" (rules R6 to R8; was "5 is 2 and how many?")', () => {
     expect(utteranceText([LINES.gameName('bond-builder')])).toBe('Bond builder!');
     expect(utteranceText([LINES.hereAre(5)])).toBe('Here are 5.');
     expect(utteranceText([LINES.hereAre(1)])).toBe('Here is 1.');
-    expect(utteranceText(LINES.bondAsk(5, 2))).toBe('5 is 2 and how many?');
-    expect(utteranceText(LINES.blankBond(5, 2))).toBe('Picture 5 counters. 5 is 2 and how many?');
-    expect(utteranceText(LINES.blankBond(1, 0))).toBe('Picture 1 counter. 1 is 0 and how many?');
-    expect(utteranceText([LINES.groupsOf(3, 6)])).toBe('Two groups of 3 make 6.');
-    expect(utteranceText(LINES.offScreen('fingers', { kind: 'bond', total: 5, part: 2 }))).toBe('Show 5 on your fingers! 5 is 2 and how many?');
-    expect(utteranceText(LINES.offScreen('cubes', { kind: 'bond', total: 5, part: 2 }))).toBe('Build 5 with real cubes! 5 is 2 and how many?');
-    expect(utteranceText(LINES.offScreen('grown-up', { kind: 'bond', total: 5, part: 2 }))).toBe('Tell a grown-up. 5 is 2 and how many?');
+    expect(utteranceText(LINES.bondAsk(5, 2))).toBe(`The total is 5. One part is 2. What's the other part?`);
+    expect(utteranceText(LINES.blankBond(5, 2))).toBe(`Picture 5 counters. The total is 5. One part is 2. What's the other part?`);
+    expect(utteranceText(LINES.blankBond(1, 0))).toBe(`Picture 1 counter. The total is 1. One part is 0. What's the other part?`);
+    expect(utteranceText([LINES.groupsOf(3, 6)])).toBe('Two groups of 3 is 6.');
+    expect(utteranceText(LINES.offScreen('fingers', { kind: 'bond', total: 5, part: 2 }))).toBe(`Show 5 on your fingers! The total is 5. One part is 2. What's the other part?`);
+    expect(utteranceText(LINES.offScreen('cubes', { kind: 'bond', total: 5, part: 2 }))).toBe(`Build 5 with real cubes! The total is 5. One part is 2. What's the other part?`);
+    expect(utteranceText(LINES.offScreen('grown-up', { kind: 'bond', total: 5, part: 2 }))).toBe(`Tell a grown-up. The total is 5. One part is 2. What's the other part?`);
   });
 
   it('Make-ten mover’s facts get the general off-screen prompt, every kind (app.md, Interpretations 34, 36 and 38)', () => {
@@ -45,20 +45,25 @@ describe('spoken line catalogue', () => {
   it('says adding across 10 by making ten', () => {
     expect(utteranceText([LINES.gameName('make-ten-mover')])).toBe('Make-ten mover!');
     expect(utteranceText([LINES.hereAreTwo(8, 6)])).toBe('Here are 8 and 6.');
-    expect(utteranceText([LINES.needsToMake(8, 10)])).toBe('8 needs how many to make 10?');
-    expect(utteranceText([LINES.makeHowMany(10, 4)])).toBe('10 and 4 make how many?');
-    expect(utteranceText([LINES.pictureTwo(8, 6), LINES.makeHowMany(8, 6)])).toBe('Picture 8 and 6. 8 and 6 make how many?');
+    // Was "8 needs how many to make 10?", "10 and 4 make how many?" and "8 and 6 make how many?" (R2, R5, R9).
+    expect(utteranceText([LINES.goesWith(8, 10)])).toBe('What goes with 8 to make 10?');
+    expect(utteranceText([LINES.goesWith(65, 70)])).toBe('What goes with 65 to make 70?');
+    expect(utteranceText([LINES.whatIsTenCalled(4)])).toBe(`What's a 10 and a 4 called?`);
+    expect(utteranceText([LINES.pictureTwo(8, 6), LINES.whatsPlus(8, 6)])).toBe(`Picture 8 and 6. What's 8 plus 6?`);
+    expect(utteranceText([LINES.tenIsCalled(4)])).toBe('A 10 and a 4 is called 14.');
+    // The two steps, in order, with no name for them (R10).
+    expect(utteranceText([LINES.plusIs(8, 2, 10), LINES.plusIs(10, 4, 14, true)])).toBe('8 plus 2 is 10. Then 10 plus 4 is 14.');
   });
 
   it('says subtracting across 10 in the teaching page’s words, and in no other "take away" phrasing than the question and its celebration', () => {
-    expect(utteranceText(LINES.takeAwayHowMany(14, 6))).toBe('14 take away 6 is how many?');
-    expect(utteranceText(LINES.andHowManyMake(6, 14))).toBe('6 and how many make 14?');
-    expect(utteranceText(LINES.howManyAndMake(8, 14))).toBe('How many and 8 make 14?');
+    // Was "14 take away 6 is how many?" (R11); the missing part's "6 and how many make 14?" and "How many and 8 make 14?" are now bonds (R8, R13).
+    expect(utteranceText(LINES.takeAwayHowMany(14, 6))).toBe('14 take away 6. How many are left?');
+    expect(utteranceText(LINES.bondAsk(14, 6))).toBe(`The total is 14. One part is 6. What's the other part?`);
     const takeAway = allSampleUtterances()
       .map(utteranceText)
       .filter((t) => /take away/i.test(t));
     expect(takeAway.length).toBeGreaterThan(0);
-    for (const t of takeAway) expect(t).toMatch(/^(?:(?:Let's look together\. |Picture \d+\. )?\d+ take away \d+ is how many\?|\d+ take away \d+ is \d+\.)$/);
+    for (const t of takeAway) expect(t).toMatch(/^(?:(?:Let's look together\. |Picture \d+\. )?\d+ take away \d+\. How many are left\?|\d+ take away \d+ is \d+\.)$/);
     // The celebration's line is the card's equation completed, and right.
     const said = takeAway.map((t) => /^(\d+) take away (\d+) is (\d+)\.$/.exec(t)).filter((m) => m !== null);
     expect(said.length).toBeGreaterThan(0);
@@ -75,6 +80,19 @@ describe('spoken line catalogue', () => {
       if (before !== undefined) expect(p.text, p.key).toBe(before);
       seen.set(p.key, p.text);
     }
+  });
+
+  it('no line uses a piece retired with the old wording, so a clip recorded for the old words can never play (ADR 0007)', () => {
+    // Each of these keys was spoken with the old wording; new wording has new keys.
+    const RETIRED = [
+      'w:and-how-many', 'w:and-what-make', 'w:ten-and-what-make', 'w:needs-how-many-to-make', 'w:make-how-many', 'w:is-how-many',
+      'w:and-how-many-make', 'w:how-many-and', 'w:picture-ten-and', 'w:ten-and', 'w:more', 'w:build-with-cubes',
+      'w:tell-a-grown-up-what', 'w:and-how-many-more-make',
+    ];
+    const keys = new Set(allSampleUtterances().flatMap((u) => u.flatMap((l) => l.pieces.map((p) => p.key))));
+    for (const k of RETIRED) expect(keys.has(k), k).toBe(false);
+    // And a kept key keeps its text: "Two groups of 3 is 6." reuses "is", never "make".
+    expect(LINES.groupsOf(3, 6).pieces.map((p) => p.key)).toEqual(['w:two-groups-of', 'n:3', 'w:is', 'n:6']);
   });
 
   it('keys words that come from a theme under that theme', () => {

@@ -3,9 +3,9 @@
  * own before an answer, so what the child sees is decided by present() alone.
  * The only movement is the part moving out, while the question is presented.
  */
-import { renderSplit } from '../../pictures';
+import { renderBond, renderSplit, type Bond } from '../../pictures';
 import { h } from '../../ui/dom';
-import { renderCelebration, renderPad, renderToken, renderTokens, type Decor } from '../shared/view';
+import { renderCelebration, renderPad, renderTokens, type Decor } from '../shared/view';
 import type { Picture, Presentation } from './present';
 
 function picture(doc: Document, p: Picture): HTMLElement {
@@ -20,14 +20,9 @@ function place(doc: Document, layout: Picture['layout']): HTMLElement {
   return h(doc, 'div', { class: `picture split ${layout.kind} room`, 'aria-hidden': 'true' }, renderSplit(doc, layout, { kind: 'empty' }));
 }
 
-function bondNumerals(doc: Document, total: number, part: number): HTMLElement {
-  return h(
-    doc,
-    'div',
-    { class: 'bond-numerals' },
-    h(doc, 'div', { class: 'whole' }, String(total)),
-    h(doc, 'div', { class: 'parts' }, renderToken(doc, { kind: 'num', value: part }), renderToken(doc, { kind: 'box' })),
-  );
+/** The number bond, joined and labelled (pictures/bond.ts). */
+function bondPicture(doc: Document, b: Bond): HTMLElement {
+  return h(doc, 'div', { class: 'bond-numerals' }, renderBond(doc, b));
 }
 
 export function renderBondBuilder(doc: Document, p: Presentation, decor: Decor): HTMLElement {
@@ -39,9 +34,8 @@ export function renderBondBuilder(doc: Document, p: Presentation, decor: Decor):
       doc,
       'div',
       { class: `bb-stage${p.writtenAs ? ` written written-${p.writtenAs}` : ''}` },
-      p.total !== null ? h(doc, 'div', { class: 'bb-total' }, String(p.total)) : null,
       p.picture ? picture(doc, p.picture) : p.modelPlace ? place(doc, p.modelPlace) : null,
-      p.bond ? bondNumerals(doc, p.bond.total, p.bond.part) : null,
+      p.bond ? bondPicture(doc, p.bond) : null,
       p.numerals ? renderTokens(doc, p.numerals, 'numerals') : null,
       p.celebration ? renderCelebration(doc, p.celebration, decor) : null,
     ),

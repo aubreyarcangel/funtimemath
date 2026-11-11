@@ -50,18 +50,38 @@ describe('Bond builder view', () => {
     expect([...asked.querySelectorAll('.num-btn')].map((b) => b.getAttribute('data-value'))).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
   });
 
-  it('the numerals stage draws the total above the given part and an empty box', () => {
+  it('the numerals stage draws the number bond, joined and labelled: the total on top, the given part and a question mark below (R52 to R55)', () => {
     const el = render(runner({ ...base, stage: 'numerals', frame: null, showCounters: false, equation: 'numerals' }));
-    expect(el.querySelector('.bond-numerals .whole')!.textContent).toBe('7');
-    const parts = [...el.querySelectorAll('.bond-numerals .parts > *')];
-    expect(parts.map((p) => p.className)).toEqual(['tok num', 'tok box']);
-    expect(parts[0]!.textContent).toBe('2');
+    const bond = el.querySelector('.bond-numerals svg.bond')!;
+    expect(bond.querySelector('[data-value="total"]')!.textContent).toBe('7');
+    expect(bond.querySelector('[data-value="part-0"]')!.textContent).toBe('2');
+    expect(bond.querySelector('[data-value="part-1"]')!.textContent).toBe('?');
+    expect(bond.querySelectorAll('[data-line]')).toHaveLength(2);
+    expect([...bond.querySelectorAll('[data-label]')].map((t) => t.textContent)).toEqual(['total', 'part', 'part']);
   });
 
-  it('the fast stage writes the total with the split picture', () => {
+  it('the fast stage writes the total, in the labelled bond, with the split picture', () => {
     const el = render(runner({ ...base, skill: 'k-split-to-5', itemKey: 'bond:4=1+?', fact: { kind: 'bond', total: 4, part: 1 }, frame: 'five-frame', expected: [3], stage: 'fast', flashMs: 500 }));
-    expect(el.querySelector('.bb-total')!.textContent).toBe('4');
+    expect(el.querySelector('.bond-numerals [data-value="total"]')!.textContent).toBe('4');
     expect(el.querySelector('svg.split')).not.toBeNull();
+  });
+
+  it('every picture stage shows the labelled bond with the picture, so "total" and "part" are on screen when they are said (R55)', () => {
+    for (const stage of ['counters', 'blank', 'fast'] as const) {
+      const q = { ...base, stage, showCounters: stage !== 'blank', flashMs: stage === 'fast' ? 500 : null, needsHearing: stage === 'blank' };
+      const el = render(stage === 'counters' ? drive(runner(q), [presented, presented]) : runner(q));
+      expect(el.querySelector('svg.split'), stage).not.toBeNull();
+      expect([...el.querySelectorAll('.bond-numerals [data-label]')].map((t) => t.textContent), stage).toEqual(['total', 'part', 'part']);
+    }
+    // The blank stage writes no numbers: they are only said.
+    const blank = render(runner({ ...base, stage: 'blank', showCounters: false, needsHearing: true }));
+    expect(blank.querySelector('.bond-numerals')!.textContent).not.toMatch(/\d/);
+  });
+
+  it('the missing stage labels the equation instead: 2 and the box are parts, 7 the total (R55)', () => {
+    const el = render(runner({ ...base, stage: 'missing', frame: null, showCounters: false, equation: 'missing-part' }));
+    expect(el.querySelector('.bond-numerals')).toBeNull();
+    expect([...el.querySelectorAll('.numerals .tok')].map((t) => t.getAttribute('data-label'))).toEqual(['part', null, 'part', null, 'total']);
   });
 });
 

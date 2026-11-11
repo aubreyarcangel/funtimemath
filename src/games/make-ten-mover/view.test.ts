@@ -50,16 +50,32 @@ describe('Make-ten mover view', () => {
     expect(states.map((el) => el.querySelector('.picture')!.className)).toEqual(Array(4).fill('picture make-ten'));
   });
 
-  it('a celebration: the card with the maths, the made ten under it', () => {
+  it('a celebration: the card with the work (the bond of 6 as 2 and 4, then 8 + 2 = 10 and 10 + 4 = 14), the made ten under it', () => {
     const el = render(drive(runner(add(8, 6)), [tap(2), moved, tap(14)]));
-    expect(el.querySelector('.celebrate .maths')!.textContent).toBe('8+6=14');
+    // Was 8 + 6 = 14 alone on the card.
+    const bond = el.querySelector('.celebrate .work-bond svg.bond')!;
+    expect([...bond.querySelectorAll('[data-value]')].map((t) => t.textContent)).toEqual(['6', '2', '4']);
+    expect(bond.querySelectorAll('[data-line]')).toHaveLength(2);
+    expect([...el.querySelectorAll('.celebrate .work-steps .step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=14']);
     expect(el.querySelectorAll('[data-cell="ten"]')).toHaveLength(10);
+  });
+
+  it('after a helped wrong total the work stands beside the equation, in the same panel', () => {
+    const el = render(drive(runner(add(8, 6, 'numerals')), [tap(13)]));
+    const panel = el.querySelector('.numerals')!;
+    expect(panel.querySelector('.tok.box')).not.toBeNull();
+    expect([...panel.querySelectorAll('.work .step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=']);
+    // The counters stage has no equation: the work has the panel to itself, above the picture.
+    const counters = render(drive(runner(add(8, 6)), [tap(2), moved, tap(13)]));
+    expect(counters.querySelector('.numerals .work')).not.toBeNull();
+    expect(counters.querySelectorAll('.numerals > .tok')).toHaveLength(0);
   });
 
   it('a written question: the equation, and the model’s place kept hidden and empty until the model is shown', () => {
     const el = render(runner(add(8, 6, 'missing')));
     expect(el.querySelector('.mtm-stage')!.classList.contains('written')).toBe(true);
     expect(el.querySelector('.numerals')!.textContent).toBe('8+=14');
+    expect(el.querySelector('.numerals .work')).toBeNull();
     const room = el.querySelector('.picture.room')!;
     expect(room.getAttribute('aria-hidden')).toBe('true');
     expect(room.querySelectorAll('[data-cell]')).toHaveLength(0);

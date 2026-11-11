@@ -67,7 +67,7 @@ describe('Subtracting across 10 in the running app', () => {
     expect(moving(root)).toBeNull();
     expect(keys(root)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     await vi.advanceTimersByTimeAsync(10);
-    expect(said().at(-1)).toBe('14 take away 6 is how many?');
+    expect(said().at(-1)).toBe('14 take away 6. How many are left?');
     expect(covers(root)).toBe(1);
     click(padButton(root, 8));
     expect(root.querySelector('.celebrate')).not.toBeNull();
@@ -86,7 +86,7 @@ describe('Subtracting across 10 in the running app', () => {
     expect(covers(root)).toBe(2);
     expect(keys(root)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     await vi.advanceTimersByTimeAsync(10);
-    expect(said().at(-1)).toBe('6 and how many make 14?');
+    expect(said().at(-1)).toBe(`The total is 14. One part is 6. What's the other part?`);
   });
 
   it('a tap during "Here are 14." does nothing; after the line it starts the move', async () => {
@@ -110,7 +110,7 @@ describe('Subtracting across 10 in the running app', () => {
     expect(moving(root)).toBeNull();
     expect(covers(root)).toBe(1);
     await vi.advanceTimersByTimeAsync(10);
-    expect(said().at(-1)).toBe('14 take away 6 is how many?');
+    expect(said().at(-1)).toBe('14 take away 6. How many are left?');
   });
 
   it('a helped wrong first try: no "wrong", the cover lifts, and the child fixes it', async () => {
@@ -123,7 +123,7 @@ describe('Subtracting across 10 in the running app', () => {
     click(padButton(root, 7));
     expect(covers(root)).toBe(0);
     await vi.advanceTimersByTimeAsync(10);
-    expect(said().at(-1)).toBe("Let's look together. 14 take away 6 is how many?");
+    expect(said().at(-1)).toBe("Let's look together. 14 take away 6. How many are left?");
     expect(said().join(' ')).not.toMatch(/\bwrong\b|\bno\b/i);
     await vi.advanceTimersByTimeAsync(2000);
     click(padButton(root, 8));

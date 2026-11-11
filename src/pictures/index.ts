@@ -7,3 +7,4 @@ export { COVER_COLOUR, layoutSplit, renderSplit, type SplitCell, type SplitFrame
 export { MAKE_TEN_GEOMETRY, renderMakeTen, type MakeTenState } from './make-ten-render';
 export { TENS_AND_ONES_GEOMETRY, renderTensAndOnes } from './tens-and-ones-render';
 export { TAKE_ACROSS_TEN_GEOMETRY, renderTakeAcrossTen, type TakeAcrossTenState } from './take-across-ten-render';
+export { BOND_BLANK, BOND_UNKNOWN, bondLabel, bondNum, drawBond, drawStep, layoutBond, renderBond, stepWidth, type Bond, type BondCell, type MathItem, type PictureWork } from './bond';

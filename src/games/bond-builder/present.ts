@@ -2,8 +2,11 @@
  * What Bond builder shows and says for each state of the session runner.
  * Pure: no DOM, no theme, no timers.
  *
- * Every question is a number bond, asked as "total is part and how many?",
- * except the missing stage, whose equation is read "2 and what make 5?".
+ * Every question is a number bond, asked in his words (docs/teaching/rules.md
+ * R6 to R8): "The total is 5. One part is 2. What's the other part?". Those words
+ * are said only where the screen labels the total and the parts (R55): on every
+ * stage but the missing one, a joined number bond with its circles labelled
+ * (R52 to R54), and on the missing stage the equation's numbers labelled.
  * It reads only the runner's phase and the question (`QuestionSpec`), never the
  * plan step's meta, so a delayed check or placement question looks and sounds
  * exactly like practice until the child answers (tested).
@@ -14,10 +17,10 @@
  * happen before the question is asked, so nothing moves once it is.
  */
 import { factsForSkill, getSkill, type Fact, type QuestionSpec } from '../../engine';
-import { layoutSplit, type SplitFrame, type SplitLayout, type SplitState } from '../../pictures';
+import { BOND_BLANK, BOND_UNKNOWN, bondNum, layoutSplit, type Bond, type SplitFrame, type SplitLayout, type SplitState } from '../../pictures';
 import { currentPresentStep, type PresentStep, type RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
-import { box, eq, num, plus, type Pad, type Token } from '../shared/view';
+import { box, eq, labelled, num, plus, type Pad, type Token } from '../shared/view';
 
 /** How long the part takes to move out after the tap, before the question is asked. A display time, not a flash. */
 export const SPLIT_MOVE_MS = 600;
@@ -34,10 +37,13 @@ export interface Picture {
 
 export interface Presentation {
   readonly picture: Picture | null;
-  /** The total, written with the split picture (fast stage). */
-  readonly total: number | null;
-  /** A part-part-total picture in numerals: the total above, the given part and an empty box below. */
-  readonly bond: { readonly total: number; readonly part: number } | null;
+  /**
+   * The number bond, joined and labelled (R52 to R55): the total on top, the given
+   * part below on the left (where the part's place is) and the other part on the
+   * right. On every stage but the missing one, in every state but the celebration.
+   * The blank stage writes no numbers in it (they are only said).
+   */
+  readonly bond: Bond | null;
   /** An equation with a missing part. */
   readonly numerals: readonly Token[] | null;
   /** Said on entering this state; the repeat button says it again. */
@@ -106,7 +112,7 @@ export function padFor(q: QuestionSpec): Pad {
   return { min: 0, max: Math.max(...totals) };
 }
 
-const EMPTY: Presentation = { picture: null, total: null, bond: null, numerals: null, prompt: null, pad: null, room: null, modelPlace: null, writtenAs: null, celebration: null };
+const EMPTY: Presentation = { picture: null, bond: null, numerals: null, prompt: null, pad: null, room: null, modelPlace: null, writtenAs: null, celebration: null };
 
 export function present(state: RunnerState): Presentation {
   const shown = presentPhase(state);
@@ -137,6 +143,16 @@ function presentPhase(state: RunnerState): Presentation {
   /** The counters model: both parts, nothing covered. */
   const model = picture({ kind: 'uncovered' });
 
+  // The bond: on every stage but the missing one (whose equation is labelled instead). The blank stage writes no numbers.
+  const spoken = q.frame !== null && !q.showCounters;
+  const bondOf = (other: 'unknown' | 'answer' | 'blank'): Bond | null =>
+    q.equation === 'missing-part'
+      ? null
+      : {
+          total: spoken ? BOND_BLANK : bondNum(total),
+          parts: [other === 'blank' || spoken ? BOND_BLANK : bondNum(part), other === 'answer' ? bondNum(rest) : other === 'unknown' ? BOND_UNKNOWN : BOND_BLANK],
+          labels: true,
+        };
   // What the question itself shows while it is asked, before any reveal.
   const base: Presentation = {
     ...EMPTY,
@@ -147,13 +163,14 @@ function presentPhase(state: RunnerState): Presentation {
         : q.frame !== null
           ? picture({ kind: 'empty' })
           : null,
-    total: flashes ? total : null,
-    bond: q.equation === 'numerals' ? { total, part } : null,
-    numerals: q.equation === 'missing-part' ? [num(part), plus, box, eq, num(total)] : null,
+    bond: bondOf('unknown'),
+    numerals: q.equation === 'missing-part' ? [labelled(num(part), 'part'), plus, labelled(box, 'part'), eq, labelled(num(total), 'total')] : null,
   };
-  // The question as asked again with the model in view: the bond sentence, or the equation read aloud.
-  const again: Utterance = q.equation === 'missing-part' ? LINES.missingSee(part, total) : LINES.bondAsk(total, part);
-  const ask: Utterance = q.frame !== null && !q.showCounters ? LINES.blankBond(total, part) : again;
+  // The question, as asked again with the model in view: the bond sentence (R8), at every stage.
+  const again: Utterance = LINES.bondAsk(total, part);
+  const ask: Utterance = spoken ? LINES.blankBond(total, part) : again;
+  // Once the answer is shown, the bond shows it too, every number written.
+  const answered = (b: Bond | null): Bond | null => (b === null ? null : { total: bondNum(total), parts: [bondNum(part), bondNum(rest)], labels: true });
   const restated = part === rest ? LINES.groupsOf(part, total) : LINES.makes(part, rest, total);
 
   const phase = state.phase;
@@ -161,7 +178,8 @@ function presentPhase(state: RunnerState): Presentation {
     case 'present':
       // The tap step shows the whole to be tapped; the wait step shows the part moving out.
       if (currentPresentStep(state)?.kind === 'tap') {
-        return { ...base, picture: picture({ kind: 'whole', tap: true }), prompt: [LINES.hereAre(total)] };
+        // Before the split, only the total is known.
+        return { ...base, picture: picture({ kind: 'whole', tap: true }), bond: bondOf('blank'), prompt: [LINES.hereAre(total)] };
       }
       return { ...base, picture: picture({ kind: 'covered', moveMs: SPLIT_MOVE_MS }) };
     case 'ready':
@@ -172,14 +190,14 @@ function presentPhase(state: RunnerState): Presentation {
       if (phase.helped) return { ...base, picture: model, prompt: [LINES.letsLookTogether(), ...again], pad: padFor(q) };
       return { ...base, prompt: ask, pad: padFor(q) };
     case 'showAnswer':
-      return { ...base, picture: model, prompt: [LINES.itIs(rest), LINES.makes(part, rest, total)] };
+      return { ...base, picture: model, bond: answered(base.bond), prompt: [LINES.itIs(rest), LINES.makes(part, rest, total)] };
     case 'celebrate':
       // Only the model and the maths restated, as in Flash frame: the numerals give way to the celebration.
       return { ...EMPTY, picture: model, prompt: [restated], celebration: [num(part), plus, num(rest), eq, num(total)] };
     case 'moveOn': {
       // After a fix the model was already in view; an unhelped miss reveals nothing.
       const fixed = state.progress.secondTryCorrect !== null;
-      return { ...base, picture: fixed ? model : base.picture, prompt: [LINES.nextOne()] };
+      return { ...base, picture: fixed ? model : base.picture, bond: fixed ? answered(base.bond) : base.bond, prompt: [LINES.nextOne()] };
     }
     case 'playBreak':
     case 'finished':

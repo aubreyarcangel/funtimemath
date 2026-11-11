@@ -313,11 +313,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .picture.split svg { width: min(calc(100vw - 80px), 1100px); }
 /* The celebration sits in the stage's flow, above the picture, so it never covers it. */
 .bb-stage .celebrate { position: static; order: -1; transform: none; animation: pop-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
-.bb-total {
-  font-size: clamp(56px, 11vmin, 120px); font-weight: 900; line-height: 1.1; color: var(--ink);
-  padding: 0 0.45em; border-radius: 999px; background: var(--panel); border: 4px solid #fff;
-  box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
-}
 /* The part moves out as one group, away from the rest, while the question is presented. */
 .split .moving { animation-name: split-out; animation-timing-function: ease-out; animation-fill-mode: both; }
 @keyframes split-out { from { transform: translateX(var(--split-from)); } to { transform: translateX(0); } }
@@ -385,15 +380,46 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation: none !important; transition: none !important; }
-.bond-numerals { display: grid; grid-template-columns: repeat(2, auto); gap: 4vh 8vw; justify-items: center; align-items: center; font-size: clamp(56px, 11vmin, 120px); font-weight: 900; }
-.bond-numerals .whole, .bond-numerals .tok.num {
-  text-align: center; border: 6px solid var(--ink); border-radius: 999px; background: #fff;
-  box-shadow: 0 7px 0 var(--ink);
+/* The number bond (rules R52 to R55): drawn as one picture (pictures/bond.ts), total on top, parts below,
+   joined by lines and labelled. Bond builder shows it on every stage but the missing one: above the
+   picture on a picture stage, where the celebration card takes its place; on the numerals stage where
+   the bond always stood. Its size comes from the stylesheet, its height from its own proportions. */
+.bond-numerals {
+  display: flex; justify-content: center; padding: 6px 14px; border-radius: 28px; background: var(--panel); border: 4px solid #fff;
+  box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
 }
-.bond-numerals .whole { grid-column: 1 / span 2; min-width: 1.6em; padding: 0.1em 0.4em; }
-.bond-numerals .parts { display: contents; }
-.bond-numerals .tok.num { min-width: 1.4em; padding: 0.1em 0.3em; }
-.bond-numerals .tok.box { width: 1.4em; height: 1.4em; border-radius: 999px; }
+.bond-numerals svg.bond { display: block; height: clamp(150px, 22vh, 260px); width: auto; }
+.bb-stage:not(.written) .bond-numerals { order: -1; }
+@media (orientation: landscape) {
+  .bb-stage:not(.written) .bond-numerals svg.bond { height: clamp(96px, 14.5vh, 150px); }
+  .bb-stage.written-bond .bond-numerals svg.bond { width: calc(var(--bond-w) - 36px); height: auto; }
+}
+/* A part-and-total equation's numbers are labelled under them while those words are said (R55). */
+.tok[data-label] { position: relative; }
+.tok[data-label]::after {
+  content: attr(data-label); position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+  margin-top: 0.06em; font-size: 0.26em; line-height: 1; font-weight: 800; color: var(--ink-soft); white-space: nowrap;
+}
+.numerals.labelled { padding-bottom: 0.42em; }
+/* Make-ten mover's work (R56 to R58): the bond of the number broken apart and the two steps in order,
+   beside the equation (or in its place), and on the celebration card. */
+.work { display: flex; align-items: center; gap: 0.3em; }
+.work .work-steps { display: flex; flex-direction: column; gap: 0.08em; }
+.work .step { display: flex; gap: 0.25em; align-items: center; line-height: 1.1; }
+.work .step .tok.box { width: 0.95em; height: 0.95em; border-width: 4px; border-radius: 10px; }
+.work .work-bond svg.bond { display: block; height: 2.6em; width: auto; }
+.numerals .work { font-size: 0.56em; }
+.mtm-stage .numerals.with-work { padding-top: 0.04em; padding-bottom: 0.04em; }
+/* A written adding question keeps its panel the height it has with the work in it, so the equation
+   does not move when the work joins it. */
+.mtm-stage.written .numerals { min-height: calc(1.54em + 8px); box-sizing: border-box; }
+.numerals.with-work > .tok + .work { margin-left: 0.5em; }
+.celebrate .maths.work .work-steps { font-size: 0.62em; }
+.celebrate .maths.work .work-bond svg.bond { height: 1.65em; }
+/* In landscape the work's panel is the written equation's size, where or not there is an equation in it. */
+@media (orientation: landscape) {
+  .mtm-stage .numerals.with-work { font-size: clamp(40px, 6.5vmin, 64px); }
+}
 
 /* The number pad: chunky keys that press down. */
 /* A pad's height comes from its size alone (key height × rows, plus the gaps and the top space), so

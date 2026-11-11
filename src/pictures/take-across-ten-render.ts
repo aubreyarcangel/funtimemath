@@ -33,6 +33,7 @@
  *
  * The picture uses no ids, so any number of copies can share a page.
  */
+import { drawBond, drawStep, layoutBond, stepWidth, type PictureWork } from './bond';
 import { FRAME_LINE, ONES_COLOUR, RIM_WIDTH, TENS_COLOUR, board, counter, well } from './render';
 import { COVER_COLOUR } from './split';
 import type { Box, Move } from './make-ten';
@@ -49,12 +50,12 @@ export type TakeAcrossTenState =
    * has landed too, and nothing moves.
    */
   | { readonly kind: 'moving'; readonly group: number; readonly ms: number | null }
-  /** As the child is asked: every group landed, the covers on. */
-  | { readonly kind: 'covered' }
+  /** As the child is asked: every group landed, the covers on. `work`: see below. */
+  | { readonly kind: 'covered'; readonly work?: PictureWork }
   /** The same with the covers lifted: the model, for the celebration and for help. */
-  | { readonly kind: 'uncovered' }
+  | { readonly kind: 'uncovered'; readonly work?: PictureWork }
   /** The frames and the place with nothing in them. */
-  | { readonly kind: 'empty' };
+  | { readonly kind: 'empty'; readonly work?: PictureWork };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
@@ -214,7 +215,37 @@ function movingGroup(doc: Document, from: TakeFrame, moves: readonly Move[], aft
   return group;
 }
 
+/** The free room above the second frame, beside the taken counters' place: the work is drawn there. Exported for tests. */
+export const WORK_ROOM = { x: G.second.x, y: G.place.y, width: FRAME_W, height: FRAME_H } as const;
+const STEP_FONT = 40;
+
+/**
+ * The method's work (`work` on a state), in the room above the second frame:
+ * its number bond (rules R52 to R55), and to its right the written steps, one
+ * under the other, in order (R57, R58). Nothing in it moves; it never covers a
+ * counter or a frame (tested).
+ */
+function drawWork(doc: Document, svg: SVGSVGElement, work: PictureWork): void {
+  const g = el(doc, 'g', { 'data-work': '' });
+  const geo = layoutBond(work.bond.labels);
+  const scale = Math.min(WORK_ROOM.height / geo.height, 0.9);
+  const stepsW = work.steps.length === 0 ? 0 : Math.max(...work.steps.map((st) => stepWidth(st))) * STEP_FONT;
+  const gap = stepsW > 0 ? 16 : 0;
+  const totalW = geo.width * scale + gap + stepsW;
+  const x0 = WORK_ROOM.x + (WORK_ROOM.width - totalW) / 2;
+  drawBond(doc, g, work.bond, x0, WORK_ROOM.y + (WORK_ROOM.height - geo.height * scale) / 2, scale);
+  const rowH = WORK_ROOM.height / Math.max(1, work.steps.length);
+  work.steps.forEach((st, i) => drawStep(doc, g, st, x0 + geo.width * scale + gap, WORK_ROOM.y + rowH * i + rowH / 2 + STEP_FONT * 0.36, STEP_FONT));
+  svg.appendChild(g);
+}
+
 export function renderTakeAcrossTen(doc: Document, layout: TakeAcrossTenLayout, state: TakeAcrossTenState): SVGSVGElement {
+  const svg = draw(doc, layout, state);
+  if ((state.kind === 'covered' || state.kind === 'uncovered' || state.kind === 'empty') && state.work) drawWork(doc, svg, state.work);
+  return svg;
+}
+
+function draw(doc: Document, layout: TakeAcrossTenLayout, state: TakeAcrossTenState): SVGSVGElement {
   const svg = el(doc, 'svg', { viewBox: `0 0 ${G.width} ${G.height}`, role: 'img', class: 'take-across-ten' });
   svg.setAttribute('aria-hidden', 'true');
   frames(doc, svg);

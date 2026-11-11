@@ -12,7 +12,7 @@ import { renderMakeTen, renderTakeAcrossTen, renderTensAndOnes } from '../../pic
 import { h } from '../../ui/dom';
 import { NO_PICK } from '../shared/tens-ones-pad';
 import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
-import { renderCelebration, renderPad, renderTokens, type Decor } from '../shared/view';
+import { renderCelebration, renderPad, renderToken, renderWork, type Decor } from '../shared/view';
 import { TENS_ONES, type Picture, type Presentation } from './present';
 
 function svgOf(doc: Document, p: Picture): SVGSVGElement {
@@ -40,6 +40,18 @@ function place(doc: Document, p: Picture): HTMLElement {
  */
 const tall = (p: Picture | null) => p !== null && (p.kind !== 'make-ten' || p.layout.tens > 0);
 
+/**
+ * The equation, and beside it, once there is any, the work (the bond and the two
+ * steps), in the one panel: where there is no equation (the counters and blank
+ * stages) the work has the panel to itself, in the equation's place.
+ */
+function written(doc: Document, p: Presentation): HTMLElement {
+  const toks = (p.numerals ?? []).map((t) => renderToken(doc, t));
+  const labels = (p.numerals ?? []).some((t) => (t.kind === 'num' || t.kind === 'box') && t.label !== undefined);
+  const cls = ['numerals', labels ? 'labelled' : '', p.work ? 'with-work' : ''].filter(Boolean).join(' ');
+  return h(doc, 'div', { class: cls }, ...toks, p.work ? renderWork(doc, p.work) : null);
+}
+
 export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor): HTMLElement {
   const cls = `mtm-stage${p.written ? ' written' : ''}${tall(p.picture ?? p.modelPlace) ? ' tall' : ''}`;
   return h(
@@ -51,7 +63,7 @@ export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor)
       'div',
       { class: cls },
       p.picture ? picture(doc, p.picture) : p.modelPlace ? place(doc, p.modelPlace) : null,
-      p.numerals ? renderTokens(doc, p.numerals, 'numerals') : null,
+      p.numerals || p.work ? written(doc, p) : null,
       p.celebration ? renderCelebration(doc, p.celebration, decor) : null,
     ),
     // The tens and ones pad takes the 0 to 20 pad's place exactly, so it needs no slot.

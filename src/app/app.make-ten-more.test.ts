@@ -112,7 +112,7 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       const { root, said, storage } = await open([across(87, 7)]);
       await until(() => padButton(root, 0) !== null);
       await vi.advanceTimersByTimeAsync(1500);
-      expect(said()).toEqual(['Here are 87 and 7. 87 needs how many to make 90?']);
+      expect(said()).toEqual(['Here are 87 and 7. What goes with 87 to make 90?']);
       click(padButton(root, 3));
       expect(moving(root)).toBe(true);
       expect(root.querySelector('.pad.off')?.getAttribute('data-size')).toBe('21');
@@ -127,12 +127,12 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       expect(picked(root)).toEqual(['tens:90']);
       // The prompt is heard meanwhile (the screen is drawn again): the pick stays.
       await vi.advanceTimersByTimeAsync(1500);
-      expect(said().at(-1)).toBe('90 and 4 make how many?');
+      expect(said().at(-1)).toBe(`What's 90 plus 4?`);
       expect(picked(root)).toEqual(['tens:90']);
       click(tensKey(root, 'ones', 4));
-      expect(root.querySelector('.celebrate .maths')!.textContent).toBe('87+7=94');
+      expect([...root.querySelectorAll('.celebrate .work-steps .step')].map((e) => e.textContent)).toEqual(['87+3=90', '90+4=94']);
       await vi.advanceTimersByTimeAsync(10);
-      expect(said().at(-1)).toBe('87 and 7 make 94.');
+      expect(said().at(-1)).toBe('87 plus 3 is 90. Then 90 plus 4 is 94.');
       expect(saved(storage).skills['g1-add-across-next-ten']!.stages.counters!.window).toEqual([true]);
     });
 
@@ -145,7 +145,7 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       click(tensKey(root, 'tens', 90));
       expect(picked(root)).toEqual([]);
       await vi.advanceTimersByTimeAsync(10);
-      expect(said().at(-1)).toBe("Let's look together. 90 and 4 make how many?");
+      expect(said().at(-1)).toBe("Let's look together. What's 90 plus 4?");
       click(tensKey(root, 'tens', 80));
       click(tensKey(root, 'ones', 4));
       await vi.advanceTimersByTimeAsync(10);
@@ -204,7 +204,7 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       const waited = await until(() => keys(root).length > 0);
       expect(waited).toBeGreaterThanOrEqual(GROUP_MOVE_MS);
       await vi.advanceTimersByTimeAsync(2000);
-      expect(said()).toEqual(['Here are 8 and 6. 8 needs how many to make 10?', '10 and 4 make how many?']);
+      expect(said()).toEqual(['Here are 8 and 6. What goes with 8 to make 10?', `What's a 10 and a 4 called?`]);
     });
 
     it('answered while its line is still being said: the line stops as the move starts, and nothing talks over the move', async () => {
@@ -214,9 +214,9 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       expect(lines().at(-1)!.outcome).toBe('speaking');
       click(padButton(root, 2));
       expect(moving(root)).toBe(true);
-      expect(lines().map((l) => `${l.text}:${l.outcome}`)).toEqual(['Here are 8 and 6. 8 needs how many to make 10?:cancelled']);
+      expect(lines().map((l) => `${l.text}:${l.outcome}`)).toEqual(['Here are 8 and 6. What goes with 8 to make 10?:cancelled']);
       await until(() => keys(root).length > 0);
-      expect(lines().at(-1)!.text).toBe('10 and 4 make how many?');
+      expect(lines().at(-1)!.text).toBe(`What's a 10 and a 4 called?`);
     });
 
     it('a muted prompt at the blank stage (the voice gate): the answer does not count; heard, it does', async () => {
@@ -249,7 +249,7 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       expect(root.querySelector('[data-cell="more"]')).toBeNull();
       expect(keys(root)).toHaveLength(21);
       await vi.advanceTimersByTimeAsync(1500);
-      expect(said()).not.toContain("Let's look together. 10 and 4 make how many?");
+      expect(said()).not.toContain("Let's look together. What's a 10 and a 4 called?");
       // Answers are untimed: once the guard has passed, a tap answers as usual, however long it takes.
       tap(padButton(root, 14));
       expect(root.querySelector('.celebrate')).not.toBeNull();

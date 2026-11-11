@@ -35,6 +35,9 @@
  */
 import { getSkill, type Fact, type QuestionSpec } from '../../engine';
 import {
+  BOND_BLANK,
+  BOND_UNKNOWN,
+  bondNum,
   layoutMakeTen,
   layoutTakeAcrossTen,
   layoutTensAndOnes,
@@ -43,10 +46,13 @@ import {
   type TakeAcrossTenLayout,
   type TakeAcrossTenState,
   type TensAndOnesLayout,
+  type Bond,
+  type MathItem,
+  type PictureWork,
 } from '../../pictures';
 import { currentPresentStep, type PartSteps, type PresentStep, type PresentSteps, type RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
-import { box, eq, minus, num, plus, type Pad, type Token } from '../shared/view';
+import { box, eq, labelled, minus, num, plus, type Pad, type Token, type Work } from '../shared/view';
 
 /**
  * How long a group takes to move: filling the ten before the total is asked, or
@@ -71,6 +77,15 @@ export interface Presentation {
   readonly picture: Picture | null;
   /** The equation: 8 + 6 = ☐ (numerals), 8 + ☐ = 14 (missing), 65 → 70 or 65 + ☐ = 70, 14 − 6 = ☐ or 6 + ☐ = 14. */
   readonly numerals: readonly Token[] | null;
+  /**
+   * Adding by making ten: the work, written beside the equation (or, with no
+   * equation, in its place above the picture): the bond of the number broken
+   * apart and the two steps (rules R56 to R58). Shown with the model after a
+   * helped wrong first try on the total or the missing number, and with the
+   * answer; never while the question is first asked, and never with the number
+   * asked for written in it. (Subtracting draws its work inside its picture.)
+   */
+  readonly work: Work | null;
   /** Said on entering this state; the repeat button says it again. */
   readonly prompt: Utterance | null;
   readonly pad: AnswerPad | null;
@@ -84,8 +99,8 @@ export interface Presentation {
   readonly written: boolean;
   /** On a written question, in every state of it: the model's picture, empty, its place kept until the model is shown. */
   readonly modelPlace: Picture | null;
-  /** The maths restated by a celebration. */
-  readonly celebration: readonly Token[] | null;
+  /** The maths restated by a celebration: the equation, or (adding by making ten) the work. */
+  readonly celebration: readonly Token[] | Work | null;
 }
 
 type AddFact = Extract<Fact, { kind: 'add' } | { kind: 'add-across' }>;
@@ -188,7 +203,7 @@ export const presentSteps: PresentSteps = (q) => {
   return [{ kind: 'tap' }, ...moves];
 };
 
-const EMPTY: Presentation = { picture: null, numerals: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, celebration: null };
+const EMPTY: Presentation = { picture: null, numerals: null, work: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, celebration: null };
 
 export function present(state: RunnerState): Presentation {
   const shown = presentPhase(state);
@@ -228,23 +243,45 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
   const picture = (state: MakeTenState): Picture => ({ kind: 'make-ten', layout, state });
   const before = picture({ kind: 'before', more: false });
   const made = picture({ kind: 'made' });
+  // A teen total is named as a 10 and some ones (R5); a total past 20 is said as a sum.
+  const teen = nextTen === 10;
 
-  const numerals: Token[] | null = s === 'numerals' ? [num(a), plus, num(b), eq, box] : s === 'missing' ? [num(a), plus, box, eq, num(sum)] : null;
+  const numerals: Token[] | null =
+    s === 'numerals'
+      ? [num(a), plus, num(b), eq, box]
+      : s === 'missing'
+        ? [labelled(num(a), 'part'), plus, labelled(box, 'part'), eq, labelled(num(sum), 'total')]
+        : null;
+  /**
+   * The work (R56 to R58): b broken into the part that fills the ten and the rest,
+   * then a + toTen = the ten and the ten + rest = the sum. `asked`: which number
+   * is being asked for, written as a box (or a question mark in the bond).
+   */
+  const work = (asked: 'sum' | 'b' | null): Work => ({
+    bond: { total: asked === 'b' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(toTen), bondNum(rest)], labels: false },
+    steps: [
+      [num(a), plus, num(toTen), eq, num(nextTen)],
+      [num(nextTen), plus, num(rest), eq, asked === 'sum' ? box : num(sum)],
+    ],
+  });
   /** What the question shows on answer part `part`, before any help. */
   const asked = (part: number): Presentation => ({
     ...EMPTY,
     picture: s === 'counters' ? (part === 0 ? before : made) : s === 'blank' ? picture({ kind: 'empty' }) : null,
     numerals,
   });
+  const askTotal = (): Utterance => (s === 'counters' ? [teen ? LINES.whatIsTenCalled(rest) : LINES.whatsPlus(nextTen, rest)] : [LINES.whatsPlus(a, b)]);
   /** The question for answer part `part`, as first asked. */
   const ask = (part: number): Utterance => {
-    if (s === 'counters') return part === 0 ? [LINES.hereAreTwo(a, b), LINES.needsToMake(a, nextTen)] : [LINES.makeHowMany(nextTen, rest)];
-    if (s === 'blank') return [LINES.pictureTwo(a, b), LINES.makeHowMany(a, b)];
-    if (s === 'numerals') return [LINES.makeHowMany(a, b)];
-    return LINES.missingSee(a, sum);
+    if (s === 'counters') return part === 0 ? [LINES.hereAreTwo(a, b), LINES.goesWith(a, nextTen)] : askTotal();
+    if (s === 'blank') return [LINES.pictureTwo(a, b), LINES.whatsPlus(a, b)];
+    if (s === 'numerals') return [LINES.whatsPlus(a, b)];
+    return LINES.bondAsk(sum, a);
   };
   /** The model a helped part shows: the empty boxes outlined, a and the unsplit b, or the made ten and the rest. */
   const model = (part: number): Picture => (s === 'counters' && part === 0 ? picture({ kind: 'before', more: true }) : s === 'missing' ? before : made);
+  /** Whether answer part `part` is how many fill the ten (no work: the work would give it away). */
+  const fillsTen = (part: number) => s === 'counters' && part === 0;
 
   const phase = state.phase;
   switch (phase.kind) {
@@ -258,29 +295,28 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
     case 'answer': {
       const pad = padFor(q, phase.part);
       if (!phase.helped) return { ...asked(phase.part), prompt: ask(phase.part), pad };
-      const again: Utterance =
-        s === 'counters' && phase.part === 0
-          ? [LINES.lookAtEmptyBoxes(), LINES.needsToMake(a, nextTen)]
-          : [LINES.letsLookTogether(), ...(s === 'counters' ? ask(1) : s === 'blank' ? [LINES.makeHowMany(a, b)] : ask(0))];
-      return { ...asked(phase.part), picture: model(phase.part), prompt: again, pad };
+      const again: Utterance = fillsTen(phase.part)
+        ? [LINES.lookAtEmptyBoxes(), LINES.goesWith(a, nextTen)]
+        : [LINES.letsLookTogether(), ...(s === 'counters' || s === 'blank' ? askTotal() : ask(0))];
+      const helpWork = fillsTen(phase.part) ? null : work(s === 'missing' ? 'b' : 'sum');
+      return { ...asked(phase.part), picture: model(phase.part), work: helpWork, prompt: again, pad };
     }
     case 'showAnswer': {
-      const fillsTen = s === 'counters' && phase.part === 0;
-      const prompt: Utterance = fillsTen
+      const prompt: Utterance = fillsTen(phase.part)
         ? [LINES.itIs(toTen), LINES.makes(a, toTen, nextTen)]
         : s === 'missing'
           ? [LINES.itIs(b), LINES.makes(a, b, sum)]
-          : [LINES.itIs(sum), LINES.makes(nextTen, rest, sum)];
-      return { ...asked(phase.part), picture: model(phase.part), prompt };
+          : [LINES.itIs(sum), teen ? LINES.tenIsCalled(rest) : LINES.makes(nextTen, rest, sum)];
+      return { ...asked(phase.part), picture: model(phase.part), work: fillsTen(phase.part) ? null : work(null), prompt };
     }
     case 'celebrate':
-      // The made ten in view and the maths restated; the numerals give way to the celebration.
-      return { ...EMPTY, picture: made, prompt: [LINES.makes(a, b, sum)], celebration: [num(a), plus, num(b), eq, num(sum)] };
+      // The made ten in view; the card shows the work, and the two steps are said in order (R10, R58).
+      return { ...EMPTY, picture: made, prompt: [LINES.plusIs(a, toTen, nextTen), LINES.plusIs(nextTen, rest, sum, true)], celebration: work(null) };
     case 'moveOn': {
       // An unhelped miss reveals nothing and moves nothing: the picture stays as it was asked.
       const part = state.progress.reached;
       const fixed = state.progress.secondTryCorrect !== null;
-      return { ...asked(part), picture: fixed ? model(part) : asked(part).picture, prompt: [LINES.nextOne()] };
+      return { ...asked(part), picture: fixed ? model(part) : asked(part).picture, work: fixed && !fillsTen(part) ? work(null) : null, prompt: [LINES.nextOne()] };
     }
     case 'playBreak':
     case 'finished':
@@ -348,35 +384,79 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
   const left = layout.difference;
   const s = shape(q);
   const picture = (state: TakeAcrossTenState, tap = false): Picture => ({ kind: 'take-across-ten', layout, state, tap });
-  /** The model: what was asked with the covers lifted, so the method shows with every counter in view. */
-  const model = picture({ kind: 'uncovered' });
   const missingPart = method === 'missing-part';
+  const s0 = shape(q);
+  /** What the question asks for: the difference, or (the missing stage) the number taken. */
+  const asksTake = s0 === 'missing';
+  /**
+   * The method's work, drawn in the picture (rules R56 to R59, R76 to R79): take to
+   * ten, the bond of the number taken (6 as 4 and 2) and 14 − 4 = 10, 10 − 2 = 8;
+   * take from ten, the bond of the total (14 as 10 and 4) and 10 − 6 = 4, 4 + 4 = 8;
+   * missing part, the bond of the total and its two parts, labelled (R55). `hide`
+   * writes the number asked as a box (or a question mark) for help.
+   */
+  const workOf = (hide: boolean): PictureWork => {
+    const L: MathItem = hide && !asksTake ? 'box' : left;
+    const T = (v: number): MathItem => (hide && asksTake ? 'box' : v);
+    if (method === 'take-to-ten') {
+      const ones = total - 10;
+      return {
+        bond: { total: hide && asksTake ? BOND_UNKNOWN : bondNum(take), parts: [bondNum(ones), bondNum(take - ones)], labels: false },
+        steps: [
+          [total, '−', ones, '=', 10],
+          [10, '−', take - ones, '=', L],
+        ],
+      };
+    }
+    if (method === 'take-from-ten') {
+      return {
+        bond: { total: bondNum(total), parts: [bondNum(10), bondNum(total - 10)], labels: false },
+        steps: [
+          [10, '−', T(take), '=', 10 - take],
+          [10 - take, '+', total - 10, '=', L],
+        ],
+      };
+    }
+    return { bond: missingBond(hide ? 'unknown' : 'answer'), steps: [] };
+  };
+  /** The missing part's bond, labelled: the total, the part kept in view (or the part asked at the missing stage) and the other. */
+  function missingBond(other: 'unknown' | 'answer' | 'blank'): Bond {
+    const given = asksTake ? left : take;
+    const otherValue = asksTake ? take : left;
+    const o = other === 'answer' ? bondNum(otherValue) : other === 'unknown' ? BOND_UNKNOWN : BOND_BLANK;
+    const parts: [Bond['parts'][0], Bond['parts'][1]] = asksTake ? [o, bondNum(given)] : [bondNum(given), o];
+    return { total: bondNum(total), parts, labels: true };
+  }
+  /** The model: what was asked with the covers lifted, so the method shows with every counter in view, and its work beside it. */
+  const model = picture({ kind: 'uncovered', work: workOf(false) });
+  const helpModel = picture({ kind: 'uncovered', work: workOf(true) });
 
+  // A part-and-total question's numbers are labelled while its words are said (R55).
+  const P = (t: Token) => labelled(t, 'part');
   const numerals: Token[] | null =
     s === 'numerals'
       ? missingPart
-        ? [num(take), plus, box, eq, num(total)]
+        ? [P(num(take)), plus, P(box), eq, labelled(num(total), 'total')]
         : [num(total), minus, num(take), eq, box]
       : s === 'missing'
         ? missingPart
-          ? [box, plus, num(left), eq, num(total)]
-          : [num(total), minus, box, eq, num(left)]
+          ? [P(box), plus, P(num(left)), eq, labelled(num(total), 'total')]
+          : [labelled(num(total), 'total'), minus, P(box), eq, P(num(left))]
         : null;
   /** What the question shows while it is asked, before any help. */
   const asked: Presentation = {
     ...EMPTY,
-    picture: s === 'counters' ? picture({ kind: 'covered' }) : s === 'blank' ? picture({ kind: 'empty' }) : null,
+    // The missing part's labelled bond is in its picture while it is asked: its question says "total" and "part".
+    picture:
+      s === 'counters'
+        ? picture({ kind: 'covered', ...(missingPart ? { work: { bond: missingBond('unknown'), steps: [] } } : {}) })
+        : s === 'blank'
+          ? picture({ kind: 'empty', ...(missingPart ? { work: { bond: { total: BOND_BLANK, parts: [BOND_BLANK, BOND_UNKNOWN], labels: true }, steps: [] } } : {}) })
+          : null,
     numerals,
   };
-  /** The question, as asked at the counters stage and in numerals: the teaching page's lines. */
-  const question: Utterance =
-    s === 'missing'
-      ? missingPart
-        ? LINES.howManyAndMake(left, total)
-        : LINES.bondAsk(total, left)
-      : missingPart
-        ? LINES.andHowManyMake(take, total)
-        : LINES.takeAwayHowMany(total, take);
+  /** The question: "14 take away 6. How many are left?" (R11), or as a bond, "The total is 14. One part is 6. What's the other part?" (R8, R13). */
+  const question: Utterance = s === 'missing' ? LINES.bondAsk(total, left) : missingPart ? LINES.bondAsk(total, take) : LINES.takeAwayHowMany(total, take);
   const ask: Utterance = s === 'blank' ? [LINES.pictureNumber(total), ...question] : question;
   const answer = s === 'missing' ? take : left;
 
@@ -393,7 +473,7 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
       return asked;
     case 'answer':
       if (!phase.helped) return { ...asked, prompt: ask, pad: SMALL_PAD };
-      return { ...asked, picture: model, prompt: [LINES.letsLookTogether(), ...question], pad: SMALL_PAD };
+      return { ...asked, picture: helpModel, prompt: [LINES.letsLookTogether(), ...question], pad: SMALL_PAD };
     case 'showAnswer':
       return { ...asked, picture: model, prompt: [LINES.itIs(answer), LINES.makes(take, left, total)] };
     case 'celebrate': {

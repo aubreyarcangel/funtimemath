@@ -56,7 +56,7 @@ describe('Make-ten mover in the running app', () => {
     expect(keys(root)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(moving(root)).toBe(false);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(said()).toContain('Here are 8 and 6. 8 needs how many to make 10?');
+    expect(said()).toContain('Here are 8 and 6. What goes with 8 to make 10?');
     click(padButton(root, 2));
     expect(moving(root)).toBe(true);
     expect(keys(root)).toEqual([]);
@@ -69,11 +69,11 @@ describe('Make-ten mover in the running app', () => {
     expect(keys(root)).toEqual(Array.from({ length: 21 }, (_, i) => i));
     expect(root.querySelectorAll('[data-cell="ten"]')).toHaveLength(10);
     await vi.advanceTimersByTimeAsync(500);
-    expect(said().at(-1)).toBe('10 and 4 make how many?');
+    expect(said().at(-1)).toBe(`What's a 10 and a 4 called?`);
     click(padButton(root, 14));
     expect(root.querySelector('.celebrate')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(10);
-    expect(said().at(-1)).toBe('8 and 6 make 14.');
+    expect(said().at(-1)).toBe('8 plus 2 is 10. Then 10 plus 4 is 14.');
     await vi.advanceTimersByTimeAsync(20_000);
     expect(root.querySelector('.rest')).not.toBeNull();
     const saved = deserialize(storage.getItem('funtimemath:profile:sparkle')!);
@@ -95,7 +95,7 @@ describe('Make-ten mover in the running app', () => {
     click(padButton(root, 3));
     expect(root.querySelectorAll('[data-cell="more"]')).toHaveLength(2);
     await vi.advanceTimersByTimeAsync(10);
-    expect(said().at(-1)).toBe('Look at the empty boxes. 8 needs how many to make 10?');
+    expect(said().at(-1)).toBe('Look at the empty boxes. What goes with 8 to make 10?');
     click(padButton(root, 5));
     await vi.advanceTimersByTimeAsync(10);
     expect(said().at(-1)).toBe("It's 2. 8 and 2 make 10.");
@@ -169,7 +169,7 @@ describe('Make-ten mover in the running app', () => {
     click(padButton(root, 2));
     expect(root.querySelector('.picture.make-ten:not(.room)')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(10);
-    expect(said().at(-1)).toBe("Let's look together. 9 and what make 13?");
+    expect(said().at(-1)).toBe("Let's look together. The total is 13. One part is 9. What's the other part?");
     click(padButton(root, 4));
     expect(root.querySelector('.celebrate')).not.toBeNull();
   });

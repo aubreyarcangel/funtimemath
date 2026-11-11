@@ -55,7 +55,7 @@ describe('Bond builder presentation: counters stage, predict then check', () => 
     expect(moving.pad).toBeNull();
     const asked = present(drive(runner(bond(5, 2)), split));
     expect(asked.picture).toMatchObject({ state: { kind: 'covered', moveMs: null } });
-    expect(said(asked)).toBe('5 is 2 and how many?');
+    expect(said(asked)).toBe(`The total is 5. One part is 2. What's the other part?`);
     expect(asked.pad).toEqual({ min: 0, max: 5 });
   });
 
@@ -65,7 +65,7 @@ describe('Bond builder presentation: counters stage, predict then check', () => 
       const p = present(drive(runner(q), events));
       expect(p.celebration, q.stage).not.toBeNull();
       expect(p.picture, q.stage).toMatchObject({ state: { kind: 'uncovered' } });
-      expect([p.bond, p.numerals, p.total], q.stage).toEqual([null, null, null]);
+      expect([p.bond, p.numerals], q.stage).toEqual([null, null]);
     }
   });
 
@@ -86,7 +86,7 @@ describe('Bond builder presentation: counters stage, predict then check', () => 
   it('wrong first try on a helped question: no "wrong"; the cover lifts and stays for the fix', () => {
     const p = present(drive(runner(bond(7, 2)), [...split, tap(4)]));
     expect(p.picture).toMatchObject({ state: { kind: 'uncovered' } });
-    expect(said(p)).toBe("Let's look together. 7 is 2 and how many?");
+    expect(said(p)).toBe("Let's look together. The total is 7. One part is 2. What's the other part?");
     expect(p.pad).toEqual({ min: 0, max: 10 });
     const shown = present(drive(runner(bond(7, 2)), [...split, tap(4), tap(6)]));
     expect(said(shown)).toBe("It's 5. 2 and 5 make 7.");
@@ -106,29 +106,29 @@ describe('Bond builder presentation: the other stages', () => {
     const p = present(runner(blank(5, 2)));
     // An empty frame: the whole's place, with nothing drawn in it.
     expect(p.picture).toMatchObject({ state: { kind: 'empty' }, layout: { kind: 'five-frame' } });
-    expect(said(p)).toBe('Picture 5 counters. 5 is 2 and how many?');
+    expect(said(p)).toBe(`Picture 5 counters. The total is 5. One part is 2. What's the other part?`);
     expect(p.pad).toEqual({ min: 0, max: 5 });
   });
 
-  it('numerals: the total above, the given part and an empty box below', () => {
+  it('numerals: the number bond, labelled: the total above, the given part and a question mark below (R52 to R55)', () => {
     const p = present(runner(numerals(8, 3)));
     expect(p.picture).toBeNull();
-    expect(p.bond).toEqual({ total: 8, part: 3 });
+    expect(p.bond).toEqual({ total: { kind: 'num', value: 8 }, parts: [{ kind: 'num', value: 3 }, { kind: 'unknown' }], labels: true });
     expect(p.numerals).toBeNull();
-    expect(said(p)).toBe('8 is 3 and how many?');
+    expect(said(p)).toBe(`The total is 8. One part is 3. What's the other part?`);
   });
 
-  it('missing: an equation with a missing part', () => {
+  it('missing: an equation with a missing part, its numbers labelled part, part, total, asked as a bond (R8, R55)', () => {
     const p = present(runner(missing(8, 3)));
     expect(p.numerals).toEqual([
-      { kind: 'num', value: 3 },
+      { kind: 'num', value: 3, label: 'part' },
       { kind: 'op', text: '+' },
-      { kind: 'box' },
+      { kind: 'box', label: 'part' },
       { kind: 'op', text: '=' },
-      { kind: 'num', value: 8 },
+      { kind: 'num', value: 8, label: 'total' },
     ]);
-    // An equation with a box is read as Flash frame reads one.
-    expect(said(p)).toBe('3 and what make 8?');
+    expect(p.bond).toBeNull();
+    expect(said(p)).toBe(`The total is 8. One part is 3. What's the other part?`);
   });
 
   it('fast: "Look!", then the already-split picture flashes and hides, then it asks; no tap to split', () => {
@@ -137,22 +137,23 @@ describe('Bond builder presentation: the other stages', () => {
     const ready = present(s);
     expect(said(ready)).toBe('Look!');
     expect(ready.picture).toMatchObject({ state: { kind: 'hidden' } });
-    expect(ready.total).toBe(5);
+    // The total is written, in the labelled bond (where the written total stood before).
+    expect(ready.bond).toEqual({ total: { kind: 'num', value: 5 }, parts: [{ kind: 'num', value: 2 }, { kind: 'unknown' }], labels: true });
     s = drive(s, [{ type: 'show' }]);
     expect(present(s).picture).toMatchObject({ state: { kind: 'covered', moveMs: null } });
     s = drive(s, [{ type: 'flashEnded', now: T0 }]);
     const asked = present(s);
     expect(asked.picture).toMatchObject({ state: { kind: 'hidden' } });
-    expect(said(asked)).toBe('5 is 2 and how many?');
+    expect(said(asked)).toBe(`The total is 5. One part is 2. What's the other part?`);
     expect(asked.pad).toEqual({ min: 0, max: 5 });
   });
 
   it('a helped wrong first try at blank, numerals, missing or fast brings in the counters model, nothing covered', () => {
     for (const [q, events, again] of [
-      [blank(5, 2), [], '5 is 2 and how many?'],
-      [numerals(5, 2), [], '5 is 2 and how many?'],
-      [missing(5, 2), [], '2 and what make 5?'],
-      [fast(5, 2), flashed, '5 is 2 and how many?'],
+      [blank(5, 2), [], `The total is 5. One part is 2. What's the other part?`],
+      [numerals(5, 2), [], `The total is 5. One part is 2. What's the other part?`],
+      [missing(5, 2), [], `The total is 5. One part is 2. What's the other part?`],
+      [fast(5, 2), flashed, `The total is 5. One part is 2. What's the other part?`],
     ] as const) {
       const p = present(drive(runner(q), [...events, tap(1)]));
       expect(p.picture, q.stage).toMatchObject({ state: { kind: 'uncovered' }, layout: { total: 5, part: 2 } });
@@ -164,7 +165,7 @@ describe('Bond builder presentation: the other stages', () => {
 describe('Bond builder presentation: equal groups and zero parts', () => {
   it('equal parts are celebrated as groups, with no other change', () => {
     const p = present(drive(runner(bond(6, 3)), [...split, tap(3)]));
-    expect(said(p)).toBe('Two groups of 3 make 6.');
+    expect(said(p)).toBe('Two groups of 3 is 6.');
     expect(p.celebration).toEqual([
       { kind: 'num', value: 3 },
       { kind: 'op', text: '+' },
@@ -172,19 +173,19 @@ describe('Bond builder presentation: equal groups and zero parts', () => {
       { kind: 'op', text: '=' },
       { kind: 'num', value: 6 },
     ]);
-    expect(said(present(drive(runner(bond(6, 3)), split)))).toBe('6 is 3 and how many?');
+    expect(said(present(drive(runner(bond(6, 3)), split)))).toBe(`The total is 6. One part is 3. What's the other part?`);
   });
 
   it('a part of 0 is an empty group; a covered part of 0 is nothing under the cover', () => {
     const none = present(drive(runner(pairs(6, 0)), split));
     expect(none.picture).toMatchObject({ state: { kind: 'covered', moveMs: null }, layout: { part: 0, rest: 6 } });
-    expect(said(none)).toBe('6 is 0 and how many?');
+    expect(said(none)).toBe(`The total is 6. One part is 0. What's the other part?`);
     expect(said(present(drive(runner(pairs(6, 0)), [...split, tap(6)])))).toBe('0 and 6 make 6.');
     const all = present(drive(runner(pairs(6, 6)), split));
     expect(all.picture).toMatchObject({ state: { kind: 'covered', moveMs: null }, layout: { part: 6, rest: 0 } });
-    expect(said(all)).toBe('6 is 6 and how many?');
+    expect(said(all)).toBe(`The total is 6. One part is 6. What's the other part?`);
     expect(said(present(drive(runner(pairs(6, 6)), [...split, tap(0)])))).toBe('6 and 0 make 6.');
-    expect(said(present(runner(pairs(1, 0, { stage: 'blank', showCounters: false, needsHearing: true }))))).toBe('Picture 1 counter. 1 is 0 and how many?');
+    expect(said(present(runner(pairs(1, 0, { stage: 'blank', showCounters: false, needsHearing: true }))))).toBe(`Picture 1 counter. The total is 1. One part is 0. What's the other part?`);
   });
 
   it('the pad goes from 0 to the skill’s largest total', () => {

@@ -52,7 +52,7 @@ describe('Make-ten mover in the hub', () => {
     expect(tiles(root)).not.toContain(GAME);
   });
 
-  it('the planner suggests it when it holds the least-advanced open skill, and the hub highlights it', () => {
+  it('the planner suggests it when it has the most unfinished stages, and the hub highlights it', () => {
     const save = sparkleReadyForMakeTen(NOW);
     expect(suggestedGame(deserialize(save), NOW)).toBe(GAME);
     const { root } = open('sparkle', save);

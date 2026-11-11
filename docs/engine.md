@@ -349,11 +349,16 @@ Days late per game (n / median / p90 / max):
 | A check 3+ days overdue first | 3181 / 3 / 6 / 9 | 3562 / 3 / 5 / 9 | 4865 / 3 / 5 / 8 | 27 / 9 / 12 / 13 | 30 / 9 / 13 / 14 | 72 / 7 / 11 / 11 |
 | **The rule now** | 3249 / 1 / 5 / 9 | 3554 / 1 / 4 / 9 | 4884 / 2 / 5 / 10 | 27 / 9 / 12 / 13 | 30 / 9 / 13 / 14 | 72 / 9 / 12 / 14 |
 
-- Under the rule before #25 a child who slips kept getting checks due in Flash frame and Bond builder, which came first in game order, and with none due the least-advanced skill was usually theirs too. Make-ten mover got 23% of sessions and 35 of 40 children had not finished by day 600.
+- Under the rule before #25, a day with any check due in Flash frame or Bond builder went to that game, as they come first in game order, so Make-ten mover was suggested only on days neither had one. Make-ten mover got 23% of sessions and 35 of 40 children had not finished by day 600.
 - Most unfinished stages alone finished all 40 but, ignoring checks, left them late: for the always-right child a median of 10 days and up to 77.
-- The rule now finishes all 40 with Make-ten mover at 39% of sessions, and keeps checks as late as before #25 at the 90th percentile and at worst (85%: 5 and 10 days against 4 and 62; always right: 12 and 14 against 12 and 14). Its median for the always-right child is 9 days against 5: the queue of checks is shared out among the games by how long each has waited, where before #25 Flash frame and Bond builder went first and Make-ten mover waited. Next check due soonest is as good on lateness but finished 8.5 days later on average and reads future due days; a 3-day threshold adds a number to the rule for no clear gain.
+- The rule now finishes all 40 with Make-ten mover at 39% of sessions, and keeps checks about as late as before #25: for the 85% child about a day later at the 90th percentile and much better at worst (5 and 10 days against 4 and 62); for the always-right child the same (12 and 14 against 12 and 14). Its median for the always-right child is 9 days against 5: the queue of checks is shared out among the games by how long each has waited, where before #25 Flash frame and Bond builder went first and Make-ten mover waited. Next check due soonest is as good on lateness but finished 8.5 days later on average and reads future due days; a 3-day threshold adds a number to the rule for no clear gain.
 
-The normal suite asserts that `suggestedGame` picks what "the most overdue check, then most unfinished" picks on two simulated children, the always-right child (grade complete by day 133, no check more than 14 days late) and three of the 85% children (all complete, Make-ten mover over 30% of sessions). The full table takes about 30 seconds and is opt-in:
+The normal suite runs two of these simulations with `suggestedGame` and asserts their outcomes:
+
+- the always-right child (seed 1): grade complete by day 133, and no check more than 14 days late;
+- three 85% children (seeds 7919 × 1 to 3): each reaches grade complete by day 600, Make-ten mover gets over 30% of their sessions, and no check is more than 14 days late. The rule before #25 fails this (none of the three finishes); so does most unfinished stages alone (a check 102 days late).
+
+The full table takes about 30 seconds and is opt-in:
 
 ```sh
 SUGGESTION_SIM=1 npx vitest run src/engine/suggestion.sim.test.ts --silent=false

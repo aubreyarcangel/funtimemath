@@ -41,7 +41,7 @@ import {
 } from '../voice';
 import { voiceGateEvent } from './voice-gate';
 import { ICONS } from './icons';
-import { fromMarkup, poseFor, renderBurst, renderCharacter, renderCreature, renderScene, resetCopies, setMood } from './scene';
+import { fromMarkup, poseFor, renderBurst, renderCharacter, renderCreature, renderScene, setMood, startDrawing } from './scene';
 import { hubGames } from './hub';
 import { createPresenting } from './presenting';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
@@ -80,6 +80,7 @@ export function createApp(deps: AppDeps): void {
   const { doc, root, speaker, now, rng } = deps;
   const reducedMotion =
     deps.reducedMotion ?? (() => doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  startDrawing(doc);
   const adapter = createKeyValueAdapter(deps.storage);
   const collections = createCollectionStore(deps.storage);
   let token = 0; // bumped on every screen change, so async steps of the old screen stop
@@ -190,7 +191,6 @@ export function createApp(deps: AppDeps): void {
     onVisible = null;
     onHidden = null;
     cancelEffects();
-    resetCopies();
     section = h(
       doc,
       'section',

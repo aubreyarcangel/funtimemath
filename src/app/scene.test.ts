@@ -82,6 +82,16 @@ describe('the scene on screen', () => {
       const ids = [...root.querySelectorAll('[id]')].map((e) => e.id);
       expect(ids.length, where).toBeGreaterThan(0);
       expect(ids.filter((id, i) => ids.indexOf(id) !== i), where).toEqual([]);
+      // Each drawing has one copy number of its own, never shared with another drawing on the screen,
+      // whatever its gradients are called.
+      const numbers = [...root.querySelectorAll('svg')]
+        .filter((svg) => svg.querySelector('[id]') && !svg.parentElement?.closest('svg'))
+        .map((svg) => {
+          const own = new Set([...svg.querySelectorAll('[id]')].map((e) => /-(\d+)$/.exec(e.id)?.[1]));
+          expect(own.size, `${where}: one number per drawing`).toBe(1);
+          return [...own][0];
+        });
+      expect(numbers.filter((n, i) => numbers.indexOf(n) !== i), `${where}: copy numbers`).toEqual([]);
       for (const svg of root.querySelectorAll('svg')) {
         const own = new Set([...svg.querySelectorAll('[id]')].map((e) => e.id));
         for (const el of svg.querySelectorAll('*')) {
@@ -154,8 +164,8 @@ function rules(text: string): { selector: string; body: string; media: string }[
 describe('the stylesheet keeps a question still', () => {
   /** A selector that starts at a screen outside a session: `.hub …`, never `.hub-x` or `.session .hub`. */
   const OUTSIDE = /^\.(picker|hub|rest|grown-up)(?![\w-])/;
-  /** The character's happy pose, which is drawn only after a right answer or in the play break. */
-  const HAPPY = /^\.screen\[data-mood="happy"\] /;
+  /** In the happy mood (after a right answer, in the play break) only the character and the burst may move. */
+  const HAPPY = /^\.screen\[data-mood="happy"\] \.(character|burst)(?![\w-])/;
   /** Pieces that exist only after a right answer or in the play break: whole class names. */
   const AFTER = /\.(celebrate|burst|play-break)(?![\w-])/;
   const allowedMotion = (s: string) => OUTSIDE.test(s) || HAPPY.test(s) || AFTER.test(s) || s === '.split .moving';
@@ -168,7 +178,18 @@ describe('the stylesheet keeps a question still', () => {
   });
 
   it('the scoping test itself rejects session rules that only look allowed', () => {
-    for (const s of ['.session .hub-tile', '.session .rest-x', '.session .character', '.ff-stage .picture', '.celebrated', '.screen .character .pose.happy']) {
+    for (const s of [
+      '.session .hub-tile',
+      '.session .rest-x',
+      '.session .character',
+      '.ff-stage .picture',
+      '.celebrated',
+      '.screen .character .pose.happy',
+      '.screen[data-mood="happy"] .picture',
+      '.screen[data-mood="happy"] .pad',
+      '.screen[data-mood="happy"] .main',
+      '.screen[data-mood="happy"] .characters',
+    ]) {
       expect(allowedMotion(s), s).toBe(false);
     }
   });
@@ -181,12 +202,23 @@ describe('the stylesheet keeps a question still', () => {
     expect(bad).toEqual([]);
   });
 
+  /** A selector that is, or is inside, the picture or the button that carries it. */
+  const PICTURE = /\.picture|\.split|\.frames|\.ff-stage|\.bb-stage|\[data-present\]|\.split-tap/;
+  const movesOnPress = (selector: string, body: string) => /:active/.test(selector) && /transform|translate|scale|rotate|top\s*:|margin/.test(body) && PICTURE.test(selector);
+
   it('the maths picture is never moved by a press (only controls press down)', () => {
     const bad = rules(css)
-      .filter((r) => /:active/.test(r.selector) && /transform|translate|scale/.test(r.body))
-      .flatMap(selectors)
-      .filter((s) => /\.picture|\.split|\.frames|\.ff-stage|\.bb-stage/.test(s));
+      .flatMap((r) => selectors(r).map((s) => [s, r.body] as const))
+      .filter(([s, body]) => movesOnPress(s, body))
+      .map(([s]) => s);
     expect(bad).toEqual([]);
+  });
+
+  it('the press check itself catches the button that carries the picture', () => {
+    for (const s of ['[data-present]:active', '.split-tap:active', '.split-tap:active .picture', '.bb-stage button:active']) {
+      expect(movesOnPress(s, 'transform: translateY(4px)'), s).toBe(true);
+    }
+    expect(movesOnPress('.num-btn:active', 'transform: translateY(5px)')).toBe(false);
   });
 
   it('reduced motion, from the device or the app, turns every animation off', () => {

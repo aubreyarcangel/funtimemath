@@ -13,15 +13,17 @@ export function poseFor(phase: RunnerState['phase']['kind']): Pose {
   return phase === 'celebrate' || phase === 'playBreak' ? 'happy' : 'calm';
 }
 
-let copies = 0;
+/** How many drawings with ids have been made in each document since its app started. */
+const copies = new WeakMap<Document, number>();
 
 /**
- * Start counting copies again. Called when a new screen replaces the old one
- * (nothing of the old screen is left), so the same screen always gets the same
- * ids and ids never repeat on one screen.
+ * Start numbering drawings for a new app in this document. Called once, when
+ * the app mounts (it replaces everything in its root). Numbers then only grow,
+ * so no two drawings the app makes ever share one, on any screen, and the same
+ * app run always numbers its drawings the same way.
  */
-export function resetCopies(): void {
-  copies = 0;
+export function startDrawing(doc: Document): void {
+  copies.set(doc, 0);
 }
 
 /**
@@ -32,7 +34,8 @@ export function resetCopies(): void {
 export function fromMarkup(doc: Document, markup: string): Element {
   let text = markup.trim();
   if (/\bid="/.test(text)) {
-    const n = ++copies;
+    const n = (copies.get(doc) ?? 0) + 1;
+    copies.set(doc, n);
     text = text.replace(/\bid="([^"]+)"/g, (_, id: string) => `id="${id}-${n}"`).replace(/url\(#([^)]+)\)/g, (_, id: string) => `url(#${id}-${n})`);
   }
   const t = doc.createElement('template');
@@ -87,7 +90,7 @@ export function renderCreature(doc: Document, world: World, colours: Colours | u
 }
 
 /** The burst's own colours: candy and sherbet tones, all well clear of the tens and ones colours. */
-export const CONFETTI = ['#ff7eb9', '#ffe14d', '#7fb2ff', '#ff9a62', '#ffffff', '#9be15d', '#ffc6a8', '#ffb3e0'];
+export const CONFETTI = ['#ff7eb9', '#f9c80e', '#7fb2ff', '#ff9a62', '#ffffff', '#b5e48c', '#ffc6a8', '#ffb3e0'];
 
 /**
  * A burst of confetti and sparkles for a right answer or a hatch. It is drawn

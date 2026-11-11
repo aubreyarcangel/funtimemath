@@ -390,6 +390,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 .bond-numerals svg.bond { display: block; height: clamp(150px, 22vh, 260px); width: auto; }
 .bb-stage:not(.written) .bond-numerals { order: -1; }
+/* The bond's labels are drawn at a size that reads at about 16 px or more where the bond is small (landscape,
+   and Make-ten mover's work); where Bond builder's bond is drawn large, in portrait, they keep their earlier size. */
+@media (orientation: portrait) {
+  .bb-stage .bond-numerals svg.bond text[data-label] { font-size: 28px; }
+}
 @media (orientation: landscape) {
   .bb-stage:not(.written) .bond-numerals svg.bond { height: clamp(96px, 14.5vh, 150px); }
   .bb-stage.written-bond .bond-numerals svg.bond { width: calc(var(--bond-w) - 36px); height: auto; }
@@ -400,8 +405,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   content: attr(data-label); position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
   margin-top: 0.06em; font-size: 0.26em; line-height: 1; font-weight: 800; color: var(--ink-soft); white-space: nowrap;
 }
-/* A box sits a little higher than a numeral's line: its label moves down to line up with theirs. */
-.tok.box[data-label]::after { margin-top: 0.42em; }
+/* A box sits a little higher than a numeral's line, and its label is placed from inside its 6 px border:
+   the label moves down by both, to line up with the numerals' labels (measured even with them at 744, 1024 and 1180). */
+.tok.box[data-label]::after { margin-top: calc(0.25em + 6px); }
 .numerals.labelled { padding-bottom: 0.42em; }
 /* Make-ten mover's work (R56 to R58): the bond of the number broken apart and the two steps in order,
    beside the equation (or in its place), and on the celebration card. */
@@ -418,6 +424,22 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .mtm-stage .numerals.with-work.labelled { padding-bottom: 0.42em; }
 .mtm-stage.written .numerals.labelled { min-height: calc(1.92em + 8px); }
 .numerals.with-work > .tok + .work { margin-left: 0.5em; }
+/* A written adding question keeps the work's place from the start: the work as it is with the answer,
+   hidden, and the work once shown stands in the same grid cell over it, so the panel is one size in
+   every state and the equation never moves (measured: no shift in x or y between asked and helped). */
+/* Where the question says "total" and "part" (the missing stage) the work's bond is labelled (R55), drawn
+   taller so the labels read at about 16 px or more at the iPad sizes in landscape; it reaches down into the
+   panel's room for the equation's labels, so the panel grows only a little, the same in every state. */
+.work.labels .work-bond svg.bond { height: 3.6em; }
+.work.labels { margin-bottom: -0.75em; }
+/* The panel with the work is kept narrow enough to stand clear of the character's corner. */
+.mtm-stage .numerals.with-work { padding-left: 0.2em; padding-right: 0.2em; gap: 0.24em; }
+.mtm-stage .numerals.with-work .work { gap: 0.2em; }
+.mtm-stage .numerals.with-work .work .step { gap: 0.2em; }
+.work-slot { display: grid; }
+.work-slot > .work { grid-area: 1 / 1; }
+.work.place, .work.place * { visibility: hidden; }
+.numerals.with-work > .tok + .work-slot { margin-left: 0.15em; }
 .celebrate .maths.work .work-steps { font-size: 0.62em; }
 .celebrate .maths.work .work-bond svg.bond { height: 1.65em; }
 /* The work's panel is the landscape written equation's size, whether or not there is an equation in it,

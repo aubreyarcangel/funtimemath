@@ -322,9 +322,13 @@ describe('Subtracting across 10: the method\'s work, drawn in the picture (rules
     expect(workOf(present(runner(sub(14, 6, 'take-to-ten', 'counters'))))).toBeUndefined();
   });
 
-  it('the missing stage asks for the 6 taken: its bond keeps it a question mark in help', () => {
+  it('the missing stage asks for the 6 taken: its bond keeps it a question mark in help, labelled, since its question says "total" and "part" (R55)', () => {
     const helped = present(drive(runner(sub(14, 6, 'take-to-ten', 'missing')), [tap(5)]));
-    expect(items(workOf(helped))).toEqual({ bond: ['?', 4, 2], steps: ['14 − 4 = 10', '10 − 2 = 8'], labels: false });
+    expect(items(workOf(helped))).toEqual({ bond: ['?', 4, 2], steps: ['14 − 4 = 10', '10 − 2 = 8'], labels: true });
+    const fromTen = present(drive(runner(sub(14, 6, 'take-from-ten', 'missing')), [tap(5)]));
+    expect(workOf(fromTen)!.bond.labels).toBe(true);
+    // Where the question does not say those words, the bond is not labelled.
+    expect(workOf(present(drive(runner(sub(14, 6, 'take-from-ten', 'numerals')), [tap(7)])))!.bond.labels).toBe(false);
   });
 
   it('take from ten: the bond of 14 as 10 and 4, and 10 − 6 = 4, 4 + 4 = 8', () => {

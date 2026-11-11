@@ -167,6 +167,33 @@ describe('Make-ten mover: the other stages', () => {
     expect(said(present(drive(runner(add(8, 6, 'missing')), [tap(5), tap(7)])))).toBe("It's 6. 8 and 6 make 14.");
   });
 
+  it('the work\'s bond is labelled "total" and "part" wherever the question says those words: the missing stage, not in the celebration (R55)', () => {
+    const labels = (p: Presentation) => (p.work ? p.work.bond.labels : null);
+    const missing = add(8, 6, 'missing');
+    expect(labels(present(drive(runner(missing), [tap(5)])))).toBe(true);
+    expect(labels(present(drive(runner(missing), [tap(5), tap(7)])))).toBe(true);
+    const celebrated = present(drive(runner(missing), [tap(6)])).celebration;
+    expect(celebrated && !Array.isArray(celebrated) && (celebrated as NonNullable<Presentation['work']>).bond.labels).toBe(false);
+    for (const stage of ['blank', 'numerals'] as const) expect(labels(present(drive(runner(add(8, 6, stage)), [tap(13)]))), stage).toBe(false);
+    expect(labels(present(drive(runner(add(8, 6)), [tap(2), moved, tap(13)])))).toBe(false);
+  });
+
+  it('a written adding question keeps the work\'s place from the start, the same shape as the work, so the equation never moves when it joins (none elsewhere)', () => {
+    for (const stage of ['numerals', 'missing'] as const) {
+      const q = add(8, 6, stage);
+      // The celebration card takes the equation's place, so the work's place goes with it.
+      expect(present(drive(runner(q), [tap(q.expected[0]!)])).workPlace, stage).toBeNull();
+      for (const events of [[], [tap(1)], [tap(1), tap(2)]]) {
+        const p = present(drive(runner(q), events));
+        expect(workText(p.workPlace), stage).toEqual({ bond: [6, 2, 4], steps: ['8 + 2 = 10', '10 + 4 = 14'] });
+        expect(p.workPlace!.bond.labels, stage).toBe(stage === 'missing');
+        if (p.work) expect(p.work.bond.labels, stage).toBe(p.workPlace!.bond.labels);
+      }
+    }
+    for (const stage of ['counters', 'blank'] as const) expect(present(runner(add(8, 6, stage))).workPlace, stage).toBeNull();
+    expect(present(runner(buildQuestion({ skill: 'g1-next-ten', stage: 'numerals', fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 }))).workPlace).toBeNull();
+  });
+
   it('every stage celebrates the same way: the made ten, the work, and "8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14."', () => {
     for (const stage of ['blank', 'numerals', 'missing'] as const) {
       const q = add(8, 6, stage);

@@ -86,6 +86,12 @@ export interface Presentation {
    * asked for written in it. (Subtracting draws its work inside its picture.)
    */
   readonly work: Work | null;
+  /**
+   * On a written adding question (the numerals and missing stages), in every state of it: the work,
+   * as it is with the answer, kept hidden in its place beside the equation, so the panel is the same
+   * size before and after the work joins it and the equation never moves.
+   */
+  readonly workPlace: Work | null;
   /** Said on entering this state; the repeat button says it again. */
   readonly prompt: Utterance | null;
   readonly pad: AnswerPad | null;
@@ -214,7 +220,7 @@ export const presentSteps: PresentSteps = (q) => {
   return [{ kind: 'tap' }, ...moves];
 };
 
-const EMPTY: Presentation = { picture: null, numerals: null, work: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, celebration: null };
+const EMPTY: Presentation = { picture: null, numerals: null, work: null, workPlace: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, celebration: null };
 
 export function present(state: RunnerState): Presentation {
   const shown = presentPhase(state);
@@ -232,7 +238,25 @@ export function present(state: RunnerState): Presentation {
       : f.kind === 'subtract'
         ? { kind: 'take-across-ten', layout: layoutTakeAcrossTen(f.total, f.take, f.method), state: { kind: 'empty' }, tap: false }
         : { kind: 'make-ten', layout: layoutMakeTen(f.a, f.b), state: { kind: 'empty' } };
-  return { ...shown, room, written, modelPlace };
+  return { ...shown, room, written, modelPlace, workPlace: written && shown.numerals !== null && (f.kind === 'add' || f.kind === 'add-across') ? addWork(q, f, null) : null };
+}
+
+/**
+ * The work of adding by making ten (R56 to R58): b broken into the part that fills the ten and the
+ * rest, then a + toTen = the ten and the ten + rest = the sum. `asked`: which number is being asked
+ * for, written as a box (or a question mark in the bond). The bond is labelled "total" and "part"
+ * (R55) at the missing stage, whose question says those words; not in the celebration, which does not.
+ */
+function addWork(q: QuestionSpec, f: AddFact, asked: 'sum' | 'b' | null, celebrating = false): Work {
+  const { a, b } = f;
+  const { toTen, rest, nextTen } = layoutMakeTen(a, b);
+  return {
+    bond: { total: asked === 'b' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(toTen), bondNum(rest)], labels: !celebrating && shape(q) === 'missing' },
+    steps: [
+      [num(a), plus, num(toTen), eq, num(nextTen)],
+      [num(nextTen), plus, num(rest), eq, asked === 'sum' ? box : num(a + b)],
+    ],
+  };
 }
 
 function presentPhase(state: RunnerState): Presentation {
@@ -263,18 +287,7 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
       : s === 'missing'
         ? [labelled(num(a), 'part'), plus, labelled(box, 'part'), eq, labelled(num(sum), 'total')]
         : null;
-  /**
-   * The work (R56 to R58): b broken into the part that fills the ten and the rest,
-   * then a + toTen = the ten and the ten + rest = the sum. `asked`: which number
-   * is being asked for, written as a box (or a question mark in the bond).
-   */
-  const work = (asked: 'sum' | 'b' | null): Work => ({
-    bond: { total: asked === 'b' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(toTen), bondNum(rest)], labels: false },
-    steps: [
-      [num(a), plus, num(toTen), eq, num(nextTen)],
-      [num(nextTen), plus, num(rest), eq, asked === 'sum' ? box : num(sum)],
-    ],
-  });
+  const work = (asked: 'sum' | 'b' | null, celebrating = false): Work => addWork(q, f, asked, celebrating);
   /** What the question shows on answer part `part`, before any help. */
   const asked = (part: number): Presentation => ({
     ...EMPTY,
@@ -330,7 +343,7 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
         ...EMPTY,
         picture: made,
         prompt: [LINES.plusIs(a, toTen, nextTen), LINES.plusIs(nextTen, rest, sum, true), LINES.plusIs(a, b, sum)],
-        celebration: work(null),
+        celebration: work(null, true),
       };
     case 'moveOn': {
       // An unhelped miss reveals nothing and moves nothing: the picture stays as it was asked.
@@ -421,7 +434,8 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
     if (method === 'take-to-ten') {
       const ones = total - 10;
       return {
-        bond: { total: hide && asksTake ? BOND_UNKNOWN : bondNum(take), parts: [bondNum(ones), bondNum(take - ones)], labels: false },
+        // Labelled where the question says "total" and "part": the missing stage (R55).
+        bond: { total: hide && asksTake ? BOND_UNKNOWN : bondNum(take), parts: [bondNum(ones), bondNum(take - ones)], labels: asksTake },
         steps: [
           [total, '−', ones, '=', 10],
           [10, '−', take - ones, '=', L],
@@ -430,7 +444,7 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
     }
     if (method === 'take-from-ten') {
       return {
-        bond: { total: bondNum(total), parts: [bondNum(10), bondNum(total - 10)], labels: false },
+        bond: { total: bondNum(total), parts: [bondNum(10), bondNum(total - 10)], labels: asksTake },
         steps: [
           [10, '−', T(take), '=', 10 - take],
           [10 - take, '+', total - 10, '=', L],

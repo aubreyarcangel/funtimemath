@@ -48,8 +48,16 @@ const tall = (p: Picture | null) => p !== null && (p.kind !== 'make-ten' || p.la
 function written(doc: Document, p: Presentation): HTMLElement {
   const toks = (p.numerals ?? []).map((t) => renderToken(doc, t));
   const labels = (p.numerals ?? []).some((t) => (t.kind === 'num' || t.kind === 'box') && t.label !== undefined);
-  const cls = ['numerals', labels ? 'labelled' : '', p.work ? 'with-work' : ''].filter(Boolean).join(' ');
-  return h(doc, 'div', { class: cls }, ...toks, p.work ? renderWork(doc, p.work) : null);
+  const cls = ['numerals', labels ? 'labelled' : '', p.work || p.workPlace ? 'with-work' : ''].filter(Boolean).join(' ');
+  const work = (w: NonNullable<Presentation['work']>, place = false) => {
+    const el = renderWork(doc, w, `work${w.bond.labels ? ' labels' : ''}${place ? ' place' : ''}`);
+    if (place) el.setAttribute('aria-hidden', 'true');
+    return el;
+  };
+  // A written adding question keeps the work's place, hidden, from the start; the work, once shown,
+  // stands in the same place over it, so the panel never changes size and the equation never moves.
+  const slot = p.workPlace ? h(doc, 'div', { class: 'work-slot' }, work(p.workPlace, true), p.work ? work(p.work) : null) : p.work ? work(p.work) : null;
+  return h(doc, 'div', { class: cls }, ...toks, slot);
 }
 
 export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor): HTMLElement {
@@ -63,7 +71,7 @@ export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor)
       'div',
       { class: cls },
       p.picture ? picture(doc, p.picture) : p.modelPlace ? place(doc, p.modelPlace) : null,
-      p.numerals || p.work ? written(doc, p) : null,
+      p.numerals || p.work || p.workPlace ? written(doc, p) : null,
       p.celebration ? renderCelebration(doc, p.celebration, decor) : null,
     ),
     // The tens and ones pad takes the 0 to 20 pad's place exactly, so it needs no slot.

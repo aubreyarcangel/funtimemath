@@ -67,7 +67,7 @@ export interface BondGeometry {
 
 const TOTAL_R = 46;
 const PART_R = 38;
-const LABEL_FONT = 26;
+const LABEL_FONT = 40;
 
 /** Where everything of a bond sits, in its own units (0 to width, 0 to height). */
 export function layoutBond(labels: boolean): BondGeometry {
@@ -85,14 +85,17 @@ export function layoutBond(labels: boolean): BondGeometry {
   };
   const out: BondLabel[] = labels
     ? [
-        { text: 'total', x: total.cx + total.r + 12, y: total.cy + LABEL_FONT * 0.35, anchor: 'start' },
+        { text: 'total', x: total.cx + total.r + 10, y: total.cy + LABEL_FONT * 0.35, anchor: 'start' },
         { text: 'part', x: parts[0].cx, y: partY + PART_R + 8 + LABEL_FONT * 0.8, anchor: 'middle' },
         { text: 'part', x: parts[1].cx, y: partY + PART_R + 8 + LABEL_FONT * 0.8, anchor: 'middle' },
       ]
     : [];
   const height = labels ? partY + PART_R + 8 + LABEL_FONT + 6 : partY + PART_R + 8;
+  // Labels at a size that reads well where the bond is drawn small (about 16 px or more at the iPad
+  // sizes): the drawing widens on the right for "total" beside the top circle.
+  const width = labels ? Math.ceil(out[0]!.x + 'total'.length * LABEL_FONT * 0.6 + 2) : 300;
   return {
-    width: 300,
+    width,
     height,
     total,
     parts,

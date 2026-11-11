@@ -64,7 +64,11 @@ describe('Make-ten mover view', () => {
     const el = render(drive(runner(add(8, 6, 'numerals')), [tap(13)]));
     const panel = el.querySelector('.numerals')!;
     expect(panel.querySelector('.tok.box')).not.toBeNull();
-    expect([...panel.querySelectorAll('.work .step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=']);
+    expect([...panel.querySelectorAll('.work:not(.place) .step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=']);
+    // Under it, in the same place, the work's kept place: hidden, as it is with the answer.
+    const place = panel.querySelector('.work-slot > .work.place')!;
+    expect(place.getAttribute('aria-hidden')).toBe('true');
+    expect([...place.querySelectorAll('.step')].map((s) => s.textContent)).toEqual(['8+2=10', '10+4=14']);
     // The counters stage has no equation: the work has the panel to itself, above the picture.
     const counters = render(drive(runner(add(8, 6)), [tap(2), moved, tap(13)]));
     expect(counters.querySelector('.numerals .work')).not.toBeNull();
@@ -74,8 +78,10 @@ describe('Make-ten mover view', () => {
   it('a written question: the equation, and the model’s place kept hidden and empty until the model is shown', () => {
     const el = render(runner(add(8, 6, 'missing')));
     expect(el.querySelector('.mtm-stage')!.classList.contains('written')).toBe(true);
-    expect(el.querySelector('.numerals')!.textContent).toBe('8+=14');
-    expect(el.querySelector('.numerals .work')).toBeNull();
+    expect([...el.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('')).toBe('8+=14');
+    expect(el.querySelector('.numerals .work:not(.place)')).toBeNull();
+    // The work's place is kept, hidden from sight and from a screen reader.
+    expect(el.querySelector('.numerals .work-slot > .work.place')!.getAttribute('aria-hidden')).toBe('true');
     const room = el.querySelector('.picture.room')!;
     expect(room.getAttribute('aria-hidden')).toBe('true');
     expect(room.querySelectorAll('[data-cell]')).toHaveLength(0);
@@ -188,5 +194,37 @@ describe('a hidden room shows nothing', () => {
     expect(visibleInRoom).toBeGreaterThan(0);
     // so the stylesheet hides the room and everything in it: nothing in it can show itself.
     expect(css).toMatch(/\.picture\.room, \.picture\.room \* \{ visibility: hidden; \}/);
+  });
+});
+
+describe('Make-ten mover view: the equation never moves when the work joins it (a layout test without a browser)', () => {
+  const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
+  /** The panel's shape: its classes, its equation tokens, and the work's kept place (what sizes the panel). */
+  const shape = (el: Element) => {
+    const panel = el.querySelector('.numerals')!;
+    const place = panel.querySelector(':scope > .work-slot > .work.place');
+    return {
+      cls: panel.className,
+      toks: [...panel.querySelectorAll(':scope > .tok')].map((t) => `${t.className}|${t.textContent}|${t.getAttribute('data-label') ?? ''}`),
+      place: place ? `${place.className}|${place.textContent}` : null,
+    };
+  };
+  it('every state of a written adding question has the same panel: the same equation and the same kept place for the work, the shown work standing over it', () => {
+    const across = (stage: Stage) => buildQuestion({ skill: 'g1-add-across-next-ten', stage, fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 });
+    for (const q of [add(8, 6, 'numerals'), add(8, 6, 'missing'), across('numerals'), across('missing')]) {
+      const wrong = q.expected[0]! - 1;
+      const states = [[], [tap(wrong)], [tap(wrong), tap(wrong)]].map((e) => render(drive(runner(q), e)));
+      const first = shape(states[0]!);
+      expect(first.place, q.itemKey).not.toBeNull();
+      for (const s of states) expect(shape(s), `${q.stage} ${q.itemKey}`).toEqual(first);
+      // Once shown, the work is in the same grid cell as its place, and labelled the same.
+      for (const s of states.slice(1)) {
+        const shown = s.querySelector('.numerals > .work-slot > .work:not(.place)')!;
+        expect(shown.classList.contains('labels'), q.itemKey).toBe(q.stage === 'missing');
+      }
+    }
+    expect(css).toMatch(/\.work-slot \{ display: grid; \}/);
+    expect(css).toMatch(/\.work-slot > \.work \{ grid-area: 1 \/ 1; \}/);
+    expect(css).toMatch(/\.work\.place, \.work\.place \* \{ visibility: hidden; \}/);
   });
 });

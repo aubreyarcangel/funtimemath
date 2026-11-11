@@ -196,10 +196,11 @@ describe('Make-ten mover in the running app', () => {
   it('numerals and missing questions play through', async () => {
     const { root, said } = await openMakeTen([addQuestion(9, 4, 'numerals'), addQuestion(9, 4, 'missing')]);
     await until(() => padButton(root, 20) !== null);
-    expect(root.querySelector('.numerals')!.textContent).toBe('9+4=');
+    // The equation's own tokens (the work's hidden place stands beside them).
+    expect([...root.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('')).toBe('9+4=');
     click(padButton(root, 13));
     await until(() => keys(root).length === 11);
-    expect(root.querySelector('.numerals')!.textContent).toBe('9+=13');
+    expect([...root.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('')).toBe('9+=13');
     click(padButton(root, 2));
     expect(root.querySelector('.picture.make-ten:not(.room)')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(10);

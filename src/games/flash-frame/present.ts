@@ -102,6 +102,7 @@ function ask(q: QuestionSpec & { fact: PlayableFact }, part: number): Utterance 
   const f = q.fact;
   if (q.showCounters) {
     if (part === 0) return [LINES.howMany()];
+    if (f.kind === 'see' && f.count === f.target) return [LINES.howManyMoreNeed(f.target)];
     return [LINES.howManyMore(f.kind === 'see' ? f.target : 20)];
   }
   if (f.kind === 'see') {
@@ -118,15 +119,22 @@ function ask(q: QuestionSpec & { fact: PlayableFact }, part: number): Utterance 
 function askAgain(q: QuestionSpec & { fact: PlayableFact }, part: number): Utterance {
   const f = q.fact;
   const asksMore = f.kind === 'see' && (part === 1 || !q.showCounters);
+  // A full frame has no empty boxes to look at (judgement).
+  if (asksMore && f.count === f.target) return [LINES.letsLookTogether(), LINES.howManyMoreNeed(f.target)];
   if (asksMore) return [LINES.lookAtEmptyBoxes(), LINES.howManyMore(f.target)];
   if (f.kind === 'teen' && q.equation === 'missing-part') return [LINES.letsLookTogether(), ...LINES.missingTeen(f.ones)];
   return [LINES.letsLookTogether(), f.kind === 'teen' ? LINES.whatNumber() : LINES.howMany()];
 }
 
-/** The maths restated: "7 and 3 make 10.", and a teen as "A 10 and a 4 is called 14." (R5). */
-function restate(f: PlayableFact): Utterance[number] {
+/**
+ * The maths restated: "7 and 3 make 10.", and a teen as "A 10 and a 4 is called 14." (R5).
+ * A full frame (an answer of 0) is said naturally (judgement): "You have 10 already. You need
+ * 0 more."; after a wrong fix, "It's 0." is followed by "You have 10 already." alone.
+ */
+function restate(f: PlayableFact, afterFix = false): Utterance {
   const [a, b, t] = sum(f);
-  return f.kind === 'teen' ? LINES.tenIsCalled(f.ones) : LINES.makes(a, b, t);
+  if (f.kind === 'see' && f.count === f.target) return afterFix ? [LINES.haveAlready(t)] : [LINES.haveAlready(t), LINES.needZeroMore()];
+  return [f.kind === 'teen' ? LINES.tenIsCalled(f.ones) : LINES.makes(a, b, t)];
 }
 
 /** a + b = total, as the maths is restated. */
@@ -185,7 +193,7 @@ function presentPhase(state: RunnerState): Presentation {
         ...EMPTY,
         picture: model(q, !asksCount),
         numerals,
-        prompt: asksCount && f.kind === 'see' ? [LINES.itIs(answer)] : [LINES.itIs(answer), restate(f)],
+        prompt: asksCount && f.kind === 'see' ? [LINES.itIs(answer)] : [LINES.itIs(answer), ...restate(f, true)],
       };
     }
     case 'celebrate': {
@@ -193,7 +201,7 @@ function presentPhase(state: RunnerState): Presentation {
       return {
         ...EMPTY,
         picture: model(q, true),
-        prompt: [restate(f)],
+        prompt: restate(f),
         celebration: [num(a), plus, num(b), eq, num(t)],
       };
     }

@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill, type Fact, type PlanStep, type QuestionSpec, type SkillId, type Stage } from '../engine';
 import { startSession, step, type RunnerState } from '../session';
-import { allSampleUtterances, utteranceText } from '../voice';
+import { LINES, allSampleUtterances, utteranceText } from '../voice';
 import { gameModule } from './registry';
 
 /** Phrasings to avoid, each with the rule that says so. */
@@ -69,6 +69,7 @@ function walks(q: QuestionSpec): string[] {
 }
 
 const question = (skill: SkillId, stage: Stage, fact: Fact) => buildQuestion({ skill, stage, fact, flashMs: 1000 });
+const getSkillStages = (skill: SkillId) => SKILLS.find((d) => d.id === skill)!.stages;
 
 describe('every spoken line keeps to the rule book', () => {
   for (const skill of SKILLS) {
@@ -143,6 +144,31 @@ describe('his forms, for sample facts of every skill and stage', () => {
     expect(said('k-more-to-10', 'missing', { kind: 'see', count: 7, target: 10 })).toContain('What goes with 7 to make 10?');
     expect(said('g1-see-to-20', 'missing', { kind: 'see', count: 13, target: 20 })).toContain('What goes with 13 to make 20?');
     expect(said('k-see-to-5', 'fast', { kind: 'see', count: 3, target: 5 })).toContain('3 and 2 make 5.');
+  });
+
+  it('Flash frame, a full frame (an answer of 0): the question is kept, in natural words; no "goes with 10 to make 10", "and 0 make" or empty boxes (judgement)', () => {
+    for (const [skill, n] of [['k-see-to-5', 5], ['k-see-6-to-10', 10]] as const) {
+      const f = { kind: 'see', count: n, target: n } as const;
+      const lines: string[] = [];
+      for (const stage of getSkillStages(skill)) {
+        const q = question(skill, stage, f);
+        lines.push(...walks(q));
+        const right = said(skill, stage, f);
+        expect(right, `${skill} ${stage}`).toContain(`How many more do you need to make ${n}?`);
+        expect(right, `${skill} ${stage}`).toContain(`You have ${n} already. You need 0 more.`);
+      }
+      const all = lines.join(' ');
+      expect(all).toContain(`It's 0. You have ${n} already.`);
+      expect(all).toContain(`Let's look together. How many more do you need to make ${n}?`);
+      expect(all).not.toMatch(new RegExp(`goes with ${n} to make ${n}|${n} and 0 make|How many more make ${n}\\?|empty boxes`));
+      for (const kind of ['fingers', 'cubes', 'grown-up'] as const) {
+        const t = utteranceText(LINES.offScreen(kind, f));
+        expect(t, kind).toContain(`How many more do you need to make ${n}?`);
+        expect(t, kind).not.toMatch(/goes with/);
+      }
+    }
+    // A frame that is not full keeps his words (R1, R2).
+    expect(said('k-see-6-to-10', 'missing', { kind: 'see', count: 9, target: 10 })).toContain('What goes with 9 to make 10?');
   });
 
   it('Flash frame teens: "A 10 and a 4 is called 14." (R5); the missing part as a bond (R8)', () => {

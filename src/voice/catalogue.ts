@@ -64,11 +64,19 @@ export const LINES = {
   look: () => line('!', w('look', 'Look')),
   howMany: () => line('?', w('how-many', 'How many')),
   howManyMore: (target: number) => line('?', w('how-many-more-make', 'How many more make'), n(target)),
+  /**
+   * A full frame (an answer of 0), said naturally (judgement; his material is
+   * silent on it): "How many more do you need to make 10?", and then "You have
+   * 10 already. You need 0 more."
+   */
+  howManyMoreNeed: (target: number) => line('?', w('how-many-more-do-you-need-to-make', 'How many more do you need to make'), n(target)),
+  haveAlready: (count: number) => line('.', w('you-have', 'You have'), n(count), w('already', 'already')),
+  needZeroMore: () => line('.', w('you-need-0-more', 'You need 0 more')),
   whatNumber: () => line('?', w('what-number', 'What number is that')),
   /** Blank stage: the quantity is only spoken. */
   blankSee: (count: number, target: number): Utterance => [
     line('.', w('picture', 'Picture'), n(count), counterWord(count)),
-    line('?', w('how-many-more-make', 'How many more make'), n(target)),
+    count === target ? LINES.howManyMoreNeed(target) : line('?', w('how-many-more-make', 'How many more make'), n(target)),
   ],
   /** "Picture a 10 and a 4. What number is that?" (R5, R23). */
   blankTeen: (ones: number): Utterance => [
@@ -77,12 +85,12 @@ export const LINES = {
   ],
   numeralsSee: (count: number, target: number): Utterance => [
     line('.', w('you-have', 'You have'), n(count)),
-    line('?', w('how-many-more-make', 'How many more make'), n(target)),
+    count === target ? LINES.howManyMoreNeed(target) : line('?', w('how-many-more-make', 'How many more make'), n(target)),
   ],
   /** "A 10 and a 4. What number is that?" (R5). */
   numeralsTeen: (ones: number): Utterance => [line('.', ...tenAndA(ones)), line('?', w('what-number', 'What number is that'))],
   /** 7 + ☐ = 10, and 65 + ☐ = 70: "What goes with 7 to make 10?" (R2, R3). */
-  missingSee: (count: number, target: number): Utterance => [goesWith(count, target)],
+  missingSee: (count: number, target: number): Utterance => (count === target ? LINES.numeralsSee(count, target) : [goesWith(count, target)]),
   /** 10 + ☐ = 14: "The total is 14. One part is 10. What's the other part?" (R8). */
   missingTeen: (ones: number): Utterance => bondAsk(10 + ones, 10),
   /** "What goes with 8 to make 10?", "What goes with 87 to make 90?" (R2, R3). */
@@ -171,10 +179,11 @@ export const LINES = {
       return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), ...ask];
     }
     if (fact.kind !== 'see') return [line('!', w('tell-a-grown-up-game', 'Tell a grown-up about your game'))];
-    const ask = line('?', w('how-many-more-make', 'How many more make'), n(fact.target));
+    const full = fact.count === fact.target;
+    const ask = full ? LINES.howManyMoreNeed(fact.target) : line('?', w('how-many-more-make', 'How many more make'), n(fact.target));
     if (kind === 'fingers') return [line('!', w('show', 'Show'), n(fact.count), w('on-your-fingers', 'on your fingers')), ask];
     if (kind === 'cubes') return [line('!', w('build', 'Build'), n(fact.count), w('with-real-cubes', 'with real cubes')), ask];
-    return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), goesWith(fact.count, fact.target)];
+    return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), full ? ask : goesWith(fact.count, fact.target)];
   },
 } as const;
 
@@ -208,6 +217,7 @@ export function allSampleUtterances(): Utterance[] {
       out.push(LINES.missingSee(count, target), [LINES.itIs(count)], [LINES.makes(count, target - count, target)]);
       for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'see', count, target }));
     }
+    out.push([LINES.howManyMoreNeed(target)], [LINES.haveAlready(target), LINES.needZeroMore()], [LINES.itIs(0), LINES.haveAlready(target)]);
   }
   for (let total = 2; total <= 10; total++) {
     for (let a = 1; a < total; a++) {

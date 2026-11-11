@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildQuestion, type QuestionSpec } from '../engine';
 import { click, countersVisible, mountApp, planOf, qstep, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
@@ -82,5 +83,69 @@ describe('effects of the session screen', () => {
     expect(root.querySelector('.hub')).not.toBeNull();
     // Only the hub prompt was said; no flash ending, no question prompt.
     expect(speech.texts().slice(before)).toEqual(['Pick a game!']);
+  });
+});
+
+/** Play one Flash frame question to the moment its flash has ended and the question is asked. */
+async function afterFlash(question: QuestionSpec) {
+  const app = mountApp({ lineMs: 300, plan: () => planOf(qstep(question)) });
+  click(app.root.querySelector('.card.rex'));
+  await vi.advanceTimersByTimeAsync(2000);
+  click(app.root.querySelector('.tile'));
+  const before = frameRegion(app.root);
+  await measureFlash(app.root);
+  return { ...app, before };
+}
+
+/** The game's whole region of the page, every element, attribute and piece of text in it. */
+const frameRegion = (root: HTMLElement) => root.querySelector('.flash-frame')!.outerHTML;
+
+describe('Flash frame: nothing in the page gives the quantity away while it is not shown', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  const teen = (ones: number) => buildQuestion({ skill: 'k-teens', stage: 'counters', fact: { kind: 'teen', ones }, flashMs: FLASH_MS });
+  // Pairs of questions that differ only in the quantity flashed.
+  const pairs: [string, QuestionSpec, QuestionSpec][] = [
+    ['five frame', seeQuestion({ count: 2 }), seeQuestion({ count: 4 })],
+    ['ten frame', seeQuestion({ count: 3, target: 10 }), seeQuestion({ count: 8, target: 10 })],
+    ['speed stage', seeQuestion({ count: 1, stage: 'fast', flashMs: 500 }), seeQuestion({ count: 5, stage: 'fast', flashMs: 500 })],
+    ['two ten frames', teen(2), teen(7)],
+  ];
+
+  it.each(pairs)('%s: before and after the flash the region is the same for either quantity, with no counters in it', async (_, a, b) => {
+    const one = await afterFlash(a);
+    const regionA = frameRegion(one.root);
+    expect(one.root.querySelector('.num-btn')).not.toBeNull();
+    const two = await afterFlash(b);
+    const regionB = frameRegion(two.root);
+    expect(regionA).toBe(regionB);
+    expect(one.before).toBe(two.before);
+    for (const html of [regionA, one.before]) expect(html).not.toMatch(/data-cell/);
+    expect(one.root.querySelector('[data-cell]')).toBeNull();
+  });
+
+  it.each(pairs)('%s: the picture keeps its place, kind and size before, during and after the flash', async (_, q) => {
+    const app = mountApp({ lineMs: 300, plan: () => planOf(qstep(q)) });
+    click(app.root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(2000);
+    click(app.root.querySelector('.tile'));
+    // The box the frame keeps: the picture's place, its class, its drawing's viewBox and its frame of boxes.
+    const box = () => {
+      const picture = app.root.querySelector('.ff-stage > .picture')!;
+      const svg = picture.querySelector('svg')!;
+      return { index: [...picture.parentElement!.children].indexOf(picture), cls: picture.className, viewBox: svg.getAttribute('viewBox'), boxes: svg.querySelector('[data-boxes]')!.outerHTML };
+    };
+    const seen = [box()];
+    for (let t = 0; t < 10_000 && !app.root.querySelector('.num-btn'); t += 10) {
+      if (countersVisible(app.root)) seen.push(box());
+      await vi.advanceTimersByTimeAsync(10);
+    }
+    seen.push(box());
+    expect(seen.length).toBeGreaterThan(2);
+    for (const s of seen) expect(s).toEqual(seen[0]);
   });
 });

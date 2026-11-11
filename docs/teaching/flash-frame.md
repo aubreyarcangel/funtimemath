@@ -1,6 +1,6 @@
 # Flash frame
 
-A frame of counters flashes; the child says how many, then how many more make the next five, ten or twenty. Code: [src/games/flash-frame/](../../src/games/flash-frame/). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
+A frame of counters flashes; the child says how many, then how many more make the next five, ten or twenty. Past 20 (kindergarten), ten ten frames flash and the child says how many, as tens and ones. Code: [src/games/flash-frame/](../../src/games/flash-frame/). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
 
 ## Skills and stages it views
 
@@ -12,6 +12,8 @@ Flash frame is a view onto these skills of the shared **skill model** ([engine.m
 | `k-see-6-to-10`: see 6 to 10 as 5 and some more | K | **ten frame** | counters, blank, numerals, missing |
 | `k-more-to-10`: how many more make 10 | K | ten frame | counters, blank, numerals, missing |
 | `k-teens`: teen numbers as 10 and n | K | two ten frames | counters, blank, numerals, missing |
+| `k-see-21-to-50`: see 21 to 50 at a glance, as tens and ones | K | ten ten frames | counters, blank, numerals, missing |
+| `k-see-51-to-100`: see 51 to 100 at a glance, as tens and ones | K | ten ten frames | counters, blank, numerals, missing |
 | `g1-see-to-20`: see 11 to 19 and say how many more make 20 | 1 | two ten frames | counters, blank, numerals, missing |
 
 A grade 1 profile also meets the kindergarten skills here first, as unhelped placement sets.
@@ -57,7 +59,7 @@ Rule numbers are from [rules.md](rules.md); the source codes are its.
 Deliberate differences, **owner agreed, 2026-11-11**:
 
 - **"Were you right?" is not asked after the reveal** (R22, R127). After a wrong first try the model appears and the child fixes the answer; nothing asks them to say whether they were right.
-- **17 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+- **19 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
 
 Differences not yet agreed (judgement, for the owner):
 
@@ -66,11 +68,49 @@ Differences not yet agreed (judgement, for the owner):
 
 Not built yet (open, not agreed differences):
 
-- **Quantities to 100 in kindergarten** (R95): the owner decided on 2026-11-11 that kindergarten sees quantities to 100, as he places it; our kindergarten stops at teens until it is built (the ADR 0001 cap widens then).
+- **"How many more make 40?" after a quantity past 20.** His demonstration asks it ("how many more do you need to make 70?", said of 63). Not decided by the owner; left out of the first slice of quantities to 100 (below).
 - **Comparing two quantities side by side** (R15, R48, R90, R97).
 - **Showing the picture again on request** (R117): a first miss shows the model and lets it stay, but the child cannot ask for the flash again.
 - **A teen's go-to bond as expanded form** (R61), said as a bond.
 - **"Show me" and "How do you know?"** (R17, R18).
+
+## Quantities to 100 (issue #13)
+
+Two kindergarten skills after the teens: `k-see-21-to-50`, then `k-see-51-to-100` (owner decision, 2026-11-11). The kindergarten **grade cap** widened for them by the [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md) amendment ([design.md §2](../design.md#grade-caps)). Each opens when the one before passes its counters stage. A grade 1 profile places both, like every kindergarten skill.
+
+What the reference says comes from one transcript, PD (`PD_K-2_Intervention_and_Enrichment_AM_transcript.md`). Its captions are auto-generated and garbled in places; the quotes below are the captions' words, not a checked transcript.
+
+### His design, and where ours is judgement
+
+| Point | His (where) | Ours | Kind |
+| --- | --- | --- | --- |
+| Kindergarten subitizes to 100, gradually over the year | PD "we subitize in K up to 100", "we do it gradually throughout the whole year" (R95) | Two skills in the kindergarten map | his; **owner decision** to follow it |
+| Range: 20 to 50 first, 50 to 100 later in the year | PD "the range of numbers 20 to 50", "later in the year ... 50 to a hundred" | 21 to 49, then 51 to 99 | his order; the exact ends are ours (next row) |
+| Never a multiple of ten | Silent. His two examples, 63 and 82, are not multiples of ten | Each quantity is tens and 1 to 9 ones, as a teen is 10 and 1 to 9; a multiple of ten would have no part-filled frame in the ones colour | **judgement**: 30, 40, 50 and 100 are left out; the owner may add them |
+| Ten frames, full rows read at a glance | PD "did you know the top row was full?" (said of 80); "if all of them were full" (100) | Ten full-size ten frames, each filled top row first (R38 to R40), the top row of frames filling first, the empty frames in view | his (ten frames, a full top row); **owner chose** the picture from mock-ups (option C) |
+| Two rows of five frames | His screen is not shown anywhere in the reference (rules Q24) | Five frames to a row, two rows | **judgement** (owner agreed it is ours) |
+| Tens colour and ones colour | R45, R46 | Full tens in the tens colour, the part-filled frame in the ones colour | his rule; our colours |
+| Display time: 1 second by the end of kindergarten | PD "subitize up to 100 in one second", "certainly do it by the end of K" (R95, R116) | Steps down 3 s, 2 s, 1.5 s, 1 s by the usual rule, and stops at 1 s; never 0.5 s | the 1 s floor is his; the 3 s start and the steps are **judgement** (R118). His 0.5 s on 82 was with adults |
+| Flash, then "how many" | PD "Let's do one second ... show me with your fingers. How many you got?" (63) | "Look!", the flash, "How many?" | his |
+| A first miss is allowed; the picture then stays | PD "you don't have to get it right the first time ... the third time it sits there" (R117) | After a wrong first try the picture comes back and stays while the child fixes it ("Let's look together. What number is that?") | his, as every Flash frame skill does it; asking for the flash again is not built (R117, above) |
+| Answer as tens and ones | PD "Is this teaching expanded form?"; a teen's go-to bond is expanded form (R61, R68) | The tens and ones pad: a tens key, then a ones key | **owner decision** (the pad the app has) |
+| "How many more make 70?" after "how many" | PD "how many more do you need to make? 70?" | Not asked | **not decided**: left out of this slice |
+| Equation for what was seen | PD "can you write me an equation?" (said for first grade, later in the year) | The numerals stage writes 30 + 7 | partly his; the stage follows `k-teens` |
+
+### Each stage, and what supports it
+
+| Stage | What the child sees and hears | Answer | Support |
+| --- | --- | --- | --- |
+| **counters** | "Look!" Ten ten frames flash with 37 (three full tens, 7 on the fourth frame), then hide; the empty frames stay. "How many?" | 37 on the tens and ones pad | PD (flash, "how many", 1 s); `k-teens` precedent (one answer, no "how many more") |
+| **blank** | The ten frames, empty. "Picture 30 and 7. What number is that?" | 37 on the tens and ones pad | `k-teens` precedent ("Picture a 10 and a 4. What number is that?"); nothing in his material; **judgement** |
+| **numerals** | 30 + 7. "30 and 7. What number is that?" | 37 on the tens and ones pad | `k-teens` precedent; PD's "write me an equation" in expanded form |
+| **missing** | 30 + ☐ = 37, labelled part, part, total. "The total is 37. One part is 30. What's the other part?" | 7 on the 0 to 10 pad | `k-teens` precedent; R8 and R55 wording |
+| **fast** | None | | Design §2: the speed stage applies only within 5 in kindergarten, as for teens |
+
+- A right answer restates it in expanded form: "30 and 7 make 37.", with 30 + 7 = 37 on the card. "Is called" is a teen's name (R5); past 20 his material gives no naming line, so "make" is **judgement**.
+- Off-screen prompts follow the teens': "Build 30 and 7 with real cubes! What number is that?", "Show a grown-up 37 with fingers! 30 and 7!" (he asks adults to show 63 with fingers, PD; R88 "42 is four tens and two"), "Tell a grown-up. 30 and 7. What number is that?".
+- A hidden picture holds no answer in the page: while the counters are hidden (before and after the flash, the blank stage, after an unhelped miss) the ten frames' markup is the same for every quantity (tested).
+- **Untested:** whether a five-year-old can read the smaller counters in a short flash. A counter is about 30 px across on a landscape iPad and 18 px in portrait ([app.md](../app.md), Interpretation 48). Check on a real iPad.
 
 ## Sources
 
@@ -84,6 +124,8 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | Delayed checks on later days | Spacing meta-analysis (g = 0.28, 27 studies) | **snippet only**; age range not seen |
 | Ten frames in rows, anchor at 5 then 10, "how many" tied to "how many more", groups not ones; every line's wording | His teaching, as the rule book records it (rules R1, R2, R5, R38 to R47) | **full text read** (rules.md) |
 | Flash durations from 3 s toward 0.5 s, and how they step | His material gives only 1 s and 0.5 s for teens by the end of kindergarten (R116); the 3 s start and the steps are ours | **judgement** |
+| Quantities to 100: 20 to 50 then 50 to 100, ten frames read by full rows, 1 s by the end of kindergarten | PD (R95, R116), auto-captions | **full text read** (captions garbled in places) |
+| Quantities to 100: two rows of five frames, no multiples of ten, the 3 s start, "make" in the celebration | None | **judgement** |
 | Predict, then check, at ages 5 to 7 | No source found; the Flash prototype is meant to test it | **judgement** |
 | Picture comes back for "how many more" after a right count | Throwaway prototype design | **judgement** |
 | Celebration length, play break content, off-screen prompt wording | None | **judgement** |

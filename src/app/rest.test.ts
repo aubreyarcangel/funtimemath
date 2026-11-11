@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createChildState, planSession, seededRng } from '../engine';
+import { buildQuestion, createChildState, planSession, seededRng, type SessionPlan } from '../engine';
 import { dinosaurs, unicorns } from '../theme/themes';
 import { hatchlingOrder } from '../theme';
 import { APP_PROFILES, rosterFor } from './profiles';
@@ -16,6 +16,14 @@ describe('rest card', () => {
       kinds.add(pick.kind);
     }
     expect([...kinds].sort()).toEqual(['cubes', 'fingers', 'grown-up']);
+  });
+
+  it('a quantity past 20 is never shown on fingers: only real cubes or a grown-up', () => {
+    const question = buildQuestion({ skill: 'k-see-21-to-50', stage: 'counters', fact: { kind: 'quantity', n: 37 }, flashMs: 3000 });
+    const plan: SessionPlan = { game: 'flash-frame', steps: [{ type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } }] };
+    const kinds = new Set<string>();
+    for (let seed = 0; seed < 40; seed++) kinds.add(pickOffScreen(plan, seededRng(seed)).kind);
+    expect([...kinds].sort()).toEqual(['cubes', 'grown-up']);
   });
 });
 

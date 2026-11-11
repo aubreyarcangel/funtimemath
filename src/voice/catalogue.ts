@@ -22,6 +22,17 @@ export function nickname(profileId: string, text: string): Piece {
 
 export type OffScreenKind = 'fingers' | 'cubes' | 'grown-up';
 
+const ALL_OFF_SCREEN: readonly OffScreenKind[] = ['fingers', 'cubes', 'grown-up'];
+const NO_FINGERS: readonly OffScreenKind[] = ['cubes', 'grown-up'];
+
+/**
+ * The off-screen prompts a fact can take. A quantity past 20 has no fingers
+ * prompt: it does not fit on a child's ten fingers.
+ */
+export function offScreenKinds(fact: Fact): readonly OffScreenKind[] {
+  return fact.kind === 'quantity' ? NO_FINGERS : ALL_OFF_SCREEN;
+}
+
 const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover' } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
@@ -182,7 +193,7 @@ export const LINES = {
     if (fact.kind === 'quantity') {
       // As the teens' prompts are, with the number in expanded form (30 and 7).
       if (kind === 'cubes') return [line('!', w('build', 'Build'), ...tensAndOnes(fact.n), w('with-real-cubes', 'with real cubes')), line('?', w('what-number', 'What number is that'))];
-      if (kind === 'fingers') return [line('!', w('show-a-grown-up', 'Show a grown-up'), n(fact.n), w('with-fingers', 'with fingers')), line('!', ...tensAndOnes(fact.n))];
+      if (kind === 'fingers') throw new Error(`no fingers prompt for ${fact.n}: see offScreenKinds`);
       return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), ...LINES.numeralsQuantity(fact.n)];
     }
     if (fact.kind === 'join') {
@@ -296,7 +307,7 @@ export function allSampleUtterances(): Utterance[] {
     const [tens, ones] = tensOnes(value);
     out.push(LINES.blankQuantity(value), LINES.numeralsQuantity(value), LINES.missingQuantity(value), [LINES.letsLookTogether(), ...LINES.missingQuantity(value)]);
     out.push([LINES.makes(tens, ones, value)], [LINES.itIs(value), LINES.makes(tens, ones, value)], [LINES.itIs(ones), LINES.makes(tens, ones, value)]);
-    for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'quantity', n: value }));
+    for (const kind of offScreenKinds({ kind: 'quantity', n: value })) out.push(LINES.offScreen(kind, { kind: 'quantity', n: value }));
   }
   for (let ones = 1; ones <= 9; ones++) {
     out.push(LINES.blankTeen(ones), LINES.numeralsTeen(ones), LINES.missingTeen(ones), [LINES.tenIsCalled(ones)], [LINES.itIs(10 + ones), LINES.tenIsCalled(ones)]);

@@ -108,7 +108,7 @@ What the reference says comes from one transcript, PD (`PD_K-2_Intervention_and_
 | **fast** | None | | Design §2: the speed stage applies only within 5 in kindergarten, as for teens |
 
 - A right answer restates it in expanded form: "30 and 7 make 37.", with 30 + 7 = 37 on the card. "Is called" is a teen's name (R5); past 20 his material gives no naming line, so "make" is **judgement**.
-- Off-screen prompts follow the teens': "Build 30 and 7 with real cubes! What number is that?", "Show a grown-up 37 with fingers! 30 and 7!" (he asks adults to show 63 with fingers, PD; R88 "42 is four tens and two"), "Tell a grown-up. 30 and 7. What number is that?".
+- Off-screen prompts follow the teens': "Build 30 and 7 with real cubes! What number is that?" or "Tell a grown-up. 30 and 7. What number is that?". There is no fingers prompt: 37 does not fit on a child's ten fingers, and his "show me with your fingers" for 63 was said to adults (PD).
 - A hidden picture holds no answer in the page: while the counters are hidden (before and after the flash, the blank stage, after an unhelped miss) the ten frames' markup is the same for every quantity (tested).
 - **Untested:** whether a five-year-old can read the smaller counters in a short flash. A counter is about 30 px across on a landscape iPad and 18 px in portrait ([app.md](../app.md), Interpretation 48). Check on a real iPad.
 

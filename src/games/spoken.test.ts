@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill, type Fact, type PlanStep, type QuestionSpec, type SkillId, type Stage } from '../engine';
 import { startSession, step, type RunnerState } from '../session';
-import { LINES, allSampleUtterances, utteranceText } from '../voice';
+import { LINES, allSampleUtterances, offScreenKinds, utteranceText } from '../voice';
 import { gameModule } from './registry';
 
 /** Phrasings to avoid, each with the rule that says so. */
@@ -192,7 +192,10 @@ describe('his forms, for sample facts of every skill and stage', () => {
     const all = factsForSkill('k-see-51-to-100').flatMap((x) => getSkillStages('k-see-51-to-100').flatMap((st) => walks(question('k-see-51-to-100', st, x)))).join(' ');
     expect(all).not.toMatch(/is called|How many more/);
     expect(utteranceText(LINES.offScreen('cubes', f))).toBe('Build 30 and 7 with real cubes! What number is that?');
-    expect(utteranceText(LINES.offScreen('fingers', f))).toBe('Show a grown-up 37 with fingers! 30 and 7!');
+    // No fingers prompt: 37 does not fit on a child's ten fingers (his "show me with your fingers" for 63 was to adults).
+    expect(offScreenKinds(f)).toEqual(['cubes', 'grown-up']);
+    expect(() => LINES.offScreen('fingers', f)).toThrow();
+    expect(offScreenKinds({ kind: 'teen', ones: 4 })).toEqual(['fingers', 'cubes', 'grown-up']);
     expect(utteranceText(LINES.offScreen('grown-up', f))).toBe('Tell a grown-up. 30 and 7. What number is that?');
   });
 

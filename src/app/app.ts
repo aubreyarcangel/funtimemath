@@ -263,7 +263,9 @@ export function createApp(deps: AppDeps): void {
     const { games, highlighted } = hubGames(cur.child, now(), BUILT_GAMES);
     const tiles = games.map((id) => {
       const mod = gameModule(id)!;
-      const t = button(`tile${id === highlighted ? ' highlighted' : ''}`, 'Play', mod.tile(doc), () => startGame(id));
+      // The game's name is the tile's accessible name; nothing is written on it.
+      const label = mod.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
+      const t = button(`tile${id === highlighted ? ' highlighted' : ''}`, label, mod.tile(doc), () => startGame(id));
       t.dataset.game = id;
       return t;
     });

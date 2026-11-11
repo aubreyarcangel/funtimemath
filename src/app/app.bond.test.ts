@@ -376,6 +376,9 @@ describe('the hub and placement with Bond builder', () => {
     click(root.querySelector('.card.rex'));
     const tiles = [...root.querySelectorAll<HTMLElement>('.tile')];
     expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder']);
+    // Each tile is named for its game, for a screen reader; nothing is written on it.
+    expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(['Flash frame', 'Bond builder']);
+    expect(tiles.map((t) => t.textContent)).toEqual(['', '']);
     expect(tiles[0]!.querySelector('svg.frames')).not.toBeNull();
     expect(tiles[1]!.querySelector('svg.split')).not.toBeNull();
     // The highlight rule is unchanged: the engine's suggestion, which is shown.

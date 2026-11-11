@@ -12,7 +12,8 @@ if (root) {
     speaker: createDeviceSpeaker(),
     now: () => Date.now(),
     rng: Math.random,
-    reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    // No reducedMotion: the app reads prefers-reduced-motion itself at each presentation, guarded where
+    // matchMedia is missing (app.ts; app.motion.test.ts).
   });
 }
 

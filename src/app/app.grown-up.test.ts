@@ -327,14 +327,167 @@ describe('the grade setting', () => {
   });
 });
 
+describe('the grade panel’s guards: nothing but a whole hold on this panel changes the grade', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+    vi.useRealTimers();
+  });
+
+  async function holding(root: HTMLElement) {
+    await openMenu(root);
+    go(root, 'grade');
+    pointer(holdButton(root), 'pointerdown', 1);
+    await vi.advanceTimersByTimeAsync(500);
+  }
+
+  it('Cancel tapped by another finger while "Yes" is held: the grade does not change', async () => {
+    const { root, snapshot, writes } = open('rex', serialize(rexMidway(NOW)));
+    const before = snapshot();
+    const n = writes.length;
+    await holding(root);
+    click(root.querySelector('.gu-panel .gu-cancel'));
+    await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS * 2);
+    expect(root.querySelector('.gu-menu')).not.toBeNull();
+    expect(text(root.querySelector('.gu-sub'))).toBe('Rex · Kindergarten');
+    expect(writes.length).toBe(n);
+    expect(snapshot()).toBe(before);
+  });
+
+  it('the page hidden mid-hold and shown again before the hold would end: the hold is over, nothing changes', async () => {
+    const { root, snapshot } = open('rex', serialize(rexMidway(NOW)));
+    const before = snapshot();
+    await holding(root);
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(300);
+    setHidden(false);
+    expect(holdButton(root).dataset.state).toBe('idle');
+    await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS * 2);
+    expect(root.querySelector('.gu-panel')).not.toBeNull();
+    expect(snapshot()).toBe(before);
+  });
+
+  it('a hold that ends while the page is hidden does nothing, even if the hidden event never came; the button is ready again', async () => {
+    const { root, snapshot } = open('rex', serialize(rexMidway(NOW)));
+    const before = snapshot();
+    await holding(root);
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); // no visibilitychange
+    await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS * 2);
+    expect(snapshot()).toBe(before);
+    expect(root.querySelector('.gu-panel')).not.toBeNull();
+    expect(holdButton(root).dataset.state).toBe('idle');
+    expect(text(holdButton(root).querySelector('.gu-hold-label'))).toBe('Yes, move up');
+  });
+
+  it('a hold that ends after the screen has changed does nothing', async () => {
+    const { root, snapshot } = open('rex', serialize(rexMidway(NOW)));
+    const before = snapshot();
+    await holding(root);
+    // Something behind the panel activated anyway (dispatchEvent is not stopped by inert).
+    root.querySelector('.screen > .topbar .icon-btn')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(root.querySelector('.hub')).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS * 2);
+    expect(root.querySelector('.hub')).not.toBeNull();
+    expect(snapshot()).toBe(before);
+  });
+});
+
+describe('the grade panel is a real modal dialog', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => void vi.useRealTimers());
+  const keydown = (el: Element, key: string, shiftKey = false) => {
+    const e = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true });
+    el.dispatchEvent(e);
+    return e;
+  };
+
+  it('focus moves to Cancel, Tab stays inside, what is behind is inert, Escape cancels and focus returns to Grade', async () => {
+    const { root, snapshot } = open('rex', serialize(rexMidway(NOW)));
+    const before = snapshot();
+    await openMenu(root);
+    const gradeButton = root.querySelector<HTMLElement>('.gu-menu [data-go="grade"]')!;
+    gradeButton.focus();
+    click(gradeButton);
+    const dialog = root.querySelector('.gu-panel')!;
+    const cancel = dialog.querySelector<HTMLElement>('.gu-cancel')!;
+    expect(document.activeElement).toBe(cancel);
+    // Everything on the screen but the panel's veil is inert.
+    const section = root.querySelector('.screen')!;
+    for (const child of section.children) {
+      if (child.classList.contains('gu-veil')) expect(child.hasAttribute('inert')).toBe(false);
+      else expect(child.hasAttribute('inert'), child.className).toBe(true);
+    }
+    // Tab and Shift+Tab go round the panel's two buttons.
+    expect(keydown(cancel, 'Tab').defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(holdButton(root));
+    expect(keydown(holdButton(root), 'Tab').defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(cancel);
+    keydown(cancel, 'Tab', true);
+    expect(document.activeElement).toBe(holdButton(root));
+    // Escape is Cancel.
+    keydown(holdButton(root), 'Escape');
+    expect(root.querySelector('.gu-panel')).toBeNull();
+    expect(document.activeElement).toBe(gradeButton);
+    for (const child of section.children) expect(child.hasAttribute('inert')).toBe(false);
+    expect(snapshot()).toBe(before);
+  });
+
+  it('Cancel also returns focus to Grade; Escape during a hold cancels the hold', async () => {
+    const { root, snapshot } = open('rex', serialize(rexMidway(NOW)));
+    const before = snapshot();
+    await openMenu(root);
+    const gradeButton = root.querySelector<HTMLElement>('.gu-menu [data-go="grade"]')!;
+    click(gradeButton);
+    click(root.querySelector('.gu-panel .gu-cancel'));
+    expect(document.activeElement).toBe(gradeButton);
+    click(gradeButton);
+    pointer(holdButton(root), 'pointerdown');
+    await vi.advanceTimersByTimeAsync(500);
+    keydown(root.querySelector('.gu-panel')!, 'Escape');
+    await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS * 2);
+    expect(snapshot()).toBe(before);
+  });
+
+  it('the held button has a stable name and is described by "Press and hold for 2 seconds"', async () => {
+    const { root } = open('rex', serialize(rexMidway(NOW)));
+    await openMenu(root);
+    go(root, 'grade');
+    const b = holdButton(root);
+    const described = () => b.getAttribute('aria-describedby')!.split(' ').map((id) => text(document.getElementById(id))).join(' ');
+    expect(b.getAttribute('aria-label')).toBe('Yes, move up');
+    expect(described()).toBe('Press and hold for 2 seconds');
+    pointer(b, 'pointerdown');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(b.getAttribute('aria-label')).toBe('Yes, move up');
+    expect(described()).toBe('Press and hold for 2 seconds');
+    expect(root.querySelector('.gu-panel [aria-live]')).toBeNull();
+    pointer(b, 'pointerup');
+  });
+});
+
 describe('the grown-up stylesheet', () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const css = readFileSync(resolve(here, 'grown-up.css'), 'utf8');
-  // The grown-up colours, and the app's own ink (styles.css), which the grown-up screens reuse.
   const shared = readFileSync(resolve(here, 'styles.css'), 'utf8');
-  const vars = Object.fromEntries(
-    [...css.matchAll(/(--gu-[a-z-]+):\s*(#[0-9a-f]{6})/gi), ...shared.matchAll(/(--ink):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1]!, m[2]!.toLowerCase()]),
-  );
+  /** A custom property's value as #rrggbb: from grown-up.css, or the app's own (styles.css) that it reuses; var() followed. */
+  const colour = (name: string, seen: string[] = []): string => {
+    const find = (src: string) => new RegExp(`(?:^|[;{\\s])${name}\\s*:\\s*([^;}]+)`).exec(src)?.[1]?.trim();
+    const raw = find(css) ?? find(shared);
+    if (raw === undefined) throw new Error(`${name} is not defined in grown-up.css or styles.css`);
+    const ref = /^var\((--[\w-]+)\)$/.exec(raw);
+    if (ref) {
+      if (seen.includes(ref[1]!)) throw new Error(`${name} refers to itself`);
+      return colour(ref[1]!, [...seen, name]);
+    }
+    if (!/^#[0-9a-f]{6}$/i.test(raw)) throw new Error(`${name} is "${raw}": this test reads colours only as #rrggbb; update it with the stylesheet`);
+    return raw.toLowerCase();
+  };
   const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const luminance = (hex: string) => {
     const [r, g, b] = channels(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
@@ -359,16 +512,21 @@ describe('the grown-up stylesheet', () => {
       ['--gu-banner-ink', '--gu-banner-bg'],
       ['--gu-paper', '--ink'], // the hold button: white words on ink
     ];
-    for (const [fg, bg] of pairs) {
-      expect(vars[fg], fg).toBeDefined();
-      expect(vars[bg], bg).toBeDefined();
-      expect(contrast(vars[fg]!, vars[bg]!), `${fg} on ${bg}`).toBeGreaterThanOrEqual(7);
-    }
+    for (const [fg, bg] of pairs) expect(contrast(colour(fg), colour(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(7);
   });
 
   it('nothing on a grown-up screen animates or transitions; the hold bar is moved by the app in steps', () => {
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(rules).not.toMatch(/animation|transition|@keyframes/);
+  });
+
+  it('defines the secondary grey once: the untouched rating reuses it', () => {
+    expect(css.match(/#46536f/gi)).toHaveLength(1);
+    expect(colour('--gu-untouched')).toBe(colour('--gu-soft'));
+  });
+
+  it('says clearly when a colour it checks is missing or not a plain hex', () => {
+    expect(() => colour('--gu-nothing-here')).toThrow(/not defined/);
   });
 
   it('relies on no hover', () => {

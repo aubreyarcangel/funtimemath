@@ -13,7 +13,7 @@
   --gu-soft: #46536f;
   --gu-solid: #1b5c3a;
   --gu-shaky: #7d4a05;
-  --gu-untouched: #46536f;
+  --gu-untouched: var(--gu-soft);
   --gu-rule: #e1e7f2;
   --gu-tile: #eef2fa;
   --gu-stays-bg: #f3f9f5;
@@ -144,4 +144,6 @@
 /* The bar under the words: empty at rest, full when the hold is done. */
 .gu-hold .gu-hold-bar { position: absolute; left: 28px; right: 28px; bottom: 10px; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.3); }
 .gu-hold .gu-hold-fill { position: absolute; inset: 0; background: var(--gu-paper); transform: scaleX(var(--p, 0)); transform-origin: left center; }
+.grown-ups button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+.gu-hold:focus-visible { outline-color: var(--ink); box-shadow: 0 0 0 3px var(--gu-paper), 0 6px 0 var(--lift); }
 .gu-hold-cap { color: var(--gu-soft); font-size: 16px; font-weight: 800; }

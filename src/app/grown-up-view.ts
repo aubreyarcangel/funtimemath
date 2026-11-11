@@ -5,7 +5,7 @@
  */
 import type { Grade, SkillRating } from '../engine';
 import { h } from '../ui/dom';
-import { gradeWord, type GradeChange, type ProgressRow, type ProgressView } from './grown-up';
+import { QUICK_QUESTIONS_WAITING, gradeWord, type GradeChange, type ProgressRow, type ProgressView } from './grown-up';
 import { holdToConfirm, type HoldControl } from './hold-confirm';
 import { fromMarkup } from './scene';
 
@@ -68,7 +68,7 @@ function progressRow(doc: Document, r: ProgressRow): HTMLElement {
   const w = r.workingOn;
   const working = w.stage
     ? [h(doc, 'span', {}, w.stage), h(doc, 'span', { class: 'gu-muted' }, ` · ${w.how}`)]
-    : [h(doc, 'span', { class: w.how === 'Quick check waiting' ? '' : 'gu-muted' }, w.how)];
+    : [h(doc, 'span', { class: w.how === QUICK_QUESTIONS_WAITING ? '' : 'gu-muted' }, w.how)];
   const next = r.nextCheck.text
     ? [h(doc, r.nextCheck.due ? 'strong' : 'span', { class: r.nextCheck.due ? 'gu-due' : '' }, r.nextCheck.text)]
     : [h(doc, 'span', { class: 'gu-muted', 'aria-hidden': 'true' }, '—'), h(doc, 'span', { class: 'gu-sr' }, ' none waiting')];
@@ -112,7 +112,12 @@ export function renderProgress(doc: Document, view: ProgressView): HTMLElement {
 export interface GradePanel {
   readonly el: HTMLElement;
   readonly hold: HoldControl;
+  /** The safe choice, focused when the panel opens. */
+  readonly cancel: HTMLButtonElement;
 }
+
+/** The one place the panel uses an id: the held button's description. */
+const HOLD_HELP_ID = 'gu-hold-help';
 
 /** The grade panel over the menu: what stays, what changes, Cancel (a tap) and the held "Yes". */
 export function renderGradePanel(doc: Document, c: GradeChange, holdMs: number, onCancel: () => void, onConfirm: () => void): GradePanel {
@@ -120,16 +125,18 @@ export function renderGradePanel(doc: Document, c: GradeChange, holdMs: number, 
     h(doc, 'section', { class: `gu-col ${cls}` }, h(doc, 'h3', {}, fromMarkup(doc, icon), title), h(doc, 'ul', {}, ...items.map((t) => h(doc, 'li', {}, t))));
   const cancel = h(doc, 'button', { class: 'gu-btn gu-cancel', type: 'button' }, 'Cancel');
   cancel.addEventListener('click', onCancel);
-  const label = h(doc, 'span', { class: 'gu-hold-label' }, c.confirm);
+  // The button's name stays "Yes, move up" while held; the changing words and the bar are for the eye only.
+  const label = h(doc, 'span', { class: 'gu-hold-label', 'aria-hidden': 'true' }, c.confirm);
   const button = h(
     doc,
     'button',
-    { class: 'gu-hold', type: 'button', 'data-state': 'idle', style: '--p:0' },
+    { class: 'gu-hold', type: 'button', 'data-state': 'idle', style: '--p:0', 'aria-label': c.confirm, 'aria-describedby': HOLD_HELP_ID },
     h(doc, 'span', { class: 'gu-hold-bar', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'gu-hold-fill' })),
     label,
   );
   const restCap = `Press and hold for ${holdMs / 1000} seconds`;
-  const cap = h(doc, 'span', { class: 'gu-hold-cap' }, restCap);
+  const cap = h(doc, 'span', { class: 'gu-hold-cap', 'aria-hidden': 'true' }, restCap);
+  const help = h(doc, 'span', { class: 'gu-sr', id: HOLD_HELP_ID }, restCap);
   const hold = holdToConfirm(button, {
     ms: holdMs,
     onProgress: (p) => button.style.setProperty('--p', String(Math.round(p * 1000) / 1000)),
@@ -152,8 +159,21 @@ export function renderGradePanel(doc: Document, c: GradeChange, holdMs: number, 
       h(doc, 'p', { class: 'gu-lead' }, c.lead),
       h(doc, 'div', { class: 'gu-cols' }, list('gu-stays', ICON.stays, 'Stays', c.stays), list('gu-changes', ICON.changes, 'Changes', c.changes)),
       c.after ? h(doc, 'p', { class: 'gu-after' }, c.after) : null,
-      h(doc, 'div', { class: 'gu-actions' }, cancel, h(doc, 'div', { class: 'gu-hold-wrap' }, button, cap)),
+      h(doc, 'div', { class: 'gu-actions' }, cancel, h(doc, 'div', { class: 'gu-hold-wrap' }, button, cap, help)),
     ),
   );
-  return { el, hold };
+  // A modal dialog: Escape is Cancel, and Tab goes round its two buttons only.
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onCancel();
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      const order = [cancel, button];
+      const at = order.indexOf(doc.activeElement as HTMLButtonElement);
+      const next = at === -1 ? 0 : (at + (e.shiftKey ? order.length - 1 : 1)) % order.length;
+      order[next]!.focus();
+    }
+  });
+  return { el, hold, cancel };
 }

@@ -841,22 +841,33 @@ export function createApp(deps: AppDeps): void {
     screen('grown-ups gu-progress', cur.profile.theme, grownUpsBar(cur, 'Back to the grown-up menu', showGrownUps, view.title), renderProgress(doc, view));
   }
 
-  /** The grade panel over the menu. Only the held "Yes" changes the grade; the page hidden mid-hold stops it. */
+  /**
+   * The grade panel over the menu, as a modal dialog: what is behind it is inert, focus starts on Cancel
+   * and returns to Grade when it closes. Only the held "Yes" changes the grade; the page hidden mid-hold stops it.
+   */
   function openGradePanel() {
     const cur = current;
     if (!cur || section.querySelector('.gu-veil')) return;
     const my = token;
     const spoken = (g: GameId) => gameModule(g)!.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
     const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, spoken);
+    const opener = section.querySelector<HTMLElement>('[data-go="grade"]');
+    const behind = [...section.children];
     const close = () => {
       panel.hold.cancel();
       panel.el.remove();
-      if (my === token) onHidden = null;
+      for (const el of behind) el.removeAttribute('inert');
+      if (my === token) {
+        onHidden = null;
+        opener?.focus();
+      }
     };
     const panel = renderGradePanel(doc, change, GRADE_CONFIRM_HOLD_MS, close, () => {
       if (my === token && !doc.hidden) changeGrade(change.to);
     });
+    for (const el of behind) el.setAttribute('inert', '');
     section.append(panel.el);
+    panel.cancel.focus();
     onHidden = () => panel.hold.cancel();
   }
 

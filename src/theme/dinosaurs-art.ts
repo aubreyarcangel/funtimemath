@@ -13,7 +13,7 @@ const P = 'dinosaurs';
 /** The colours the tones below were first painted for. Every tone is moved from these to the creature's own. */
 const PAINTED: Colours = { body: '#a3e2a2', belly: '#fff1d6', accent: '#ff9d92' };
 /** Rex's dinosaur: a fresh mint green, deep enough to stand out from pale hills and from a white card. */
-const own: Colours = { body: '#52be78', belly: '#ffeecb', accent: '#ff7d70' };
+const own: Colours = { body: '#4bb873', belly: '#ffeecb', accent: '#ff7d70' };
 
 interface Bend {
   /** Turn of the whole leg at the hip, in degrees (negative swings the foot forward). */
@@ -49,6 +49,10 @@ function eye(x: number, y: number, scale: number, iris: string, crescent: string
   return `<g transform="translate(${x} ${y}) scale(${scale})"><ellipse rx="10" ry="11.2" fill="#ffffff"/><ellipse cx="1" cy="0.5" rx="7.2" ry="8.2" fill="${iris}"/><ellipse cx="1" cy="3.5" rx="5" ry="3.6" fill="${crescent}"/><circle cx="-1.5" cy="-2.5" r="2.6" fill="#ffffff"/><circle cx="3.5" cy="3.2" r="1.1" fill="#ffffff"/></g>`;
 }
 
+/** A leg's fill: its colour with a darker edge of the same hue down each side, so its shape reads on any ground. */
+const legEdge = (id: string, fill: string, edge: string) =>
+  linear(id, [[0, edge], [0.3, fill], [0.7, fill], [1, edge]], { gradientUnits: 'userSpaceOnUse', x1: -31, y1: 0, x2: 31, y2: 0 });
+
 const plate = (x: number, y: number, turn: number, w: number, h: number) =>
   `<path transform="translate(${x} ${y}) rotate(${turn})" d="M${-w} 8Q${-w + 1} ${-h * 0.68} 0 ${-h}Q${w - 1} ${-h * 0.68} ${w} 8Z"/>`;
 
@@ -67,8 +71,11 @@ function dinosaur(pose: Pose, c: Colours = own): string {
   const farLeg = t('#80c788');
   const nearLeg = t('#8ed294');
   const defs = `<defs>
-    ${radial(id('body'), [[0, t('#dcf8d4')], [0.62, c.body], [1, t('#70bd7c')]])}
-    ${radial(id('head'), [[0, t('#e2fadb')], [0.66, t('#a8e4a6')], [1, t('#76c282')]], { cx: 0.45, cy: 0.35, r: 0.7, fx: 0.4, fy: 0.25 })}
+    ${radial(id('body'), [[0, t('#cdf2c8')], [0.5, c.body], [0.86, t('#86cd91')], [1, t('#66b473')]], { cx: 0.42, cy: 0.3, r: 0.74, fx: 0.32, fy: 0.16 })}
+    ${radial(id('head'), [[0, t('#d2f4cc')], [0.42, t('#a6e3a5')], [0.86, t('#86cd91')], [1, t('#66b473')]], { cx: 0.4, cy: 0.32, r: 0.74, fx: 0.24, fy: 0.12 })}
+    ${legEdge(id('near'), nearLeg, t('#70bb7d'))}
+    ${legEdge(id('far'), farLeg, t('#68b274'))}
+    ${linear(id('tail'), [[0, t('#94d898')], [1, t('#68b575')]])}
     ${linear(id('neck'), [[0, t('#a2e0a3')], [0.5, t('#b2e8af')], [1, t('#90d596')]], { x1: 0, y1: 0, x2: 1, y2: 0.3 })}
     ${radial(id('join'), [[0, c.body, 0.95], [0.55, c.body, 0.7], [1, c.body, 0]], { cx: 0.5, cy: 0.5, r: 0.5 })}
     ${linear(id('plate'), [[0, c.accent], [1, a('#f57a72')]])}
@@ -77,8 +84,8 @@ function dinosaur(pose: Pose, c: Colours = own): string {
     ? [plate(236, 140, -68, 12, 22), plate(220, 168, -58, 14, 27), plate(198, 192, -30, 15, 30), plate(160, 194, -6, 15, 30), plate(122, 204, -24, 14, 27), plate(84, 226, -48, 12, 23)]
     : [plate(236, 140, -68, 12, 22), plate(220, 168, -58, 14, 27), plate(198, 192, -30, 15, 30), plate(160, 194, -6, 15, 30), plate(122, 204, -24, 14, 27), plate(86, 230, -40, 12, 23), plate(62, 232, -8, 9, 17), plate(38, 236, -12, 7, 12)];
   const tail = happy
-    ? `<path d="M112 236Q70 222 52 190Q46 172 52 160Q40 158 34 172Q28 200 52 228Q76 258 116 306Z" fill="${t('#94d898')}"/>`
-    : `<path d="M112 232Q64 226 28 232Q16 234 12 242Q10 252 24 256Q64 264 116 308Z" fill="${t('#94d898')}"/>`;
+    ? `<path d="M112 236Q70 222 52 190Q46 172 52 160Q40 158 34 172Q28 200 52 228Q76 258 116 306Z" fill="${url('tail')}"/>`
+    : `<path d="M112 232Q64 226 28 232Q16 234 12 242Q10 252 24 256Q64 264 116 308Z" fill="${url('tail')}"/>`;
   // Far legs behind the body, near legs in front of it. Cheering, he hops: the
   // far front leg tucks under him (it no longer pokes out behind the waving foot),
   // the near front leg waves with a bend at the knee, the back legs push off.
@@ -108,15 +115,15 @@ function dinosaur(pose: Pose, c: Colours = own): string {
        <g fill="${url('plate')}">${plates.join('')}</g>
        <path d="M188 222C210 200 224 172 234 136L314 150C308 190 296 230 280 270Z" fill="${url('neck')}"/>
        ${tail}
-       ${leg(150, 268, 44, 64, farLeg, b('#f1e9d4'), bend.farBack)}
-       ${leg(258, 264, 44, 64, farLeg, b('#f1e9d4'), bend.farFront)}
+       ${leg(150, 268, 44, 64, url('far'), b('#f1e9d4'), bend.farBack)}
+       ${leg(258, 264, 44, 64, url('far'), b('#f1e9d4'), bend.farFront)}
        <ellipse cx="172" cy="262" rx="100" ry="72" fill="${url('body')}"/>
        <ellipse cx="236" cy="214" rx="46" ry="34" fill="${url('join')}"/>
        <ellipse cx="200" cy="292" rx="66" ry="36" transform="rotate(-8 200 292)" fill="${c.belly}"/>
        <g fill="none" stroke="${b('#f0d8ae')}" stroke-width="3" stroke-linecap="round"><path d="M152 282Q196 294 244 272"/><path d="M148 300Q196 314 250 290"/><path d="M160 318Q198 328 240 308"/></g>
        <g fill="${t('#79c385')}" fill-opacity="0.7"><circle cx="126" cy="226" r="7"/><circle cx="148" cy="214" r="5"/><circle cx="108" cy="248" r="4.5"/>${happy ? '' : '<circle cx="58" cy="262" r="4"/>'}</g>
-       ${leg(138, 278, 48, 68, nearLeg, b('#fff6ea'), bend.nearBack)}
-       ${leg(228, 274, 48, 68, nearLeg, b('#fff6ea'), bend.nearFront)}
+       ${leg(138, 278, 48, 68, url('near'), b('#fff6ea'), bend.nearBack)}
+       ${leg(228, 274, 48, 68, url('near'), b('#fff6ea'), bend.nearFront)}
        ${happy ? `<g transform="rotate(-10 270 190)">${head}</g>` : head}
      </g>
      ${happy ? twinkle(60, 88, 18, '#fff3a6') + twinkle(372, 248, 12, '#fff3a6') + twinkle(120, 128, 12, '#ffc2e0') + twinkle(346, 34, 10, '#ffc2e0') : ''}`,
@@ -139,19 +146,19 @@ const egg = svg(
 const left = svg(
   '0 0 320 520',
   'xMinYMax meet',
-  `<path d="M24 520C28 400 60 258 132 146L152 156C86 262 58 404 52 520Z" fill="#b6844f"/>
-   <path d="M34 470l26-6M42 410l28-4M56 350l28-2M76 290l26 0M100 232l24 4" stroke="#9c6c3c" stroke-width="6" stroke-linecap="round"/>
-   <g fill="#2f9150">
+  `<path d="M24 520C28 400 60 258 132 146L152 156C86 262 58 404 52 520Z" fill="#e6cfa2"/>
+   <path d="M34 470l26-6M42 410l28-4M56 350l28-2M76 290l26 0M100 232l24 4" stroke="#cfb07c" stroke-width="6" stroke-linecap="round"/>
+   <g fill="#b4da72">
      <path d="M140 150C110 110 60 100 10 120C60 112 100 128 140 150Z"/>
      <path d="M140 150C120 90 80 56 30 50C80 70 112 104 140 150Z"/>
      <path d="M140 150C160 92 210 64 270 66C214 86 172 112 140 150Z"/>
      <path d="M140 150C190 130 250 140 300 180C246 158 196 152 140 150Z"/>
      <path d="M140 150C150 100 150 60 140 20C164 60 162 110 140 150Z"/>
    </g>
-   <g fill="#48ab62"><path d="M140 150C110 118 66 110 24 120C68 116 104 130 140 150Z"/><path d="M140 150C162 100 206 74 258 72C210 90 172 116 140 150Z"/><path d="M140 150C146 104 146 68 140 32C156 70 154 112 140 150Z"/></g>
-   <circle cx="132" cy="160" r="11" fill="#9a6a3a"/><circle cx="150" cy="164" r="10" fill="#9a6a3a"/><circle cx="128" cy="156" r="3.5" fill="#ffffff" fill-opacity=".35"/>
-   <g fill="#2f9150"><path d="M0 520C10 450 50 420 110 410C70 440 40 470 30 520Z"/><path d="M20 520C60 470 120 456 180 470C120 476 80 492 60 520Z"/></g>
-   <g fill="#48ab62"><path d="M6 512C20 462 52 436 96 424C64 448 42 476 30 512Z"/></g>`,
+   <g fill="#d0ea9c"><path d="M140 150C110 118 66 110 24 120C68 116 104 130 140 150Z"/><path d="M140 150C162 100 206 74 258 72C210 90 172 116 140 150Z"/><path d="M140 150C146 104 146 68 140 32C156 70 154 112 140 150Z"/></g>
+   <circle cx="132" cy="160" r="11" fill="#c79a62"/><circle cx="150" cy="164" r="10" fill="#c79a62"/><circle cx="128" cy="156" r="3.5" fill="#ffffff" fill-opacity=".35"/>
+   <g fill="#b4da72"><path d="M0 520C10 450 50 420 110 410C70 440 40 470 30 520Z"/><path d="M20 520C60 470 120 456 180 470C120 476 80 492 60 520Z"/></g>
+   <g fill="#d0ea9c"><path d="M6 512C20 462 52 436 96 424C64 448 42 476 30 512Z"/></g>`,
 );
 
 /** Big fern leaves and a smooth rock on the right: soft fills, no outlines. */
@@ -184,6 +191,7 @@ const right = svg(
 
 export const dinosaurWorld: World = {
   sky: ['#69bff2', '#fde9bd'],
+  stands: 'deeper',
   heavens: svg(
     '0 0 1600 640',
     'xMidYMin slice',
@@ -201,18 +209,18 @@ export const dinosaurWorld: World = {
   far: svg(
     '0 0 1600 360',
     'xMidYMax slice',
-    `<path d="M0 300C140 220 260 230 380 260S600 210 760 250 1000 220 1200 250 1500 220 1600 240V360H0Z" fill="#a9cfe0" opacity=".8"/>
+    `<path d="M0 300C140 220 260 230 380 260S600 210 760 250 1000 220 1200 250 1500 220 1600 240V360H0Z" fill="#e4f0f2" opacity=".9"/>
      <path d="M880 360L1040 130Q1100 108 1160 130L1330 360Z" fill="#a98ba0"/>
      <path d="M1040 130Q1100 108 1160 130L1150 150Q1100 132 1050 150Z" fill="#8a6b80"/>
      <path d="M1060 132Q1100 118 1140 132Q1100 144 1060 132Z" fill="#ffb069"/>
      <path d="M1000 210L1040 130M1200 220L1160 130" stroke="#c4a8b8" stroke-width="10" stroke-linecap="round" opacity=".6"/>
      <g fill="#ffffff" opacity=".85"><circle cx="1096" cy="92" r="22"/><circle cx="1122" cy="64" r="28"/><circle cx="1160" cy="34" r="22"/><circle cx="1196" cy="20" r="14"/></g>
-     <path d="M0 330C200 290 420 300 640 320S1100 300 1300 312 1600 300 1600 300V360H0Z" fill="#d9f2b8"/>`,
+     <path d="M0 330C200 290 420 300 640 320S1100 300 1300 312 1600 300 1600 300V360H0Z" fill="#d3eca6"/>`,
   ),
   ground: svg(
     '0 0 1600 400',
     'xMidYMax slice',
-    hills('#e3f6c4', '#d2efab', '#c3e896', '#f4fce0') +
+    hills('#dcefb0', '#cbe896', '#bbdf80', '#eff9cf') +
       meadow(300, 390, ['#ffffff', '#ffc24a', '#ff8f6b', '#fff07a'], '#36802d') +
       // A nest of spotted eggs on the near hill.
       `<g transform="translate(1250 300)"><ellipse cx="0" cy="18" rx="60" ry="16" fill="#a8743f"/><ellipse cx="-20" cy="0" rx="18" ry="24" fill="#fff3dc"/><ellipse cx="16" cy="2" rx="17" ry="22" fill="#fbe9c8"/><circle cx="-24" cy="-6" r="5" fill="#a3e2a2"/><circle cx="20" cy="-4" r="4" fill="#ff9d92"/><ellipse cx="-26" cy="-10" rx="5" ry="3" fill="#ffffff" fill-opacity=".8"/><path d="M-60 18q60 22 120 0" fill="none" stroke="#8a5a2c" stroke-width="6" stroke-linecap="round"/></g>` +

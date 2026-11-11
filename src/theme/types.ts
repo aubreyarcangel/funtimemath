@@ -31,6 +31,12 @@ export interface Colours {
 export interface World {
   /** The sky's top and horizon colours. */
   readonly sky: readonly [string, string];
+  /**
+   * Whether the character is deeper or lighter than the world it stands in. A deeper
+   * character has light things behind it and a lighter one has deep things, so the
+   * app keeps each backdrop on the right side (the picker card's sky, the session's veil).
+   */
+  readonly stands: 'deeper' | 'lighter';
   /** The upper sky: sun, clouds and the like. Drawn wide and cropped at the sides. */
   readonly heavens: string;
   /** Far away on the horizon, behind the hills. */

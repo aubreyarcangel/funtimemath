@@ -14,7 +14,7 @@ const P = 'unicorns';
 /** The colours the tones below were first painted for. Every tone is moved from these to the creature's own. */
 const PAINTED: Colours = { body: '#f1ebff', belly: '#fff0f5', accent: '#8cc4ff' };
 /** Sparkle's unicorn: a lilac pearl, light but deep enough to stand out from a white card, with a stronger mane. */
-const own: Colours = { body: '#cbbff8', belly: '#fde9f3', accent: '#62acff' };
+const own: Colours = { body: '#cbbff8', belly: '#fde9f3', accent: '#7fbcff' };
 
 const HORN_LINE = '#e3a437';
 const EAR_INNER = '#ffa8cf';
@@ -45,6 +45,10 @@ function leg(hx: number, hy: number, w: number, len: number, fill: string, hoof:
   </g>`;
 }
 
+/** A leg's fill: its colour with a darker edge of the same hue down each side, so its shape reads on any ground. */
+const legEdge = (id: string, fill: string, edge: string) =>
+  linear(id, [[0, edge], [0.3, fill], [0.7, fill], [1, edge]], { gradientUnits: 'userSpaceOnUse', x1: -19, y1: 0, x2: 19, y2: 0 });
+
 /** One lock of mane or tail, with a light shine. */
 const lock = (x: number, y: number, turn: number, scale: number, fill: string, shine = true) =>
   `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${scale})"><path d="M-14 0Q0-12 14 0C16 24 6 42-8 52C-6 36-16 20-14 0Z" fill="${fill}"/>${shine ? '<path d="M2 4C6 18 2 30-4 40" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round"/>' : ''}</g>`;
@@ -66,9 +70,13 @@ function unicorn(pose: Pose, c: Colours = own): string {
   const iris = d('#262a5c');
   const crescent = d('#4f6ccf');
   const rim = t('#cdbdf4');
+  const farLeg = t('#e8dffa');
+  const nearLeg = t('#efe8fc');
   const defs = `<defs>
-    ${radial(id('body'), [[0, t('#ffffff')], [0.62, c.body], [1, rim]], { cx: 0.45, cy: 0.3, r: 0.75, fx: 0.4, fy: 0.2 })}
-    ${radial(id('head'), [[0, t('#ffffff')], [0.64, t('#f3eeff')], [1, t('#cfc0f5')]], { cx: 0.45, cy: 0.35, r: 0.7, fx: 0.4, fy: 0.25 })}
+    ${radial(id('body'), [[0, t('#ffffff')], [0.48, c.body], [0.86, rim], [1, t('#bdabef')]], { cx: 0.42, cy: 0.28, r: 0.76, fx: 0.32, fy: 0.14 })}
+    ${radial(id('head'), [[0, t('#ffffff')], [0.36, c.body], [0.86, t('#d3c5f6')], [1, t('#bfaef0')]], { cx: 0.4, cy: 0.32, r: 0.74, fx: 0.22, fy: 0.1 })}
+    ${legEdge(id('near'), nearLeg, t('#ddd2f8'))}
+    ${legEdge(id('far'), farLeg, t('#d7cbf6'))}
     ${linear(id('neck'), [[0, t('#e9e2fd')], [0.5, t('#f4f0ff')], [1, t('#e0d6f9')]], { x1: 0, y1: 0, x2: 1, y2: 0.3 })}
     ${radial(id('join'), [[0, c.body, 0.95], [0.55, c.body, 0.7], [1, c.body, 0]], { cx: 0.5, cy: 0.5, r: 0.5 })}
     ${linear(id('horn'), [[0, '#ffc233'], [1, '#ffe690']], { x1: 0, y1: 1, x2: 0, y2: 0 })}
@@ -81,10 +89,8 @@ function unicorn(pose: Pose, c: Colours = own): string {
   const bend = happy
     ? { farBack: { hip: 22, knee: -10 }, farFront: { hip: -34, knee: 52 }, nearBack: { hip: 16, knee: -12 }, nearFront: { hip: -58, knee: 72 } }
     : { farBack: STRAIGHT, farFront: STRAIGHT, nearBack: STRAIGHT, nearFront: STRAIGHT };
-  const farLeg = t('#ddd2f6');
-  const farHoof = t('#bfaaec');
-  const nearLeg = t('#e6ddfa');
-  const nearHoof = t('#c4b0ef');
+  const farHoof = t('#dfd5f8');
+  const nearHoof = t('#e4daf9');
   const face = happy
     ? `<g fill="none" stroke="${iris}" stroke-width="5" stroke-linecap="round"><path d="M242 128Q258 108 274 128"/><path d="M289 124Q304 106 319 124"/></g>
        <path d="M312 172Q334 182 356 166Q354 194 334 196Q316 194 312 172Z" fill="#7a3a6a"/><ellipse cx="334" cy="188" rx="12" ry="5.5" fill="#ff8fb8"/>`
@@ -109,8 +115,8 @@ function unicorn(pose: Pose, c: Colours = own): string {
      <ellipse cx="${happy ? 204 : 196}" cy="${happy ? 366 : 364}" rx="${happy ? 112 : 140}" ry="${happy ? 12 : 15}" fill="#285a28" fill-opacity="${happy ? 0.15 : 0.2}"/>
      <g transform="translate(${happy ? '14 8' : '6 12'})">
        ${tail}
-       ${leg(157, 258, 34, 80, farLeg, farHoof, bend.farBack)}
-       ${leg(261, 254, 34, 80, farLeg, farHoof, bend.farFront)}
+       ${leg(157, 258, 34, 80, url('far'), farHoof, bend.farBack)}
+       ${leg(261, 254, 34, 80, url('far'), farHoof, bend.farFront)}
        <path d="M196 222C216 202 226 176 232 146L310 158C304 196 290 232 272 262Z" fill="${url('neck')}"/>
        ${mane}
        <ellipse cx="172" cy="262" rx="96" ry="64" fill="${url('body')}"/>
@@ -118,8 +124,8 @@ function unicorn(pose: Pose, c: Colours = own): string {
        <path d="M118 214Q150 244 138 300" fill="none" stroke="${rim}" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
        <ellipse cx="128" cy="226" rx="34" ry="16" transform="rotate(-14 128 226)" fill="#ffffff" fill-opacity=".32"/>
        <ellipse cx="244" cy="236" rx="36" ry="28" fill="${url('join')}"/>
-       ${leg(131, 270, 38, 80, nearLeg, nearHoof, bend.nearBack)}
-       ${leg(237, 266, 38, 80, nearLeg, nearHoof, bend.nearFront)}
+       ${leg(131, 270, 38, 80, url('near'), nearHoof, bend.nearBack)}
+       ${leg(237, 266, 38, 80, url('near'), nearHoof, bend.nearFront)}
        ${happy ? `<g transform="rotate(-10 250 200)">${head}</g>` : head}
      </g>
      ${happy ? twinkle(70, 78, 18, '#fff3a6') + twinkle(368, 52, 12, '#fff3a6') + twinkle(372, 242, 12, '#fff3a6') + twinkle(138, 116, 12, '#ffc2e0') + twinkle(30, 206, 10, '#ffc2e0') : ''}`,
@@ -143,7 +149,7 @@ const egg = svg(
 const left = svg(
   '0 0 320 520',
   'xMinYMax meet',
-  `<defs>${radial(`${P}-bloom`, [[0, '#f590c2'], [0.6, '#e96aa9'], [1, '#d6549a']], { cx: 0.42, cy: 0.35, r: 0.7, fx: 0.36, fy: 0.25 })}</defs>
+  `<defs>${radial(`${P}-bloom`, [[0, '#bd7495'], [0.6, '#b0668b'], [1, '#98557a']], { cx: 0.42, cy: 0.35, r: 0.7, fx: 0.36, fy: 0.25 })}</defs>
    <path d="M58 520C66 440 72 380 84 300H104C92 380 88 440 84 520Z" fill="#c49a84"/>
    <path d="M90 360q30-20 50-50" fill="none" stroke="#c49a84" stroke-width="14" stroke-linecap="round"/>
    <g fill="url(#${P}-bloom)"><circle cx="40" cy="250" r="70"/><circle cx="190" cy="300" r="50"/><circle cx="150" cy="230" r="80"/><circle cx="90" cy="170" r="80"/></g>
@@ -166,7 +172,8 @@ const right = svg(
 );
 
 export const unicornWorld: World = {
-  sky: ['#9fd3ff', '#ffe0f1'],
+  sky: ['#86bdf7', '#ffe0f1'],
+  stands: 'lighter',
   heavens: svg(
     '0 0 1600 640',
     'xMidYMin slice',
@@ -187,8 +194,8 @@ export const unicornWorld: World = {
   far: svg(
     '0 0 1600 360',
     'xMidYMax slice',
-    `<path d="M0 300C120 200 240 190 360 250S560 170 700 230 900 180 1040 240 1300 170 1600 250V360H0Z" fill="#d6c6f2" opacity=".85"/>
-     <path d="M1060 330Q1180 230 1300 330Z" fill="#c2e8c8"/>
+    `<path d="M0 300C120 200 240 190 360 250S560 170 700 230 900 180 1040 240 1300 170 1600 250V360H0Z" fill="#7d74c9" opacity=".92"/>
+     <path d="M1060 330Q1180 230 1300 330Z" fill="#6cc194"/>
      <g transform="translate(1180 230)">
        <rect x="-46" y="-30" width="92" height="56" fill="#fff6fb"/><rect x="10" y="-30" width="36" height="56" fill="#efe4f7"/>
        <rect x="-62" y="-60" width="26" height="86" fill="#fff6fb"/><rect x="36" y="-60" width="26" height="86" fill="#efe4f7"/>
@@ -197,12 +204,12 @@ export const unicornWorld: World = {
        <path d="M-10 26v-20q10-12 20 0v20Z" fill="#cfaaff"/>
      </g>
      <path d="M1180 126v-24" stroke="#cfaaff" stroke-width="3"/><path d="M1180 102l20 7-20 7Z" fill="#ff86c4"/>
-     <path d="M0 330C200 290 420 300 640 320S1100 300 1300 312 1600 300 1600 300V360H0Z" fill="#bfeac4"/>`,
+     <path d="M0 330C200 290 420 300 640 320S1100 300 1300 312 1600 300 1600 300V360H0Z" fill="#3f9d6e"/>`,
   ),
   ground: svg(
     '0 0 1600 400',
     'xMidYMax slice',
-    hills('#7ccf99', '#4cb57c', '#3a9f69', '#a9e8ba') + meadow(300, 390, ['#ffffff', '#ff9ccc', '#ffe27a', '#c9b6ff'], '#4f9e57'),
+    hills('#58b385', '#449f72', '#389566', '#8fd9ae') + meadow(300, 390, ['#ffffff', '#ff9ccc', '#ffe27a', '#c9b6ff'], '#4f9e57'),
   ),
   left,
   right,

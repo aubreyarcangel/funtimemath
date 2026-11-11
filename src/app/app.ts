@@ -197,6 +197,7 @@ export function createApp(deps: AppDeps): void {
       {
         class: `screen ${cls}`,
         'data-theme': theme?.id,
+        'data-stands': theme?.world.stands,
         'data-mood': 'calm',
         'data-motion': reducedMotion() ? 'reduced' : 'full',
         style: theme ? `--profile:${theme.profileColour}` : undefined,
@@ -256,12 +257,15 @@ export function createApp(deps: AppDeps): void {
         doc,
         'span',
         { class: 'window', style: `--sky-top:${world.sky[0]};--sky-low:${world.sky[1]}` },
+        // A character lighter than its world also gets the far land in its window: something deep behind its head.
+        world.stands === 'lighter' ? h(doc, 'span', { class: 'window-far' }, fromMarkup(doc, world.far)) : null,
         h(doc, 'span', { class: 'window-ground' }, fromMarkup(doc, world.ground)),
         renderCharacter(doc, world),
       );
       const card = button(`card ${p.id}`, p.nickname, view, () => pickProfile(p.id));
       card.append(h(doc, 'span', { class: 'nick' }, p.nickname));
       card.style.setProperty('--profile', p.theme.profileColour);
+      card.dataset.stands = world.stands;
       return card;
     });
     screen(

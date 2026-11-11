@@ -55,8 +55,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .scene .edge.left { left: 0; right: auto; }
 .scene .edge.right { right: 0; left: auto; }
 /* In a session the world steps back: softer, so the maths panel is what the eye finds. */
-/* The veil softens the sky behind the panel and fades out over the ground, where the character stands. */
-.session .scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.22) 55%, rgba(255, 255, 255, 0) 72%); }
+/* A veil softens the world behind the panel. A world whose character is lighter than it (data-stands)
+   keeps the veil off the ground, so what stands behind the character stays deep. */
+.session .scene::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.22); }
+.session[data-stands="lighter"] .scene::after { background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.22) 40%, rgba(255, 255, 255, 0) 56%); }
 .session .scene .edge { height: 34%; }
 
 /* ---------- The character: drawn in one pose at a time, the screen's data-mood (see setMood). */
@@ -125,8 +127,12 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   background: linear-gradient(180deg, var(--sky-top), var(--sky-low));
   box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.5);
 }
-.card .window-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 70%; }
-.card .window-ground svg { display: block; width: 100%; height: 100%; }
+/* The card's sky leans to its light horizon behind a deeper character, and to its deeper top behind a lighter one. */
+.card[data-stands="deeper"] .window { background: linear-gradient(180deg, var(--sky-top) -80%, var(--sky-low) 42%); }
+.card[data-stands="lighter"] .window { background: linear-gradient(180deg, var(--sky-top) 30%, var(--sky-low) 130%); }
+.card .window-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 88%; }
+.card .window-far { position: absolute; left: -40%; right: -40%; bottom: 44%; height: 86%; }
+.card .window-ground svg, .card .window-far svg { display: block; width: 100%; height: 100%; }
 .card .character { left: 50%; bottom: 4%; height: 88%; transform: translateX(-50%); }
 .picker .card .character .pose.calm { animation: bob 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
 .picker .card.sparkle .character .pose.calm { animation-delay: -1.4s; }
@@ -235,9 +241,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 .celebrate .critter { position: relative; z-index: 0; display: block; width: clamp(64px, 10vmin, 104px); height: clamp(64px, 10vmin, 104px); }
 .celebrate .critter svg { display: block; width: 100%; height: 100%; }
-/* A rainbow arches behind the cheering character. */
+/* A rainbow rises from behind the card, above the cheering character (not behind it, where it hid the head). */
 .celebrate .rainbow {
-  position: absolute; left: 50%; top: -6%; width: 116%; aspect-ratio: 2 / 1; transform: translateX(-50%); z-index: -1;
+  position: absolute; left: 50%; bottom: calc(100% + 9px); width: 120%; aspect-ratio: 2 / 1; transform: translateX(-50%); z-index: -1;
   border-radius: 999px 999px 0 0;
   background: radial-gradient(circle farthest-side at 50% 100%, transparent 0 46%, #c39af2 46% 54%, #7cc6f2 54% 63%, #8edc7c 63% 72%, #ffe066 72% 81%, #ffb04d 81% 90%, #ff6f8e 90% 99%, transparent 99%);
 }

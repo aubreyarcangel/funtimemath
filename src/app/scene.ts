@@ -21,6 +21,11 @@ const copies = new WeakMap<Document, number>();
  * the app mounts (it replaces everything in its root). Numbers then only grow,
  * so no two drawings the app makes ever share one, on any screen, and the same
  * app run always numbers its drawings the same way.
+ *
+ * Known and accepted: two renders of the same state within one app run carry
+ * different gradient ids (the second question's character is a later copy than
+ * the first's). So never compare rendered markup across questions or screens
+ * of one run; compare two fresh app runs at the same point instead.
  */
 export function startDrawing(doc: Document): void {
   copies.set(doc, 0);

@@ -9,10 +9,10 @@ import { renderCelebration, renderPad, renderToken, renderTokens, type Decor } f
 import type { Picture, Presentation } from './present';
 
 function picture(doc: Document, p: Picture): HTMLElement {
-  const svg = renderSplit(doc, p.layout, { arrangement: p.arrangement, counters: p.counters, cover: p.cover, ...(p.moveMs !== null ? { moveMs: p.moveMs } : {}) });
+  const svg = renderSplit(doc, p.layout, p.state);
   const drawn = h(doc, 'div', { class: `picture split ${p.layout.kind}` }, svg);
   // The whole is tapped to split it: one big target, the picture itself.
-  return p.tap ? h(doc, 'button', { class: 'split-tap', type: 'button', 'data-present': '', 'aria-label': 'Split the counters' }, drawn) : drawn;
+  return p.state.kind === 'whole' && p.state.tap ? h(doc, 'button', { class: 'split-tap', type: 'button', 'data-present': '', 'aria-label': 'Split the counters' }, drawn) : drawn;
 }
 
 function bondNumerals(doc: Document, total: number, part: number): HTMLElement {

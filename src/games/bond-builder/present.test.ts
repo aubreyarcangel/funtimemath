@@ -43,18 +43,18 @@ const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
 describe('Bond builder presentation: counters stage, predict then check', () => {
   it('shows all the counters and says the total; nothing is asked until the counters are tapped', () => {
     const p = present(runner(bond(5, 2)));
-    expect(p.picture).toMatchObject({ kind: 'split', arrangement: 'whole', tap: true, counters: 'shown', layout: { kind: 'five-frame', total: 5 } });
+    expect(p.picture).toMatchObject({ state: { kind: 'whole', tap: true }, layout: { kind: 'five-frame', total: 5 } });
     expect(said(p)).toBe('Here are 5.');
     expect(p.pad).toBeNull();
   });
 
   it('on the tap, the part moves out as one group and the rest goes under the cover; then it asks', () => {
     const moving = present(drive(runner(bond(5, 2)), [presented]));
-    expect(moving.picture).toMatchObject({ kind: 'split', arrangement: 'split', tap: false, cover: 'on', counters: 'shown', moveMs: SPLIT_MOVE_MS, layout: { total: 5, part: 2, rest: 3 } });
+    expect(moving.picture).toMatchObject({ state: { kind: 'covered', moveMs: SPLIT_MOVE_MS }, layout: { total: 5, part: 2, rest: 3 } });
     expect(moving.prompt).toBeNull();
     expect(moving.pad).toBeNull();
     const asked = present(drive(runner(bond(5, 2)), split));
-    expect(asked.picture).toMatchObject({ kind: 'split', cover: 'on', counters: 'shown', moveMs: null });
+    expect(asked.picture).toMatchObject({ state: { kind: 'covered', moveMs: null } });
     expect(said(asked)).toBe('5 is 2 and how many?');
     expect(asked.pad).toEqual({ min: 0, max: 5 });
   });
@@ -64,14 +64,14 @@ describe('Bond builder presentation: counters stage, predict then check', () => 
       const events = q.flashMs !== null ? [...flashed, tap(q.expected[0]!)] : [tap(q.expected[0]!)];
       const p = present(drive(runner(q), events));
       expect(p.celebration, q.stage).not.toBeNull();
-      expect(p.picture, q.stage).toMatchObject({ kind: 'split', cover: 'off', counters: 'shown' });
+      expect(p.picture, q.stage).toMatchObject({ state: { kind: 'uncovered' } });
       expect([p.bond, p.numerals, p.total], q.stage).toEqual([null, null, null]);
     }
   });
 
   it('right first try: the cover lifts and the celebration restates the maths', () => {
     const p = present(drive(runner(bond(5, 2)), [...split, tap(3)]));
-    expect(p.picture).toMatchObject({ kind: 'split', cover: 'off' });
+    expect(p.picture).toMatchObject({ state: { kind: 'uncovered' } });
     expect(said(p)).toBe('2 and 3 make 5.');
     expect(p.celebration).toEqual([
       { kind: 'num', value: 2 },
@@ -85,17 +85,17 @@ describe('Bond builder presentation: counters stage, predict then check', () => 
 
   it('wrong first try on a helped question: no "wrong"; the cover lifts and stays for the fix', () => {
     const p = present(drive(runner(bond(7, 2)), [...split, tap(4)]));
-    expect(p.picture).toMatchObject({ kind: 'split', cover: 'off', counters: 'shown' });
+    expect(p.picture).toMatchObject({ state: { kind: 'uncovered' } });
     expect(said(p)).toBe("Let's look together. 7 is 2 and how many?");
     expect(p.pad).toEqual({ min: 0, max: 10 });
     const shown = present(drive(runner(bond(7, 2)), [...split, tap(4), tap(6)]));
     expect(said(shown)).toBe("It's 5. 2 and 5 make 7.");
-    expect(shown.picture).toMatchObject({ kind: 'split', cover: 'off' });
+    expect(shown.picture).toMatchObject({ state: { kind: 'uncovered' } });
   });
 
   it('wrong first try unhelped: nothing is revealed, "Next one."', () => {
     const p = present(drive(runner(bond(7, 2), 'check'), [...split, tap(4)]));
-    expect(p.picture).toMatchObject({ kind: 'split', cover: 'on' });
+    expect(p.picture).toMatchObject({ state: { kind: 'covered', moveMs: null } });
     expect(said(p)).toBe('Next one.');
     expect(p.celebration).toBeNull();
   });
@@ -105,7 +105,7 @@ describe('Bond builder presentation: the other stages', () => {
   it('blank: an empty frame; the total and the part are only spoken', () => {
     const p = present(runner(blank(5, 2)));
     // An empty frame: the whole's place, with nothing drawn in it.
-    expect(p.picture).toMatchObject({ kind: 'split', arrangement: 'whole', counters: 'hidden', tap: false, layout: { kind: 'five-frame' } });
+    expect(p.picture).toMatchObject({ state: { kind: 'empty' }, layout: { kind: 'five-frame' } });
     expect(said(p)).toBe('Picture 5 counters. 5 is 2 and how many?');
     expect(p.pad).toEqual({ min: 0, max: 5 });
   });
@@ -136,13 +136,13 @@ describe('Bond builder presentation: the other stages', () => {
     let s = runner(fast(5, 2));
     const ready = present(s);
     expect(said(ready)).toBe('Look!');
-    expect(ready.picture).toMatchObject({ kind: 'split', counters: 'hidden' });
+    expect(ready.picture).toMatchObject({ state: { kind: 'hidden' } });
     expect(ready.total).toBe(5);
     s = drive(s, [{ type: 'show' }]);
-    expect(present(s).picture).toMatchObject({ kind: 'split', counters: 'shown', cover: 'on', moveMs: null });
+    expect(present(s).picture).toMatchObject({ state: { kind: 'covered', moveMs: null } });
     s = drive(s, [{ type: 'flashEnded', now: T0 }]);
     const asked = present(s);
-    expect(asked.picture).toMatchObject({ kind: 'split', counters: 'hidden' });
+    expect(asked.picture).toMatchObject({ state: { kind: 'hidden' } });
     expect(said(asked)).toBe('5 is 2 and how many?');
     expect(asked.pad).toEqual({ min: 0, max: 5 });
   });
@@ -155,7 +155,7 @@ describe('Bond builder presentation: the other stages', () => {
       [fast(5, 2), flashed, '5 is 2 and how many?'],
     ] as const) {
       const p = present(drive(runner(q), [...events, tap(1)]));
-      expect(p.picture, q.stage).toMatchObject({ kind: 'split', counters: 'shown', cover: 'off', layout: { total: 5, part: 2 } });
+      expect(p.picture, q.stage).toMatchObject({ state: { kind: 'uncovered' }, layout: { total: 5, part: 2 } });
       expect(said(p), q.stage).toBe(`Let's look together. ${again}`);
     }
   });
@@ -177,11 +177,11 @@ describe('Bond builder presentation: equal groups and zero parts', () => {
 
   it('a part of 0 is an empty group; a covered part of 0 is nothing under the cover', () => {
     const none = present(drive(runner(pairs(6, 0)), split));
-    expect(none.picture).toMatchObject({ kind: 'split', cover: 'on', layout: { part: 0, rest: 6 } });
+    expect(none.picture).toMatchObject({ state: { kind: 'covered', moveMs: null }, layout: { part: 0, rest: 6 } });
     expect(said(none)).toBe('6 is 0 and how many?');
     expect(said(present(drive(runner(pairs(6, 0)), [...split, tap(6)])))).toBe('0 and 6 make 6.');
     const all = present(drive(runner(pairs(6, 6)), split));
-    expect(all.picture).toMatchObject({ kind: 'split', cover: 'on', layout: { part: 6, rest: 0 } });
+    expect(all.picture).toMatchObject({ state: { kind: 'covered', moveMs: null }, layout: { part: 6, rest: 0 } });
     expect(said(all)).toBe('6 is 6 and how many?');
     expect(said(present(drive(runner(pairs(6, 6)), [...split, tap(0)])))).toBe('6 and 0 make 6.');
     expect(said(present(runner(pairs(1, 0, { stage: 'blank', showCounters: false, needsHearing: true }))))).toBe('Picture 1 counter. 1 is 0 and how many?');

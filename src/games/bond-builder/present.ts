@@ -14,7 +14,7 @@
  * happen before the question is asked, so nothing moves once it is.
  */
 import { factsForSkill, getSkill, type Fact, type QuestionSpec } from '../../engine';
-import { layoutSplit, type SplitFrame, type SplitLayout } from '../../pictures';
+import { layoutSplit, type SplitFrame, type SplitLayout, type SplitState } from '../../pictures';
 import { currentPresentStep, type PresentStep, type RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
 import { box, eq, num, plus, type Pad, type Token } from '../shared/view';
@@ -24,19 +24,12 @@ export const SPLIT_MOVE_MS = 600;
 
 /**
  * The one picture Bond builder draws, at one size throughout a question: the
- * skill's frame, with the part's own place beside it.
- * - `arrangement`: the whole in the frame, or split (the part in its place, the rest in the frame).
- * - `cover`: over the rest while it is asked; nothing of the rest is drawn under it.
- * - `moveMs`: the part is moving out of the frame. `tap`: the picture is what the child taps to split it.
+ * skill's frame, with the part's own place beside it. `state` says what it
+ * shows (see `SplitState`); only valid states can be built.
  */
 export interface Picture {
-  readonly kind: 'split';
   readonly layout: SplitLayout;
-  readonly arrangement: 'whole' | 'split';
-  readonly counters: 'shown' | 'hidden';
-  readonly cover: 'on' | 'off';
-  readonly moveMs: number | null;
-  readonly tap: boolean;
+  readonly state: SplitState;
 }
 
 export interface Presentation {
@@ -112,28 +105,19 @@ export function present(state: RunnerState): Presentation {
   const frame = modelFrame(q);
   const flashes = q.flashMs !== null;
   const layout = layoutSplit(frame, total, part);
-  const splitPicture = (counters: 'shown' | 'hidden', cover: 'on' | 'off', moveMs: number | null = null): Picture => ({
-    kind: 'split',
-    layout,
-    arrangement: 'split',
-    counters,
-    cover,
-    moveMs,
-    tap: false,
-  });
-  const wholePicture = (counters: 'shown' | 'hidden', tap: boolean): Picture => ({ kind: 'split', layout, arrangement: 'whole', counters, cover: 'off', moveMs: null, tap });
+  const picture = (state: SplitState): Picture => ({ layout, state });
   /** The counters model: both parts, nothing covered. */
-  const model = splitPicture('shown', 'off');
+  const model = picture({ kind: 'uncovered' });
 
   // What the question itself shows while it is asked, before any reveal.
   const base: Presentation = {
     ...EMPTY,
     picture: tapsToSplit(q)
-      ? splitPicture('shown', 'on')
+      ? picture({ kind: 'covered', moveMs: null })
       : flashes
-        ? splitPicture('hidden', 'on')
+        ? picture({ kind: 'hidden' })
         : q.frame !== null
-          ? wholePicture('hidden', false)
+          ? picture({ kind: 'empty' })
           : null,
     total: flashes ? total : null,
     bond: q.equation === 'numerals' ? { total, part } : null,
@@ -149,13 +133,13 @@ export function present(state: RunnerState): Presentation {
     case 'present':
       // The tap step shows the whole to be tapped; the wait step shows the part moving out.
       if (currentPresentStep(state)?.kind === 'tap') {
-        return { ...base, picture: wholePicture('shown', true), prompt: [LINES.hereAre(total)] };
+        return { ...base, picture: picture({ kind: 'whole', tap: true }), prompt: [LINES.hereAre(total)] };
       }
-      return { ...base, picture: splitPicture('shown', 'on', SPLIT_MOVE_MS) };
+      return { ...base, picture: picture({ kind: 'covered', moveMs: SPLIT_MOVE_MS }) };
     case 'ready':
       return { ...base, prompt: [LINES.look()] };
     case 'flash':
-      return { ...base, picture: splitPicture('shown', 'on') };
+      return { ...base, picture: picture({ kind: 'covered', moveMs: null }) };
     case 'answer':
       if (phase.helped) return { ...base, picture: model, prompt: [LINES.letsLookTogether(), ...again], pad: padFor(q) };
       return { ...base, prompt: ask, pad: padFor(q) };

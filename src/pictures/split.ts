@@ -50,16 +50,18 @@ export function layoutSplit(kind: SplitFrame, total: number, part: number): Spli
   return { kind, total, part, rest: total - part, whole: group(total, rows), visible: group(part, rows), covered: group(total - part, rows) };
 }
 
-export interface SplitRenderOptions {
-  /** `whole`: all the counters in the frame. `split`: the part in its place, the rest in the frame. */
-  readonly arrangement: 'whole' | 'split';
-  /** Counters (and the cover) show or hide together. Hidden counters are not drawn at all. */
-  readonly counters: 'shown' | 'hidden';
-  /** Over the rest, once split. While it is on, nothing of the rest is drawn. */
-  readonly cover: 'on' | 'off';
-  /** Draw the part moving out of the frame, as one group, over this long. Omit when it is in place. */
-  readonly moveMs?: number;
-}
+/** What the split picture shows. Only these states can be drawn. */
+export type SplitState =
+  /** All the counters in the frame. `tap`: the picture is what the child taps to split it (drawn the same). */
+  | { readonly kind: 'whole'; readonly tap: boolean }
+  /** The frame with nothing in it; the part's place not shown yet. */
+  | { readonly kind: 'empty' }
+  /** Split, the rest under the cover (nothing of it drawn). `moveMs`: the part is moving out of the frame. */
+  | { readonly kind: 'covered'; readonly moveMs: number | null }
+  /** Split, nothing covered: the model. */
+  | { readonly kind: 'uncovered' }
+  /** Split, with no counters shown and the cover hidden: before and after a flash. */
+  | { readonly kind: 'hidden' };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
@@ -72,7 +74,7 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
   return node;
 }
 
-export function renderSplit(doc: Document, layout: SplitLayout, options: SplitRenderOptions): SVGSVGElement {
+export function renderSplit(doc: Document, layout: SplitLayout, state: SplitState): SVGSVGElement {
   const rows = layout.whole.length;
   const placeW = ROW * CELL;
   const placeH = rows * CELL;
@@ -80,9 +82,9 @@ export function renderSplit(doc: Document, layout: SplitLayout, options: SplitRe
   const frameX = PAD + placeW + GAP;
   const svg = el(doc, 'svg', { viewBox: `0 0 ${2 * placeW + GAP + 2 * PAD} ${placeH + 2 * PAD}`, role: 'img', class: 'split' });
   svg.setAttribute('aria-hidden', 'true');
-  const shown = options.counters === 'shown';
+  const shown = state.kind !== 'empty' && state.kind !== 'hidden';
   const visibility = shown ? 'visible' : 'hidden';
-  const split = options.arrangement === 'split';
+  const split = state.kind !== 'whole' && state.kind !== 'empty';
   /** A group of counters at x0. Only drawn counters are emitted, so an undrawn group says nothing about its count. */
   const counters = (name: string, cells: Group, x0: number, draw: boolean) => {
     const g = el(doc, 'g', { 'data-group': name, visibility });
@@ -113,17 +115,17 @@ export function renderSplit(doc: Document, layout: SplitLayout, options: SplitRe
     svg.appendChild(counters('whole', layout.whole, frameX, shown));
     return svg;
   }
-  const covered = options.cover === 'on';
+  const covered = state.kind === 'covered' || state.kind === 'hidden';
   svg.appendChild(counters('rest', layout.covered, frameX, shown && !covered));
   if (covered) {
     svg.appendChild(el(doc, 'rect', { 'data-cover': '', x: frameX - 6, y: PAD - 6, width: placeW + 12, height: placeH + 12, rx: 14, fill: COVER_COLOUR, visibility }));
   }
   // The part is drawn last, so it is seen leaving the frame in front of the cover.
   const part = counters('part', layout.visible, trayX, shown);
-  if (options.moveMs !== undefined) {
+  if (state.kind === 'covered' && state.moveMs !== null) {
     part.setAttribute('class', 'moving');
     // Where the same counters sat in the frame; the stylesheet slides the group from there.
-    part.setAttribute('style', `--split-from: ${frameX - trayX}px; animation-duration: ${options.moveMs}ms`);
+    part.setAttribute('style', `--split-from: ${frameX - trayX}px; animation-duration: ${state.moveMs}ms`);
   }
   svg.appendChild(part);
   return svg;

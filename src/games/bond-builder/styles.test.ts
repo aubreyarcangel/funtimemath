@@ -21,7 +21,7 @@ describe('the stylesheet and the split picture move the part together', () => {
     const keyframes = css.slice(at, css.indexOf('\n', at));
     expect(keyframes).toMatch(/from \{ transform: translateX\(var\(--split-from\)\); \}/);
     expect(keyframes).not.toMatch(/\d+px/);
-    const moving = renderSplit(document, layoutSplit('ten-frame', 7, 2), { arrangement: 'split', counters: 'shown', cover: 'on', moveMs: 600 }).querySelector('.moving')!;
+    const moving = renderSplit(document, layoutSplit('ten-frame', 7, 2), { kind: 'covered', moveMs: 600 }).querySelector('.moving')!;
     expect(moving.getAttribute('style')).toMatch(/--split-from: \d+px/);
   });
 

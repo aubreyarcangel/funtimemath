@@ -28,8 +28,12 @@ export type Fact =
   | { readonly kind: 'join'; readonly a: number; readonly b: number }
   /** A teen number as 10 and `ones`. */
   | { readonly kind: 'teen'; readonly ones: number }
-  /** a + b across 10, by making ten. */
-  | { readonly kind: 'add'; readonly a: number; readonly b: number }
+  /**
+   * a + b across 10, by making ten. Without `split` the second number is broken to fill the
+   * first number's ten (8 + 6: 6 as 2 and 4). `split: 'first'`, the other way (rules R72): the
+   * first number is broken to fill the second number's ten (9 + 6: 9 as 4 and 5).
+   */
+  | { readonly kind: 'add'; readonly a: number; readonly b: number; readonly split?: 'first' }
   /** total − take across 10, by one of three methods. */
   | {
       readonly kind: 'subtract';
@@ -43,11 +47,14 @@ export type Fact =
   | { readonly kind: 'add-across'; readonly a: number; readonly b: number };
 
 export interface MakeTenSplit {
-  /** Which addend is split. The second addend is split first (docs/design.md §2). */
-  readonly split: 'second';
-  /** The part of the second addend that fills the ten. */
+  /**
+   * Which addend is split. The second addend is split first (docs/design.md §2); the first is
+   * split only by the other way, which fills the second addend's ten (rules R72).
+   */
+  readonly split: 'first' | 'second';
+  /** The part of the split addend that fills the other addend's ten. */
   readonly toTen: number;
-  /** What is left of the second addend after the ten is full. */
+  /** What is left of the split addend after the ten is full. */
   readonly rest: number;
 }
 
@@ -137,6 +144,15 @@ function enumerateFacts(skill: SkillId): Fact[] {
           .filter((b) => a + b > 10)
           .map((b) => ({ kind: 'add', a, b }) as const),
       );
+    // The other way: the first number broken to fill the second's ten (rules R72). Never a double:
+    // there both ways are the same move (7 + 7: 3 from either 7), so it would not be the other way.
+    // The part moved is at most 5 (owner decision, 2026-11-11): not 9 + 2, 8 of the 9 to the 2.
+    case 'g1-add-across-10-other-way':
+      return range(2, 9).flatMap((a) =>
+        range(2, 9)
+          .filter((b) => a + b > 10 && a !== b && 10 - b <= OTHER_WAY_MOST_MOVED)
+          .map((b) => ({ kind: 'add', a, b, split: 'first' }) as const),
+      );
     // One method per skill, the make 10 strategy first (rules R76 to R79).
     case 'g1-subtract-across-10':
       return subtractFacts('take-to-ten');
@@ -158,6 +174,9 @@ function enumerateFacts(skill: SkillId): Fact[] {
         );
   }
 }
+
+/** The most the other way moves from the first number to the second's ten (owner decision, 2026-11-11). */
+export const OTHER_WAY_MOST_MOVED = 5;
 
 const FACTS = new Map<SkillId, readonly Fact[]>();
 
@@ -182,7 +201,7 @@ export function factKey(f: Fact): string {
     case 'teen':
       return `teen:10+${f.ones}`;
     case 'add':
-      return `add:${f.a}+${f.b}`;
+      return f.split === 'first' ? `add:${f.a}+${f.b}:split-first` : `add:${f.a}+${f.b}`;
     case 'subtract':
       return `subtract:${f.total}-${f.take}:${f.method}`;
     case 'next-ten':
@@ -207,6 +226,11 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       return stage === 'missing' ? [f.ones] : [10 + f.ones];
     case 'add':
     case 'add-across':
+      if (f.kind === 'add' && f.split === 'first') {
+        // The other way: how many of a fill b's ten, then the total; the missing stage asks a, the number broken.
+        if (showsPicture) return [10 - f.b, f.a + f.b];
+        return stage === 'missing' ? [f.a] : [f.a + f.b];
+      }
       // With the picture: how many of b fill the ten, then the total (owner decision).
       // In practice that is the counters stage: these skills have no speed stage (tested).
       if (showsPicture) return [toTenFor(f.a), f.a + f.b];
@@ -225,6 +249,10 @@ function toTenFor(a: number): number {
 
 function makeTenFor(f: Fact): MakeTenSplit | null {
   if (f.kind !== 'add' && f.kind !== 'add-across') return null;
+  if (f.kind === 'add' && f.split === 'first') {
+    const toTen = 10 - f.b;
+    return { split: 'first', toTen, rest: f.a - toTen };
+  }
   const toTen = toTenFor(f.a);
   return { split: 'second', toTen, rest: f.b - toTen };
 }

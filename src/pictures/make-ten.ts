@@ -31,6 +31,13 @@
  * ones are 5 or more, and never closer than 1/√2 of a box at all (tested). Ties
  * go to the earlier frame box for the earlier counter.
  *
+ * The other way (rules R72; `split: 'first'`, 9 + 6): the first number is
+ * broken and a part of it fills the second number's ten. Then the frame holds
+ * the second number (6) and the place the first (9), and everything above holds
+ * with the two numbers' roles swapped: the picture of 9 + 6 the other way is
+ * the picture of 6 + 9 the first way, its numbers named as asked. Only within
+ * 20 (the issue builds no other way within 100).
+ *
  * Colour (Interpretation 8): every counter is a one, except the full frame
  * after the move, which is a ten beside more ones (`'ten'` cells); there are
  * always more ones beside it, since the facts cross the ten. Small tens are
@@ -55,18 +62,23 @@ export interface Move {
 
 /** One state of the picture. The small tens, if any, are the same in both. */
 export interface MakeTenScene {
-  /** The ten frame (the working frame within 100). */
+  /** The ten frame (the working frame within 100): a's ones, or b the other way. */
   readonly frame: FrameRows;
-  /** b's own place, beside the frame. */
+  /** The own place of the number broken, beside the frame: b, or a the other way. */
   readonly place: FrameRows;
 }
 
 export interface MakeTenLayout {
   readonly a: number;
   readonly b: number;
-  /** How many of b fill the ten: 10 − a's ones. */
+  /**
+   * Which number is broken: the second (b fills a's ten), or, the other way (rules R72), the
+   * first (a fills b's ten). The frame holds the other number; the place holds this one.
+   */
+  readonly split: 'first' | 'second';
+  /** How many of the number broken fill the ten: 10 − a's ones (the other way, 10 − b). */
   readonly toTen: number;
-  /** b − toTen: what stays in the place. Always at least 1. */
+  /** What stays in the place of the number broken. Always at least 1. */
   readonly rest: number;
   /** The ten the frame makes: a + toTen (10 for 8 + 6, 90 for 87 + 7). */
   readonly nextTen: number;
@@ -74,7 +86,7 @@ export interface MakeTenLayout {
   readonly tens: number;
   readonly before: MakeTenScene;
   readonly after: MakeTenScene;
-  /** The group that moves, in b's fives-first order. */
+  /** The group that moves, in the fives-first order of the number broken. */
   readonly group: readonly Move[];
 }
 
@@ -113,9 +125,15 @@ function pair(from: readonly Box[], to: readonly Box[]): Move[] {
 /**
  * a + b by making ten. a is 2 to 9 (a ten frame) or 21 to 89, not a multiple
  * of 10 (tens and ones); b is 2 to 9; a's ones and b make more than 10, and
- * the sum is under 100.
+ * the sum is under 100. `split: 'first'`, the other way: a and b both 2 to 9,
+ * and a is broken to fill b's ten.
  */
-export function layoutMakeTen(a: number, b: number): MakeTenLayout {
+export function layoutMakeTen(a: number, b: number, split: 'first' | 'second' = 'second'): MakeTenLayout {
+  if (split === 'first') {
+    if (!(a >= 2 && a <= 9 && b >= 2 && b <= 9)) throw new RangeError(`cannot lay out ${a} + ${b} as making ten the other way`);
+    // The same picture as b + a the first way, with the numbers named as asked.
+    return { ...layoutMakeTen(b, a), a, b, split };
+  }
   const ones = a % 10;
   const inRange = (a >= 2 && a <= 9) || (a >= 21 && a <= 89 && ones !== 0);
   if (!Number.isInteger(a) || !Number.isInteger(b) || !inRange || b < 2 || b > 9 || ones + b <= 10 || a + b >= 100) {
@@ -128,6 +146,7 @@ export function layoutMakeTen(a: number, b: number): MakeTenLayout {
   return {
     a,
     b,
+    split,
     toTen,
     rest,
     nextTen: a + toTen,

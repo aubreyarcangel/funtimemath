@@ -5,6 +5,11 @@
  * the shared ones (render.ts); the place is drawn as Bond builder's part place is
  * (split.ts), a dashed outline the shape of a ten frame.
  *
+ * The other way (9 + 6, the 9 broken to fill the 6's ten) swaps the two
+ * spots: the place of the 9, the number broken, on the left, and the 6's ten
+ * frame on the right, still as a + b is read. The picture is the same size, and
+ * the group travels the other way along the same line (`makeTenPositions`).
+ *
  * Within 100 (87 + 7) the frame is the working frame of the tens and ones
  * picture: the small tens stand in a row above it (tens-and-ones-render.ts),
  * and the picture is the same as 8 + 6's with that row on top, so the working
@@ -67,7 +72,16 @@ export const MAKE_TEN_GEOMETRY = {
   lift: CELL * 0.16,
 } as const;
 
-const { frameX, placeX, radius, lift } = MAKE_TEN_GEOMETRY;
+const { radius, lift } = MAKE_TEN_GEOMETRY;
+
+/**
+ * Where the frame and the place stand: the first way, the frame on the left (a) and the place on
+ * its right (b); the other way, the place on the left (a, broken) and the frame on its right (b).
+ */
+export function makeTenPositions(split: 'first' | 'second'): { readonly frameX: number; readonly placeX: number } {
+  const { frameX, placeX } = MAKE_TEN_GEOMETRY;
+  return split === 'first' ? { frameX: placeX, placeX: frameX } : { frameX, placeX };
+}
 
 function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
   const node = doc.createElementNS(SVG_NS, tag);
@@ -80,6 +94,7 @@ const colourOf = (cell: string) => (cell === 'ten' ? TENS_COLOUR : ONES_COLOUR);
 export function renderMakeTen(doc: Document, layout: MakeTenLayout, state: MakeTenState): SVGSVGElement {
   // Within 100 the frame and the place stand under the row of small tens.
   const within100 = layout.tens > 0;
+  const { frameX, placeX } = makeTenPositions(layout.split);
   const top = PAD + (within100 ? STRIP : 0);
   const centre = (x0: number, row: number, col: number) => ({ cx: x0 + col * CELL + CELL / 2, cy: top + row * CELL + CELL / 2 });
   /** The counters of one ten-frame-shaped group, fives first, in their own colours. */
@@ -101,7 +116,7 @@ export function renderMakeTen(doc: Document, layout: MakeTenLayout, state: MakeT
     return g;
   };
 
-  const width = placeX + ROW * CELL + PAD;
+  const width = MAKE_TEN_GEOMETRY.placeX + ROW * CELL + PAD;
   const height = top + ROWS * CELL + PAD;
   const svg = el(doc, 'svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', class: 'make-ten' });
   svg.setAttribute('aria-hidden', 'true');

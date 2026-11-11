@@ -2,7 +2,7 @@
 
 Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (all four skills built; in the hub for a grade 1 profile once the skill model has unlocked it, [app.md](../app.md) Interpretations 30 and 39). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
 
-Status: all four skills are built, as described below: adding across 10 is settled, and the next ten, adding across the next ten and subtracting across 10 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39. Points marked "not decided yet" are open, and every choice not marked **owner decision** is judgement the owner may overrule.
+Status: all four skills are built, as described below: adding across 10 is settled, and the next ten, adding across the next ten and subtracting across 10 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39. Every choice not marked **owner decision** is judgement the owner may overrule.
 
 ## Skills and stages it views
 

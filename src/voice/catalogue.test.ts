@@ -10,6 +10,19 @@ describe('spoken line catalogue', () => {
     expect(utteranceText(LINES.missingTeen(4))).toBe('10 and what make 14?');
   });
 
+  it('says a number bond as "total is part and how many?"', () => {
+    expect(utteranceText([LINES.gameName('bond-builder')])).toBe('Bond builder!');
+    expect(utteranceText([LINES.hereAre(5)])).toBe('Here are 5.');
+    expect(utteranceText([LINES.hereAre(1)])).toBe('Here is 1.');
+    expect(utteranceText(LINES.bondAsk(5, 2))).toBe('5 is 2 and how many?');
+    expect(utteranceText(LINES.blankBond(5, 2))).toBe('Picture 5 counters. 5 is 2 and how many?');
+    expect(utteranceText(LINES.blankBond(1, 0))).toBe('Picture 1 counter. 1 is 0 and how many?');
+    expect(utteranceText([LINES.groupsOf(3, 6)])).toBe('Two groups of 3 make 6.');
+    expect(utteranceText(LINES.offScreen('fingers', { kind: 'bond', total: 5, part: 2 }))).toBe('Show 5 on your fingers! 5 is 2 and how many?');
+    expect(utteranceText(LINES.offScreen('cubes', { kind: 'bond', total: 5, part: 2 }))).toBe('Build 5 with real cubes! 5 is 2 and how many?');
+    expect(utteranceText(LINES.offScreen('grown-up', { kind: 'bond', total: 5, part: 2 }))).toBe('Tell a grown-up. 5 is 2 and how many?');
+  });
+
   it('uses the same text for the same piece key everywhere, so one clip per piece can stand in', () => {
     const seen = new Map<string, string>();
     const pieces: Piece[] = allSampleUtterances().flatMap((u) => u.flatMap((l) => [...l.pieces]));

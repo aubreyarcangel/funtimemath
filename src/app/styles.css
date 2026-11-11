@@ -144,7 +144,12 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .card .nick { text-align: center; font-size: clamp(32px, 6vmin, 54px); font-weight: 900; line-height: 1.1; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); }
 
 /* ---------- Hub: the games as chunky pieces; today's suggestion glows */
-.tiles { flex: 1; display: flex; gap: 6vmin; align-items: center; justify-content: center; flex-wrap: wrap; padding-bottom: 18vh; }
+.tiles { flex: 1; display: flex; gap: 6vmin; align-items: center; align-content: center; justify-content: center; flex-wrap: wrap; padding-bottom: 18vh; }
+/* Three games: in landscape all three stand in one row (at 1024 wide a third would otherwise wrap under the
+   other two, down by the character); in portrait the third wraps, and the rows stay together in the middle. */
+@media (orientation: landscape) {
+  .tiles:has(> .tile:nth-child(3)) .tile { width: min(40vmin, 340px, calc((100vw - 32px - 12vmin) / 3 - 4px)); }
+}
 .tile {
   position: relative; width: min(40vmin, 340px); aspect-ratio: 1.2; border-radius: 36px; padding: 22px;
   background: var(--panel); border: 6px solid #fff;

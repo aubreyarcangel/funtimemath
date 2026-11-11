@@ -189,18 +189,35 @@ const lateness = (runs: readonly Run[], g: GameId | null) => {
   return `${xs.length}/${pct(xs, 0.5)}/${pct(xs, 0.9)}/${pct(xs, 1)}`;
 };
 
-describe('the suggested game, simulated', () => {
-  it('a child who answers everything right reaches grade complete by day 133, no check more than 14 days late', () => {
-    const r = run(RULES[NOW]!, 1, 1, 400);
-    expect(r.complete).toBeLessThanOrEqual(133);
-    expect(Math.max(...GAMES.flatMap((g) => r.late[g]))).toBeLessThanOrEqual(14);
+/** Worst lateness of a set of runs, in days. */
+const worstLate = (runs: readonly Run[]) => Math.max(...runs.flatMap((r) => GAMES.flatMap((g) => r.late[g])));
+
+/**
+ * These compare the rule now with the rule before #25 in the same runs, so
+ * they hold whatever the skill list: adding a skill moves every day, not the
+ * comparison. Lateness may be up to LATE_SLACK days worse than before #25.
+ */
+const LATE_SLACK = 2;
+
+describe('the suggested game, simulated against the rule before #25', () => {
+  it('a child who answers everything right finishes no later, and no check comes much later', () => {
+    const now = run(RULES[NOW]!, 1, 1, 1000);
+    const before = run(before25, 1, 1, 1000);
+    expect(now.complete).not.toBeNull();
+    expect(now.complete!).toBeLessThanOrEqual(before.complete!);
+    expect(worstLate([now])).toBeLessThanOrEqual(worstLate([before]) + LATE_SLACK);
   });
 
-  it('a child right 85% of the time reaches grade complete, Make-ten mover a fair share of sessions, no check more than 14 days late (3 seeds)', () => {
-    const runs = [1, 2, 3].map((seed) => run(RULES[NOW]!, 0.85, seed * 7919, 600));
-    for (const r of runs) expect(r.complete).not.toBeNull();
-    expect(share(runs)).toBeGreaterThan(0.3);
-    expect(Math.max(...runs.flatMap((r) => GAMES.flatMap((g) => r.late[g])))).toBeLessThanOrEqual(14);
+  it('children right 85% of the time all finish where the old rule leaves some unfinished, with more Make-ten mover and no check much later (3 seeds)', () => {
+    // The cap scales with the skill list: four times the always-right child's days.
+    const cap = 4 * run(RULES[NOW]!, 1, 1, 1000).complete!;
+    const seeds = [1, 2, 3].map((i) => i * 7919);
+    const now = seeds.map((seed) => run(RULES[NOW]!, 0.85, seed, cap));
+    const before = seeds.map((seed) => run(before25, 0.85, seed, cap));
+    for (const r of now) expect(r.complete).not.toBeNull();
+    expect(before.some((r) => r.complete === null)).toBe(true);
+    expect(share(now)).toBeGreaterThan(share(before));
+    expect(worstLate(now)).toBeLessThanOrEqual(worstLate(before) + LATE_SLACK);
   }, 30_000);
 });
 

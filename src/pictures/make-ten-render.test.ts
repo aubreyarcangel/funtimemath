@@ -1,0 +1,120 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest';
+import { factsForSkill, type Fact } from '../engine';
+import { layoutMakeTen } from './make-ten';
+import { MAKE_TEN_GEOMETRY, renderMakeTen, type MakeTenState } from './make-ten-render';
+import { ONES_COLOUR, TENS_COLOUR } from './render';
+
+const render = (a: number, b: number, state: MakeTenState) => renderMakeTen(document, layoutMakeTen(a, b), state);
+const cells = (root: Element, cell: string) => [...root.querySelectorAll(`[data-cell="${cell}"]`)];
+const group = (svg: SVGSVGElement, name: string) => svg.querySelector(`[data-group="${name}"]`)!;
+/** "row col" of each counter in a group, from where it is drawn. */
+const { cell: CELL, frameX, placeX, top } = MAKE_TEN_GEOMETRY;
+const boxOf = (c: Element, x0: number) => `${(Number(c.getAttribute('cy')) - top - CELL / 2) / CELL}${(Number(c.getAttribute('cx')) - x0 - CELL / 2) / CELL}`;
+const MOVE = 600;
+
+describe('make-ten renderer', () => {
+  it('before: a on the ten frame with its empty boxes in view, and b beside it in its own place, all ones', () => {
+    const svg = render(8, 6, { kind: 'before', more: false });
+    expect(svg.querySelectorAll('[data-frame] [data-box]')).toHaveLength(10);
+    expect(svg.querySelector('[data-place]')!.getAttribute('visibility')).toBe('visible');
+    expect(cells(group(svg, 'frame'), 'one').map((c) => boxOf(c, frameX))).toEqual(['00', '01', '02', '03', '04', '10', '11', '12']);
+    expect(cells(group(svg, 'place'), 'one').map((c) => boxOf(c, placeX))).toEqual(['00', '01', '02', '03', '04', '10']);
+    expect(cells(svg, 'ten')).toHaveLength(0);
+    expect(cells(svg, 'more')).toHaveLength(0);
+    expect(svg.querySelector('.moving')).toBeNull();
+    for (const c of cells(svg, 'one')) expect(c.getAttribute('fill')).toBe(ONES_COLOUR);
+  });
+
+  it('the place is beside the frame, on its right, as a + b is read', () => {
+    expect(placeX).toBeGreaterThan(frameX + 5 * CELL);
+  });
+
+  it('before, helped: the empty boxes the ten needs are outlined in the ones colour', () => {
+    const svg = render(8, 6, { kind: 'before', more: true });
+    const more = cells(svg, 'more');
+    expect(more.map((c) => boxOf(c, frameX))).toEqual(['13', '14']);
+    for (const c of more) {
+      expect(c.getAttribute('fill')).toBe('none');
+      expect(c.getAttribute('stroke')).toBe(ONES_COLOUR);
+    }
+    expect(cells(svg, 'one')).toHaveLength(14);
+  });
+
+  it('moving: the group is drawn where it lands and slides there from its place, all its counters together', () => {
+    const svg = render(8, 6, { kind: 'moving', ms: MOVE });
+    const moving = svg.querySelectorAll('.moving');
+    expect(moving).toHaveLength(1);
+    const g = moving[0]!;
+    expect(g.getAttribute('data-group')).toBe('group');
+    expect(g.getAttribute('style')).toContain(`--move-ms: ${MOVE}ms`);
+    // Still ones while they move; the ten turns the tens colour once it is made.
+    expect(cells(g, 'one').map((c) => boxOf(c, frameX))).toEqual(['14', '13']);
+    expect(cells(svg, 'ten')).toHaveLength(0);
+    // Each counter starts from its own box in the place: 0 4 goes to 1 4, 1 0 to 1 3 (layoutMakeTen's group).
+    const offsets = [...g.children].map((c) => (c as SVGElement).getAttribute('style'));
+    expect(offsets).toEqual([
+      `--dx: ${placeX + 4 * CELL - (frameX + 4 * CELL)}px; --dy: ${-CELL}px`,
+      `--dx: ${placeX - (frameX + 3 * CELL)}px; --dy: 0px`,
+    ]);
+    // What does not move is already where it ends: a in the frame, the rest in the place.
+    expect(cells(group(svg, 'frame'), 'one')).toHaveLength(8);
+    expect(cells(group(svg, 'place'), 'one').map((c) => boxOf(c, placeX))).toEqual(['00', '01', '02', '03']);
+  });
+
+  it('made: the full ten in the tens colour, and the rest beside it in the ones colour', () => {
+    const svg = render(8, 6, { kind: 'made' });
+    expect(cells(group(svg, 'frame'), 'ten')).toHaveLength(10);
+    for (const c of cells(svg, 'ten')) expect(c.getAttribute('fill')).toBe(TENS_COLOUR);
+    expect(cells(group(svg, 'place'), 'one')).toHaveLength(4);
+    expect(svg.querySelector('.moving')).toBeNull();
+  });
+
+  it('empty: the frame and the place with no counter drawn, so nothing says a count', () => {
+    const svg = render(8, 6, { kind: 'empty' });
+    expect(svg.querySelectorAll('[data-cell]')).toHaveLength(0);
+    expect(svg.querySelectorAll('[data-box]')).toHaveLength(10);
+    expect(svg.querySelector('[data-place]')!.getAttribute('visibility')).toBe('visible');
+    expect(svg.outerHTML).toBe(render(3, 9, { kind: 'empty' }).outerHTML);
+  });
+
+  it('one picture at one size in every state', () => {
+    const boxes = (['before', 'moving', 'made', 'empty'] as const).map((kind) => {
+      const state: MakeTenState = kind === 'before' ? { kind, more: false } : kind === 'moving' ? { kind, ms: MOVE } : { kind };
+      return render(7, 5, state).getAttribute('viewBox');
+    });
+    expect(new Set(boxes).size).toBe(1);
+  });
+
+  it('moving together in straight lines, no two counters of the group ever touch, rims included, for every fact', () => {
+    const r = MAKE_TEN_GEOMETRY.radius * (1 + MAKE_TEN_GEOMETRY.rim / 2);
+    const facts = factsForSkill('g1-add-across-10') as readonly Extract<Fact, { kind: 'add' }>[];
+    let tightest = Infinity;
+    for (const f of facts) {
+      const g = render(f.a, f.b, { kind: 'moving', ms: MOVE }).querySelector('.moving')!;
+      // Where each counter is at time t: its landing place plus (1 − t) of its offset. Every counter shares t.
+      const paths = [...g.children].map((c) => {
+        const style = (c as SVGElement).getAttribute('style')!;
+        const [dx, dy] = [/--dx: (-?[\d.]+)px/, /--dy: (-?[\d.]+)px/].map((re) => Number(re.exec(style)![1]));
+        const circle = c.querySelector('[data-cell]')!;
+        return { x: Number(circle.getAttribute('cx')), y: Number(circle.getAttribute('cy')), dx: dx!, dy: dy! };
+      });
+      for (let i = 0; i < paths.length; i++) {
+        for (let j = i + 1; j < paths.length; j++) {
+          const [p, q] = [paths[i]!, paths[j]!];
+          for (let k = 0; k <= 200; k++) {
+            const s = 1 - k / 200;
+            tightest = Math.min(tightest, Math.hypot(p.x + s * p.dx - (q.x + s * q.dx), p.y + s * p.dy - (q.y + s * q.dy)));
+          }
+        }
+      }
+    }
+    // The tightest pass (2 + 9 and five others) is 1/√2 of a box.
+    expect(tightest).toBeCloseTo(CELL * Math.SQRT1_2, 0);
+    expect(tightest - 2 * r).toBeGreaterThanOrEqual(2);
+  });
+
+  it('draws only the ten-frame picture for now: small tens are not drawn', () => {
+    expect(() => renderMakeTen(document, layoutMakeTen(87, 7), { kind: 'before', more: false })).toThrow(RangeError);
+  });
+});

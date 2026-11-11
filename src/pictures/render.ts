@@ -49,12 +49,15 @@ export function well(doc: Document, x: number, y: number, size: number): SVGRect
   return el(doc, 'rect', { 'data-box': '', x: x + inset, y: y + inset, width: size - 2 * inset, height: size - 2 * inset, rx: size * 0.16, fill: WELL_FILL, stroke: WELL_LINE, 'stroke-width': 3 });
 }
 
+/** A counter's rim, as a share of its radius; half of it lies outside the radius. */
+export const RIM_WIDTH = 0.1;
+
 /**
  * A solid counter: its colour with a darker rim and a small shine. Only the
  * circle carries `data-cell`; the shine is part of the same counter.
  */
 export function counter(doc: Document, group: Element, cell: string, cx: number, cy: number, r: number, fill: string): void {
-  group.appendChild(el(doc, 'circle', { 'data-cell': cell, cx, cy, r, fill, stroke: RIM[fill] ?? fill, 'stroke-width': r * 0.1 }));
+  group.appendChild(el(doc, 'circle', { 'data-cell': cell, cx, cy, r, fill, stroke: RIM[fill] ?? fill, 'stroke-width': r * RIM_WIDTH }));
   group.appendChild(el(doc, 'ellipse', { cx: cx - r * 0.32, cy: cy - r * 0.36, rx: r * 0.36, ry: r * 0.22, fill: '#ffffff', opacity: 0.45, transform: `rotate(-30 ${cx - r * 0.32} ${cy - r * 0.36})` }));
 }
 

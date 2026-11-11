@@ -86,7 +86,8 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | Choice | Source | How it was checked |
 | --- | --- | --- |
 | Number ranges within the grade caps; no speed stage past 10 | CCSS 1.OA.6, 2.OA.2 | **secondary summary** |
-| Make-ten as the strategy for sums across 10; three ways to subtract across 10 | CCSS 1.OA.6 lists making ten, decomposing a number leading to a ten, and the relation between adding and subtracting | **secondary summary** |
+| Make-ten as the strategy for sums across 10 | CCSS 1.OA.6 lists making ten among its strategies | **secondary summary** |
+| Three ways to subtract across 10 | CCSS 1.OA.6 lists decomposing a number leading to a ten (its example, 13 − 4 = 13 − 3 − 1, is take to ten) and using the relation between adding and subtracting (missing part). Take from ten (14 − 6 as 10 − 6 and 4) is not among the strategies it lists. Which method goes with which strategy, and offering these three, is our mapping, not the standard's | **secondary summary** for what the standard lists; the mapping **judgement** |
 | Stages fade from counters to blank frame to numerals to a missing part | Concreteness fading, Fyfe et al. 2014 | **abstract only** |
 | No decoration or animation on the question | Hirsh-Pasek et al. 2015; Meyer et al. 2021 | **abstract only** / **snippet only** |
 | Split the second number first; groups, not ones; predict, then check; make-10 carried to totals within 100 | A practitioner's public teaching (design.md §8), read only to inform sequencing | **judgement** |

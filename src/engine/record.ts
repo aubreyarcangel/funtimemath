@@ -254,7 +254,7 @@ export function settlePlacement(
   } else if (def.prerequisites.every((p) => prerequisiteMet(state, p, def.prerequisiteStage))) {
     // A failed placement opens counters only in teaching order: with its prerequisites
     // met. Otherwise the skill stays locked and refreshUnlocks opens it once they are
-    // (engine.md, Interpretation 38). Only the moment of failure; nothing re-locks on load.
+    // (engine.md, Interpretation 39). Only the moment of failure; nothing re-locks on load.
     const first = def.stages[0] as Stage;
     stages[first] = { ...stages[first]!, status: 'practice' };
   }

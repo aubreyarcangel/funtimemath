@@ -143,8 +143,10 @@ describe('a new skill, wherever it sits in the skill list, changes no creature a
   const masterAll = (skills: readonly SkillId[], from = emptyCollection('sparkle')) =>
     applyEvents(from, skills.map((skill, i): EngineEvent => ({ type: 'skillMastered', skill, day: 100 + i })), twelve).collection;
 
-  it('the existing skills keep their order in the list, with the new one only added', () => {
-    expect(SKILLS.map((d) => d.id).filter((id) => id !== 'g1-add-across-10-other-way')).toEqual(BEFORE);
+  it('the existing skills keep their order in the list, with the new ones only added', () => {
+    // Added since: the other way (issue #10), and kindergarten quantities to 100 after the teens (issue #13).
+    const added: readonly string[] = ['g1-add-across-10-other-way', 'k-see-21-to-50', 'k-see-51-to-100'];
+    expect(SKILLS.map((d) => d.id).filter((id) => !added.includes(id))).toEqual(BEFORE);
   });
 
   it('a creature is chosen by how many the child has earned, never by the skill\'s place in the list', () => {

@@ -136,6 +136,8 @@ How each stage shows a fact:
 
 When the picture is shown, a "see" item asks how many and then how many more make the target (`expected: [count, target − count]`). Otherwise it asks only how many more.
 
+When the picture is shown, an addition across a ten (`add`, `add-across`) asks how many of the second number fill the ten and then the total (`expected: [toTen, a + b]`, with `toTen` as in `makeTen`). 8 + 6 expects `[2, 14]`; 87 + 7 expects `[3, 94]`. At blank and numerals it asks the total; at missing, the second number.
+
 ### Grade caps
 
 Each skill's items are a finite list of facts (`factsForSkill`). Tests check every fact at every stage, and 300 seeds per skill stage, against the caps:
@@ -143,7 +145,7 @@ Each skill's items are a finite list of facts (`factsForSkill`). Tests check eve
 - K: every number within 10. Teens appear only as 10 and n (11 to 19).
 - Grade 1: every number within 20. The exceptions are next-ten items (21–99 to the next ten, at most 100) and single-digit additions across the next ten (sum at most 100).
 
-Make-ten items split the second addend first: 8 + 6 shows `toTen: 2, rest: 4`.
+Make-ten items split the second addend first: 8 + 6 shows `toTen: 2, rest: 4`. At the counters stage `toTen` is also the first answer part, so `expected[0] + rest = b` (tested). `toTen` is 1 to 8, so the caps hold.
 
 ### Recording answers
 
@@ -351,6 +353,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 28. **Clock safety.** Future stored days are read as today when planning, and written back as today by `settleClock`, `recordAnswer` and `finishSession`. Reading them as today alone is not enough: the due day would move to tomorrow every day. The engine cannot write during `planSession` or `dueChecks`, which are pure queries, so the app should call `settleClock` when a profile opens.
 29. **Load normalises rather than rejects** wherever a field can take its new-record default. A save is rejected when it has no usable version, profile, grade or skills, or when a stage record is malformed or has an unknown status. A missing stage record is filled in.
 30. **Due checks on stages that are not offered wait.** `dueChecks` still lists them, so the adult view shows them, but `planSession` and `suggestedGame` ignore them until the stage is offered.
+31. **Adding across a ten with counters asks two parts (owner decision).** Make-ten mover's counters stage is predict, then move: how many of the second number fill the ten, then the total (`[toTen, a + b]`). It mirrors a "see" item with its picture. The engine still takes one `firstTryCorrect` per item; the app counts it right only if both parts were right first try ([app.md](app.md), Interpretation 1).
 
 ## Known limits
 

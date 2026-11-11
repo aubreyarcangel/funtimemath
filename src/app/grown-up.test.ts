@@ -59,6 +59,8 @@ describe('the words for parents', () => {
     }
     expect(PARENT_SKILLS['k-see-to-5']).toEqual({ name: 'See 1 to 5 at a glance', example: '3 dots: "3, and 2 more make 5"' });
     expect(PARENT_SKILLS['g1-add-across-next-ten']).toEqual({ name: 'Add past the next ten, to 100', example: '87 + 7 = 90 + 4' });
+    expect(PARENT_SKILLS['k-see-21-to-50']).toEqual({ name: 'See 21 to 50 as tens and ones', example: '37 is 30 and 7' });
+    expect(PARENT_SKILLS['k-see-51-to-100']).toEqual({ name: 'See 51 to 100 as tens and ones', example: '84 is 80 and 4' });
     expect(PARENT_STAGE_NAMES).toEqual({ counters: 'With counters', blank: 'Picture it', numerals: 'Numbers only', missing: 'Missing number', fast: 'By heart' });
     expect(RATING_WORDS).toEqual({ solid: 'Solid', shaky: 'Shaky', untouched: 'Untouched' });
     expect(GRADE_CONFIRM_HOLD_MS).toBe(2000);
@@ -153,7 +155,8 @@ describe('the grade panel’s lines are worked out from the real state, and are 
     expect(c.stays).toEqual(['Everything Rex has done so far.', 'Kindergarten skills Rex has tried carry on as they are.', 'Eggs and creatures Rex has earned.']);
     expect(c.changes).toEqual([
       `${G1_COUNT} grade 1 skills are added. 1 can be played now (See numbers to 20 on two frames); the others follow one by one, as the skills they build on are going well.`,
-      `1 kindergarten skill Rex has not tried yet starts with ${DEFAULTS.placementLength} quick questions, to see if Rex knows it already (Split numbers 6 to 10).`,
+      // Part-way Rex has not tried Split 6 to 10, nor the two quantities-to-100 skills after the teens (issue #13).
+      `3 kindergarten skills Rex has not tried yet start with ${DEFAULTS.placementLength} quick questions, to see if Rex knows them already (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones).`,
       'Make-ten mover joins the games once its first skill can be played.',
       'Numbers go up to 20, and to 100 in the next-ten skills.',
     ]);
@@ -214,7 +217,7 @@ describe('the grade panel’s lines are worked out from the real state, and are 
     const c = gradeChange(before, 'Sparkle', built, gameName);
     expect(c.stays).toEqual([
       'Everything Sparkle has done, in both grades. Nothing is deleted.',
-      'Kindergarten skills carry on as they are, including the quick questions still waiting on all 8 of them.',
+      `Kindergarten skills carry on as they are, including the quick questions still waiting on all ${skillsForGrade('K').length} of them.`,
       'Eggs and creatures Sparkle has earned.',
     ]);
     expect(c.changes).toEqual(['Grade 1 skills are put away: not asked, and not shown on the progress screen.']);

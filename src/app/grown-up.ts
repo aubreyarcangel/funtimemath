@@ -47,6 +47,8 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'k-join-to-10': { name: 'Add two parts, totals 6 to 10', example: '4 and 4 make ?' },
   'k-split-to-10': { name: 'Split numbers 6 to 10', example: '9 is 6 and ?' },
   'k-teens': { name: 'Teen numbers as 10 and more', example: '14 is 10 and 4' },
+  'k-see-21-to-50': { name: 'See 21 to 50 as tens and ones', example: '37 is 30 and 7' },
+  'k-see-51-to-100': { name: 'See 51 to 100 as tens and ones', example: '84 is 80 and 4' },
   'g1-pairs-to-10': { name: 'All pairs that make each number to 10', example: '8 is 5 and ?' },
   'g1-see-to-20': { name: 'See numbers to 20 on two frames', example: '17, and 3 more make 20' },
   'g1-add-across-10': { name: 'Add past 10 by making a ten', example: '8 + 6 = 10 + 4' },

@@ -2,4 +2,5 @@
 export { capacity, isPictureKind, layoutFrame, type Cell, type FrameLayout, type PictureKind } from './layout';
 export { FRAME_FILL, FRAME_LINE, ONES_COLOUR, TENS_COLOUR, renderFrames, type RenderOptions } from './render';
 export { layoutMakeTen, layoutTensAndOnes, tenFrameRows, type Box, type FrameRows, type MakeTenLayout, type MakeTenScene, type Move, type TensAndOnesLayout } from './make-ten';
+export { layoutTakeAcrossTen, type Cover, type TakeAcrossTenLayout, type TakeFrame, type TakeGroup, type TakeScene } from './take-across-ten';
 export { COVER_COLOUR, layoutSplit, renderSplit, type SplitCell, type SplitFrame, type SplitLayout, type SplitState } from './split';

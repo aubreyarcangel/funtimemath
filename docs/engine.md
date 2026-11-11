@@ -330,6 +330,8 @@ The no-slip column matches the binomial expectation. A check passes with probabi
 
 **Days late** is the day a delayed check is first asked minus its due day. Each check (a stage's first, second or third, per gate pass) counts once. Each lateness cell is n / median / 90th percentile / max (nearest rank).
 
+The tables below were measured with the 16 skills that existed on 2026-11-11. The days grow as skills are added. With 17 skills (`g1-add-across-10-other-way` added, issue #10), the always-right child reaches grade complete on day 145 under every rule, not 133. Under the rule now, the always-right child's 141 checks are 9 days late at the median, 13 at the 90th percentile and 15 at worst. The 85% children all finish by day 600, on day 380.6 on average; Make-ten mover gets 45% of sessions; no check is more than 11 days late. Under the rule before #25, none of the 40 finish by day 600.
+
 | Rule | Always right: grade complete on day | 85%: grade complete by day 600 | 85%: mean day, of those | 85%: Make-ten mover share of sessions | 85%: days late, all games | Always right: days late, all games |
 | --- | --- | --- | --- | --- | --- | --- |
 | Before #25: placement or a due check first, in game order; then least-advanced skill | 133 | 5 of 40 | 312.2 | 23% | 11119 / 1 / 4 / 62 | 129 / 5 / 12 / 14 |
@@ -354,10 +356,10 @@ Days late per game (n / median / p90 / max):
 - Most unfinished stages alone finished all 40 but, ignoring checks, left them late: for the always-right child a median of 10 days and up to 77.
 - The rule now finishes all 40 with Make-ten mover at 39% of sessions, and keeps checks about as late as before #25: for the 85% child about a day later at the 90th percentile and much better at worst (5 and 10 days against 4 and 62); for the always-right child the same (12 and 14 against 12 and 14). Its median for the always-right child is 9 days against 5: the queue of checks is shared out among the games by how long each has waited, where before #25 Flash frame and Bond builder went first and Make-ten mover waited. Next check due soonest is as good on lateness but finished 8.5 days later on average and reads future due days; a 3-day threshold adds a number to the rule for no clear gain.
 
-The normal suite runs two of these simulations with `suggestedGame` and asserts their outcomes:
+The normal suite runs `suggestedGame` and the rule before #25 on the same simulated children and compares them. It asserts no fixed days, so it holds when a skill is added:
 
-- the always-right child (seed 1): grade complete by day 133, and no check more than 14 days late;
-- three 85% children (seeds 7919 × 1 to 3): each reaches grade complete by day 600, Make-ten mover gets over 30% of their sessions, and no check is more than 14 days late. The rule before #25 fails this (none of the three finishes); so does most unfinished stages alone (a check 102 days late).
+- the always-right child (seed 1): grade complete no later than under the rule before #25, and no check more than 2 days (`LATE_SLACK`) later than that rule's latest;
+- three 85% children (seeds 7919 × 1 to 3), each run for at most four times the always-right child's days: each reaches grade complete, where the rule before #25 leaves at least one unfinished; Make-ten mover gets a larger share of sessions than under the rule before #25; and no check is more than 2 days later than that rule's latest.
 
 The full table takes about 30 seconds and is opt-in:
 
@@ -429,7 +431,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 ## Known limits
 
 - **Checks are asked only in the game they belong to.** A due Bond builder check waits until Bond builder is played. `suggestedGame` mitigates this by suggesting the game with the most overdue check first.
-- **Checks still come late when many fall due.** A session asks at most one check, so checks queue. In the simulation a child who answers everything right has half its checks 9 or more days past their due day (5 under the rule before #25, which served Flash frame and Bond builder first and left Make-ten mover's waiting); a child right 85% of the time has 1 day at the median and 10 at worst. Checks at +1, +3 and +7 days are the design; these are later than that.
+- **Checks still come late when many fall due.** A session asks at most one check, so checks queue. In the simulation a child who answers everything right has half its checks 9 or more days past their due day (5 under the rule before #25, which served Flash frame and Bond builder first and left Make-ten mover's waiting); a child right 85% of the time has 1 day at the median and 10 at worst. That was with 16 skills; with 17, the always-right child's median is still 9 and its worst 15, and the 85% child's worst is 11. Checks at +1, +3 and +7 days are the design; these are later than that.
 - **Part-finished checks restart at midnight.** Answers toward a check carry over only within the calendar day they were given.
 - **One visible difference.** A speed-stage check flashes at 500 ms, which can differ from that stage's current practice duration.
 - **Not decided or not built here:**

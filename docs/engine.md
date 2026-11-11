@@ -221,6 +221,8 @@ A grade 1 profile places each kindergarten skill the child has never answered:
 
 Placing all six kindergarten skills brings six checks, not one per stage. Grade 1 skills open once their prerequisites are met. The adult summary shows the track (`placementTrack`).
 
+So a placed skill's speed stage starts slowly. A session's focus is the furthest-unlocked skill of the game, which in Flash frame and Bond builder is the grade 1 skill, so a placed `fast` stage comes up only as review until every stage of that grade 1 skill has passed its gate.
+
 ### Flash timing
 
 Each skill stage keeps a duration index into `[3000, 2000, 1500, 1000, 500]` ms, starting at 3000. Only practice first tries move it:

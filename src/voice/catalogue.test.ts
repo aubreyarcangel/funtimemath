@@ -38,6 +38,10 @@ describe('spoken line catalogue', () => {
     }
   });
 
+  it('restates a take as the card shows it: "14 take away 6 is 8."', () => {
+    expect(utteranceText([LINES.takeAwayIs(14, 6, 8)])).toBe('14 take away 6 is 8.');
+  });
+
   it('says adding across 10 by making ten', () => {
     expect(utteranceText([LINES.gameName('make-ten-mover')])).toBe('Make-ten mover!');
     expect(utteranceText([LINES.hereAreTwo(8, 6)])).toBe('Here are 8 and 6.');
@@ -46,7 +50,7 @@ describe('spoken line catalogue', () => {
     expect(utteranceText([LINES.pictureTwo(8, 6), LINES.makeHowMany(8, 6)])).toBe('Picture 8 and 6. 8 and 6 make how many?');
   });
 
-  it('says subtracting across 10 in the teaching page’s words, and in no other "take away" phrasing', () => {
+  it('says subtracting across 10 in the teaching page’s words, and in no other "take away" phrasing than the question and its celebration', () => {
     expect(utteranceText(LINES.takeAwayHowMany(14, 6))).toBe('14 take away 6 is how many?');
     expect(utteranceText(LINES.andHowManyMake(6, 14))).toBe('6 and how many make 14?');
     expect(utteranceText(LINES.howManyAndMake(8, 14))).toBe('How many and 8 make 14?');
@@ -54,7 +58,11 @@ describe('spoken line catalogue', () => {
       .map(utteranceText)
       .filter((t) => /take away/i.test(t));
     expect(takeAway.length).toBeGreaterThan(0);
-    for (const t of takeAway) expect(t).toMatch(/^(?:Let's look together\. |Picture \d+\. )?\d+ take away \d+ is how many\?$/);
+    for (const t of takeAway) expect(t).toMatch(/^(?:(?:Let's look together\. |Picture \d+\. )?\d+ take away \d+ is how many\?|\d+ take away \d+ is \d+\.)$/);
+    // The celebration's line is the card's equation completed, and right.
+    const said = takeAway.map((t) => /^(\d+) take away (\d+) is (\d+)\.$/.exec(t)).filter((m) => m !== null);
+    expect(said.length).toBeGreaterThan(0);
+    for (const m of said) expect(Number(m[1]) - Number(m[2])).toBe(Number(m[3]));
   });
 
   it('uses the same text for the same piece key everywhere, so one clip per piece can stand in', () => {

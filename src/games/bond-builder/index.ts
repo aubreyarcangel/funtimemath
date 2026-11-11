@@ -9,7 +9,7 @@ import { renderBondBuilder } from './view';
 export const bondBuilder: GameModule = {
   id: 'bond-builder',
   name: [LINES.gameName('bond-builder')],
-  tile: (doc) => renderSplit(doc, layoutSplit('five-frame', 5, 2), { counters: 'shown', cover: 'off' }),
+  tile: (doc) => renderSplit(doc, layoutSplit('ten-frame', 8, 3), { counters: 'shown', cover: 'off' }),
   presentSteps,
   prompt: (runner: RunnerState) => present(runner).prompt,
   render: (doc, runner, decor) => renderBondBuilder(doc, present(runner), decor),

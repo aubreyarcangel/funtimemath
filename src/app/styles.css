@@ -84,8 +84,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .bb-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; min-height: 0; position: relative; }
 .split-tap { border: 0; background: transparent; padding: 12px; border-radius: 28px; touch-action: manipulation; }
 .split-tap:active { background: rgba(0,0,0,.05); }
-.picture.split.five-frame svg { width: min(80vw, 900px); }
-.picture.split.ten-frame svg { width: min(84vw, 940px); }
+.picture.split svg { width: min(92vw, 1100px); }
 .bb-total { font-size: clamp(56px, 11vmin, 120px); font-weight: 800; }
 /* The part moves out as one group, away from the rest, while the question is presented. */
 .split .moving { animation-name: split-out; animation-timing-function: ease-out; animation-fill-mode: both; }

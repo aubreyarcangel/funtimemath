@@ -530,6 +530,14 @@ describe('the grown-up stylesheet', () => {
     expect(() => colour('--gu-nothing-here')).toThrow(/not defined/);
   });
 
+  it('the progress list scrolls inside its panel, with its headings kept at the top, however many skills there are', () => {
+    const rule = (sel: string) => new RegExp(`(?:^|})\\s*${sel.replace(/[.]/g, '\\.')}\\s*{([^}]*)}`, 'm').exec(css)?.[1] ?? '';
+    const panel = rule('.gu-progress-panel');
+    expect(panel).toMatch(/overflow-y:\s*auto/);
+    expect(panel).toMatch(/min-height:\s*0/); // a flex child that may shrink, so it scrolls instead of growing
+    expect(rule('.gu-table thead th')).toMatch(/position:\s*sticky/);
+  });
+
   it('relies on no hover', () => {
     expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/:hover/);
   });

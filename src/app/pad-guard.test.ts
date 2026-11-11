@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HELD_AT_MOST_MS, PAD_GUARD_MS, PRESS_WINDOW_MS, createPadGuard, type PadGuard } from './pad-guard';
+import { GUARD_AT_MOST_MS, PAD_GUARD_MS, PRESS_WINDOW_MS, createPadGuard, type PadGuard } from './pad-guard';
 
 function clock() {
   let t = 1_000;
@@ -82,10 +82,10 @@ describe('pad guard: a repeat tap cannot answer the next part', () => {
 });
 
 /** A tap as a browser sends it: down, up, then the click is checked. */
-function tap(g: PadGuard, id: string, key?: string): boolean {
+function tap(g: PadGuard, id: string, sameSpot?: boolean): boolean {
   g.pressed(id);
   g.released(id);
-  return g.accepts(key);
+  return g.accepts(sameSpot);
 }
 
 describe('pad guard: it can never lock the pads', () => {
@@ -120,12 +120,13 @@ describe('pad guard: it can never lock the pads', () => {
     expect(tap(g, 'pointer:3')).toBe(true);
   });
 
-  it('a press down for longer than a child would hold one is forgotten, so even a click with no press behind it answers', () => {
+  it('the hard bound: nothing is held back GUARD_AT_MOST_MS after the answer, whatever is held', () => {
     const { c, g } = answeredHolding('pointer:3');
-    c.advance(HELD_AT_MOST_MS);
+    c.advance(GUARD_AT_MOST_MS - 1);
     expect(g.accepts()).toBe(false);
     c.advance(1);
     expect(g.accepts()).toBe(true);
+    expect(GUARD_AT_MOST_MS).toBeLessThanOrEqual(10_000);
   });
 
   it('pointercancel and lostpointercapture end a press as pointerup does', () => {
@@ -149,12 +150,12 @@ describe('pad guard: it can never lock the pads', () => {
     const { c, g } = answeredHolding('key:Enter');
     for (let i = 0; i < 20; i++) {
       c.advance(50);
-      expect(g.accepts('5')).toBe(false);
+      expect(g.accepts()).toBe(false);
     }
     g.released('key:Enter');
     c.advance(10);
     g.pressed('key:Enter');
-    expect(g.accepts('5')).toBe(true);
+    expect(g.accepts()).toBe(true);
   });
 
   it('a resting second finger does not hold back a tap with another', () => {
@@ -203,46 +204,44 @@ describe('pad guard: it can never lock the pads', () => {
   });
 });
 
-describe('pad guard: after a wrong first try only a repeat tap on the same key is held back', () => {
-  function wrongFirstTry(key: string) {
+describe('pad guard: a quick tap is held back only on the same spot', () => {
+  function answeredBy(id: string) {
     const c = clock();
     const g = createPadGuard(c.now);
-    tap(g, 'pointer:1', key);
-    g.answered({ fix: true, key });
+    tap(g, id);
+    g.answered();
     return { c, g };
   }
 
-  it('a quick tap on another key answers the fix at once', () => {
-    const { c, g } = wrongFirstTry('7');
+  it('a quick tap on another spot answers at once: a child who knows both numbers, or corrects a wrong first try', () => {
+    const { c, g } = answeredBy('pointer:1');
     c.advance(120);
-    expect(tap(g, 'pointer:1', '8')).toBe(true);
+    expect(tap(g, 'pointer:1', false)).toBe(true);
   });
 
-  it('a quick second tap on the same key is held back, then that key answers as usual', () => {
-    const { c, g } = wrongFirstTry('7');
+  it('a quick second tap on the same spot is held back, then a tap there answers as usual', () => {
+    const { c, g } = answeredBy('pointer:1');
     c.advance(120);
-    expect(tap(g, 'pointer:1', '7')).toBe(false);
+    expect(tap(g, 'pointer:1', true)).toBe(false);
     c.advance(PAD_GUARD_MS);
-    expect(tap(g, 'pointer:1', '7')).toBe(true);
+    expect(tap(g, 'pointer:1', true)).toBe(true);
   });
 
-  it('a held key repeating its click on the same key does not answer the fix', () => {
+  it('when where it lands is not known, it counts as the same spot', () => {
+    const { c, g } = answeredBy('pointer:1');
+    c.advance(120);
+    expect(tap(g, 'pointer:1')).toBe(false);
+  });
+
+  it('a press that began before the answer is held back wherever it lands: the answering press itself, or a key held and repeating', () => {
     const c = clock();
     const g = createPadGuard(c.now);
     g.pressed('key:Enter');
-    expect(g.accepts('7')).toBe(true);
-    g.answered({ fix: true, key: '7' });
-    c.advance(600);
-    expect(g.accepts('7')).toBe(false);
-  });
-
-  it('a right answer after the fix guards every key again', () => {
-    const { c, g } = wrongFirstTry('7');
-    c.advance(PAD_GUARD_MS);
-    expect(tap(g, 'pointer:1', '8')).toBe(true);
+    expect(g.accepts(true)).toBe(true);
     g.answered();
-    c.advance(100);
-    expect(tap(g, 'pointer:1', '3')).toBe(false);
+    c.advance(600);
+    expect(g.accepts(false)).toBe(false);
+    expect(g.accepts(true)).toBe(false);
   });
 });
 
@@ -256,7 +255,7 @@ describe('pad guard: the invariant over any events', () => {
     };
   }
   const IDS = ['pointer:1', 'pointer:2', 'pointer:3', 'key:Enter', 'key:Space', 'key:Digit5'];
-  const KEYS = ['0', '1', '2', '7', 'tens:90', 'ones:4'];
+  const SPOTS = [true, false, undefined];
 
   it('from any reachable state, a new press that starts at least PAD_GUARD_MS after the last answer is accepted', () => {
     for (let seed = 1; seed <= 500; seed++) {
@@ -281,12 +280,11 @@ describe('pad guard: the invariant over any events', () => {
           g.releaseAll();
           log.push('releaseAll');
         } else if (roll < 0.75) {
-          const how = r() < 0.4 ? { fix: true as const, key: pick(KEYS) } : { fix: false as const };
-          g.answered(how);
+          g.answered();
           lastAnswer = c.now();
-          log.push(`answered ${JSON.stringify(how)}`);
+          log.push('answered');
         } else if (roll < 0.85) {
-          const k = pick(KEYS);
+          const k = pick(SPOTS);
           g.accepts(k);
           log.push(`accepts ${k}`);
         } else {
@@ -299,7 +297,7 @@ describe('pad guard: the invariant over any events', () => {
       const wait = Math.max(0, lastAnswer + PAD_GUARD_MS - c.now()) + Math.floor(r() * 50);
       c.advance(wait);
       const id = pick(IDS);
-      const key = pick(KEYS);
+      const key = pick(SPOTS);
       g.pressed(id);
       const byKey = r() < 0.5;
       if (!byKey) {

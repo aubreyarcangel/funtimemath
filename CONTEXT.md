@@ -110,7 +110,7 @@ The pad for a two-digit total: a row of tens keys (10 to 90) and a row of ones k
 _Avoid_: Keypad, digit keys
 
 **Pad guard**:
-The rule that a quick repeat tap cannot answer the next part or the fix by accident: a press that begins before an answer, or less than 400 ms after it, does not answer (after a wrong first try, only on the same key). It is not a time limit on answers.
+The rule that a quick repeat tap cannot answer the next part or the fix by accident: a press that began before an answer does not answer, nor does one that begins less than 400 ms after it on the same spot. A quick tap elsewhere answers. It is not a time limit on answers.
 _Avoid_: Cooldown, debounce
 
 ### Rewards, voice and theme

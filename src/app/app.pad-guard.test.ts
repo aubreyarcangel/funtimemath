@@ -3,7 +3,7 @@
 // wrong first try a quick tap on another key answers the fix (app.md, "Pad guard"; pad-guard.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, deserialize, serialize, type QuestionSpec, type SkillId } from '../engine';
-import { HELD_AT_MOST_MS, PAD_GUARD_MS } from './pad-guard';
+import { GUARD_AT_MOST_MS, PAD_GUARD_MS } from './pad-guard';
 import { addQuestion, bondQuestion, click, mountApp, padButton, passCounters, planOf, qstep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
@@ -93,6 +93,7 @@ describe('the pad guard in the running app', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     setHidden(false);
   });
 
@@ -149,7 +150,7 @@ describe('the pad guard in the running app', () => {
           await lostRelease(root);
           if (end === 'pagehide') window.dispatchEvent(new Event('pagehide'));
           if (end === 'lostpointercapture' || end === 'pointercancel') document.dispatchEvent(new PointerEvent(end, { bubbles: true, pointerId: 7 }));
-          await vi.advanceTimersByTimeAsync(end === 'forgotten' ? HELD_AT_MOST_MS + 1 : PAD_GUARD_MS + 1000);
+          await vi.advanceTimersByTimeAsync(end === 'forgotten' ? GUARD_AT_MOST_MS + 1 : PAD_GUARD_MS + 1000);
           click(padButton(root, last));
           expect(celebrating(root), end).toBe(true);
         }
@@ -167,6 +168,7 @@ describe('the pad guard in the running app', () => {
       });
 
       it('after a wrong first try a quick tap on another key answers the fix; a quick repeat on the same key does not', async () => {
+        layOutKeys();
         for (const repeat of [true, false]) {
           const { root, said } = await open(game, questions());
           await untilPad(root);
@@ -191,6 +193,72 @@ describe('the pad guard in the running app', () => {
           expect(said().some((l) => l.startsWith("It's"))).toBe(false);
         }
       });
+
+      it('Tab, Alt or Shift down with no keyup never arms the guard: the pads answer, this question and the next', async () => {
+        const { root, said } = await open(game, [...questions(), ...questions()]);
+        await untilPad(root);
+        for (const [code, key] of [
+          ['Tab', 'Tab'],
+          ['AltLeft', 'Alt'],
+          ['ShiftLeft', 'Shift'],
+        ] as const) {
+          document.dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true }));
+        }
+        tap(padButton(root, game === 'bond-builder' ? wrong : right));
+        await until(() => padButton(root, last) !== null);
+        await vi.advanceTimersByTimeAsync(PAD_GUARD_MS + 500);
+        // A click with no press behind it (as an assistive click is), then a real tap: both are answers.
+        click(padButton(root, last));
+        expect(celebrating(root)).toBe(true);
+        // The next question: still answering, the keys still "down" (the guard is one for the whole app).
+        await until(() => !celebrating(root), 20_000);
+        await untilPad(root);
+        const lines = said().length;
+        click(padButton(root, game === 'bond-builder' ? wrong : right));
+        await vi.advanceTimersByTimeAsync(1);
+        expect(said().length, game).toBeGreaterThan(lines);
+      });
     });
   }
+
+  describe('a quick tap on a different spot is an answer, not a repeat', () => {
+    it('a child who knows both numbers: a second tap 150 ms after the first, on another key, answers the next part', async () => {
+      layOutKeys();
+      const { root } = await open('make-ten-mover', [addQuestion(8, 6)]);
+      await untilPad(root);
+      tap(padButton(root, 2));
+      await until(() => padButton(root, 14) !== null);
+      await vi.advanceTimersByTimeAsync(150);
+      tap(padButton(root, 14));
+      expect(celebrating(root)).toBe(true);
+    });
+
+    it('the same spot on the next pad (a different key under the same finger) is held back', async () => {
+      layOutKeys();
+      const { root, said } = await open('make-ten-mover', [addQuestion(8, 6)]);
+      await untilPad(root);
+      tap(padButton(root, 2));
+      await until(() => padButton(root, 14) !== null);
+      await vi.advanceTimersByTimeAsync(150);
+      // Laid out by place, so the 0 to 20 pad's 2 is where the 0 to 10 pad's 2 was.
+      tap(padButton(root, 2));
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(said().some((l) => l.startsWith("Let's look together"))).toBe(false);
+      tap(padButton(root, 14));
+      expect(celebrating(root)).toBe(true);
+    });
+  });
 });
+
+/**
+ * Gives every pad key a place on the screen (happy-dom lays nothing out): a key's place depends only on its
+ * value (or its row and key), so the same value on two pads is the same spot and different values are not.
+ */
+function layOutKeys() {
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (!this.classList.contains('num-btn')) return original.call(this);
+    const n = Number(this.dataset.value ?? this.dataset.key) + (this.dataset.row === 'tens' ? 200 : 0);
+    return { left: n * 100, top: 0, right: n * 100 + 80, bottom: 80, width: 80, height: 80, x: n * 100, y: 0, toJSON: () => ({}) } as DOMRect;
+  });
+}

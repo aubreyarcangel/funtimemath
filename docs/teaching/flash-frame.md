@@ -32,7 +32,7 @@ Throughout:
 - Every prompt is spoken, with a tap-to-repeat button. Answers are taps on a big number pad. The answer is never timed; only the picture's display time shrinks, by the engine's rule.
 - After a wrong first try on a helped question there is no buzzer and no "wrong": the model (the frame with its counters) appears and stays, and the child fixes the answer with it in view. This is the "predict, then check" step. A second miss shows the answer with the model, calmly, and moves on.
 - A right answer gets a short celebration between questions that restates the maths: "7 and 3 make 10." The design asks for under 2 seconds; how the app meets that is an open question for the owner ([app.md](../app.md), "Celebration").
-- A repeat tap does not answer for the child. Right after a tap answers "how many", the second tap of a quick double tap (beginning less than 400 ms after the first) does not answer "how many more", which is asked on a pad of the same size; after a wrong first try only a quick repeat on the same key is ignored, and a tap on another key answers the fix at once. Any tap that begins later answers as usual ([app.md](../app.md), "Pad guard"). It is not a time limit on answers.
+- A repeat tap does not answer for the child. "How many more" is asked on a pad of the same size right after "how many", and a fix on the same pad, so the second tap of a quick double tap on the same key (beginning less than 400 ms after the first) is ignored; a quick tap on another key answers at once, so a child who knows both numbers, or corrects at once, is not held up. Any tap that begins later answers as usual ([app.md](../app.md), "Pad guard"). It is not a time limit on answers.
 - **Delayed checks** and placement look exactly like practice up to the answer. After a wrong first try they move on without the reveal.
 - The session ends with one **off-screen prompt**: show it on your fingers, build it with real cubes, or tell a grown-up.
 
@@ -51,6 +51,6 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | Predict, then check, at ages 5 to 7 | No source found; the Flash prototype is meant to test it | **judgement** |
 | Picture comes back for "how many more" after a right count | Throwaway prototype design | **judgement** |
 | Celebration length, play break content, off-screen prompt wording | None | **judgement** |
-| A quick repeat tap does not answer the next part, nor (on the same key) the fix | None; a guard against an accidental double tap, not a time limit on answers | **judgement** |
+| A quick repeat tap on the same key does not answer the next part or the fix; a quick tap on another key does | None; a guard against an accidental double tap, not a time limit on answers | **judgement** |
 
 No play has been watched with this version of the game, so nothing here is **observed** yet.

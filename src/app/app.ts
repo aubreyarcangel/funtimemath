@@ -241,7 +241,9 @@ export function createApp(deps: AppDeps): void {
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     doc.addEventListener(type, (e) => padGuard.released(`pointer:${(e as PointerEvent).pointerId}`), { capture: true });
   }
-  doc.addEventListener('keydown', (e) => !e.repeat && padGuard.pressed(`key:${e.code || e.key}`), { capture: true });
+  // Only a key that can press a pad key counts: Tab, modifiers and the rest never arm the guard.
+  const activating = (e: KeyboardEvent) => e.key === 'Enter' || e.key === ' ' || e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter';
+  doc.addEventListener('keydown', (e) => !e.repeat && activating(e) && padGuard.pressed(`key:${e.code || e.key}`), { capture: true });
   doc.addEventListener('keyup', (e) => padGuard.released(`key:${e.code || e.key}`), { capture: true });
   // A release can be lost when the window loses focus or the page is hidden: every press is over then.
   doc.addEventListener('visibilitychange', () => padGuard.releaseAll());
@@ -485,19 +487,17 @@ export function createApp(deps: AppDeps): void {
       main.replaceChildren(h(doc, 'div', { class: 'play-break' }, ...floaters, go));
     };
 
-    /** The pad key the last tap landed on (its value, or row and key on the tens and ones pad). */
-    let tappedKey = '';
-    /**
-     * A tap on a pad answers the current part; a repeat tap right after it cannot answer the next one.
-     * After a wrong first try the fix is asked on the same pad, so only the same key is held back.
-     */
+    /** Where the last tap on a pad key landed, on the screen (null when the page has no layout to tell). */
+    let tappedAt: { readonly x: number; readonly y: number } | null = null;
+    /** Where the answering tap landed: a quick tap on the same spot is a repeat (pad-guard.ts). */
+    let answeredAt: { readonly x: number; readonly y: number } | null = null;
+    /** A tap on a pad answers the current part; a repeat tap right after it cannot answer the next one. */
     const answerTap = (value: number) => {
-      const before = play.runner.phase;
+      const answering = play.runner.phase.kind === 'answer';
       dispatch({ type: 'tap', value, now: now() });
-      if (before.kind !== 'answer') return;
-      const after = play.runner.phase;
-      const fix = !before.helped && after.kind === 'answer' && after.helped && after.part === before.part;
-      padGuard.answered(fix ? { fix, key: tappedKey } : { fix: false });
+      if (!answering) return;
+      answeredAt = tappedAt;
+      padGuard.answered();
     };
     // The tens and ones pad keeps its own pick (tens-ones-pad-view.ts). The screen is redrawn whenever
     // the runner's state changes, so a half-made pick is carried over to the redrawn pad of the same
@@ -596,8 +596,15 @@ export function createApp(deps: AppDeps): void {
       (e) => {
         const key = (e.target as Element).closest<HTMLElement>('.num-btn');
         if (!key) return;
-        tappedKey = key.dataset.value ?? `${key.dataset.row}:${key.dataset.key}`;
-        if (!padGuard.accepts(tappedKey)) e.stopPropagation();
+        // The tap's point, or the key's centre for a click with none (a keyboard or an assistive click).
+        const r = key.getBoundingClientRect();
+        const laidOut = r.width > 0 && r.height > 0;
+        const { clientX: cx, clientY: cy } = e as MouseEvent;
+        tappedAt = !laidOut ? null : cx || cy ? { x: cx, y: cy } : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        // The same spot: this key lies under where the answering tap landed. Unknown (no layout) counts as the same.
+        const at = answeredAt;
+        const sameSpot = !laidOut || at === null || (at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom);
+        if (!padGuard.accepts(sameSpot)) e.stopPropagation();
       },
       { capture: true },
     );

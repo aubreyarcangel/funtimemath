@@ -29,6 +29,35 @@ describe('the collection', () => {
     expect(c.hatchlings).toHaveLength(4);
   });
 
+  it('creatures added to the end of the roster hatch next, in order, even for a save whose eggs had already gone round once', () => {
+    // Saved before d and e existed: a, b, c, then a again.
+    let c = emptyCollection('rex');
+    for (let i = 0; i < 4; i++) c = applyEvents(c, [finished(100 + i)], roster).collection;
+    expect(c.hatchlings.map((h) => h.creatureId)).toEqual(['a', 'b', 'c', 'a']);
+    const grown: Roster = { hatchlings: ['a', 'b', 'c', 'd', 'e'], mastery: roster.mastery };
+    const names: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const r = applyEvents(c, [finished(200 + i)], grown);
+      c = r.collection;
+      names.push(...r.earned.hatchlings.map((h) => h.creatureId));
+    }
+    // The new ones first, in their order; then the roster goes round as before. Nothing earned changes.
+    expect(names).toEqual(['d', 'e', 'b', 'c']);
+    expect(c.hatchlings.slice(0, 4).map((h) => h.creatureId)).toEqual(['a', 'b', 'c', 'a']);
+  });
+
+  it('with nothing new in the roster, hatches exactly as before: the next one by how many have hatched', () => {
+    const r5: Roster = { hatchlings: ['a', 'b', 'c', 'd', 'e'], mastery: [] };
+    let c = emptyCollection('rex');
+    const names: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const r = applyEvents(c, [finished(100 + i)], r5);
+      c = r.collection;
+      names.push(r.earned.hatchlings[0]!.creatureId);
+    }
+    expect(names).toEqual(['a', 'b', 'c', 'd', 'e', 'a', 'b', 'c', 'd', 'e', 'a', 'b']);
+  });
+
   it('a mastered skill brings a mastery creature, once per skill', () => {
     let r = applyEvents(emptyCollection('rex'), [finished(), mastered('k-see-to-5')], roster);
     expect(r.earned.mastery).toEqual([{ skill: 'k-see-to-5', creatureId: 'm1', day: 100, shown: false }]);

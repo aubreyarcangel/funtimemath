@@ -30,7 +30,7 @@ The owner's central goal: children gain more mastery without levelling up too fa
 
 ### Grade caps
 
-- Kindergarten: within 10, plus teens as "10 and n".
+- Kindergarten: within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 at a glance on ten frames, as tens and ones, never a multiple of ten (widened 2026-11-11 by the [ADR 0001](adr/0001-grade-caps-and-depth-stages.md) amendment, when that skill was built: he subitizes to 100 in kindergarten, rules R95). Kindergarten adds and subtracts only within 10.
 - Grade 1: within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
 - An adult sets each profile's grade. Promotion to the next grade is an adult action, never automatic.
 - A grade 1 child starts with a short check of the kindergarten skills.
@@ -65,10 +65,11 @@ There is one **skill model** per child across all games; games are views onto th
 3. Say how many more make 10.
 4. Split totals to 5, then to 10, into two parts in several ways (speed stage only within 5).
 5. See teen numbers as "10 and n".
+6. See quantities from 21 to 50, then from 51 to 100, at a glance on ten frames, as tens and ones (owner decision, 2026-11-11).
 
 ### Skill map: grade 1 (Sparkle)
 
-1. Short check of the five kindergarten skills.
+1. Short check of the six kindergarten skills.
 2. Know all pairs for each total to 10, including the missing part (speed stage within 10).
 3. See numbers to 20 on two ten frames, and say how many more make 20.
 4. Add across 10 by making ten (8 + 6 becomes 10 + 4), splitting the second number first. "Split either number" is a later, deeper stage.

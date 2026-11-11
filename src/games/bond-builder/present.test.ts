@@ -43,14 +43,14 @@ const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
 describe('Bond builder presentation: counters stage, predict then check', () => {
   it('shows all the counters and says the total; nothing is asked until the counters are tapped', () => {
     const p = present(runner(bond(5, 2)));
-    expect(p.picture).toMatchObject({ kind: 'frame', tap: true, counters: 'shown', layout: { kind: 'five-frame', count: 5, more: 0 } });
+    expect(p.picture).toMatchObject({ kind: 'split', arrangement: 'whole', tap: true, counters: 'shown', layout: { kind: 'five-frame', total: 5 } });
     expect(said(p)).toBe('Here are 5.');
     expect(p.pad).toBeNull();
   });
 
   it('on the tap, the part moves out as one group and the rest goes under the cover; then it asks', () => {
     const moving = present(drive(runner(bond(5, 2)), [presented]));
-    expect(moving.picture).toMatchObject({ kind: 'split', cover: 'on', counters: 'shown', moveMs: SPLIT_MOVE_MS, layout: { total: 5, part: 2, rest: 3 } });
+    expect(moving.picture).toMatchObject({ kind: 'split', arrangement: 'split', tap: false, cover: 'on', counters: 'shown', moveMs: SPLIT_MOVE_MS, layout: { total: 5, part: 2, rest: 3 } });
     expect(moving.prompt).toBeNull();
     expect(moving.pad).toBeNull();
     const asked = present(drive(runner(bond(5, 2)), split));
@@ -94,7 +94,8 @@ describe('Bond builder presentation: counters stage, predict then check', () => 
 describe('Bond builder presentation: the other stages', () => {
   it('blank: an empty frame; the total and the part are only spoken', () => {
     const p = present(runner(blank(5, 2)));
-    expect(p.picture).toMatchObject({ kind: 'frame', tap: false, layout: { kind: 'five-frame', count: 0 } });
+    // An empty frame: the whole's place, with nothing drawn in it.
+    expect(p.picture).toMatchObject({ kind: 'split', arrangement: 'whole', counters: 'hidden', tap: false, layout: { kind: 'five-frame' } });
     expect(said(p)).toBe('Picture 5 counters. 5 is 2 and how many?');
     expect(p.pad).toEqual({ min: 0, max: 5 });
   });

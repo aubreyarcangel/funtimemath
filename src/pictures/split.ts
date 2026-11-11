@@ -3,13 +3,15 @@
  * layout plus a thin SVG renderer. Bond builder uses it; Make-ten mover can
  * move part of a number the same way.
  *
- * Each part sits in its own place, in rows of five, fives first, with as many
- * rows as the frame it came from. Both parts are ones (the ones colour); they
- * are told apart only by where they sit. The rest can sit under a plain,
- * neutral cover. The cover belongs to the pictures, not to any theme.
+ * Before the split the whole sits in the skill's frame. On the split the part
+ * (the first counters, so it keeps its shape) leaves the frame as one group for
+ * its own place beside it, and the rest stays in the frame. Each sits in rows
+ * of five, fives first, at the same size throughout. Both parts are ones (the
+ * ones colour); they are told apart only by where they sit. The rest can sit
+ * under a plain, neutral cover, which belongs to the pictures, not to any theme.
  */
 import { capacity } from './layout';
-import { FRAME_LINE, ONES_COLOUR } from './render';
+import { FRAME_FILL, FRAME_LINE, ONES_COLOUR } from './render';
 
 export type SplitFrame = 'five-frame' | 'ten-frame';
 export type SplitCell = 'one' | 'empty';
@@ -22,7 +24,11 @@ export interface SplitLayout {
   readonly part: number;
   /** total − part: what stays, under the cover while it is asked. */
   readonly rest: number;
+  /** All of the total, in the frame, before it is split. */
+  readonly whole: Group;
+  /** The part that moves out. */
   readonly visible: Group;
+  /** The rest. */
   readonly covered: Group;
 }
 
@@ -41,20 +47,23 @@ export function layoutSplit(kind: SplitFrame, total: number, part: number): Spli
     throw new RangeError(`cannot split ${total} into ${part} and the rest on a ${kind}`);
   }
   const rows = ROWS[kind];
-  return { kind, total, part, rest: total - part, visible: group(part, rows), covered: group(total - part, rows) };
+  return { kind, total, part, rest: total - part, whole: group(total, rows), visible: group(part, rows), covered: group(total - part, rows) };
 }
 
 export interface SplitRenderOptions {
-  /** Both parts (and the cover) show or hide together. */
+  /** `whole`: all the counters in the frame. `split`: the part in its place, the rest in the frame. */
+  readonly arrangement: 'whole' | 'split';
+  /** Counters (and the cover) show or hide together. Hidden counters are not drawn at all. */
   readonly counters: 'shown' | 'hidden';
+  /** Over the rest, once split. While it is on, nothing of the rest is drawn. */
   readonly cover: 'on' | 'off';
-  /** Draw the part moving out, as one group, over this long. Omit when it is already in place. */
+  /** Draw the part moving out of the frame, as one group, over this long. Omit when it is in place. */
   readonly moveMs?: number;
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
-const GAP = 80;
+const GAP = 60;
 const PAD = 8;
 
 function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
@@ -64,19 +73,20 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
 }
 
 export function renderSplit(doc: Document, layout: SplitLayout, options: SplitRenderOptions): SVGSVGElement {
-  const rows = layout.visible.length;
-  const trayW = ROW * CELL;
-  const trayH = rows * CELL;
-  const width = 2 * trayW + GAP + 2 * PAD;
-  const height = trayH + 2 * PAD;
-  const svg = el(doc, 'svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', class: 'split' });
+  const rows = layout.whole.length;
+  const placeW = ROW * CELL;
+  const placeH = rows * CELL;
+  const trayX = PAD;
+  const frameX = PAD + placeW + GAP;
+  const svg = el(doc, 'svg', { viewBox: `0 0 ${2 * placeW + GAP + 2 * PAD} ${placeH + 2 * PAD}`, role: 'img', class: 'split' });
   svg.setAttribute('aria-hidden', 'true');
-  const visibility = options.counters === 'shown' ? 'visible' : 'hidden';
-  const place = (name: 'visible' | 'covered', cells: Group, x0: number) => {
-    svg.appendChild(
-      el(doc, 'rect', { 'data-tray': name, x: x0, y: PAD, width: trayW, height: trayH, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 18 }),
-    );
+  const shown = options.counters === 'shown';
+  const visibility = shown ? 'visible' : 'hidden';
+  const split = options.arrangement === 'split';
+  /** A group of counters at x0. Only drawn counters are emitted, so an undrawn group says nothing about its count. */
+  const counters = (name: string, cells: Group, x0: number, draw: boolean) => {
     const g = el(doc, 'g', { 'data-group': name, visibility });
+    if (!draw) return g;
     cells.forEach((row, r) =>
       row.forEach((cell, c) => {
         if (cell === 'one') g.appendChild(el(doc, 'circle', { 'data-cell': 'one', cx: x0 + c * CELL + CELL / 2, cy: PAD + r * CELL + CELL / 2, r: CELL * 0.38, fill: ONES_COLOUR }));
@@ -84,17 +94,37 @@ export function renderSplit(doc: Document, layout: SplitLayout, options: SplitRe
     );
     return g;
   };
-  const left = PAD;
-  const right = PAD + trayW + GAP;
-  const moved = place('visible', layout.visible, left);
+
+  // The part's own place, shown once the whole is split.
+  svg.appendChild(
+    el(doc, 'rect', { 'data-tray': 'part', x: trayX, y: PAD, width: placeW, height: placeH, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 18, visibility: split ? 'visible' : 'hidden' }),
+  );
+  // The skill's frame, where the whole sits and the rest stays.
+  const frame = el(doc, 'g', { 'data-frame': '' });
+  frame.appendChild(el(doc, 'rect', { x: frameX, y: PAD, width: placeW, height: placeH, fill: FRAME_FILL, stroke: FRAME_LINE, 'stroke-width': 8, rx: 6 }));
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < ROW; c++) {
+      frame.appendChild(el(doc, 'rect', { 'data-box': '', x: frameX + c * CELL, y: PAD + r * CELL, width: CELL, height: CELL, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4 }));
+    }
+  }
+  svg.appendChild(frame);
+
+  if (!split) {
+    svg.appendChild(counters('whole', layout.whole, frameX, shown));
+    return svg;
+  }
+  const covered = options.cover === 'on';
+  svg.appendChild(counters('rest', layout.covered, frameX, shown && !covered));
+  if (covered) {
+    svg.appendChild(el(doc, 'rect', { 'data-cover': '', x: frameX - 6, y: PAD - 6, width: placeW + 12, height: placeH + 12, rx: 14, fill: COVER_COLOUR, visibility }));
+  }
+  // The part is drawn last, so it is seen leaving the frame in front of the cover.
+  const part = counters('part', layout.visible, trayX, shown);
   if (options.moveMs !== undefined) {
-    moved.setAttribute('class', 'moving');
-    moved.setAttribute('style', `animation-duration: ${options.moveMs}ms`);
+    part.setAttribute('class', 'moving');
+    // Where the same counters sat in the frame; the stylesheet slides the group from there.
+    part.setAttribute('style', `--split-from: ${frameX - trayX}px; animation-duration: ${options.moveMs}ms`);
   }
-  svg.appendChild(moved);
-  svg.appendChild(place('covered', layout.covered, right));
-  if (options.cover === 'on') {
-    svg.appendChild(el(doc, 'rect', { 'data-cover': '', x: right - 6, y: PAD - 6, width: trayW + 12, height: trayH + 12, rx: 22, fill: COVER_COLOUR, visibility }));
-  }
+  svg.appendChild(part);
   return svg;
 }

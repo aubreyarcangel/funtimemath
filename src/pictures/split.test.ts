@@ -1,27 +1,26 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { ONES_COLOUR } from './render';
-import { COVER_COLOUR, layoutSplit, renderSplit } from './split';
+import { COVER_COLOUR, layoutSplit, renderSplit, type SplitRenderOptions } from './split';
 
 /** One string per group: rows joined by "/", o = counter, . = empty. */
 function draw(kind: Parameters<typeof layoutSplit>[0], total: number, part: number): string {
   const l = layoutSplit(kind, total, part);
   const rows = (g: typeof l.visible) => g.map((row) => row.map((c) => (c === 'one' ? 'o' : '.')).join('')).join('/');
-  return `${rows(l.visible)} | ${rows(l.covered)}`;
+  return `${rows(l.whole)} > ${rows(l.visible)} | ${rows(l.covered)}`;
 }
 
 describe('split layout', () => {
-  it('splits a total into the part that moves out and the rest, each in rows of five', () => {
-    expect(draw('five-frame', 5, 2)).toBe('oo... | ooo..');
-    expect(draw('ten-frame', 7, 2)).toBe('oo.../..... | ooooo/.....');
-    expect(draw('ten-frame', 10, 7)).toBe('ooooo/oo... | ooo../.....');
-    expect(draw('ten-frame', 9, 3)).toBe('ooo../..... | ooooo/o....');
+  it('the whole in the frame; the part that moves out and the rest, each in rows of five, fives first', () => {
+    expect(draw('five-frame', 5, 2)).toBe('ooooo > oo... | ooo..');
+    expect(draw('ten-frame', 7, 2)).toBe('ooooo/oo... > oo.../..... | ooooo/.....');
+    expect(draw('ten-frame', 10, 7)).toBe('ooooo/ooooo > ooooo/oo... | ooo../.....');
+    expect(draw('ten-frame', 9, 3)).toBe('ooooo/oooo. > ooo../..... | ooooo/o....');
   });
 
   it('a part of 0 is an empty group, and a rest of 0 is nothing under the cover', () => {
-    expect(draw('ten-frame', 6, 0)).toBe('...../..... | ooooo/o....');
-    expect(draw('ten-frame', 6, 6)).toBe('ooooo/o.... | ...../.....');
-    expect(draw('ten-frame', 1, 0)).toBe('...../..... | o..../.....');
+    expect(draw('ten-frame', 6, 0)).toBe('ooooo/o.... > ...../..... | ooooo/o....');
+    expect(draw('ten-frame', 6, 6)).toBe('ooooo/o.... > ooooo/o.... | ...../.....');
   });
 
   it('reports the numbers it laid out', () => {
@@ -37,40 +36,60 @@ describe('split layout', () => {
 });
 
 describe('split renderer', () => {
+  const render = (total: number, part: number, options: SplitRenderOptions, kind: 'five-frame' | 'ten-frame' = 'ten-frame') =>
+    renderSplit(document, layoutSplit(kind, total, part), options);
   const cells = (svg: Element, group: string) => svg.querySelectorAll(`[data-group="${group}"] [data-cell]`);
+  const x = (svg: Element, selector: string) => Number(svg.querySelector(selector)!.getAttribute('x'));
 
-  it('draws each part as one group of counters, both in the ones colour', () => {
-    const svg = renderSplit(document, layoutSplit('ten-frame', 7, 2), { counters: 'shown', cover: 'off' });
-    expect(svg.querySelectorAll('[data-group]')).toHaveLength(2);
-    expect(cells(svg, 'visible')).toHaveLength(2);
-    expect(cells(svg, 'covered')).toHaveLength(5);
-    for (const c of svg.querySelectorAll('[data-cell]')) expect(c.getAttribute('fill')).toBe(ONES_COLOUR);
-    // Each part has its own place, so an empty part still shows where it is.
-    expect(svg.querySelectorAll('[data-tray]')).toHaveLength(2);
+  it('before the split, the whole sits in the skill’s frame, and the part’s place is not shown yet', () => {
+    const svg = render(7, 2, { arrangement: 'whole', counters: 'shown', cover: 'off' });
+    expect(svg.querySelectorAll('[data-frame] [data-box]')).toHaveLength(10);
+    expect(cells(svg, 'whole')).toHaveLength(7);
+    expect(svg.querySelector('[data-tray="part"]')!.getAttribute('visibility')).toBe('hidden');
+    expect(svg.querySelector('[data-cover]')).toBeNull();
   });
 
-  it('the cover is a plain neutral shape over the rest, drawn only when it is on', () => {
-    const on = renderSplit(document, layoutSplit('five-frame', 5, 2), { counters: 'shown', cover: 'on' });
-    const cover = on.querySelectorAll('[data-cover]');
+  it('split, uncovered: the part in its own place and the rest in the frame, both ones, the same size as the whole', () => {
+    const whole = render(7, 2, { arrangement: 'whole', counters: 'shown', cover: 'off' });
+    const svg = render(7, 2, { arrangement: 'split', counters: 'shown', cover: 'off' });
+    expect(svg.getAttribute('viewBox')).toBe(whole.getAttribute('viewBox'));
+    expect(cells(svg, 'part')).toHaveLength(2);
+    expect(cells(svg, 'rest')).toHaveLength(5);
+    for (const c of svg.querySelectorAll('[data-cell]')) {
+      expect(c.getAttribute('fill')).toBe(ONES_COLOUR);
+      expect(c.getAttribute('r')).toBe(whole.querySelector('[data-cell]')!.getAttribute('r'));
+    }
+    expect(svg.querySelector('[data-tray="part"]')!.getAttribute('visibility')).toBe('visible');
+  });
+
+  it('under the cover nothing of the rest is drawn, so nothing on the page gives its count away', () => {
+    const svg = render(7, 2, { arrangement: 'split', counters: 'shown', cover: 'on' });
+    const cover = svg.querySelectorAll('[data-cover]');
     expect(cover).toHaveLength(1);
     expect(cover[0]!.getAttribute('fill')).toBe(COVER_COLOUR);
-    expect(cover[0]!.getAttribute('visibility')).toBe('visible');
-    const off = renderSplit(document, layoutSplit('five-frame', 5, 2), { counters: 'shown', cover: 'off' });
-    expect(off.querySelector('[data-cover]')).toBeNull();
+    expect(cells(svg, 'rest')).toHaveLength(0);
+    // The same part with a different rest draws exactly the same picture.
+    expect(render(9, 2, { arrangement: 'split', counters: 'shown', cover: 'on' }).outerHTML).toBe(svg.outerHTML);
+    expect(render(2, 2, { arrangement: 'split', counters: 'shown', cover: 'on' }).outerHTML).toBe(svg.outerHTML);
   });
 
-  it('hides both groups and the cover together, never counter by counter', () => {
-    const svg = renderSplit(document, layoutSplit('ten-frame', 8, 3), { counters: 'hidden', cover: 'on' });
+  it('hidden counters are not drawn at all; the groups and the cover hide together', () => {
+    const svg = render(8, 3, { arrangement: 'split', counters: 'hidden', cover: 'on' });
+    expect(svg.querySelectorAll('[data-cell]')).toHaveLength(0);
     for (const g of svg.querySelectorAll('[data-group], [data-cover]')) expect(g.getAttribute('visibility')).toBe('hidden');
-    expect(svg.querySelectorAll('[data-cell][visibility]')).toHaveLength(0);
+    expect(render(5, 3, { arrangement: 'split', counters: 'hidden', cover: 'on' }).outerHTML).toBe(svg.outerHTML);
   });
 
-  it('moves the part out as one group: only the group carries the move', () => {
-    const svg = renderSplit(document, layoutSplit('ten-frame', 8, 3), { counters: 'shown', cover: 'on', moveMs: 500 });
+  it('the part moves out as one group, from the frame to its place, in front of the cover', () => {
+    const svg = render(8, 3, { arrangement: 'split', counters: 'shown', cover: 'on', moveMs: 500 });
     const moving = svg.querySelectorAll('.moving');
     expect(moving).toHaveLength(1);
-    expect(moving[0]!.getAttribute('data-group')).toBe('visible');
-    expect(moving[0]!.getAttribute('style')).toContain('animation-duration: 500ms');
-    expect(renderSplit(document, layoutSplit('ten-frame', 8, 3), { counters: 'shown', cover: 'on' }).querySelector('.moving')).toBeNull();
+    expect(moving[0]!.getAttribute('data-group')).toBe('part');
+    expect(svg.lastElementChild).toBe(moving[0]);
+    // It starts where the same counters sat in the frame: the distance from its place to the frame.
+    const from = x(svg, '[data-frame] > rect') - x(svg, '[data-tray="part"]');
+    expect(from).toBeGreaterThan(0);
+    expect(moving[0]!.getAttribute('style')).toBe(`--split-from: ${from}px; animation-duration: 500ms`);
+    expect(render(8, 3, { arrangement: 'split', counters: 'shown', cover: 'on' }).querySelector('.moving')).toBeNull();
   });
 });

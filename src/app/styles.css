@@ -88,7 +88,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .bb-total { font-size: clamp(56px, 11vmin, 120px); font-weight: 800; }
 /* The part moves out as one group, away from the rest, while the question is presented. */
 .split .moving { animation-name: split-out; animation-timing-function: ease-out; animation-fill-mode: both; }
-@keyframes split-out { from { transform: translateX(580px); } to { transform: translateX(0); } }
+@keyframes split-out { from { transform: translateX(var(--split-from)); } to { transform: translateX(0); } }
 .bond-numerals { display: grid; grid-template-columns: repeat(2, auto); gap: 4vh 8vw; justify-items: center; font-size: clamp(56px, 11vmin, 120px); font-weight: 800; }
 .bond-numerals .whole { grid-column: 1 / span 2; min-width: 1.6em; text-align: center; border: 6px solid var(--ink); border-radius: 999px; padding: 0.1em 0.4em; }
 .bond-numerals .parts { display: contents; }

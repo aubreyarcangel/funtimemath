@@ -83,6 +83,36 @@ describe('Bond builder in the running app', () => {
     }
   });
 
+  describe('nothing on the page gives the covered part away before the answer', () => {
+    /** The page, tick by tick, from `from` ms after the session starts until the pad is up; the written total is left out. */
+    async function pageTrace(q: QuestionSpec, tapAt: number | null, until = 4000): Promise<string[]> {
+      const { root } = await openBond(q);
+      const frames: string[] = [];
+      for (let t = 0; t < until; t += 10) {
+        if (t === tapAt) click(splitTarget(root));
+        const page = root.innerHTML.replace(/<div class="bb-total">\d+<\/div>/, '');
+        if (t > (tapAt ?? -1) && frames.at(-1) !== page) frames.push(page);
+        await vi.advanceTimersByTimeAsync(10);
+      }
+      return frames;
+    }
+
+    it('counters stage: from the split to the answer, 9 = 2 + ? and 7 = 2 + ? look the same', async () => {
+      const seven = await pageTrace(bondQuestion({ total: 7, part: 2 }), 1000);
+      expect(seven.at(-1)).toContain('num-btn');
+      expect(seven.join('')).not.toMatch(/data-group="rest"[^>]*>\s*<circle/);
+      expect(await pageTrace(bondQuestion({ total: 9, part: 2 }), 1000)).toEqual(seven);
+    });
+
+    it('fast stage: before, during and after the flash, 5 = 1 + ? and 4 = 1 + ? differ only in the written total', async () => {
+      const fast = (total: number) => bondQuestion({ total, part: 1, stage: 'fast', flashMs: 1000 });
+      const four = await pageTrace(fast(4), null);
+      expect(four.length).toBeGreaterThan(2);
+      expect(four.at(-1)).toContain('num-btn');
+      expect(await pageTrace(fast(5), null)).toEqual(four);
+    });
+  });
+
   describe('the tap to split', () => {
     it('nothing is asked before the tap, and taps anywhere but the counters do nothing', async () => {
       const { root, said } = await openBond(bondQuestion({ total: 5, part: 2 }));
@@ -105,7 +135,7 @@ describe('Bond builder in the running app', () => {
       expect(splitTarget(root)).toBeNull();
       const moving = root.querySelectorAll('.moving');
       expect(moving).toHaveLength(1);
-      expect(moving[0]!.getAttribute('data-group')).toBe('visible');
+      expect(moving[0]!.getAttribute('data-group')).toBe('part');
       expect(moving[0]!.querySelectorAll('[data-cell]')).toHaveLength(2);
       expect(coverOn(root)).toBe(true);
       expect(root.querySelector('.num-btn')).toBeNull();
@@ -171,7 +201,7 @@ describe('Bond builder in the running app', () => {
       click(padButton(root, 4));
       expect(root.querySelector('[data-cover]')).toBeNull();
       expect(splitVisible(root)).toBe(true);
-      expect(root.querySelector('[data-group="covered"]')!.querySelectorAll('[data-cell]')).toHaveLength(5);
+      expect(root.querySelector('[data-group="rest"]')!.querySelectorAll('[data-cell]')).toHaveLength(5);
       await vi.advanceTimersByTimeAsync(2000);
       expect(said().at(-1)).toBe("Let's look together. 7 is 2 and how many?");
     });
@@ -272,8 +302,8 @@ describe('Bond builder in the running app', () => {
     await vi.advanceTimersByTimeAsync(1000);
     click(splitTarget(none.root));
     await untilPad(none.root);
-    expect(none.root.querySelectorAll('[data-group="visible"] [data-cell]')).toHaveLength(0);
-    expect(none.root.querySelectorAll('[data-tray="visible"]')).toHaveLength(1);
+    expect(none.root.querySelectorAll('[data-group="part"] [data-cell]')).toHaveLength(0);
+    expect(none.root.querySelectorAll('[data-tray="part"]')).toHaveLength(1);
     click(padButton(none.root, 6));
     await vi.advanceTimersByTimeAsync(1000);
     expect(none.said()).toEqual(['Here are 6.', '6 is 0 and how many?', '0 and 6 make 6.']);
@@ -282,7 +312,7 @@ describe('Bond builder in the running app', () => {
     await vi.advanceTimersByTimeAsync(1000);
     click(splitTarget(all.root));
     await untilPad(all.root);
-    expect(all.root.querySelectorAll('[data-group="covered"] [data-cell]')).toHaveLength(0);
+    expect(all.root.querySelectorAll('[data-group="rest"] [data-cell]')).toHaveLength(0);
     expect(coverOn(all.root)).toBe(true);
     click(padButton(all.root, 0));
     await vi.advanceTimersByTimeAsync(1000);

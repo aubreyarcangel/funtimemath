@@ -157,9 +157,9 @@ export function bondQuestion(over: Partial<QuestionSpec> & { total: number; part
   };
 }
 
-/** Whether the split picture's part is on screen (`[data-group="visible"]`). */
+/** Whether the split picture's part is on screen (`[data-group="part"]`). */
 export function splitVisible(root: HTMLElement): boolean {
-  return root.querySelector('[data-group="visible"]')?.getAttribute('visibility') === 'visible';
+  return root.querySelector('[data-group="part"]')?.getAttribute('visibility') === 'visible';
 }
 
 export function qstep(question: QuestionSpec, kind: AnswerKind = 'practice'): PlanStep {

@@ -120,8 +120,11 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `k-teens` | K | flash-frame | k-more-to-10 | no |
 | `k-see-21-to-50` | K | flash-frame | k-teens | no |
 | `k-see-51-to-100` | K | flash-frame | k-see-21-to-50 | no |
+| `k-compare-to-5` | K | match-maker | k-see-to-5 | no |
+| `k-compare-to-10` | K | match-maker | k-compare-to-5, k-see-6-to-10 | no |
 | `g1-pairs-to-10` | 1 | bond-builder | k-split-to-10 | yes |
 | `g1-see-to-20` | 1 | flash-frame | k-teens | no |
+| `g1-compare-to-20` | 1 | match-maker | k-compare-to-10, g1-see-to-20 | no |
 | `g1-add-across-10` | 1 | make-ten-mover | g1-pairs-to-10, k-teens | no |
 | `g1-subtract-across-10` | 1 | make-ten-mover | g1-add-across-10 | no |
 | `g1-subtract-from-ten` | 1 | make-ten-mover | g1-subtract-across-10, all four support stages (`prerequisiteStage: 'missing'`) | no |
@@ -132,7 +135,7 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 
 A kindergarten profile has the K skills. A grade 1 profile has all of them; the K skills are placed first.
 
-Every skill has the **stages** counters → blank → numerals → missing. A skill where the **speed stage** applies adds `fast` after `missing`.
+Every skill has the **stages** counters → blank → numerals → missing. A skill where the **speed stage** applies adds `fast` after `missing`. The comparing skills (Match maker) have the counters stage only (Interpretation 41).
 
 How each stage shows a fact:
 
@@ -147,6 +150,8 @@ When the picture is shown, a "see" item asks how many and then how many more mak
 A join (two parts, `a` and `b`) asks the total at every stage (`expected: [a + b]`).
 
 When the picture is shown, an addition across a ten (`add`, `add-across`) asks how many of the second number fill the ten and then the total (`expected: [toTen, a + b]`, with `toTen` as in `makeTen`). 8 + 6 expects `[2, 14]`; 87 + 7 expects `[3, 94]`. At blank and numerals it asks the total; at missing, the second number.
+
+A comparison (`compare`: `top` over `bottom`, asked with `ask` "more" or "fewer") asks first which row has more (or fewer), or the same, then how many: `expected: [row, |top − bottom|]`, where `row` is `COMPARE_CHOICE.top` or `.bottom`; a same pair expects only `[COMPARE_CHOICE.same]`. Interpretation 41.
 
 ### Grade caps
 
@@ -216,13 +221,13 @@ Stored calendar days later than today can only come from a device clock that was
 A grade 1 profile places each kindergarten skill the child has never answered:
 
 - **The set**: one set of 4 unhelped questions at the counters stage.
-- **Pass** (3 or more right): the support stages (counters, blank, numerals, missing) count as through the accuracy gate. Delayed checks run on one track per placed skill, on its `missing` stage, at +1, +3 and +7 days.
+- **Pass** (3 or more right): the support stages (counters, blank, numerals, missing) count as through the accuracy gate. Delayed checks run on one track per placed skill, on its `missing` stage (`placementTrackStage`: a skill without one, comparing, runs it on counters), at +1, +3 and +7 days.
   - When the track's three checks pass, every support stage becomes mastered.
   - When a track check fails, the skill restarts at the counters stage, as if the placement had failed, and the slip is counted on the counters stage. Skills it already opened stay open.
   - The speed stage, where it applies, opens for practice and is earned normally. When a placed skill slips, the speed stage keeps all its progress (status, window, checks and flash duration). It is just not offered, and its own due check is not asked, until counters passes its gate again.
 - **Fail**: the skill opens for practice at the counters stage if its prerequisites are met; otherwise it stays locked and opens at counters by the usual rule once they are (Interpretation 39).
 
-Placing all ten kindergarten skills brings ten checks, not one per stage. Grade 1 skills open once their prerequisites are met. The adult summary shows the track (`placementTrack`).
+Placing all twelve kindergarten skills brings twelve checks, not one per stage. Grade 1 skills open once their prerequisites are met. The adult summary shows the track (`placementTrack`).
 
 So a placed skill's speed stage starts slowly. A session's focus is the furthest-unlocked skill of the game, which in Flash frame and Bond builder is the grade 1 skill, so a placed `fast` stage comes up only as review until every stage of that grade 1 skill has passed its gate.
 
@@ -254,7 +259,7 @@ Every plan for every unlocked game has 12 to 15 questions. This is tested for bo
 
 ### Games
 
-- `unlockedGames`: a game is open when any of its skills, in the profile's grade, has an offered stage or a pending placement. Make-ten mover has no kindergarten skills, so it never opens for kindergarten.
+- `unlockedGames`: a game is open when any of its skills, in the profile's grade, has an offered stage or a pending placement. Make-ten mover has no kindergarten skills, so it never opens for kindergarten. Match maker opens with Bond builder (`k-compare-to-5` needs `k-see-to-5` at counters), and for a new grade 1 profile at once (its two kindergarten skills are placed).
 - `suggestedGame`, in three steps (issues [#25](https://github.com/aubreyarcangel/funtimemath/issues/25) and [#31](https://github.com/aubreyarcangel/funtimemath/issues/31); measured under [Simulated children: the suggested game](#simulated-children-the-suggested-game)):
   1. the first open game, in game order, with a pending placement;
   2. otherwise the game with the most overdue due check (the earliest due day), counting only checks on offered stages. Ties go to game order, so a check in Make-ten mover that has waited longer comes before a newer one in Flash frame;
@@ -389,15 +394,17 @@ The children issue #31 was about. Kindergarten: a new kindergarten profile for 2
 - A grade 1 child who fails every placement had Bond builder in 2 of 90 sessions under #25; now 43.
 - Step 2 still comes first: a child right 85% of the time often has a Flash frame check due every day, so Bond builder can still wait (115 days at worst for a kindergarten child; 9 sessions in 90 at worst for a grade 1 child failing every placement). See Known limits.
 
-### With a fourth game (measured on a scratch merge, not on `main`)
+### With a fourth game (Match maker, issue #14)
 
-Merging `feat/14-comparing` (Match maker, three skills, counters only) into this branch, 22 skills:
+Measured on `feat/14-comparing` (Match maker, three skills, counters only, every pair asked with "more" and with "fewer"), 22 skills, 2026-11-12. The earlier scratch-merge figures are in brackets where they differ:
 
 | Rule | Always right: grade complete on day | 85%: complete by day 600; mean day | 85%: days late, all games | Always right: days late, all games | Kindergarten always right: opens / first suggested / longest wait | Grade 1 failing every placement, always right: Bond builder sessions in 90 days |
 | --- | --- | --- | --- | --- | --- | --- |
-| Before #25 | 161 | 1 of 40; 308.0 | 13231 / 1 / 4 / 79 | 156 / 6 / 11 / 13 | 2 / 78 / 76 | 2 |
-| #25 | 161 | 40 of 40; 423.6 | 14081 / 1 / 7 / 15 | 156 / 9 / 16 / 18 | 2 / 78 / 76 | 2 |
-| **The rule now (#31)** | 161 | 40 of 40; 414.1 | 14041 / 1 / 7 / 15 | 156 / 9 / 16 / 18 | 2 / 3 / 9 | 36 |
+| Before #25 | 161 | 1 of 40; 308.0 | 13399 / 1 / 4 / 79 [13231] | 156 / 6 / 11 / 13 | 2 / 78 / 76 | 2 |
+| #25 | 161 | 40 of 40; 421.8 [423.6] | 14023 / 1 / 7 / 15 [14081] | 156 / 9 / 16 / 18 | 2 / 78 / 76 | 2 |
+| **The rule now (#31)** | 161 | 40 of 40; 414.4 [414.1] | 14097 / 1 / 7 / 15 [14041] | 156 / 9 / 16 / 18 | 2 / 3 / 9 | 36 |
+
+The normal suite's comparisons all pass with the fourth game: the rule now finishes the always-right child on the same day as the earlier rules, and no check is later than under #25's latest (the bound of 2 days is not used).
 
 ### What the normal suite asserts
 
@@ -483,10 +490,18 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 39. **A failed placement keeps the teaching order** (owner-accepted decision, 2026-11-11: the owner has delegated such decisions to the orchestrator's recommendations and is told of each; found in review of issue #13). Placement used to open a failed skill at counters whatever its prerequisites, so a grade 1 child who failed a chain (6 to 10 and 1 to 5, or 21 to 50 and 51 to 100) had every skill of it open at once, and the session's focus (the furthest open skill) went to the last of them first: with grade 1 work done, 51 to 99 before 21 to 49. Now a failed placement opens nothing itself: the skill stays locked with its placement `failed`, and `refreshUnlocks` opens its counters stage as it does for any skill, at once if its prerequisites are met (`prerequisiteMet`, at the skill's own `prerequisiteStage`), otherwise once they are. It applies to every placed kindergarten skill (the existing chains included: 6 to 10 waits for 1 to 5, more to 10 for 6 to 10, the teens for more to 10, the joins and splits for theirs). A passed placement is unchanged: it shows the skill, so it is placed whatever its prerequisites. The rule acts only at the moment a placement fails, including a full set still pending in a save, which is settled on load (that skill was locked anyway). Nothing re-locks: a save in which failed skills are already open loads with them open, unchanged (tested in [placement-order.test.ts](../src/engine/placement-order.test.ts)). What it does to a grade 1 child who fails every placement (measured in review, and the start tested in [hub.test.ts](../src/app/hub.test.ts)): the start is the same as a new kindergarten child's, Flash frame only, practising `k-see-to-5` counters. Before that, while Bond builder still has placement pending, its placement session (day 4 in the review's run) is 3 placement questions and 11 unscored warm-ups. Once its placements have failed, Bond builder leaves the hub until `k-join-to-5` opens, which happens when `k-see-to-5` passes counters.
 40. **"Played" means a finished session (issue #31).** `lastPlayedDay` is written only by `finishSession`, beside `sessionsFinished` and `lastSessionDay`: it is the one place the engine records a session and its game, and a session the child leaves part-way is not a turn. Answers alone do not count. A try-out writes nothing (Interpretation 36). Tested in [last-played.test.ts](../src/engine/last-played.test.ts).
 
+41. **Comparing (Match maker, issue #14).** Three skills, `k-compare-to-5` (five frames), `k-compare-to-10` (ten frames) and `g1-compare-to-20` (two ten frames each); [teaching page](teaching/match-maker.md).
+    - **`onlyStages`**: the `skill()` helper takes the stages a skill's teaching supports; the comparing skills are counters only, because his material gives no form for comparing without the picture. It is never used to drop a stage a skill's teaching has.
+    - **`placementTrackStage(def)`** replaces the constant: a placed skill's delayed checks run on `missing`, or, for a skill without it, on its last support stage (comparing: counters). Three passed checks master it; a failed one restarts it at counters, as for every placed skill. Persistence and `settlePlacement` use it.
+    - **Facts**: every ordered pair, so the larger is on top as often as on the bottom, both at least 1, at most `COMPARE_MOST_APART` (5) apart (judgement, so the extras are seen at a glance, R64); the larger from 1 to 5, 6 to 10 or 11 to 20, so each skill is its own range. Every pair, same pairs too, is listed with `ask: 'more'` and with `ask: 'fewer'`, so half the questions ask which has fewer (R15, R90; owner-delegated decision 2026-11-12), and the word never tells whether the two are the same. The "more" item key is the one it had before "fewer" was asked (`compare:4,7`); "fewer" adds `:fewer`.
+    - **Same-pair weighting**: each same pair is listed often enough that about one question in five is a same pair (judgement): his first question is "are they the same?", so the same key must be a real answer. The planner draws facts evenly, so the rate holds through it (tested: 12% to 30% over 60 plans; "fewer" 35% to 65%).
+    - **Prerequisites** (judgement; his material places comparing only in "K and one", R97): within 5 after `k-see-to-5` counters; within 10 after within 5 and `k-see-6-to-10`; within 20 after within 10 and `g1-see-to-20`, and listed right after it. Within 5 before within 10 is R92.
+    - **What three more skills do** (tested in [compare.test.ts](../src/engine/compare.test.ts)): grade complete needs them; a grade 1 child places the two kindergarten ones (a failed placement opens nothing until its prerequisites are met, Interpretation 39); old saves load with them locked, or open where their prerequisites are met; Match maker's placement is suggested after Flash frame's and Bond builder's, in game order.
+
 ## Known limits
 
 - **Checks are asked only in the game they belong to.** A due Bond builder check waits until Bond builder is played. `suggestedGame` mitigates this by suggesting the game with the most overdue check first.
-- **Checks still come late when many fall due, and later with each game added.** A session asks at most one check (`maxChecksPerSession`), so checks queue. In the simulation with 19 skills and three games, a grade 1 child who answers everything right has half its checks 8 or more days past their due day and 14 at worst (under #25 and the rule now alike; 6 and 14 under the rule before #25); a child right 85% of the time has 1 day at the median and 13 at worst. Each game added brings its own checks, and a check is asked only in its own game, so lateness grows with the number of games under any rule: with a fourth game (Match maker, #14, on a scratch merge, 22 skills) the always-right child's median is 9 and its worst 18, and the 85% children's worst is 15, under #25 and the rule now alike. Checks at +1, +3 and +7 days are the design; these are later than that. **Open owner decision**: whether to allow more than one check per session (`maxChecksPerSession`).
+- **Checks still come late when many fall due, and later with each game added.** A session asks at most one check (`maxChecksPerSession`), so checks queue. In the simulation with 19 skills and three games, a grade 1 child who answers everything right has half its checks 8 or more days past their due day and 14 at worst (under #25 and the rule now alike; 6 and 14 under the rule before #25); a child right 85% of the time has 1 day at the median and 13 at worst. Each game added brings its own checks, and a check is asked only in its own game, so lateness grows with the number of games under any rule: with the fourth game (Match maker, #14, 22 skills, measured on its branch) the always-right child's median is 9 and its worst 18, and the 85% children's worst is 15, under #25 and the rule now alike. Checks at +1, +3 and +7 days are the design; these are later than that. **Open owner decision**: whether to allow more than one check per session (`maxChecksPerSession`).
 - **A due check still beats a game's turn.** Step 2 of `suggestedGame` comes before the turns of step 3, so a game whose checks are due day after day is suggested day after day. A kindergarten child right 85% of the time may wait up to 115 days for Bond builder (128 under #25), and a grade 1 child right 85% of the time who fails every placement may get as few as 9 Bond builder sessions in 90 days (2 under #25). The child can still pick Bond builder on the hub.
 - **Part-finished checks restart at midnight.** Answers toward a check carry over only within the calendar day they were given.
 - **One visible difference.** A speed-stage check flashes at 500 ms, which can differ from that stage's current practice duration.

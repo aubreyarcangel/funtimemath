@@ -129,6 +129,19 @@ _Avoid_: Mask, curtain
 The pad for a two-digit total: a row of tens keys (10 to 90) and a row of ones keys (0 to 9), with a readout of the child's picks. The tap that completes the pair answers. It takes the 0 to 20 pad's place exactly.
 _Avoid_: Keypad, digit keys
 
+**Compare**:
+Two numbers, one above the other, each on its own frames, box over box (Match maker). In his order: are they the same; if not, which has more (or fewer); then how many more (or fewer). Said with "more" and "fewer", never "less"; never tied to adding or taking away.
+_Avoid_: Less, bigger/smaller (for counts), difference (to the child)
+
+**Same key**:
+The "=" key beside a comparing picture: the answer when the two numbers are the same.
+
+**Match them up**:
+The comparing help model: a line joins each counter to the one beneath it, and a ring goes round each **extra**.
+
+**Extra**:
+A counter of the larger number with none beneath (or above) it to match; ringed in the help model. "How many more" is how many extras.
+
 **Pad guard**:
 The rule that a quick repeat tap cannot answer the next part or the fix by accident: a press that began before an answer does not answer, nor does one that begins less than 400 ms after it on the same spot. A quick tap elsewhere answers. It is not a time limit on answers.
 _Avoid_: Cooldown, debounce

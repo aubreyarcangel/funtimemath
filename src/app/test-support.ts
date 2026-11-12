@@ -79,6 +79,43 @@ export function fakeSpeech(lineMs = 300) {
   };
 }
 
+/**
+ * A speech engine whose lines are audible but never fire `onstart` or `onend`, as iPad Safari is
+ * reported to do: `speaking` is true for `lineMs` (or until cancelled), and nothing else tells.
+ * `startsSpeaking: false` makes one that never speaks at all (speech blocked or never unlocked).
+ */
+export function quietSpeech(lineMs = 300, startsSpeaking = true) {
+  const log: SpokenLine[] = [];
+  let active: { line: SpokenLine; timer: ReturnType<typeof setTimeout> } | null = null;
+  const synth: SpeechLike = {
+    get speaking() {
+      return active !== null;
+    },
+    pending: false,
+    paused: false,
+    speak(u) {
+      const line: SpokenLine = { text: u.text, outcome: 'speaking' };
+      log.push(line);
+      if (u.text === '' || !startsSpeaking) return;
+      const timer = setTimeout(() => {
+        line.outcome = 'ended';
+        active = null;
+      }, lineMs);
+      active = { line, timer };
+    },
+    cancel() {
+      if (!active) return;
+      clearTimeout(active.timer);
+      active.line.outcome = 'cancelled';
+      active = null;
+    },
+    resume() {},
+    getVoices: () => [],
+  };
+  const make = (text: string): UtteranceLike => ({ text, lang: '', rate: 1, pitch: 1, voice: null, onstart: null, onend: null, onerror: null });
+  return { log, speaker: createDeviceSpeaker({ synth, makeUtterance: make }), texts: () => log.map((l) => l.text).filter((t) => t !== '') };
+}
+
 export type Planner = (child: ChildState, now: number) => SessionPlan;
 
 /** A planner with the engine's own signature, for a test that wraps the real planSession. */

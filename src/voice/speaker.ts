@@ -55,6 +55,19 @@ export interface DeviceSpeakerDeps {
 
 /** No sign of speech starting by then: treat it as not heard. */
 const START_TIMEOUT_MS = 4000;
+/** How often the engine's own speaking state is looked at, for a device that sends no events. */
+const WATCH_MS = 250;
+
+/** How long the device voice takes to say one character, roughly (rate 0.9): an estimate, not a measure. */
+const MS_PER_CHARACTER = 90;
+
+/**
+ * About how long a line takes to say, from its text. The one estimate of spoken length in the app:
+ * the speaker's own end fallback uses it, and so does how long a screen with a line stays.
+ */
+export function spokenMsEstimate(text: string): number {
+  return text.length * MS_PER_CHARACTER;
+}
 
 /** The browser's own speech, if there is one. */
 export function browserSpeechDeps(): DeviceSpeakerDeps {
@@ -94,14 +107,20 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
         const text = utteranceText(utterance);
         let started = false;
         let settled = false;
+        let watch: ReturnType<typeof setInterval> | undefined;
         const settle = (outcome: SpeakResult['outcome']) => {
           if (settled) return;
           settled = true;
+          clearInterval(watch);
           if (cancelActive === cancelThis) cancelActive = null;
           resolve({ outcome });
         };
         const finish = (heard: boolean) => settle(heard ? 'heard' : 'unheard');
         const cancelThis = () => settle('cancelled');
+        const begin = () => {
+          started = true;
+          everStarted = true;
+        };
         try {
           stop();
           cancelActive = cancelThis;
@@ -110,10 +129,7 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
           u.lang = (voice as { lang?: string } | null)?.lang ?? 'en-US';
           u.rate = 0.9;
           u.pitch = 1.05;
-          u.onstart = () => {
-            started = true;
-            everStarted = true;
-          };
+          u.onstart = begin;
           u.onend = () => finish(true);
           u.onerror = () => finish(false);
           synth.speak(u);
@@ -121,11 +137,21 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
         } catch {
           return finish(false);
         }
+        // iPad Safari may fire neither onstart nor onend while the line is plainly being said, so the
+        // engine's own state is watched too: speaking means the line started, and quiet again after
+        // speaking means it ended. Only queued (pending) is not proof of anything heard.
+        let spoke = false;
+        watch = setInterval(() => {
+          if (synth.speaking) {
+            spoke = true;
+            begin();
+          } else if (spoke && !synth.pending) finish(true);
+        }, WATCH_MS);
         // iOS sometimes never fires onend; a line that started counts as heard.
         setTimeout(() => {
           if (!started) finish(false);
         }, START_TIMEOUT_MS);
-        setTimeout(() => finish(started), START_TIMEOUT_MS + 1500 + text.length * 90);
+        setTimeout(() => finish(started), START_TIMEOUT_MS + 1500 + spokenMsEstimate(text));
       });
     },
     stop,

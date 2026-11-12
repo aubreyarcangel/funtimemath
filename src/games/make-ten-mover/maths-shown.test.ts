@@ -34,6 +34,7 @@ const question = (skill: SkillId, stage: Stage) => buildQuestion({ skill, stage,
 const CELEBRATED: Record<string, number> = {
   'g1-add-across-10': 3, // the work on the card: the bond of the number broken apart and two steps
   'g1-add-across-10-other-way': 3,
+  'g1-add-across-10-five-and-five': 5, // two bonds and three steps
   'g1-add-across-next-ten': 3,
   'g1-next-ten': 1, // 65 + 5 = 70
   'g1-subtract-across-10': 4, // 14 − 6 = 8 on the card, and the bond and two steps in the picture

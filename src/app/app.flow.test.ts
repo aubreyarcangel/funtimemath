@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, deserialize, type QuestionSpec, type Stage, type SubtractMethod } from '../engine';
 import { createSilentSpeaker, spokenMsEstimate, utteranceText, type Speaker } from '../voice';
-import { CELEBRATION_HOLD_MS, CELEBRATION_MS, HOLD_PER_PIECE_MS, SHOW_ANSWER_MS } from './rest';
+import { CELEBRATION_HOLD_MS, HOLD_PER_PIECE_MS, SHOW_ANSWER_MS } from './rest';
 import { addQuestion, click, countersVisible, fakeSpeech, mountApp, padButton, planOf, qstep, quietSpeech, seeQuestion, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
@@ -89,8 +89,8 @@ async function stays(said: Said[], from: number): Promise<{ line: string; ms: nu
 
 const celebrated = async (c: { said: Said[] }) => stays(c.said, c.said.length - 1);
 
-/** The rule: the line's real end or its estimated length, whichever is later, then the hold; never under CELEBRATION_MS. */
-const expected = (line: string, spokenMs: number, hold: number) => Math.max(CELEBRATION_MS, Math.max(spokenMs, spokenMsEstimate(line)) + hold);
+/** The rule: the line's real end or its estimated length, whichever is later, then the hold. There is no other minimum. */
+const expected = (line: string, spokenMs: number, hold: number) => Math.max(spokenMs, spokenMsEstimate(line)) + hold;
 
 const sub = (total: number, take: number, method: SubtractMethod, stage: Stage): QuestionSpec =>
   buildQuestion({ skill: (({ 'take-to-ten': 'g1-subtract-across-10', 'take-from-ten': 'g1-subtract-from-ten', 'missing-part': 'g1-subtract-missing-part' }) as const)[method], stage, fact: { kind: 'subtract', total, take, method }, flashMs: 3000 });
@@ -168,6 +168,30 @@ describe('how long a celebration stays (issue #33)', () => {
     expect(c.said[from + 1]!.text).toBe(line); // the repeat
     // The repeat starts at 1000 ms and is heard for 2000 ms; then the one hold.
     expect(ms).toBe(1000 + 2000 + CELEBRATION_HOLD_MS);
+  });
+
+  it('a tap on the speaker button after the line has ended (in the hold) is waited for too: the repeat is not cut off', async () => {
+    const speech = fakeSpeech(300);
+    const c = await flashCelebration(speech.speaker);
+    const from = c.said.length - 1;
+    // The line ends at 300 ms; its estimate (1350 ms) and hold (600 ms) would end the screen at 1950 ms.
+    await vi.advanceTimersByTimeAsync(1600);
+    click(c.root.querySelector('.repeat'));
+    const { ms, line } = await stays(c.said, from);
+    // The repeat starts at 1600 ms: its estimated length, then the hold.
+    expect(ms).toBe(1600 + spokenMsEstimate(line) + CELEBRATION_HOLD_MS);
+    expect(speech.log.filter((l) => l.text === line).map((l) => l.outcome)).toEqual(['ended', 'ended']);
+  });
+
+  it('every tap on the speaker button is waited for, so many taps keep the card up as long as the child keeps asking', async () => {
+    const c = await flashCelebration(VOICES.heard(300));
+    const from = c.said.length - 1;
+    for (let i = 0; i < 5; i++) {
+      await vi.advanceTimersByTimeAsync(1000);
+      click(c.root.querySelector('.repeat'));
+    }
+    const { ms, line } = await stays(c.said, from);
+    expect(ms).toBe(5000 + spokenMsEstimate(line) + CELEBRATION_HOLD_MS);
   });
 
   it('leaving the session mid-celebration leaves nothing behind: no late next(), so no next question and no finished session', async () => {
@@ -263,6 +287,32 @@ describe('how long a shown answer stays after a second miss (issue #33)', () => 
   it('not heard: as long as the line would take to say, then SHOW_ANSWER_MS', async () => {
     const { ms, line } = await shownAnswer(VOICES.none());
     expect(ms).toBe(spokenMsEstimate(line) + SHOW_ANSWER_MS);
+  });
+
+  it('Make-ten mover, 12 − 6 by taking to ten, wrong twice: the answer with the bond and two steps holds 700 ms longer for each piece beyond the first', async () => {
+    for (const [voice, spokenMs] of [
+      [VOICES.heard(400), 400],
+      [VOICES.none(), 0],
+    ] as const) {
+      const rec = recording(voice);
+      const storage = createMemoryStorage();
+      storage.setItem('funtimemath:profile:sparkle', sparkleWithMakeTen());
+      const q = sub(12, 6, 'take-to-ten', 'numerals');
+      const { root } = mountApp({ storage, speaker: rec.speaker, plan: () => ({ game: 'make-ten-mover', steps: [qstep(q), qstep(q)] }) });
+      click(root.querySelector('.card.sparkle'));
+      await vi.advanceTimersByTimeAsync(3000);
+      click(root.querySelector('.tile[data-game="make-ten-mover"]'));
+      for (const value of [1, 2]) {
+        await until(() => padButton(root, value) !== null);
+        await vi.advanceTimersByTimeAsync(1000); // past the pad guard
+        click(padButton(root, value));
+      }
+      await vi.advanceTimersByTimeAsync(0);
+      const { ms, line } = await stays(rec.said, rec.said.length - 1);
+      expect(line).toBe("It's 6. 6 and 6 make 12.");
+      // The equation, and in the picture the bond and two steps: four pieces.
+      expect(ms).toBe(Math.max(spokenMs, spokenMsEstimate(line)) + SHOW_ANSWER_MS + 3 * HOLD_PER_PIECE_MS);
+    }
   });
 });
 

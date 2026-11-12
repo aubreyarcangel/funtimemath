@@ -57,7 +57,7 @@ import { createPadGuard } from './pad-guard';
 import { createPresenting } from './presenting';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
 import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles';
-import { CELEBRATION_HOLD_MS, CELEBRATION_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, holdMs, pickOffScreen } from './rest';
+import { CELEBRATION_HOLD_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, holdMs, pickOffScreen } from './rest';
 import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
 import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
@@ -495,7 +495,6 @@ export function createApp(deps: AppDeps): void {
     // Every prompt, automatic or repeated, is said through here. Each result is
     // tied to the question and prompt it was said for and judged by the voice gate.
     let heardIndex: number | null = null;
-    let latestPrompt: Promise<SpeakResult> | null = null;
     const sayPrompt = (u: Utterance): Promise<SpeakResult> => {
       const spokenFor = { index: play.runner.index, text: utteranceText(u) };
       const p = say(u).then((r) => {
@@ -511,45 +510,50 @@ export function createApp(deps: AppDeps): void {
         if (event) dispatch({ type: event });
         return r;
       });
-      latestPrompt = p;
       latestLine = { said: p, at: now(), text: spokenFor.text };
       return p;
     };
-    // A screen that shows worked maths stays until its line has been said (rest.ts): the later of its
-    // real end and its estimated length, from when it was started, so the screen never rests on the
-    // device's speech events alone. A repeat tapped meanwhile replaces the line it cut off.
+    /** A line said on this screen: its result, when it was started, and its words (for its estimated length). */
     interface SaidLine {
       readonly said: Promise<SpeakResult>;
       readonly at: number;
       readonly text: string;
     }
+    /** The line said last on this screen, by the screen or by the repeat button. */
     let latestLine: SaidLine | null = null;
     const sayLine = (u: Utterance): SaidLine => {
       latestLine = { said: say(u), at: now(), text: utteranceText(u) };
       return latestLine;
     };
-    const lineSaid = async (first: SaidLine): Promise<void> => {
+    /** Wait until a line has finished; a line cut off by a later one (a repeat) is followed to that one. */
+    const finished = async (first: SaidLine): Promise<{ readonly line: SaidLine; readonly result: SpeakResult }> => {
       let line = first;
-      let r = await line.said;
-      while (r.outcome === 'cancelled' && latestLine !== null && latestLine !== line) {
+      let result = await line.said;
+      while (result.outcome === 'cancelled' && latestLine !== null && latestLine.said !== line.said) {
         line = latestLine;
-        r = await line.said;
+        result = await line.said;
       }
-      const left = line.at + spokenMsEstimate(line.text) - now();
-      if (left > 0) await wait(left);
+      return { line, result };
+    };
+    /** Wait until the latest prompt line has finished (a repeat replaces the one it cut off). */
+    const promptFinished = async (first: Promise<SpeakResult>): Promise<SpeakResult> => (await finished({ said: first, at: now(), text: '' })).result;
+    // A screen that shows worked maths stays until its line has been said (rest.ts): the later of its
+    // real end and its estimated length from when it was started, so the screen never rests on the
+    // device's speech events alone; then the hold. A repeat tapped during the line replaces it, and
+    // one tapped after it (in the estimate's wait or the hold) is waited for in the same way.
+    const sayAndHold = async (u: Utterance, holdFor: number): Promise<void> => {
+      let line = sayLine(u);
+      for (;;) {
+        line = (await finished(line)).line;
+        const left = line.at + spokenMsEstimate(line.text) - now();
+        if (left > 0) await wait(left);
+        await wait(holdFor);
+        if (latestLine === null || latestLine === line) return;
+        line = latestLine;
+      }
     };
     /** The hold after a line on this screen: it grows with the maths shown (rest.ts). */
     const hold = (base: number) => holdMs(base, mod.mathsShown?.(play.runner) ?? 1);
-    /** Wait until the latest prompt line has finished (a repeat replaces the one it cut off). */
-    const promptFinished = async (first: Promise<SpeakResult>): Promise<SpeakResult> => {
-      let p = first;
-      let r = await p;
-      while (r.outcome === 'cancelled' && latestPrompt !== null && latestPrompt !== p) {
-        p = latestPrompt;
-        r = await p;
-      }
-      return r;
-    };
 
     // A game's presentation steps (tap to split, let it settle): see presenting.ts.
     const presenting = createPresenting({
@@ -675,15 +679,10 @@ export function createApp(deps: AppDeps): void {
           if (prompt) void sayPrompt(prompt);
           return;
         }
-        case 'showAnswer': {
-          const after = hold(SHOW_ANSWER_MS);
-          if (prompt) await lineSaid(sayLine(prompt));
-          await wait(after);
-          return next();
-        }
+        case 'showAnswer':
         case 'celebrate': {
-          const after = hold(CELEBRATION_HOLD_MS);
-          await Promise.all([prompt ? lineSaid(sayLine(prompt)).then(() => wait(after)) : null, wait(CELEBRATION_MS)]);
+          const after = hold(phase.kind === 'celebrate' ? CELEBRATION_HOLD_MS : SHOW_ANSWER_MS);
+          await (prompt ? sayAndHold(prompt, after) : wait(after));
           return next();
         }
         case 'moveOn':

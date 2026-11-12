@@ -10,8 +10,10 @@ import { offScreenKinds, type OffScreenKind } from '../voice';
  * as the sound on. The hold grows with how much maths is on screen (`holdMs`).
  */
 
-/** A celebration stays at least this long, whatever its line: its burst and bounces play within it. */
-export const CELEBRATION_MS = 1800;
+/*
+ * There is no separate minimum: the shortest celebration line ("2 and 3 make 5.", estimated 1350 ms)
+ * with its hold already stays 1950 ms, longer than the 1.8 s its burst and bounces take.
+ */
 /** A celebration showing one piece of maths stays this long after its line has been said. */
 export const CELEBRATION_HOLD_MS = 600;
 /** After a second miss, the answer showing one piece of maths stays this long after it is said. */

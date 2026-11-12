@@ -1,0 +1,5 @@
+# Measurements for Interpretation 58: Shifting a ten: both parts of the bond after the shift
+
+Moved here from [Interpretation 58](../58-shifting-a-ten-both-parts-of-the-bond.md) (issue #57), word for word; only the links were changed to work from this folder. The note links here where the log stood.
+
+**Measured in Chromium** (Playwright, device scale 2, the try-out of 43) at 1180×820, 1024×768, 820×1180 and 744×1133: every stage, every part asked, a wrong answer and help on each part, and the celebration (112 screens with three parts; first measured with four, 144 screens, the same results). Nothing outside the window, no panel over the pad, the numerals panel never scrolls, and its box is the same in every part (numbers only: 411.9 × 105 at 1180×820, 386.2 × 97.9 at 1024×768, 691.5 × 171.1 at 820×1180, 628.1 × 156.1 at 744×1133; the bond: 290.4 × 146.5, 269.3 × 135.9, 546.5 × 276, 536.7 × 273.6). Smallest tap target 57.5 px (the 0 to 20 pad's keys at 744×1133; 64.4 px at 820×1180, 76 px in landscape), as before.

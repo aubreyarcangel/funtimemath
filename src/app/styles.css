@@ -524,9 +524,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .play-break .floater.pos-0 { left: 20%; top: 4%; }
 .play-break .floater.pos-1 { left: 46%; top: 2%; animation-duration: 2.6s; }
 .play-break .floater.pos-2 { left: 72%; top: 8%; animation-duration: 3.4s; }
-.play-break .floater.pos-3 { left: 30%; top: 40%; animation-duration: 2.2s; }
-.play-break .floater.pos-4 { left: 56%; top: 34%; animation-duration: 3.8s; }
-.play-break .floater.pos-5 { left: 76%; top: 46%; animation-duration: 2.8s; }
+/* Two rows, 26% apart across and at least 28% apart down: no two floaters' boxes meet at any point of their
+   drift (±18 px across, ±12 px down, a 4° turn) from 744 px wide up, and none reaches the top bar or the button. */
+.play-break .floater.pos-3 { left: 24%; top: 40%; animation-duration: 2.2s; }
+.play-break .floater.pos-4 { left: 50%; top: 36%; animation-duration: 3.8s; }
+.play-break .floater.pos-5 { left: 76%; top: 44%; animation-duration: 2.8s; }
 .play-break .continue { position: absolute; right: 4%; bottom: 6%; }
 
 /* ---------- Rest card: the egg hatches beside the character */

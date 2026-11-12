@@ -385,7 +385,7 @@ The children issue #31 was about. Kindergarten: a new kindergarten profile for 2
 | #25 | 2 / 78 / 76 | 128; 128 | 2 | 2 / 10.2 |
 | **The rule now (#31)** | 2 / 3 / 9 | 1; 115 | 43 | 9 / 38.9 |
 
-- Under #25 a new kindergarten child's Flash frame (25 stages with the skills of #13) always had more unfinished stages than Bond builder (17), so Bond builder, open from day 2, was first suggested on day 78. Now it is suggested the day after it opens, and waits at most 9 days.
+- Under #25 a new kindergarten child's Flash frame (25 stages with the skills of #13) always had more unfinished stages than Bond builder (17), so Bond builder, open from day 2, was first suggested on day 78. Now it is suggested the day after it opens, and waits at most 9 days. Issue #31 also asked for this without the skills of #13: that was measured with 17 skills before #13 merged (Bond builder opened on day 2, first suggested on day 3, longest wait 8; under #25, day 54) and cannot be re-run on `main` now, so it is not re-tested; the normal suite tests the 3-day bound on whatever skills `main` has.
 - A grade 1 child who fails every placement had Bond builder in 2 of 90 sessions under #25; now 43.
 - Step 2 still comes first: a child right 85% of the time often has a Flash frame check due every day, so Bond builder can still wait (115 days at worst for a kindergarten child; 9 sessions in 90 at worst for a grade 1 child failing every placement). See Known limits.
 

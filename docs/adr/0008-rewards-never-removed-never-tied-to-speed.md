@@ -12,7 +12,7 @@ Nothing earned is ever visibly removed. Per right answer: a celebration under 2 
 
 ### Amendment, 2026-11-12
 
-Owner decision, from watching a grade 1 child play Make-ten mover on the iPad: the card with the worked maths (12 − 6 = 6, its bond and two steps) was gone before she could take it in. "Under 2 seconds" was already not true with a long spoken line, which the celebration waited for. Now a celebration stays until its line has been said, heard or not (at least its estimated spoken length), then holds a moment longer, and the hold grows with how much maths the card shows (issue #33; the numbers are in [app.md](../app.md), "How long worked maths stays"). It lasts at least 1.8 seconds. The answer shown after a second miss follows the same rule. The rest of this decision stands; the length is set by the maths on screen, never by the child's speed or score.
+Owner decision, from watching a grade 1 child play Make-ten mover on the iPad: the card with the worked maths (12 − 6 = 6, its bond and two steps) was gone before she could take it in. "Under 2 seconds" was already not true with a long spoken line, which the celebration waited for. Now a celebration stays until its line has been said, heard or not (at least its estimated spoken length), then holds a moment longer, and the hold grows with how much maths the card shows (issue #33; the numbers are in [app.md](../app.md), "How long worked maths stays"). The answer shown after a second miss follows the same rule. The rest of this decision stands; the length is set by the maths on screen, never by the child's speed or score.
 
 ## Consequences
 

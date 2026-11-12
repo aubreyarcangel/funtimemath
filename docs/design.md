@@ -105,7 +105,7 @@ There is one **skill model** per child across all games; games are views onto th
 
 Modelled on what the children love in the earlier Rainbow Dragon game: a creature whose reward restates the maths, eggs that hatch at rest into a named family, nothing ever lost, rewards between questions and never during.
 
-- Per right answer: a short celebration that shows the maths again. It stays until its spoken line has been said (heard or not, at least its estimated length), then a moment longer to look at the card, longer when the card shows more maths; at least 1.8 seconds (owner decision, 2026-11-12, from watching a child play; it replaces "under 2 seconds": [ADR 0008](adr/0008-rewards-never-removed-never-tied-to-speed.md), [app.md](app.md), "How long worked maths stays").
+- Per right answer: a short celebration that shows the maths again. It stays until its spoken line has been said (heard or not, at least its estimated length), then a moment longer to look at the card, longer when the card shows more maths (owner decision, 2026-11-12, from watching a child play; it replaces "under 2 seconds": [ADR 0008](adr/0008-rewards-never-removed-never-tied-to-speed.md), [app.md](app.md), "How long worked maths stays").
 - Per finished session: an **egg**, whatever the score, that hatches on the rest card.
 - Per skill that passes its delayed checks: a special, rarer **mastery creature**. It is the only reward tied to mastery, and cannot be earned by speed or volume.
 - The **collection** is larger than 12.

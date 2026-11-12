@@ -77,18 +77,6 @@ export const COMPARE_MOST_APART = 5;
 export const COMPARE_CHOICE = { same: 0, top: 1, bottom: 2 } as const;
 export type CompareChoice = (typeof COMPARE_CHOICE)[keyof typeof COMPARE_CHOICE];
 
-export interface MakeTenSplit {
-  /**
-   * Which addend is split. The second addend is split first (docs/design.md §2); the first is
-   * split only by the other way, which fills the second addend's ten (rules R72).
-   */
-  readonly split: 'first' | 'second';
-  /** The part of the split addend that fills the other addend's ten. */
-  readonly toTen: number;
-  /** What is left of the split addend after the ten is full. */
-  readonly rest: number;
-}
-
 /**
  * What the child sees and answers. Everything here may be rendered. It never
  * says whether the question is practice, a delayed check or placement; that
@@ -113,7 +101,6 @@ export interface QuestionSpec {
   readonly expected: readonly number[];
   /** The child must hear the prompt to answer (voice gate applies). */
   readonly needsHearing: boolean;
-  readonly makeTen: MakeTenSplit | null;
 }
 
 function range(from: number, to: number): number[] {
@@ -392,18 +379,6 @@ function toTenFor(a: number): number {
   return 10 - (a % 10);
 }
 
-function makeTenFor(f: Fact): MakeTenSplit | null {
-  if (f.kind !== 'add' && f.kind !== 'add-across') return null;
-  // Five and five moves nothing: no part fills a ten.
-  if (f.kind === 'add' && f.split === 'fives') return null;
-  if (f.kind === 'add' && f.split === 'first') {
-    const toTen = 10 - f.b;
-    return { split: 'first', toTen, rest: f.a - toTen };
-  }
-  const toTen = toTenFor(f.a);
-  return { split: 'second', toTen, rest: f.b - toTen };
-}
-
 export interface BuildArgs {
   readonly skill: SkillId;
   readonly stage: Stage;
@@ -428,7 +403,6 @@ export function buildQuestion(args: BuildArgs): QuestionSpec {
     equation: stage === 'missing' ? 'missing-part' : stage === 'numerals' ? 'numerals' : 'none',
     expected: expectedFor(fact, stage),
     needsHearing: needsHearing(stage),
-    makeTen: makeTenFor(fact),
   };
 }
 

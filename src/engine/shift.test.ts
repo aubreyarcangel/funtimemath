@@ -66,7 +66,6 @@ describe('shifting a ten: the skill', () => {
         // After the shift, always both parts: the tens less a ten, then the ones and a ten.
         expect(q.expected.slice(-2), `${stage} ${f.n}`).toEqual([f.n - (f.n % 10) - 10, (f.n % 10) + 10]);
         expect(q.itemKey).toBe(`shift-ten:${f.n}`);
-        expect(q.makeTen).toBeNull();
       }
     }
     const q = buildQuestion({ skill: SHIFT, stage: 'counters', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 });

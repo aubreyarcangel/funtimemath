@@ -99,7 +99,7 @@ describe('its facts', () => {
 describe('each stage', () => {
   const q = (stage: Stage) => buildQuestion({ skill: ID, stage, fact: fact(25, 6), flashMs: 3000 });
   it('counters shows the tens and ones and asks how many are left; blank asks it heard; numerals asks it; missing asks the number taken', () => {
-    expect(q('counters')).toMatchObject({ itemKey: 'subtract-across:25-6', frame: 'tens-and-ones', showCounters: true, flashMs: null, equation: 'none', expected: [19], needsHearing: false, makeTen: null });
+    expect(q('counters')).toMatchObject({ itemKey: 'subtract-across:25-6', frame: 'tens-and-ones', showCounters: true, flashMs: null, equation: 'none', expected: [19], needsHearing: false });
     expect(q('blank')).toMatchObject({ frame: 'tens-and-ones', showCounters: false, flashMs: null, equation: 'none', expected: [19], needsHearing: true });
     expect(q('numerals')).toMatchObject({ frame: null, showCounters: false, equation: 'numerals', expected: [19], needsHearing: false });
     expect(q('missing')).toMatchObject({ frame: null, showCounters: false, equation: 'missing-part', expected: [6], needsHearing: false });

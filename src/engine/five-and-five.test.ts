@@ -87,7 +87,7 @@ describe('adding across 10 with five and five: the skill and when it opens', () 
     }
   });
 
-  it('once open it is the session\'s focus; each question asks one way only, and five and five never moves a part', () => {
+  it('once open it is the session\'s focus; each question asks one way only, five and five’s facts its own (that nothing moves is the game’s: games/make-ten-mover/five-and-five.test.ts)', () => {
     const s = passAllGates(sparkleOtherWay(), OTHER, SUPPORT, NOW);
     let asked = 0;
     for (let seed = 1; seed <= 30; seed++) {
@@ -98,7 +98,6 @@ describe('adding across 10 with five and five: the skill and when it opens', () 
         if (q.skill === FIVES) {
           asked++;
           expect(q.fact).toMatchObject({ kind: 'add', split: 'fives' });
-          expect(q.makeTen).toBeNull();
         } else if (q.skill === OTHER) expect(q.fact).toMatchObject({ split: 'first' });
         else if (q.fact.kind === 'add') expect((q.fact as AddFact).split).toBeUndefined();
       }
@@ -154,7 +153,7 @@ describe('adding across 10 with five and five: which facts it asks', () => {
     expect(q('numerals').expected).toEqual([15]);
     // 9 + ☐ = 15, as the first way asks 8 + ☐ = 14.
     expect(q('missing').expected).toEqual([6]);
-    for (const stage of SUPPORT) expect(q(stage).makeTen, stage).toBeNull();
+    // Nothing moves (no part fills a ten): the game's steps, games/make-ten-mover/five-and-five.test.ts.
     expect(q('counters').itemKey).toBe('add:9+6:fives');
     // 6 + 6: the bottom rows hold 1 and 1.
     expect(buildQuestion({ skill: FIVES, stage: 'counters', fact: { kind: 'add', a: 6, b: 6, split: 'fives' }, flashMs: 3000 }).expected).toEqual([2, 12]);

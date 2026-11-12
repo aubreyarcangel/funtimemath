@@ -20,7 +20,6 @@ function spec(over: Partial<QuestionSpec>): QuestionSpec {
     equation: 'none',
     expected: [7, 3],
     needsHearing: false,
-    makeTen: null,
     ...over,
   };
 }

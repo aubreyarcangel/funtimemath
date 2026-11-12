@@ -112,10 +112,8 @@ describe('adding across 10 the other way: the skill and when it opens', () => {
         if (q.skill === OTHER) {
           asked++;
           expect(q.fact).toMatchObject({ kind: 'add', split: 'first' });
-          expect(q.makeTen?.split).toBe('first');
         } else if (q.fact.kind === 'add') {
           expect((q.fact as AddFact).split).toBeUndefined();
-          expect(q.makeTen?.split).toBe('second');
         }
       }
     }
@@ -187,10 +185,10 @@ describe('adding across 10 the other way: which facts it asks', () => {
     expect(q('numerals').expected).toEqual([15]);
     // ☐ + 6 = 15: the number broken is the one asked, as 8 + ☐ = 14 asks the 6 the first way breaks.
     expect(q('missing').expected).toEqual([9]);
-    for (const stage of SUPPORT) expect(q(stage).makeTen, stage).toEqual({ split: 'first', toTen: 4, rest: 5 });
+    // 9 as 4 and 5: the picture's split (src/pictures/make-ten.test.ts) and the game's work (games/make-ten-mover/other-way.test.ts).
     expect(q('counters').itemKey).toBe('add:9+6:split-first');
     // The first way's 8 + 6 is as before.
-    expect(buildQuestion({ skill: FIRST, stage: 'counters', fact: { kind: 'add', a: 8, b: 6 }, flashMs: 3000 }).makeTen).toEqual({ split: 'second', toTen: 2, rest: 4 });
+    expect(buildQuestion({ skill: FIRST, stage: 'counters', fact: { kind: 'add', a: 8, b: 6 }, flashMs: 3000 }).expected).toEqual([2, 14]);
   });
 });
 

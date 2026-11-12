@@ -243,6 +243,8 @@ describe('five and five: what it can present', () => {
         const q = buildQuestion({ skill: SKILL, stage, fact: f, flashMs: 3000 });
         expect(canPresent(q), `${q.itemKey} ${stage}`).toBe(true);
         expect(() => present(runner(q))).not.toThrow();
+        // Nothing moves: no part fills a ten, so no step comes between the parts.
+        for (const part of q.expected.keys()) expect(partSteps(q, part), `${q.itemKey} ${stage} ${part}`).toEqual([]);
       }
     }
   });

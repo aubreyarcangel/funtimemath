@@ -7,10 +7,22 @@
  * ran through the frame's second row and a column read as one chain.
  *
  * A strip is the skill's frame laid in one row: 5 boxes within 5 (the five
- * frame, which already is one row), 10 within 10 and 20 within 20. Each five
- * is its own board, the boxes in render.ts's wells, with a gap after every
- * five and a wider gap after ten, so a child still reads five and five (R40,
- * R44; his grade 1 sheet marks five the same way). Empty boxes stay in view.
+ * frame, which already is one row), 10 within 10 and 20 within 20. The rule
+ * the owner accepted on 2026-11-12: each number is one unbroken shape, and
+ * what separates the two numbers is always clearly stronger than anything
+ * that marks five or ten inside a number (with fives as separate boards, ten
+ * over ten read as a grid of four frames). So each number is one board round
+ * all its boxes (render.ts's board and wells), never broken. Five is marked
+ * inside it, a little extra space after the fifth box (and the fifteenth)
+ * and a light dashed divider that stays clear of the outline, so a child
+ * still reads five and five (R40, R44). In a strip of 20, ten has more extra
+ * space and one heavier dashed line in the frame's ink, with flat dash ends,
+ * that runs straight down through both strips and the gap between them and
+ * ends just outside their outlines; the marks of a strip of 20 are drawn
+ * heavier because it is drawn at about half the scale. The gap between the
+ * strips is at least twice the widest gap inside a strip (tested). The line
+ * at ten and the dividers are the same whatever the numbers. Empty boxes
+ * stay in view.
  * Counters fill left to right in the shared ones colour; where a strip holds
  * 20, a full first ten is in the tens colour on both strips, so 10 over 14
  * matches a ten to a ten (the shared frame layout draws exactly 10 in the
@@ -29,18 +41,29 @@ import { FRAME_LINE, ONES_COLOUR, TENS_COLOUR, board, counter, well } from './re
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
-const PAD = 6;
-/** Between two fives of one strip. */
-const FIVE_GAP = 30;
-/** Between two tens of a strip of 20: wider, so the tens read as tens. */
-const TEN_GAP = 80;
-/** Between the top strip and the bottom strip: what the matching lines cross. */
-const ROW_GAP = 40;
+/** Left and right of the boards. */
+const PAD_X = 6;
+/** Above and below the boards: room for the line at ten, which runs a little past them. */
+const PAD_Y = 18;
+/** Extra space at five, beyond the 16 between two neighbouring wells. */
+const FIVE_EXTRA = 14;
+/** Extra space at ten, in a strip of 20: more than at five, so the tens read as tens. */
+const TEN_EXTRA = 34;
+/**
+ * Board edge to board edge between the top strip and the bottom strip, for each strip length: what the
+ * matching lines cross. It is at least twice the widest gap inside a strip (tested), so what separates
+ * the two numbers is always clearly stronger than what marks five or ten inside one.
+ */
+const STRIP_GAP: Readonly<Record<number, number>> = { 5: 44, 10: 64, 20: 104 };
 /** The joining lines: a quiet slate. */
 export const MATCH_LINE = '#5b6a8c';
 /** The ring round an extra: the frame's ink, never the ones colour's "how many more" outline. */
 export const RING_COLOUR = FRAME_LINE;
 const RADIUS = CELL * 0.36;
+/** The divider at five: a light dashed line inside the board. */
+export const FIVE_MARK = '#7d89a8';
+/** How far the line at ten runs past the boards' outlines (from the outline's centre), above and below. */
+const TEN_OVERHANG = 12;
 
 /** How many boxes a strip has for each skill's frame. */
 const BOXES: Readonly<Record<PictureKind, number>> = { 'five-frame': 5, 'ten-frame': 10, 'two-ten-frames': 20 };
@@ -49,16 +72,19 @@ const BOXES: Readonly<Record<PictureKind, number>> = { 'five-frame': 5, 'ten-fra
 function boxX(i: number): number {
   const five = Math.floor(i / 5);
   const tens = Math.floor(five / 2);
-  return PAD + i * CELL + (five - tens) * FIVE_GAP + tens * TEN_GAP;
+  return PAD_X + i * CELL + (five - tens) * FIVE_EXTRA + tens * TEN_EXTRA;
 }
 
 function geometry(kind: PictureKind) {
   const n = BOXES[kind];
+  const gap = STRIP_GAP[n]!;
   return {
-    width: boxX(n - 1) + CELL + PAD,
-    height: 2 * PAD + 2 * CELL + ROW_GAP,
+    width: boxX(n - 1) + CELL + PAD_X,
+    height: 2 * PAD_Y + 2 * CELL + gap,
     /** From a box in the top strip to the one straight beneath it. */
-    rowStep: CELL + ROW_GAP,
+    rowStep: CELL + gap,
+    /** Board edge to board edge between the two strips. */
+    gap,
   };
 }
 
@@ -68,6 +94,11 @@ export const COMPARE_GEOMETRY: Readonly<Record<PictureKind, ReturnType<typeof ge
   'ten-frame': geometry('ten-frame'),
   'two-ten-frames': geometry('two-ten-frames'),
 };
+
+/** The middle of the space before box `i` (a multiple of five). */
+function markX(i: number): number {
+  return (boxX(i - 1) + CELL + boxX(i)) / 2;
+}
 
 export type StripCell = 'one' | 'ten' | 'empty';
 
@@ -127,15 +158,36 @@ export function renderCompare(doc: Document, layout: CompareLayout, options: Com
   const svg = el(doc, 'svg', { viewBox: `0 0 ${g.width} ${g.height}`, role: 'img', class: 'frames compare' });
   svg.setAttribute('aria-hidden', 'true');
   const rows = [
-    { name: 'top' as const, y: PAD, strip: layout.top },
-    { name: 'bottom' as const, y: PAD + g.rowStep, strip: layout.bottom },
+    { name: 'top' as const, y: PAD_Y, strip: layout.top },
+    { name: 'bottom' as const, y: PAD_Y + g.rowStep, strip: layout.bottom },
   ];
+  /** A strip of 20 is drawn at about half the scale of a strip of 10, so its marks are drawn heavier to stay as visible. */
+  const heavier = layout.boxes === 20 ? 1.6 : 1;
   const groups = rows.map(({ name, y }) => {
     const boxes = el(doc, 'g', { 'data-boxes': name });
-    for (let f = 0; f < layout.boxes; f += 5) boxes.appendChild(board(doc, boxX(f), y, 5 * CELL, CELL));
+    boxes.appendChild(board(doc, PAD_X, y, g.width - 2 * PAD_X, CELL));
     for (let i = 0; i < layout.boxes; i++) boxes.appendChild(well(doc, boxX(i), y, CELL));
+    for (const m of [5, 15].filter((m) => m < layout.boxes)) {
+      boxes.appendChild(
+        el(doc, 'line', {
+          'data-mark': 'five', x1: markX(m), x2: markX(m), y1: y + 14, y2: y + CELL - 14,
+          stroke: FIVE_MARK, 'stroke-width': 4 * heavier, 'stroke-dasharray': '9 8', 'stroke-linecap': 'round',
+        }),
+      );
+    }
     return boxes;
   });
+  // Ten, in a strip of 20 only: one line through both strips and the gap between them, ending just outside
+  // the outlines. Flat dash ends, so its dashes stay apart at this scale.
+  const through = el(doc, 'g', { 'data-through': '' });
+  if (layout.boxes === 20) {
+    through.appendChild(
+      el(doc, 'line', {
+        'data-mark': 'ten', x1: markX(10), x2: markX(10), y1: rows[0]!.y - TEN_OVERHANG, y2: rows[1]!.y + CELL + TEN_OVERHANG,
+        stroke: FRAME_LINE, 'stroke-width': 7 * heavier, 'stroke-dasharray': '16 9', 'stroke-linecap': 'butt',
+      }),
+    );
+  }
   const centre = (i: number, y: number) => ({ x: boxX(i) + CELL / 2, y: y + CELL / 2 });
   const lines = el(doc, 'g', { 'data-lines': '' });
   const rings = el(doc, 'g', { 'data-rings': '' });
@@ -162,6 +214,6 @@ export function renderCompare(doc: Document, layout: CompareLayout, options: Com
     });
     return grp;
   });
-  svg.append(...groups, lines, ...counters, rings);
+  svg.append(...groups, through, lines, ...counters, rings);
   return svg;
 }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMPARE_GEOMETRY, layoutCompare, renderCompare } from './compare';
 import { layoutFrame } from './layout';
-import { ONES_COLOUR, TENS_COLOUR, renderFrames } from './render';
+import { FRAME_LINE, ONES_COLOUR, TENS_COLOUR, renderFrames } from './render';
 import { layoutSplit, renderSplit } from './split';
 
 const counters = (svg: SVGSVGElement, row: 'top' | 'bottom') => [...svg.querySelectorAll(`[data-row="${row}"] [data-cell]`)];
@@ -28,12 +28,19 @@ describe('the comparing picture: each number one strip, a gap after five, one st
     expect(() => layoutCompare('ten-frame', 3, 2.5)).toThrow(RangeError);
   });
 
-  it('draws every box of both strips, the empty ones too, in groups of five: one board per five', () => {
+  it('draws every box of both strips, the empty ones too, and each number as one unbroken board round all its boxes (owner, 2026-11-12)', () => {
     for (const [kind, n] of [['five-frame', 5], ['ten-frame', 10], ['two-ten-frames', 20]] as const) {
       const svg = renderCompare(document, layoutCompare(kind, 1, 2), { matched: false });
-      expect(boxes(svg, 'top'), kind).toHaveLength(n);
-      expect(boxes(svg, 'bottom'), kind).toHaveLength(n);
-      expect(svg.querySelectorAll('[data-boxes] > rect:not([data-box])'), kind).toHaveLength((2 * n) / 5);
+      for (const row of ['top', 'bottom'] as const) {
+        expect(boxes(svg, row), kind).toHaveLength(n);
+        const outlines = [...svg.querySelectorAll(`[data-boxes="${row}"] > rect:not([data-box])`)];
+        expect(outlines, `${kind} ${row}`).toHaveLength(1);
+        const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((a) => Number(outlines[0]!.getAttribute(a)));
+        for (const b of boxes(svg, row)) {
+          const [bx, by, bw, bh] = ['x', 'y', 'width', 'height'].map((a) => Number(b.getAttribute(a)));
+          expect(bx! >= x! && bx! + bw! <= x! + w! && by! >= y! && by! + bh! <= y! + h!, `${kind} ${row}: a box outside its board`).toBe(true);
+        }
+      }
     }
   });
 
@@ -58,6 +65,98 @@ describe('the comparing picture: each number one strip, a gap after five, one st
     expect(steps[9]).toBeGreaterThan(steps[4]!); // after ten
     expect(steps[14]).toBe(steps[4]); // after fifteen
     expect(steps.filter((s, i) => ![4, 9, 14].includes(i)).every((s) => s === plain)).toBe(true);
+  });
+
+  it('the gap between the two strips is at least twice the widest gap inside a strip, ink to ink, for every strip length (owner, 2026-11-12)', () => {
+    const edges = (r: Element) => {
+      const [x, y, w, h, sw] = ['x', 'y', 'width', 'height', 'stroke-width'].map((a) => Number(r.getAttribute(a)));
+      return { left: x! - sw! / 2, right: x! + w! + sw! / 2, top: y! - sw! / 2, bottom: y! + h! + sw! / 2 };
+    };
+    for (const kind of ['five-frame', 'ten-frame', 'two-ten-frames'] as const) {
+      const svg = renderCompare(document, layoutCompare(kind, 1, 1), { matched: false });
+      const top = edges(svg.querySelector('[data-boxes="top"] > rect:not([data-box])')!);
+      const bottom = edges(svg.querySelector('[data-boxes="bottom"] > rect:not([data-box])')!);
+      const between = bottom.top - top.bottom;
+      const wells = boxes(svg, 'top').map(edges);
+      const widest = Math.max(...wells.slice(1).map((w, i) => w.left - wells[i]!.right));
+      expect(widest, kind).toBeGreaterThan(0);
+      expect(between, `${kind}: ${between} between the strips, ${widest} inside one`).toBeGreaterThanOrEqual(2 * widest);
+    }
+  });
+
+  it('marks five inside the board: a light dashed divider in the space after the fifth (and fifteenth) box, not touching the outline', () => {
+    const width = (kind: 'ten-frame' | 'two-ten-frames') => {
+      const svg = renderCompare(document, layoutCompare(kind, 1, 1), { matched: false });
+      return Number(svg.querySelector('[data-mark="five"]')!.getAttribute('stroke-width'));
+    };
+    for (const [kind, at] of [['five-frame', []], ['ten-frame', [5]], ['two-ten-frames', [5, 15]]] as const) {
+      const svg = renderCompare(document, layoutCompare(kind, 1, 1), { matched: false });
+      for (const row of ['top', 'bottom'] as const) {
+        const marks = [...svg.querySelectorAll(`[data-boxes="${row}"] [data-mark="five"]`)];
+        expect(marks, `${kind} ${row}`).toHaveLength(at.length);
+        const outline = svg.querySelector(`[data-boxes="${row}"] > rect:not([data-box])`)!;
+        const [oy, oh, osw] = ['y', 'height', 'stroke-width'].map((a) => Number(outline.getAttribute(a)));
+        const wells = boxes(svg, row);
+        marks.forEach((m, j) => {
+          const before = wells[at[j]! - 1]!;
+          const after = wells[at[j]!]!;
+          const mid = (Number(before.getAttribute('x')) + Number(before.getAttribute('width')) + Number(after.getAttribute('x'))) / 2;
+          expect(Number(m.getAttribute('x1')), kind).toBe(mid);
+          expect(m.getAttribute('x2')).toBe(m.getAttribute('x1'));
+          const half = Number(m.getAttribute('stroke-width')) / 2;
+          expect(Math.min(Number(m.getAttribute('y1')), Number(m.getAttribute('y2'))) - half, 'clear of the outline').toBeGreaterThan(oy! + osw! / 2);
+          expect(Math.max(Number(m.getAttribute('y1')), Number(m.getAttribute('y2'))) + half, 'clear of the outline').toBeLessThan(oy! + oh! - osw! / 2);
+          expect(m.getAttribute('stroke-dasharray'), 'dashed').toMatch(/^\d/);
+          expect(m.getAttribute('stroke'), 'light, not the frame ink').not.toBe(FRAME_LINE);
+        });
+      }
+    }
+    // The strip of 20 is drawn at about half the scale, so its marks are drawn heavier.
+    expect(width('two-ten-frames')).toBeGreaterThan(width('ten-frame'));
+  });
+
+  it('marks ten, in a strip of 20 only, with one heavier dashed line straight down through both strips and the gap, ending just outside the outlines', () => {
+    for (const kind of ['five-frame', 'ten-frame'] as const) {
+      expect(renderCompare(document, layoutCompare(kind, 2, 1), { matched: false }).querySelectorAll('[data-mark="ten"]'), kind).toHaveLength(0);
+    }
+    const svg = renderCompare(document, layoutCompare('two-ten-frames', 13, 9), { matched: false });
+    const tens = [...svg.querySelectorAll('[data-mark="ten"]')];
+    expect(tens).toHaveLength(1);
+    const ten = tens[0]!;
+    const wells = boxes(svg, 'top');
+    const mid = (Number(wells[9]!.getAttribute('x')) + Number(wells[9]!.getAttribute('width')) + Number(wells[10]!.getAttribute('x'))) / 2;
+    expect(Number(ten.getAttribute('x1'))).toBe(mid);
+    expect(ten.getAttribute('x2')).toBe(ten.getAttribute('x1'));
+    const outline = (row: string) => {
+      const r = svg.querySelector(`[data-boxes="${row}"] > rect:not([data-box])`)!;
+      const [y, h, sw] = ['y', 'height', 'stroke-width'].map((a) => Number(r.getAttribute(a)));
+      return { top: y! - sw! / 2, bottom: y! + h! + sw! / 2 };
+    };
+    const y1 = Number(ten.getAttribute('y1'));
+    const y2 = Number(ten.getAttribute('y2'));
+    // Just outside the outlines (the shorter line, the owner's choice), not out to the panel's lanes.
+    expect(y1).toBeLessThan(outline('top').top);
+    expect(outline('top').top - y1).toBeLessThanOrEqual(12);
+    expect(y2).toBeGreaterThan(outline('bottom').bottom);
+    expect(y2 - outline('bottom').bottom).toBeLessThanOrEqual(12);
+    expect(ten.getAttribute('stroke')).toBe(FRAME_LINE);
+    expect(ten.getAttribute('stroke-linecap')).toBe('butt');
+    expect(ten.getAttribute('stroke-dasharray')).toMatch(/^\d/);
+    const five = svg.querySelector('[data-mark="five"]')!;
+    expect(Number(ten.getAttribute('stroke-width'))).toBeGreaterThan(Number(five.getAttribute('stroke-width')));
+    // It replaces any tick at ten: nothing else is drawn in the space at ten, and no mark is solid.
+    const all = [...svg.querySelectorAll('line')];
+    expect(all.filter((l) => l.getAttribute('x1') === String(mid))).toEqual([ten]);
+    expect(all.every((l) => /^\d/.test(l.getAttribute('stroke-dasharray') ?? ''))).toBe(true);
+  });
+
+  it('wider space at ten than at five, in a strip of 20', () => {
+    const svg = renderCompare(document, layoutCompare('two-ten-frames', 1, 1), { matched: false });
+    const w = boxes(svg, 'top');
+    const space = (i: number) => Number(w[i]!.getAttribute('x')) - Number(w[i - 1]!.getAttribute('x')) - Number(w[i - 1]!.getAttribute('width'));
+    expect(space(10)).toBeGreaterThan(space(5));
+    expect(space(5)).toBeGreaterThan(space(1));
+    expect(space(15)).toBe(space(5));
   });
 
   it('fills left to right, the counters in their boxes, in the shared colours; a full first ten in the tens colour when the strip holds 20', () => {
@@ -89,7 +188,7 @@ describe('the comparing picture: each number one strip, a gap after five, one st
 
   it('as asked, holds no line and no ring: the matching is not drawn before an answer', () => {
     const svg = renderCompare(document, layoutCompare('ten-frame', 4, 7), { matched: false });
-    expect(svg.querySelectorAll('line, [data-ring]')).toHaveLength(0);
+    expect(svg.querySelectorAll('[data-lines] line, line:not([data-mark]), [data-ring]')).toHaveLength(0);
     expect(svg.querySelector('[data-lines]')!.childNodes).toHaveLength(0);
     expect(svg.querySelector('[data-rings]')!.childNodes).toHaveLength(0);
   });

@@ -4,7 +4,7 @@ import { dueChecks } from './checks';
 import { DEFAULTS } from './config';
 import { unlockedGames } from './plan';
 import { getSkill, skillsForGrade } from './skills';
-import { createChildState, setGrade, type ChildState } from './state';
+import { createChildState, placementTrackStage, setGrade, type ChildState } from './state';
 import { at, miss, ok, passGate, play } from './test-helpers';
 import type { SkillId } from './skills';
 
@@ -37,7 +37,7 @@ describe('grade 1 placement of the kindergarten skills', () => {
   });
 
   it('only games holding a kindergarten skill are open before placement', () => {
-    expect(unlockedGames(fresh)).toEqual(['flash-frame', 'bond-builder']);
+    expect(unlockedGames(fresh)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
   });
 
   it('passing placement passes the support stages and runs one check track on the missing stage', () => {
@@ -61,7 +61,9 @@ describe('grade 1 placement of the kindergarten skills', () => {
     for (const def of skillsForGrade('K')) s = play(s, def.id, 'counters', ok(4), NOW, 'placement').state;
     const due = dueChecks(s, at(2026, 11, 11));
     expect(due).toHaveLength(skillsForGrade('K').length);
-    expect(due.every((d) => d.stage === 'missing')).toBe(true);
+    // On the missing stage; a skill without one (comparing: counters only) on its last support stage.
+    expect(due.every((d) => d.stage === placementTrackStage(getSkill(d.skill)))).toBe(true);
+    expect(due.filter((d) => d.stage !== 'missing').map((d) => d.skill)).toEqual(['k-compare-to-5', 'k-compare-to-10']);
   });
 
   it('three passed track checks master every support stage of the placed skill', () => {

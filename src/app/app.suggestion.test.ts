@@ -7,7 +7,7 @@ import { click, mountApp, passCounters } from './test-support';
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const KEY = 'funtimemath:profile:rex';
 
-/** Rex with Flash frame and Bond builder open, neither played: the highlight starts on Flash frame (game order). */
+/** Rex with Flash frame, Bond builder and Match maker open, none played: the highlight starts on Flash frame (game order). */
 function open() {
   const storage = createMemoryStorage();
   storage.setItem(KEY, serialize(passCounters(createChildState('rex'), 'k-see-to-5', NOW)));
@@ -51,14 +51,17 @@ describe('the hub highlight through real sessions', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('moves to the other game after each finished session', async () => {
+  it('moves to the next game after each finished session', async () => {
     const { root, storage } = open();
     expect(highlighted(root)).toEqual(['flash-frame']);
     await wholeSession(root, 'flash-frame');
     expect(deserialize(storage.getItem(KEY)!).lastPlayedDay).toHaveProperty('flash-frame');
     expect(highlighted(root)).toEqual(['bond-builder']);
     await wholeSession(root, 'bond-builder');
-    // Both played today: a tie goes to game order.
+    // Match maker opened with Bond builder and has never been played.
+    expect(highlighted(root)).toEqual(['match-maker']);
+    await wholeSession(root, 'match-maker');
+    // All played today: a tie goes to game order.
     expect(highlighted(root)).toEqual(['flash-frame']);
   });
 
@@ -66,8 +69,11 @@ describe('the hub highlight through real sessions', () => {
     const { root, storage } = open();
     expect(highlighted(root)).toEqual(['flash-frame']);
     click(tile(root, 'flash-frame'));
-    await playOn(root, 6);
+    // Far enough that answers are recorded (and saved), not far enough to finish: so a played day
+    // wrongly recorded on an answer, not on a finished session, would show here.
+    await playOn(root, 40);
     expect(root.querySelector('.session')).not.toBeNull();
+    expect(deserialize(storage.getItem(KEY)!).skills['k-see-to-5']!.stages.counters!.scoredAnswers).toBeGreaterThan(0);
     click(root.querySelector('.session .topbar .icon-btn'));
     expect(root.querySelector('.hub')).not.toBeNull();
     expect(deserialize(storage.getItem(KEY)!).lastPlayedDay).toEqual({});

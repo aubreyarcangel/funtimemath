@@ -16,7 +16,9 @@ Status: settled. Nothing is built. Words in **bold** are defined in [CONTEXT.md]
 2. **Bond builder**: split a total into two parts in several ways, including equal groups, with predict-then-check.
 3. **Make-ten mover**: move part of one number to fill a ten, then name the total. Sums past 10 are grade 1 only.
 
-Kindergarten gets the first two, plus teen numbers as "10 and n".
+Added after the first release (issue #14, owner decisions 2026-11-11 and 2026-11-12): **Match maker**, comparing two numbers box over box: are they the same, or which has more (or fewer), then how many more (or fewer). Kindergarten within 5 and within 10, grade 1 within 20; counters stage only ([teaching/match-maker.md](teaching/match-maker.md)).
+
+Kindergarten gets the first two, plus teen numbers as "10 and n", and Match maker.
 
 ### Later
 
@@ -66,6 +68,7 @@ There is one **skill model** per child across all games; games are views onto th
 4. Split totals to 5, then to 10, into two parts in several ways (speed stage only within 5).
 5. See teen numbers as "10 and n".
 6. See quantities from 21 to 50, then from 51 to 100, at a glance on ten frames, as tens and ones (owner decision, 2026-11-11). Their flash steps down to 1 second, not shorter (his 1 second by the end of kindergarten, rules R95, R116).
+7. Compare two numbers within 5, then within 10: are they the same, which has more or fewer, and how many (Match maker).
 
 ### Skill map: grade 1 (Sparkle)
 
@@ -76,7 +79,8 @@ There is one **skill model** per child across all games; games are views onto th
 5. Subtract across 10 three ways: take to ten, take from ten, find the missing part.
 6. How many more to the next ten within 100 (65 needs 5).
 7. Add a single digit across the next ten within 100 (87 + 7, 65 + 8).
-8. Subtract a single digit across a ten within 100 by taking to the ten first (25 − 6: take 5, then 1). The other two subtracting methods within 100 are not built.
+8. Compare two numbers within 20 on two ten frames each: are they the same, which has more or fewer, and how many (Match maker).
+9. Subtract a single digit across a ten within 100 by taking to the ten first (25 − 6: take 5, then 1). The other two subtracting methods within 100 are not built.
 
 ## 3. What the child experiences
 
@@ -121,7 +125,7 @@ Modelled on what the children love in the earlier Rainbow Dragon game: a creatur
 
 ## 4. Games and the skill model
 
-Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md), [Bond builder](teaching/bond-builder.md), [Make-ten mover](teaching/make-ten-mover.md).
+Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md), [Bond builder](teaching/bond-builder.md), [Make-ten mover](teaching/make-ten-mover.md), [Match maker](teaching/match-maker.md).
 
 ## 5. Adult side
 

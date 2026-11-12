@@ -91,8 +91,15 @@ export interface PlacementRecord {
   readonly track: PlacementTrack | null;
 }
 
-/** The stage a placed skill's delayed checks run on. */
-export const PLACEMENT_TRACK_STAGE = 'missing' satisfies Stage;
+/**
+ * The stage a placed skill's delayed checks run on: `missing`, or, for a skill
+ * without it (comparing has counters only), its last support stage.
+ */
+export function placementTrackStage(def: SkillDef): Stage {
+  if (def.stages.includes('missing')) return 'missing';
+  const support = def.stages.filter((st) => st !== 'fast');
+  return support[support.length - 1] as Stage;
+}
 
 export interface SkillRecord {
   readonly stages: Readonly<Partial<Record<Stage, StageRecord>>>;

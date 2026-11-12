@@ -9,7 +9,7 @@ import { GAMES, STAGES, getSkill, isSkillId, type GameId, type SkillId, type Sta
 import { settlePlacement } from './record';
 import {
   CURRENT_VERSION,
-  PLACEMENT_TRACK_STAGE,
+  placementTrackStage,
   ensureSkills,
   isProfileId,
   newStageRecord,
@@ -152,7 +152,7 @@ function normaliseSkill(id: SkillId, raw: unknown): SkillRecord | null {
     const rec = normaliseStage(rawStages[stage], `${id}/${stage}`);
     // awaitingChecks needs a gate day to schedule checks from. The support stages
     // that follow a placement's check track legitimately have none.
-    const followsTrack = onTrack && stage !== PLACEMENT_TRACK_STAGE && stage !== 'fast';
+    const followsTrack = onTrack && stage !== placementTrackStage(getSkill(id)) && stage !== 'fast';
     stages[stage] =
       rec.status === 'awaitingChecks' && rec.gatePassedDay === null && !followsTrack
         ? { ...rec, status: 'practice', checksPassed: 0, checkProgress: null }

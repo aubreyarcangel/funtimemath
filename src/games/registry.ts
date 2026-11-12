@@ -13,6 +13,7 @@ import type { Utterance } from '../voice';
 import { bondBuilder } from './bond-builder';
 import { flashFrame } from './flash-frame';
 import { makeTenMover } from './make-ten-mover';
+import { matchMaker } from './match-maker';
 import type { Decor } from './shared/view';
 
 /**
@@ -56,7 +57,7 @@ export interface GameModule {
 }
 
 /** Every game with a module, built or still being built. */
-export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover];
+export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover, matchMaker];
 
 /**
  * Games still being built: they can present only some of their skills. None

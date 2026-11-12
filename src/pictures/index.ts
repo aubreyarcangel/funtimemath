@@ -12,3 +12,4 @@ export { layoutFramesTo100, type FramesTo100Layout } from './frames-to-100';
 export { FRAMES_TO_100_GEOMETRY, renderFramesTo100 } from './frames-to-100-render';
 export { isTakeWithin100, layoutTakeWithin100, type TakeWithin100Group, type TakeWithin100Layout, type TakeWithin100Scene } from './take-within-100';
 export { TAKE_WITHIN_100_GEOMETRY, renderTakeWithin100, type TakeWithin100State } from './take-within-100-render';
+export { COMPARE_GEOMETRY, layoutCompare, renderCompare, type CompareLayout, type CompareOptions, type StripLayout } from './compare';

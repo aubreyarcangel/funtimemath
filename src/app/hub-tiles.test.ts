@@ -164,7 +164,7 @@ describe('the hub’s tiles', () => {
   it('each is a place in the child’s world, in the game’s colour, with the game’s name as its one name', () => {
     const { root } = hubOf('sparkle', sparkleWithMakeTen());
     const tiles = tilesOf(root);
-    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover']);
+    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker']);
     for (const t of tiles) {
       const g = gameModule(t.dataset.game as never)!;
       const name = nameOf(g.id);

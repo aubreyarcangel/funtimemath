@@ -3,7 +3,9 @@
  * tile under the game's own sky. Flash frame is a castle tower with a round
  * window and a spyglass peeking out; Bond builder is a rainbow bridge from one
  * cloud to another; Make-ten mover is a striped balloon taking three friends
- * over. Three silhouettes: a tall tower, a wide arch and a round balloon.
+ * over; Match maker is a pond crossed by two rows of stepping stones, one
+ * under the other, the bottom row one stone longer. Four silhouettes: a tall
+ * tower, a wide arch, a round balloon and two rows.
  * Original art in the world's bold-sticker style: flat fills, ink outlines.
  */
 import { placeSvg } from './places';
@@ -63,4 +65,19 @@ const balloon: Place = (sky) =>
      <path d="M130 172H170C176 172 176 174 176 178V196C176 200 176 202 170 202H130C124 202 124 200 124 196V178C124 174 124 172 130 172Z" ${line('#c9864f')}/>`,
   );
 
-export const unicornPlaces = { 'flash-frame': tower, 'bond-builder': rainbowBridge, 'make-ten-mover': balloon } as const;
+/** Match maker: a pond crossed by two rows of round stepping stones, a row over a row, one extra at the end. */
+const steppingStones: Place = (sky) => {
+  const stone = (x: number, y: number) => `<ellipse cx="${x}" cy="${y}" rx="18" ry="11" ${line('#f3e8ff')}/><ellipse cx="${x - 6}" cy="${y - 3}" rx="6" ry="2.5" fill="#ffffff"/>`;
+  const row = (y: number, count: number) => Array.from({ length: count }, (_, i) => stone(62 + i * 44, y)).join('');
+  return placeSvg(
+    'stepping-stones',
+    `<rect width="300" height="250" fill="${sky}"/>
+     ${cloud(240, 60)}
+     <path d="M-10 96C60 84 240 84 310 94V260H-10Z" ${line(MEADOW)}/>
+     <path d="M14 250C8 170 40 108 150 104C260 108 292 170 286 250Z" ${line('#9fe2ff')}/>
+     ${row(132, 4)}${row(174, 5)}
+     <path d="M30 206q12-6 24 0M244 210q12-6 24 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`,
+  );
+};
+
+export const unicornPlaces = { 'flash-frame': tower, 'bond-builder': rainbowBridge, 'make-ten-mover': balloon, 'match-maker': steppingStones } as const;

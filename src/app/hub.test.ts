@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createChildState, finishSession, planSession, recordAnswer, seededRng, skillsForGrade, unlockedGames, type ChildState, type GameId, type SkillId } from '../engine';
+import { GAMES, createChildState, finishSession, planSession, recordAnswer, seededRng, skillsForGrade, unlockedGames, type ChildState, type GameId, type SkillId } from '../engine';
 import { hubGames } from './hub';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
@@ -59,7 +59,7 @@ describe('a grade 1 child who fails every placement (engine.md, Interpretation 3
     }
     return s;
   }
-  const all: GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover'];
+  const all: GameId[] = [...GAMES];
 
   it('starts as a new kindergarten child does: Flash frame only, practising k-see-to-5 counters', () => {
     const s = failEveryPlacement();
@@ -71,10 +71,10 @@ describe('a grade 1 child who fails every placement (engine.md, Interpretation 3
     expect([...asked]).toEqual(['k-see-to-5/counters/practice']);
   });
 
-  it('Bond builder opens once k-see-to-5 passes counters', () => {
+  it('Bond builder (and Match maker, comparing within 5) opens once k-see-to-5 passes counters', () => {
     const s = passCounters(failEveryPlacement(), 'k-see-to-5');
-    expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
-    expect(hubGames(s, NOW, all).games).toEqual(['flash-frame', 'bond-builder']);
+    expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
+    expect(hubGames(s, NOW, all).games).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
     expect(s.skills['k-join-to-5']!.stages.counters!.status).toBe('practice');
   });
 });

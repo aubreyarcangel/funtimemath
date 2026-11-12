@@ -51,7 +51,27 @@ export type Fact =
    * a − single digit b across a ten within 100, by taking to the ten first (rules R81): 25 − 6, the
    * 5 ones to reach 20, then 1 from the ten.
    */
-  | { readonly kind: 'subtract-across'; readonly a: number; readonly b: number };
+  | { readonly kind: 'subtract-across'; readonly a: number; readonly b: number }
+  /**
+   * Two quantities, one above the other: are they the same, or which has more (or fewer), then how
+   * many more (or fewer). `ask` is the word the question is asked with, for same pairs too, so the
+   * question never tells whether the two are the same.
+   */
+  | { readonly kind: 'compare'; readonly top: number; readonly bottom: number; readonly ask: CompareAsk };
+
+/** Whether a comparing question asks which has more or which has fewer (rules R15, R90). */
+export type CompareAsk = 'more' | 'fewer';
+
+/** The most two compared numbers are apart, so the extras are seen at a glance (R64; judgement). */
+export const COMPARE_MOST_APART = 5;
+
+/**
+ * A comparing question's first answer part: which row has more, or the same.
+ * The child taps the top picture, the bottom picture or the same key; each
+ * sends its own one of these, whatever the question (docs/teaching/match-maker.md).
+ */
+export const COMPARE_CHOICE = { same: 0, top: 1, bottom: 2 } as const;
+export type CompareChoice = (typeof COMPARE_CHOICE)[keyof typeof COMPARE_CHOICE];
 
 export interface MakeTenSplit {
   /**
@@ -122,6 +142,30 @@ function quantityFacts(from: number, to: number): Fact[] {
   return range(from, to)
     .filter((n) => n % 10 !== 0)
     .map((n) => ({ kind: 'quantity', n }) as const);
+}
+
+/**
+ * Comparing facts: every ordered pair (so the larger is on top as often as on
+ * the bottom) whose larger number is from `from` to `to`, both at least 1 and
+ * at most COMPARE_MOST_APART apart, so the extras are seen at a glance (R64).
+ * Every pair is asked both ways, "more" and "fewer", so half the questions ask
+ * which has fewer (R15, R90). Each same pair is listed often enough
+ * that about one question in five is the same (judgement), so the same key is
+ * a real choice: the planner draws facts evenly from this list.
+ */
+function compareFacts(from: number, to: number): Fact[] {
+  const unequal: Fact[] = [];
+  const same: Fact[] = [];
+  for (let big = from; big <= to; big++) {
+    for (const ask of ['more', 'fewer'] as const) {
+      same.push({ kind: 'compare', top: big, bottom: big, ask });
+      for (let small = Math.max(1, big - COMPARE_MOST_APART); small < big; small++) {
+        unequal.push({ kind: 'compare', top: big, bottom: small, ask }, { kind: 'compare', top: small, bottom: big, ask });
+      }
+    }
+  }
+  const repeat = Math.max(1, Math.round(unequal.length / (4 * same.length)));
+  return [...unequal, ...Array.from({ length: repeat }, () => same).flat()];
 }
 
 function enumerateFacts(skill: SkillId): Fact[] {
@@ -201,6 +245,12 @@ function enumerateFacts(skill: SkillId): Fact[] {
             .filter((b) => b > a % 10)
             .map((b) => ({ kind: 'subtract-across', a, b }) as const),
         );
+    case 'k-compare-to-5':
+      return compareFacts(1, 5);
+    case 'k-compare-to-10':
+      return compareFacts(6, 10);
+    case 'g1-compare-to-20':
+      return compareFacts(11, 20);
   }
 }
 
@@ -241,6 +291,9 @@ export function factKey(f: Fact): string {
       return `add-across:${f.a}+${f.b}`;
     case 'subtract-across':
       return `subtract-across:${f.a}-${f.b}`;
+    case 'compare':
+      // "more" keeps the key it had before "fewer" was asked.
+      return f.ask === 'more' ? `compare:${f.top},${f.bottom}` : `compare:${f.top},${f.bottom}:fewer`;
   }
 }
 
@@ -276,6 +329,11 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       return [Math.ceil(f.n / 10) * 10 - f.n];
     case 'subtract-across':
       return stage === 'missing' ? [f.b] : [f.a - f.b];
+    case 'compare':
+      // Which has more, then how many more; when they are the same there is no second question.
+      // Asked "more": the row with more; asked "fewer": the row with fewer. Then how many.
+      if (f.top === f.bottom) return [COMPARE_CHOICE.same];
+      return [(f.top > f.bottom) === (f.ask === 'more') ? COMPARE_CHOICE.top : COMPARE_CHOICE.bottom, Math.abs(f.top - f.bottom)];
   }
 }
 

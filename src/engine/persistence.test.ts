@@ -11,6 +11,9 @@ import {
   type KeyValueStorage,
   type StorageAdapter,
 } from './persistence';
+import { dayNumber } from './calendar';
+import SAVE_BEFORE_31 from './fixtures/save-before-31.json?raw';
+import { finishSession } from './record';
 import { createChildState, CURRENT_VERSION, newStageRecord, type ChildState } from './state';
 import { at, ok, passGate, play } from './test-helpers';
 
@@ -283,5 +286,28 @@ describe('migration and validation', () => {
     const raw = rawSave();
     raw.skills['retired-skill'] = raw.skills['k-teens'];
     expect(migrate(raw).skills).not.toHaveProperty('retired-skill');
+  });
+});
+
+describe('the day each game was last played (issue #31)', () => {
+  it('a save from before it, as the app wrote it then, loads with every game never played and nothing else changed', () => {
+    // fixtures/save-before-31.json: a kindergarten child after four sessions, saved by the app before #31.
+    const old = JSON.parse(SAVE_BEFORE_31);
+    expect(old).not.toHaveProperty('lastPlayedDay');
+    expect(old.sessionsFinished).toBe(4);
+    const loaded = deserialize(SAVE_BEFORE_31);
+    expect(loaded.lastPlayedDay).toEqual({});
+    const { lastPlayedDay, ...rest } = JSON.parse(serialize(loaded));
+    expect(lastPlayedDay).toEqual({});
+    expect(rest).toEqual(old);
+  });
+
+  it('round-trips, and drops an unknown game or a day that is not a whole number', () => {
+    const s = finishSession(played(), 'bond-builder', NOW).state;
+    expect(deserialize(serialize(s))).toEqual(s);
+    const raw = JSON.parse(serialize(s));
+    raw.lastPlayedDay = { 'bond-builder': raw.lastPlayedDay['bond-builder'], 'flash-frame': 'today', 'no-such-game': 3 };
+    expect(migrate(raw).lastPlayedDay).toEqual({ 'bond-builder': dayNumber(NOW) });
+    for (const bad of ['x', 7, null, [1, 2]]) expect(migrate({ ...rawSave(), lastPlayedDay: bad }).lastPlayedDay).toEqual({});
   });
 });

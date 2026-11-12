@@ -5,7 +5,7 @@
  */
 import { DEFAULTS } from './config';
 import { factKey, factsForSkill } from './items';
-import { STAGES, getSkill, isSkillId, type SkillId, type Stage } from './skills';
+import { GAMES, STAGES, getSkill, isSkillId, type GameId, type SkillId, type Stage } from './skills';
 import { settlePlacement } from './record';
 import {
   CURRENT_VERSION,
@@ -180,6 +180,17 @@ function normaliseDrops(raw: unknown): ItemDrop[] {
   return out;
 }
 
+/**
+ * The day each game was last played. A save from before issue #31 has none,
+ * so every game loads as never played; an unknown game or a bad day is dropped.
+ */
+function normaliseLastPlayed(raw: unknown): Partial<Record<GameId, number>> {
+  if (!isObject(raw)) return {};
+  const out: Partial<Record<GameId, number>> = {};
+  for (const game of GAMES) if (isInt(raw[game])) out[game] = raw[game];
+  return out;
+}
+
 /** Turn any stored save into a current, well-formed ChildState, or throw SaveLoadError. */
 export function migrate(raw: unknown): ChildState {
   const save = runMigrations(raw);
@@ -200,6 +211,7 @@ export function migrate(raw: unknown): ChildState {
     itemDrops: normaliseDrops(save.itemDrops),
     sessionsFinished: intOr(save.sessionsFinished, 0),
     lastSessionDay: dayOrNull(save.lastSessionDay),
+    lastPlayedDay: normaliseLastPlayed(save.lastPlayedDay),
   };
   // A pending placement already holding a full set is decided now, so it cannot get stuck.
   for (const [id, rec] of Object.entries(state.skills) as [SkillId, SkillRecord][]) {

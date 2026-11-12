@@ -485,7 +485,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .work[data-bonds] .work-bond { display: flex; gap: 0.12em; }
 /* Three steps set a little closer than two, and in landscape the work alone (counters and blank help) a
    little closer to the picture, so it stays clear of the top bar's band, as the first way's does (measured in
-   Chromium at 1180×820: the panel's top 97 px, the band's foot 92 px). The picture does not move. */
+   Chromium at 1180×820: the panel's top 98 px, the band's foot 92 px). The picture does not move. */
 .work[data-bonds] .work-steps { gap: 0; }
 .work[data-bonds] .step { line-height: 1; }
 @media (orientation: landscape) {

@@ -6,6 +6,9 @@
  *   once, in order;
  * - every relative link in docs/app.md and docs/app/*.md, and every link anywhere to them, reaches a file (and a
  *   heading, when it names one);
+ * - a note's browser measurements live beside it in docs/app/measurements/, in a file with the note's own name,
+ *   titled with its number and title, linked from the note and linking back; no note carries a log under the old
+ *   "Measured in Chromium" heading;
  * - every number in "Interpretation N", "Interpretations N, M and K" or "Interpretations N to M" in src/, docs/, CONTEXT.md, AGENTS.md,
  *   README.md and .claude/ names a note that exists (in engine.md's list when the citation names engine.md, or
  *   sits in engine.md or src/engine/ without naming app.md; otherwise in the app's).
@@ -37,6 +40,15 @@ const fileNumber = (f: string) => Number(/^(\d+)-/.exec(f)?.[1]);
 const NOTE_FILES = readdirSync(join(ROOT, NOTES_DIR))
   .filter((f) => f.endsWith('.md'))
   .sort((a, b) => fileNumber(a) - fileNumber(b) || a.localeCompare(b));
+
+const MEASURE_DIR = `${NOTES_DIR}/measurements`;
+const MEASURE_README = 'README.md';
+/** The measurements files (the folder's README aside). */
+const MEASURE_FILES = existsSync(join(ROOT, MEASURE_DIR))
+  ? readdirSync(join(ROOT, MEASURE_DIR))
+      .filter((f) => f.endsWith('.md') && f !== MEASURE_README)
+      .sort()
+  : [];
 
 const APP_NUMBERS: number[] = NOTE_FILES.map(fileNumber);
 const ENGINE_NUMBERS: number[] = numbered(section(read('docs/engine.md'), '## Interpretations'));
@@ -167,6 +179,37 @@ describe('the Interpretations of docs/app.md', () => {
   it('every relative link in docs/app.md and docs/app/*.md reaches a file (and its heading, when it names one)', () => {
     const files = [APP, ...NOTE_FILES.map((f) => `${NOTES_DIR}/${f}`)];
     expect(describeBroken(files.flatMap(links))).toEqual([]);
+  });
+});
+
+describe('the measurements beside the notes (docs/app/measurements/)', () => {
+  it('the folder has its README', () => {
+    expect(existsSync(join(ROOT, MEASURE_DIR, MEASURE_README))).toBe(true);
+  });
+
+  it('each file is named as a note is, titled with its number and title, linked from it and linking back', () => {
+    expect(MEASURE_FILES.length).toBeGreaterThan(0);
+    for (const f of MEASURE_FILES) {
+      expect(NOTE_FILES, `${MEASURE_DIR}/${f} has no note docs/app/${f}`).toContain(f);
+      const note = read(`${NOTES_DIR}/${f}`);
+      const own = read(`${MEASURE_DIR}/${f}`);
+      expect(own.split('\n')[0], f).toBe(note.split('\n')[0]!.replace(/^# Interpretation/, '# Measurements for Interpretation'));
+      expect(note.includes(`](measurements/${f})`), `docs/app/${f} does not link to its measurements`).toBe(true);
+      expect(own.includes(`](../${f})`), `${MEASURE_DIR}/${f} does not link back to its note`).toBe(true);
+    }
+  });
+
+  it('every relative link in them reaches a file (and its heading, when it names one)', () => {
+    const files = [MEASURE_README, ...MEASURE_FILES].map((f) => `${MEASURE_DIR}/${f}`);
+    expect(describeBroken(files.flatMap(links))).toEqual([]);
+  });
+
+  it('no note carries a log under the old "Measured in Chromium" heading', () => {
+    // A tripwire for the old marker, not a guard against every log: "Re-measured", "Checked in Chromium" and
+    // lowercase forms pass, and a decision sentence that uses the words fails. Note 35's title says "measured in
+    // Chromium" in lowercase; that note is itself the measurement record and stays whole.
+    const inline = NOTE_FILES.filter((f) => /\bMeasured in Chromium\b/.test(read(`${NOTES_DIR}/${f}`)));
+    expect(inline, `Move the log to ${MEASURE_DIR}/<the note's file name> and leave a link in the note.`).toEqual([]);
   });
 });
 

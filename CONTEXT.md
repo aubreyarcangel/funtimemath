@@ -12,7 +12,7 @@ One child's identity on the shared iPad: a nickname, an avatar, a grade, and tha
 _Avoid_: Account, user, player level
 
 **Grade cap**:
-The hard limit on number range for a profile's grade, set by an adult. Kindergarten is within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 (never a multiple of ten) on ten frames as tens and ones. Grade 1 is within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
+The hard limit on number range for a profile's grade, set by an adult. Kindergarten is within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 (never a multiple of ten) on ten frames as tens and ones. Grade 1 is within 20, plus make-the-next-ten, adding a single digit across the next ten within 100, and subtracting a single digit across a ten within 100 by taking to the ten first (21 to 99, never a multiple of ten, take 2 to 9 more than its ones).
 _Avoid_: Level limit, difficulty setting
 
 **Adult view**:

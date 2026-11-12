@@ -199,7 +199,7 @@ Each rule of [rules.md](../teaching/rules.md) (R1 to R164), classed by how the s
 - **not applicable**: not the app's business (paper, a teacher's mood, a fact about his own games), or a rule that does not say what the app should do on K-1 screens.
 - **gap**: applies to something shipped, and neither a test nor a document covers it, or the app differs and nothing records it. None are left: the gaps the audit found (R49, R126, R131) are recorded in [make-ten-mover.md](../teaching/make-ten-mover.md) as decisions of 2026-11-12.
 
-Counts: enforced 96, review 27, not built 14, being closed 2, not applicable 25, gap 0. Proved by mutation: 36 rules of the 96 enforced. The other 60 enforced rules rest on reading the assertions in the named file, some on its title and main assertions only; read them as probable. `src/rulebook.test.ts` checks that every rule has exactly one row, that the counts and the proved number add up to the rows, that every named test file exists and names its rule, and that every rule number a test cites is in the book.
+Counts: enforced 98, review 27, not built 14, being closed 0, not applicable 25, gap 0. Proved by mutation: 38 rules of the 98 enforced. The other 60 enforced rules rest on reading the assertions in the named file, some on its title and main assertions only; read them as probable. `src/rulebook.test.ts` checks that every rule has exactly one row, that the counts and the proved number add up to the rows, that every named test file exists and names its rule, and that every rule number a test cites is in the book.
 
 | Rule | Class | Where | Proved |
 | --- | --- | --- | --- |
@@ -244,7 +244,7 @@ Counts: enforced 96, review 27, not built 14, being closed 2, not applicable 25,
 | R46 | enforced | `src/pictures/layout.test.ts`, `src/pictures/frames-to-100.test.ts` | yes |
 | R47 | enforced | `src/pictures/layout.test.ts` |  |
 | R48 | enforced | `src/games/match-maker/present.test.ts` |  |
-| R49 | being closed | highlighting a group before it moves: the owner agreed to build it (2026-11-12, issue #48, pictures first); make-ten-mover.md |  |
+| R49 | enforced | `src/games/make-ten-mover/highlight.test.ts` | yes |
 | R50 | review | make-ten-mover.md: the ten is not circled, it turns the tens colour (owner agreed) |  |
 | R51 | enforced | `src/pictures/compare.test.ts` |  |
 | R52 | enforced | `src/pictures/bond.test.ts` |  |
@@ -317,7 +317,7 @@ Counts: enforced 96, review 27, not built 14, being closed 2, not applicable 25,
 | R127 | review | flash-frame.md, bond-builder.md, make-ten-mover.md: "Were you right?" is not asked (owner agreed) |  |
 | R128 to R129 | not applicable | about a teacher's praise and mood |  |
 | R130 | enforced | `src/pictures/rulebook.test.ts` | yes |
-| R131 | being closed | highlighting a group before it moves: the owner agreed to build it (2026-11-12, issue #48, pictures first); make-ten-mover.md |  |
+| R131 | enforced | `src/games/make-ten-mover/highlight.test.ts` | yes |
 | R132 | review | fidelity section 8 (counting by ones: no) |  |
 | R133 | enforced | `src/pictures/layout.test.ts` |  |
 | R134 | enforced | `src/engine/gate.test.ts` |  |
@@ -411,7 +411,7 @@ Each is recorded in full, with its reason, once, in [make-ten-mover.md](../teach
 
 | Difference found | Decision | Why, in short |
 | --- | --- | --- |
-| No highlight before a group moves (R49, R131; BW "highlighted those three … pick them up") | Do it: issue #48, pictures first. Agreed difference, being closed | He highlights before he moves; it was not recorded |
+| No highlight before a group moves (R49, R131; BW "highlighted those three … pick them up") | Do it: issue #48, pictures first. **Done in Make-ten mover** (2026-11-12: gold tiles, a 500 ms hold, then the move); Bond builder's split not yet | He highlights before he moves; it was not recorded |
 | Shift a ten gives one part, not both (DT) | Give both parts: issue #49, done 2026-11-12. Changed the step-two wording accepted on 2026-11-12 for part A | In his lesson demonstration the question asks for both parts (the audience is parents) |
 | Breakapart's four numerals with a hint button (`breakapart-3`, `-4`; text in `-1`, `-2`) | Keep our open pad | A choice of four lets a child guess and narrows the answer; already declined for two-digit totals |
 | Breakapart's wrong pick refused (printed text, `breakapart-1`, `-2`) | Keep ours | The first miss is what mastery tracking runs on; a second try follows help |

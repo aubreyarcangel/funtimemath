@@ -299,7 +299,9 @@ describe('the day each game was last played (issue #31)', () => {
     expect(loaded.lastPlayedDay).toEqual({});
     const { lastPlayedDay, ...rest } = JSON.parse(serialize(loaded));
     expect(lastPlayedDay).toEqual({});
-    expect(rest).toEqual(old);
+    // Everything the old save held is kept as it was (skills added to the map since are filled in, as for any save).
+    expect(rest).toMatchObject(old);
+    expect(Object.keys(rest).sort()).toEqual(Object.keys(old).sort());
   });
 
   it('round-trips, and drops an unknown game or a day that is not a whole number', () => {

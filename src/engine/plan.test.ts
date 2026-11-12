@@ -354,12 +354,17 @@ describe('games', () => {
 
   describe('with no placement and no check due: the open game that has gone longest without a session', () => {
     // A kindergarten child with Flash frame and Bond builder open, on the day both opened: nothing is due.
-    const bothOpen = () => passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
+    // Any other game open by then (none today) was played that day, so only these two compete.
+    const bothOpen = () => {
+      const s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
+      const others = unlockedGames(s).filter((g) => g !== 'flash-frame' && g !== 'bond-builder');
+      return lastPlayed(s, Object.fromEntries(others.map((g) => [g, DAY0])));
+    };
     const later = (days: number) => DAY0 + days * 86_400_000;
 
     it('a game never played comes first', () => {
       let s = bothOpen();
-      expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
+      expect(unlockedGames(s)).toEqual(expect.arrayContaining(['flash-frame', 'bond-builder']));
       expect(dueChecks(s, DAY0)).toEqual([]);
       s = playedOn(s, 'flash-frame', DAY0);
       expect(suggestedGame(s, DAY0)).toBe('bond-builder');
@@ -381,7 +386,7 @@ describe('games', () => {
     it('a tie goes to game order: both never played, or both last played on the same day', () => {
       expect(suggestedGame(bothOpen(), DAY0)).toBe('flash-frame');
       const s = playedOn(playedOn(bothOpen(), 'bond-builder', DAY0), 'flash-frame', at(2026, 11, 2, 18));
-      expect(s.lastPlayedDay).toEqual({ 'flash-frame': dayNumber(DAY0), 'bond-builder': dayNumber(DAY0) });
+      expect(s.lastPlayedDay).toMatchObject({ 'flash-frame': dayNumber(DAY0), 'bond-builder': dayNumber(DAY0) });
       expect(suggestedGame(s, DAY0)).toBe('flash-frame');
     });
 

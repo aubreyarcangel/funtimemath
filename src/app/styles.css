@@ -454,7 +454,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   position: relative; padding: 18px; align-items: center; min-height: 304px; box-sizing: border-box;
   --fit-w: calc(100vw - 32px - var(--same) - var(--gap) - 44px); --fit-h: calc(100cqh - 44px); --lane-in: 8px;
 }
-.picture.compare.strip-5 { --strip-w: min(640px, var(--fit-w), calc(var(--fit-h) * 512 / 256)); --band: max(12px, calc(var(--strip-w) * 0.45 * 44 / 512)); }
+.picture.compare.strip-5 { --strip-w: min(640px, var(--fit-w), calc(var(--fit-h) * 512 / 252)); --band: max(12px, calc(var(--strip-w) * 0.45 * 40 / 512)); }
 .picture.compare.strip-10 { --strip-w: min(1100px, var(--fit-w), calc(var(--fit-h) * 1026 / 276)); --band: max(12px, calc(var(--strip-w) * 0.45 * 64 / 1026)); }
 .picture.compare.strip-20 { --strip-w: min(1100px, var(--fit-w), calc(var(--fit-h) * 2074 / 340)); --band: max(12px, calc(var(--strip-w) * 0.45 * 104 / 2074)); }
 .picture.compare svg { max-height: none; width: var(--strip-w); }

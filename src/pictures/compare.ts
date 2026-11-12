@@ -54,7 +54,7 @@ const TEN_EXTRA = 34;
  * matching lines cross. It is at least twice the widest gap inside a strip (tested), so what separates
  * the two numbers is always clearly stronger than what marks five or ten inside one.
  */
-const STRIP_GAP: Readonly<Record<number, number>> = { 5: 44, 10: 64, 20: 104 };
+const STRIP_GAP: Readonly<Record<number, number>> = { 5: 40, 10: 64, 20: 104 };
 /** The joining lines: a quiet slate. */
 export const MATCH_LINE = '#5b6a8c';
 /** The ring round an extra: the frame's ink, never the ones colour's "how many more" outline. */

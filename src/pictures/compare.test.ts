@@ -84,6 +84,11 @@ describe('the comparing picture: each number one strip, a gap after five, one st
     }
   });
 
+  it('within 5 the picture is no taller for its width than it was (512 by 252), so its counters, sized by height in portrait, do not shrink', () => {
+    const g = COMPARE_GEOMETRY['five-frame'];
+    expect(g.width / g.height).toBeGreaterThanOrEqual(512 / 252);
+  });
+
   it('marks five inside the board: a light dashed divider in the space after the fifth (and fifteenth) box, not touching the outline', () => {
     const width = (kind: 'ten-frame' | 'two-ten-frames') => {
       const svg = renderCompare(document, layoutCompare(kind, 1, 1), { matched: false });

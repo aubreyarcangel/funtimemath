@@ -247,30 +247,31 @@ function turns(rule: Rule, game: GameId, child: { profile: ProfileId; p: number;
 
 /**
  * These compare the rule now with earlier rules in the same runs, so they hold
- * whatever the skill list: adding a skill moves every day, not the comparison.
- * Lateness may be up to LATE_SLACK days worse than the rule compared with.
+ * whatever the skill list and the game list: adding a skill or a game moves
+ * every day, not the comparison.
+ *
+ * - Finishing: no later than the rule before #25 or the rule of #25. Measured
+ *   (docs/engine.md): the same day as both, with three games (17 and 19 skills)
+ *   and with a fourth game merged in.
+ * - Lateness: no check more than LATE_SLACK days later than under the rule of
+ *   #25, kept here as a policy (issue #31's bound). Measured: no later at all.
+ *   Lateness is not compared with the rule before #25: each game adds checks and
+ *   a session asks one, so lateness grows with the number of games under any
+ *   rule (with a fourth game the rule of #25 is itself 4 days past the rule
+ *   before #25 for the always-right child), and the 85% children under the rule
+ *   before #25 do not finish, so they never meet the later checks at all.
  */
 const LATE_SLACK = 2;
-/**
- * The always-right child may reach grade complete up to FINISH_SLACK days later
- * than under the rule before #25 or the rule of #25. Giving every open game a
- * turn (#31) costs it a little: measured with 17 skills, day 146 against 145
- * under both (docs/engine.md). Issue #31 accepted one to three days.
- */
-const FINISH_SLACK = 3;
 
 describe('the suggested game, simulated against earlier rules', () => {
-  it('a child who answers everything right finishes at most a few days later, and no check comes much later', () => {
+  it('a child who answers everything right finishes no later, and no check comes much later than under #25', () => {
     const now = run(RULES[NOW]!, 1, 1, 1000);
     expect(now.complete).not.toBeNull();
-    for (const earlier of [before25, rule25]) {
-      const then = run(earlier, 1, 1, 1000);
-      expect(now.complete!).toBeLessThanOrEqual(then.complete! + FINISH_SLACK);
-      expect(worstLate([now])).toBeLessThanOrEqual(worstLate([then]) + LATE_SLACK);
-    }
+    for (const earlier of [before25, rule25]) expect(now.complete!).toBeLessThanOrEqual(run(earlier, 1, 1, 1000).complete!);
+    expect(worstLate([now])).toBeLessThanOrEqual(worstLate([run(rule25, 1, 1, 1000)]) + LATE_SLACK);
   });
 
-  it('children right 85% of the time all finish where the old rule leaves some unfinished, with more Make-ten mover and no check much later (3 seeds)', () => {
+  it('children right 85% of the time all finish where the rule before #25 leaves some unfinished, with more Make-ten mover, and no check much later than under #25 (3 seeds)', () => {
     // The cap scales with the skill list: four times the always-right child's days.
     const cap = 4 * run(RULES[NOW]!, 1, 1, 1000).complete!;
     const seeds = [1, 2, 3].map((i) => i * 7919);
@@ -280,10 +281,10 @@ describe('the suggested game, simulated against earlier rules', () => {
     for (const r of now) expect(r.complete).not.toBeNull();
     expect(before.some((r) => r.complete === null)).toBe(true);
     expect(share(now)).toBeGreaterThan(share(before));
-    expect(worstLate(now)).toBeLessThanOrEqual(worstLate(before) + LATE_SLACK);
     expect(worstLate(now)).toBeLessThanOrEqual(worstLate(of25) + LATE_SLACK);
   }, 60_000);
 });
+
 
 /** Days within which a newly opened Bond builder must first be suggested (issue #31). */
 const FIRST_TURN_WITHIN = 3;

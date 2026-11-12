@@ -11,7 +11,7 @@ Shared notes for every game. Each game gets its own page in this folder: [Flash 
 - **Predict, then check.** The child commits to a guess, then checks it against the model, so they check their own thinking. Whether this works for a five-year-old is not decided yet; the Flash prototype tests it.
 - **Depth, not bigger numbers.** The grade cap holds; mastery is about moving through stages and passing delayed checks.
 - **Spaced checks on later days**, not more questions in one sitting.
-- **A plain picture on the question.** The maths action is the game action. The screen behind the picture shows the child's world, still and softened (owner's decision, 2026-11-12, [app.md](../app.md) Interpretation 56); his material is silent on backgrounds.
+- **A plain picture on the question.** The maths action is the game action. The screen behind the picture shows the child's world, still and softened (owner's decision, 2026-11-12, [app.md](../app/56-a-soft-world-behind-the-question.md) Interpretation 56); his material is silent on backgrounds.
 - **Off-screen transfer.** Each session ends with an off-screen prompt; adults run weekly transfer probes.
 
 The reasoning and the evidence limits are in [../design.md](../design.md).

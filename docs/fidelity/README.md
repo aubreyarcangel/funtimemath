@@ -394,7 +394,7 @@ Issue #11 part A, `g1-shift-a-ten`. Sources: DT and PD, auto-captions.
 
 ## 17. The soft world behind question screens, checked (2026-11-12)
 
-The question screens show the child's world behind the picture, still and softened under a wash (owner's decision from the live site, issue #37; [app.md](../app.md), Interpretation 56).
+The question screens show the child's world behind the picture, still and softened under a wash (owner's decision from the live site, issue #37; [app.md](../app/56-a-soft-world-behind-the-question.md), Interpretation 56).
 
 | Item | What he says or shows | What we do | Verdict |
 | --- | --- | --- | --- |

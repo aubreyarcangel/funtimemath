@@ -170,6 +170,23 @@ describe('what cites the Interpretations', () => {
     expect(describeBroken(toNotes)).toEqual([]);
   });
 
+  it('a link to one note’s file, followed by "Interpretation N", names that note', () => {
+    const bad: string[] = [];
+    for (const file of SCANNED.filter((f) => f.endsWith('.md'))) {
+      read(file)
+        .split('\n')
+        .forEach((text, i) => {
+          for (const m of text.matchAll(/\]\(([^)\s]+)\),? Interpretations? (\d+)/g)) {
+            const path = posix.normalize(posix.join(posix.dirname(file), m[1]!.split('#')[0]!));
+            if (!path.startsWith(`${NOTES_DIR}/`)) continue;
+            const n = fileNumber(posix.basename(path));
+            if (n !== Number(m[2])) bad.push(`${file}:${i + 1}: links ${posix.basename(path)} but names Interpretation ${m[2]}`);
+          }
+        });
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('every "Interpretation N" names a note that exists, in the app’s list or, where it says so, engine.md’s', () => {
     const app = new Set(APP_NUMBERS);
     const engine = new Set(ENGINE_NUMBERS);
@@ -181,9 +198,9 @@ describe('what cites the Interpretations', () => {
         .split('\n')
         .forEach((text, i) => {
           for (const m of text.matchAll(/Interpretations? (\d+)((?:, \d+)*(?:,? and \d+)?)/g)) {
-            const before = text.slice(Math.max(0, m.index - 40), m.index);
+            const before = text.slice(Math.max(0, m.index - 100), m.index);
             const e = before.lastIndexOf('engine.md');
-            const a = Math.max(before.lastIndexOf('app.md'), before.lastIndexOf('docs/app/'));
+            const a = Math.max(before.lastIndexOf('app.md'), before.search(/app\/\d+-[^)]*\)[^)]*$/));
             const inEngine = e >= 0 || a >= 0 ? e > a : ownEngine;
             const nums = [m[1]!, ...[...m[2]!.matchAll(/\d+/g)].map((x) => x[0])].map(Number);
             for (const n of nums) {

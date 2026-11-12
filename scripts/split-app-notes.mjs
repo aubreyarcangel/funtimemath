@@ -44,7 +44,7 @@ export const AREAS = {
   41: 'Voice, all games', 42: 'Pictures, all games', 43: 'Make-ten mover', 44: 'All games', 45: 'Bond builder',
   46: 'Make-ten mover', 47: 'Grown-up', 48: 'Make-ten mover', 49: 'Grown-up', 50: 'Flash frame',
   51: 'Theme', 52: 'Voice', 53: 'Match maker', 54: 'Make-ten mover', 55: 'Make-ten mover',
-  56: 'Theme, question screens', 57: 'Make-ten mover', 58: 'Make-ten mover', 59: 'Make-ten mover',
+  56: 'Theme, question screens', 57: 'Make-ten mover', 58: 'Make-ten mover', 59: 'Make-ten mover', 60: 'Match maker',
 };
 
 class SplitError extends Error {}

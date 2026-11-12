@@ -22,7 +22,7 @@ first playable slice is built: picker, hub, Flash frame and the rest card (see
 - [CONTEXT.md](CONTEXT.md): glossary. Read first; the other docs use these words.
 - [docs/design.md](docs/design.md): the full settled design, evidence and its limits.
 - [docs/adr/](docs/adr/): one short record per hard-to-reverse decision.
-- [docs/app.md](docs/app.md): the app's modules, rules and interpretations.
+- [docs/app.md](docs/app.md): the app's modules, rules and an index of its interpretations; each interpretation is its own file in [docs/app/](docs/app/), named by its number.
 - [docs/teaching/README.md](docs/teaching/README.md): how the games teach.
 - [AGENTS.md](AGENTS.md): working rules for AI agents.
 

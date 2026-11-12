@@ -60,9 +60,10 @@ describe('adding across 10 the other way: the skill and when it opens', () => {
     const def = getSkill(OTHER);
     expect(def).toMatchObject({ grade: '1', game: 'make-ten-mover', prerequisites: [FIRST], prerequisiteStage: 'missing', speed: false, frame: getSkill(FIRST).frame, flashCounters: false });
     expect(def.stages).toEqual(getSkill(FIRST).stages);
-    // Last of the Make-ten mover skills (owner decision, 2026-11-11), so it is the session's focus once open.
-    expect(SKILLS.filter((d) => d.game === 'make-ten-mover').map((d) => d.id).at(-1)).toBe(OTHER);
-    expect(SKILLS.at(-1)!.id).toBe(OTHER);
+    // After every other Make-ten mover skill (owner decision, 2026-11-11), so it is the session's focus once open;
+    // only the third way, five and five (issue #18), which opens after it, is listed later.
+    expect(SKILLS.filter((d) => d.game === 'make-ten-mover').map((d) => d.id).slice(-2)).toEqual([OTHER, 'g1-add-across-10-five-and-five']);
+    expect(SKILLS.at(-2)!.id).toBe(OTHER);
   });
 
   it('once open it is the session\'s focus, even while a later-listed skill before it is in practice', () => {
@@ -237,7 +238,8 @@ describe('saves from before the other way still load', () => {
     const DAY0 = at(2026, 11, 2);
     let s = createChildState('sparkle');
     for (const def of SKILLS) {
-      if (def.id === OTHER) continue;
+      // Five and five (issue #18) waits for the other way, so it is untouched too.
+      if (def.id === OTHER || def.id === 'g1-add-across-10-five-and-five') continue;
       if (s.skills[def.id]?.placement?.status === 'pending') s = play(s, def.id, 'counters', ok(DEFAULTS.placementLength), DAY0, 'placement').state;
       s = passAllGates(s, def.id, def.stages, DAY0);
     }
@@ -247,10 +249,10 @@ describe('saves from before the other way still load', () => {
     }
     const loaded = deserialize(oldSave(s));
     const sum = adultSummary(loaded, at(2026, 11, 9));
-    expect(sum.skills.filter((x) => x.rating !== 'solid').map((x) => x.skill)).toEqual([OTHER]);
+    expect(sum.skills.filter((x) => x.rating !== 'solid').map((x) => x.skill)).toEqual([OTHER, 'g1-add-across-10-five-and-five']);
     expect(sum.skills.find((x) => x.skill === OTHER)!.rating).toBe('untouched');
     expect(sum.gradeComplete).toBe(false);
     // Nothing earned is touched: every mastered stage is still mastered.
-    for (const def of SKILLS) if (def.id !== OTHER) expect(Object.values(loaded.skills[def.id]!.stages).every((r) => r.status === 'mastered'), def.id).toBe(true);
+    for (const def of SKILLS) if (def.id !== OTHER && def.id !== 'g1-add-across-10-five-and-five') expect(Object.values(loaded.skills[def.id]!.stages).every((r) => r.status === 'mastered'), def.id).toBe(true);
   });
 });

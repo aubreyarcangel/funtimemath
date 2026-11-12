@@ -58,6 +58,7 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'g1-next-ten': { name: 'How many more to the next ten', example: '65 needs 5 to make 70' },
   'g1-add-across-next-ten': { name: 'Add past the next ten, to 100', example: '87 + 7 = 90 + 4' },
   'g1-add-across-10-other-way': { name: 'Add past 10: make the second number a ten', example: '9 + 6 = 5 + 10' },
+  'g1-add-across-10-five-and-five': { name: 'Add past 10: the two fives make a ten', example: '9 + 6 = 5 + 5 + 4 + 1' },
 };
 
 const GRADE_WORDS: Readonly<Record<Grade, string>> = { K: 'kindergarten', '1': 'grade 1' };

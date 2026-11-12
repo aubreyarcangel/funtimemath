@@ -16,7 +16,7 @@ export const pickerWorld: Pick<World, 'sky' | 'heavens' | 'ground'> = {
     '0 0 1600 640',
     'xMidYMin slice',
     `<circle cx="1260" cy="150" r="66" ${inked('#ffd84a')}/>
-     ${stickerCloud(300, 200, 1)}${stickerCloud(700, 470, 0.6)}${stickerCloud(1400, 340, 0.7)}${stickerCloud(220, 470, 0.55)}
+     ${stickerCloud(300, 200, 1)}${stickerCloud(1400, 340, 0.7)}${stickerCloud(220, 470, 0.55)}
      ${stickerTwinkle(1000, 300, 18, '#ffffff')}${stickerTwinkle(180, 360, 14, '#ffe27a')}${stickerTwinkle(1180, 290, 14, '#ffffff')}`,
   ),
   ground: svg(

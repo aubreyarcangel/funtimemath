@@ -118,7 +118,7 @@ describe('where the ten that comes down starts and lands', () => {
     // Not the first small ten's place: the row has eight, and the eighth comes down.
     expect(x + st.dx).not.toBe(smallTenAt(before, 0).x);
     // Where it lands (no offset, no scale): the working frame's board, at full size.
-    const board = piece.querySelector('rect')!;
+    const board = piece.querySelector('rect:not([data-highlight])')!;
     expect([Number(board.getAttribute('x')), Number(board.getAttribute('y')), Number(board.getAttribute('width')), Number(board.getAttribute('height'))]).toEqual([x, y, 500, 200]);
   });
 

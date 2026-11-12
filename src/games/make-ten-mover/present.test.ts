@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildQuestion, factsForSkill, type AnswerKind, type Fact, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
-import { GROUP_MOVE_MS, TENS_ONES, canPresent, padFor, partSteps, present, type Presentation } from './present';
+import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, TENS_ONES, canPresent, padFor, partSteps, present, type Presentation } from './present';
 import type { Token } from '../shared/view';
 
 const T0 = 7_000_000;
@@ -20,6 +20,8 @@ const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession(
 const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 const moved: RunnerEvent = { type: 'presented', now: T0 + 2 };
+/** The group's highlight held, then its move: two steps (rules R49, R131). */
+const past: RunnerEvent[] = [moved, moved];
 const next: RunnerEvent = { type: 'next', now: T0 + 3 };
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
 const shown = (p: Presentation) => (p.picture?.kind === 'make-ten' ? p.picture.state : null);
@@ -48,8 +50,13 @@ describe('Make-ten mover: the counters stage, predict then check', () => {
     expect(runner(add(8, 6)).phase).toEqual({ kind: 'answer', part: 0, helped: false });
   });
 
-  it('a right first part: the group moves for 600 ms with nothing asked and no pad; only then the total, on the 0 to 20 pad', () => {
-    const moving = drive(runner(add(8, 6)), [tap(2)]);
+  it('a right first part: the group is highlighted for 500 ms, then moves for 600 ms, with nothing asked and no pad; only then the total, on the 0 to 20 pad', () => {
+    const held = drive(runner(add(8, 6)), [tap(2)]);
+    expect(currentPresentStep(held)).toEqual({ kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true });
+    expect(shown(present(held))).toEqual({ kind: 'highlighted', ms: 600 });
+    expect(present(held).prompt).toBeNull();
+    expect(present(held).pad).toBeNull();
+    const moving = drive(held, [moved]);
     expect(currentPresentStep(moving)).toEqual({ kind: 'wait', ms: GROUP_MOVE_MS });
     expect(GROUP_MOVE_MS).toBe(600);
     const p = present(moving);
@@ -63,7 +70,7 @@ describe('Make-ten mover: the counters stage, predict then check', () => {
   });
 
   it('a right total: the celebration shows the work, the bond of 6 as 2 and 4 and the two steps, and says the steps in order (R56 to R58, R10)', () => {
-    const p = present(drive(runner(add(8, 6)), [tap(2), moved, tap(14)]));
+    const p = present(drive(runner(add(8, 6)), [tap(2), ...past, tap(14)]));
     expect(shown(p)).toEqual({ kind: 'made' });
     // Was "8 and 6 make 14." with 8 + 6 = 14 on the card; the fact itself is said last (owner decision, 2026-11-11).
     expect(said(p)).toBe('8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14.');
@@ -76,10 +83,11 @@ describe('Make-ten mover: the counters stage, predict then check', () => {
     expect(shown(p)).toEqual({ kind: 'before', more: true });
     expect(said(p)).toBe('Look at the empty boxes. What goes with 8 to make 10?');
     expect(p.pad).toEqual({ min: 0, max: 10 });
-    // A right fix: the group moves, then the total is asked.
+    // A right fix: the group is highlighted, moves, then the total is asked.
     const fixed = drive(runner(add(8, 6)), [tap(3), tap(2)]);
-    expect(shown(present(fixed))).toEqual({ kind: 'moving', ms: 600 });
-    expect(said(present(drive(fixed, [moved])))).toBe(`What's a 10 and a 4 called?`);
+    expect(shown(present(fixed))).toEqual({ kind: 'highlighted', ms: 600 });
+    expect(shown(present(drive(fixed, [moved])))).toEqual({ kind: 'moving', ms: 600 });
+    expect(said(present(drive(fixed, [...past])))).toBe(`What's a 10 and a 4 called?`);
   });
 
   it('a wrong fix on the first part: "It\'s 2. 8 and 2 make 10.", then the group moves and the total is asked', () => {
@@ -88,13 +96,14 @@ describe('Make-ten mover: the counters stage, predict then check', () => {
     expect(said(p)).toBe("It's 2. 8 and 2 make 10.");
     expect(shown(p)).toEqual({ kind: 'before', more: true });
     expect(p.pad).toBeNull();
-    const moving = drive(s, [next]);
-    expect(shown(present(moving))).toEqual({ kind: 'moving', ms: 600 });
-    expect(said(present(drive(moving, [moved])))).toBe(`What's a 10 and a 4 called?`);
+    const held = drive(s, [next]);
+    expect(shown(present(held))).toEqual({ kind: 'highlighted', ms: 600 });
+    expect(shown(present(drive(held, [moved])))).toEqual({ kind: 'moving', ms: 600 });
+    expect(said(present(drive(held, [...past])))).toBe(`What's a 10 and a 4 called?`);
   });
 
   it('a wrong total, helped: the made ten and the rest stay in view for the fix; a wrong fix says "It\'s 14. A 10 and a 4 is called 14."', () => {
-    const s = drive(runner(add(8, 6)), [tap(2), moved, tap(13)]);
+    const s = drive(runner(add(8, 6)), [tap(2), ...past, tap(13)]);
     expect(shown(present(s))).toEqual({ kind: 'made' });
     expect(said(present(s))).toBe("Let's look together. Break apart the 6 into 2 and 4. 2 goes with 8. That makes a 10. What's a 10 and a 4 called?");
     expect(present(s).pad).toEqual({ min: 0, max: 20 });
@@ -108,7 +117,7 @@ describe('Make-ten mover: the counters stage, predict then check', () => {
     expect(said(first)).toBe('Next one.');
     expect(shown(first)).toEqual({ kind: 'before', more: false });
     expect(first.celebration).toBeNull();
-    const second = present(drive(runner(add(8, 6), 'check'), [tap(2), moved, tap(13)]));
+    const second = present(drive(runner(add(8, 6), 'check'), [tap(2), ...past, tap(13)]));
     expect(said(second)).toBe('Next one.');
     // The ten was already made when the total was asked; it stays as it was.
     expect(shown(second)).toEqual({ kind: 'made' });
@@ -176,7 +185,7 @@ describe('Make-ten mover: the other stages', () => {
     const celebrated = present(drive(runner(missing), [tap(6)])).celebration;
     expect(celebrated && !Array.isArray(celebrated) && (celebrated as NonNullable<Presentation['work']>).bond.labels).toBe('none');
     for (const stage of ['blank', 'numerals'] as const) expect(labels(present(drive(runner(add(8, 6, stage)), [tap(13)]))), stage).toBe('none');
-    expect(labels(present(drive(runner(add(8, 6)), [tap(2), moved, tap(13)])))).toBe('none');
+    expect(labels(present(drive(runner(add(8, 6)), [tap(2), ...past, tap(13)])))).toBe('none');
   });
 
   it('a written adding question keeps the work\'s place from the start, the same shape as the work, so the equation never moves when it joins (none elsewhere)', () => {
@@ -210,7 +219,7 @@ describe('Make-ten mover: the other stages', () => {
     for (const stage of ['blank', 'numerals', 'missing'] as const) {
       expect(partSteps(add(8, 6, stage), 1), stage).toEqual([]);
     }
-    expect(partSteps(add(8, 6), 1)).toEqual([{ kind: 'wait', ms: 600 }]);
+    expect(partSteps(add(8, 6), 1)).toEqual([{ kind: 'wait', ms: 500, still: true }, { kind: 'wait', ms: 600 }]);
     expect(partSteps(add(8, 6), 0)).toEqual([]);
   });
 });
@@ -251,7 +260,7 @@ describe('Make-ten mover: a check looks and sounds like practice', () => {
   it('in every state up to the answer, and through a right first part and the move', () => {
     for (const stage of ['counters', 'blank', 'numerals', 'missing'] as const) {
       const q = add(7, 5, stage);
-      const events = stage === 'counters' ? [[], [tap(3)], [tap(3), moved]] : [[]];
+      const events = stage === 'counters' ? [[], [tap(3)], [tap(3), ...past]] : [[]];
       for (const e of events) expect(present(drive(runner(q, 'check'), e)), stage).toEqual(present(drive(runner(q, 'practice'), e)));
     }
   });
@@ -387,8 +396,10 @@ describe('Make-ten mover: adding across the next ten (87 + 7)', () => {
     expect(p.room).toEqual({ min: 0, max: 20 });
   });
 
-  it(`a right first part: the 3 move for 600 ms; then "What's 90 plus 4?" on the tens and ones pad`, () => {
-    const moving = drive(runner(across(87, 7)), [tap(3)]);
+  it(`a right first part: the 3 are highlighted, then move for 600 ms; then "What's 90 plus 4?" on the tens and ones pad`, () => {
+    const held = drive(runner(across(87, 7)), [tap(3)]);
+    expect(shown(present(held))).toEqual({ kind: 'highlighted', ms: 600 });
+    const moving = drive(held, [moved]);
     expect(currentPresentStep(moving)).toEqual({ kind: 'wait', ms: GROUP_MOVE_MS });
     expect(shown(present(moving))).toEqual({ kind: 'moving', ms: 600 });
     expect(present(moving).pad).toBeNull();
@@ -407,7 +418,7 @@ describe('Make-ten mover: adding across the next ten (87 + 7)', () => {
     expect(said(present(drive(runner(across(87, 7)), [tap(4)])))).toBe('Look at the empty boxes. What goes with 87 to make 90?');
     expect(shown(present(drive(runner(across(87, 7)), [tap(4)])))).toEqual({ kind: 'before', more: true });
     expect(said(present(drive(runner(across(87, 7)), [tap(4), tap(5)])))).toBe("It's 3. 87 and 3 make 90.");
-    const total = drive(runner(across(87, 7)), [tap(3), moved, tap(93)]);
+    const total = drive(runner(across(87, 7)), [tap(3), ...past, tap(93)]);
     expect(said(present(total))).toBe("Let's look together. Break apart the 7 into 3 and 4. 3 goes with 87. That makes 90. What's 90 plus 4?");
     expect(present(total).pad).toBe(TENS_ONES);
     expect(said(present(drive(total, [tap(95)])))).toBe("It's 94. 90 and 4 make 94.");
@@ -447,7 +458,7 @@ describe('Make-ten mover: adding across the next ten (87 + 7)', () => {
 
   it('a check looks and sounds like practice, through the first part and the move', () => {
     for (const q of [across(87, 7), nextTen(65), across(87, 7, 'blank'), nextTen(65, 'missing')]) {
-      const events = q.stage === 'counters' && q.expected.length === 2 ? [[], [tap(3)], [tap(3), moved]] : [[]];
+      const events = q.stage === 'counters' && q.expected.length === 2 ? [[], [tap(3)], [tap(3), ...past]] : [[]];
       for (const e of events) expect(present(drive(runner(q, 'check'), e))).toEqual(present(drive(runner(q, 'practice'), e)));
     }
   });

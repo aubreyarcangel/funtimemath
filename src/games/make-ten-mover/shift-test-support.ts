@@ -22,13 +22,21 @@ function drive(s: RunnerState, taps: number[]): RunnerState {
     while (r.phase.kind === 'present') r = step(r, moved).state;
     r = step(r, { type: 'tap', value: v, now: T0 + 1 }).state;
   }
-  return r.phase.kind === 'present' ? step(r, moved).state : r;
+  while (r.phase.kind === 'present') r = step(r, moved).state;
+  return r;
 }
 
 /** The parts of n, in the order asked, from the engine (43: 3, 30, 13; or 40, 3, 30, 13 with the first step's two parts). */
 export const parts = (n: number) => shiftParts(n).map((p) => p.value);
 /** The index of the first part after the shift. */
 export const STEP_TWO = shiftParts(43).findIndex((p) => p.step === 1);
+
+/** The runner while the ten is highlighted before it shifts (the counters stage): every part of the first step given right. */
+export function atHold(n: number, kind: AnswerKind): RunnerState {
+  let r = startSession({ game: 'make-ten-mover', steps: [stepOf(shift(n, 'counters'), kind)] }, T0, presentSteps, partSteps);
+  for (const v of parts(n).slice(0, STEP_TWO)) r = step(r, { type: 'tap', value: v, now: T0 + 1 }).state;
+  return r;
+}
 
 /** When a page is looked at: before part `before` is answered, in practice or a check, or after an unhelped miss on it. */
 export interface When {

@@ -2,9 +2,9 @@
 // The pad guard in the running app, in all three games: a lost release never locks the pads, and after a
 // wrong first try a quick tap on another key answers the fix (app.md, "Pad guard"; pad-guard.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createChildState, createMemoryStorage, deserialize, serialize, type QuestionSpec, type SkillId } from '../engine';
+import { buildQuestion, createChildState, createMemoryStorage, deserialize, serialize, type QuestionSpec, type SkillId } from '../engine';
 import { GUARD_AT_MOST_MS, PAD_GUARD_MS } from './pad-guard';
-import { addQuestion, bondQuestion, click, mountApp, padButton, passCounters, planOf, qstep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
+import { bondQuestion, click, mountApp, padButton, passCounters, planOf, qstep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 
@@ -74,6 +74,9 @@ async function untilPad(root: HTMLElement) {
   await vi.advanceTimersByTimeAsync(1500);
 }
 
+/** Five and five (9 + 6): nothing moves between its parts. */
+const fives = (a: number, b: number) => buildQuestion({ skill: 'g1-add-across-10-five-and-five', stage: 'counters', fact: { kind: 'add', a, b, split: 'fives' }, flashMs: 3000 });
+
 const celebrating = (root: HTMLElement) => root.querySelector('.celebrate') !== null;
 
 /** Each game's question, its first part's right answer, and how to reach a pad after that answer. */
@@ -82,8 +85,10 @@ const GAMES: Record<Game, { readonly questions: () => QuestionSpec[]; readonly r
   'flash-frame': { questions: () => [seeQuestion({ count: 3, flashMs: 1000 })], right: 3, wrong: 4, last: 2 },
   // Bond builder: one part; its fix is asked on the same pad.
   'bond-builder': { questions: () => [bondQuestion({ total: 5, part: 2 })], right: 3, wrong: 4, last: 3 },
-  // Make-ten mover: how many fill the ten (2), then the total (14) on the 0 to 20 pad.
-  'make-ten-mover': { questions: () => [addQuestion(8, 6)], right: 2, wrong: 3, last: 14 },
+  // Make-ten mover by five and five: how many are in the bottom rows (5), then the total (15) on the 0 to 20 pad,
+  // straight after. (Where a group moves, it is first highlighted for a moment (R49, R131), with no pad, so the
+  // next pad never comes under the answering finger there.)
+  'make-ten-mover': { questions: () => [fives(9, 6)], right: 5, wrong: 6, last: 15 },
 };
 
 describe('the pad guard in the running app', () => {
@@ -174,7 +179,7 @@ describe('the pad guard in the running app', () => {
           await untilPad(root);
           tap(padButton(root, wrong));
           await vi.advanceTimersByTimeAsync(1);
-          expect(said().at(-1), game).toMatch(/^(Let's look together|Look at the empty boxes)\./);
+          expect(said().at(-1), game).toMatch(/^(Let's look together|Look at the empty boxes|Look at the bottom rows)\./);
           const lines = said().length;
           await vi.advanceTimersByTimeAsync(120);
           if (repeat) {
@@ -224,27 +229,27 @@ describe('the pad guard in the running app', () => {
   describe('a quick tap on a different spot is an answer, not a repeat', () => {
     it('a child who knows both numbers: a second tap 150 ms after the first, on another key, answers the next part', async () => {
       layOutKeys();
-      const { root } = await open('make-ten-mover', [addQuestion(8, 6)]);
+      const { root } = await open('make-ten-mover', [fives(9, 6)]);
       await untilPad(root);
-      tap(padButton(root, 2));
-      await until(() => padButton(root, 14) !== null);
+      tap(padButton(root, 5));
+      await until(() => padButton(root, 15) !== null);
       await vi.advanceTimersByTimeAsync(150);
-      tap(padButton(root, 14));
+      tap(padButton(root, 15));
       expect(celebrating(root)).toBe(true);
     });
 
     it('the same spot on the next pad (a different key under the same finger) is held back', async () => {
       layOutKeys();
-      const { root, said } = await open('make-ten-mover', [addQuestion(8, 6)]);
+      const { root, said } = await open('make-ten-mover', [fives(9, 6)]);
       await untilPad(root);
-      tap(padButton(root, 2));
-      await until(() => padButton(root, 14) !== null);
+      tap(padButton(root, 5));
+      await until(() => padButton(root, 15) !== null);
       await vi.advanceTimersByTimeAsync(150);
-      // Laid out by place, so the 0 to 20 pad's 2 is where the 0 to 10 pad's 2 was.
-      tap(padButton(root, 2));
+      // Laid out by place, so the 0 to 20 pad's 5 is where the 0 to 10 pad's 5 was.
+      tap(padButton(root, 5));
       await vi.advanceTimersByTimeAsync(1000);
       expect(said().some((l) => l.startsWith("Let's look together"))).toBe(false);
-      tap(padButton(root, 14));
+      tap(padButton(root, 15));
       expect(celebrating(root)).toBe(true);
     });
   });

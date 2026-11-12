@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { buildQuestion, factsForSkill, type AnswerKind, type Fact, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
-import { GROUP_MOVE_MS, canPresent, padFor, partSteps, present, type Presentation } from './present';
+import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, canPresent, padFor, partSteps, present, type Presentation } from './present';
 
 const T0 = 7_000_000;
 const SKILL = 'g1-add-across-10-other-way';
@@ -26,6 +26,8 @@ const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession(
 const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 const moved: RunnerEvent = { type: 'presented', now: T0 + 2 };
+/** The group's highlight held, then its move: two steps (rules R49, R131). */
+const past: RunnerEvent[] = [moved, moved];
 const next: RunnerEvent = { type: 'next', now: T0 + 3 };
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
 const shown = (p: Presentation) => (p.picture?.kind === 'make-ten' ? p.picture.state : null);
@@ -53,8 +55,11 @@ describe('the other way, counters stage: predict, then check', () => {
     expect(p.work).toBeNull();
   });
 
-  it('a right first part: 4 of the 9 move for 600 ms with nothing asked and no pad; then "What\'s a 10 and a 5 called?" on 0 to 20', () => {
-    const moving = drive(runner(other(9, 6)), [tap(4)]);
+  it('a right first part: 4 of the 9 are highlighted for 500 ms, then move for 600 ms, with nothing asked and no pad; then "What\'s a 10 and a 5 called?" on 0 to 20', () => {
+    const held = drive(runner(other(9, 6)), [tap(4)]);
+    expect(currentPresentStep(held)).toEqual({ kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true });
+    expect(shown(present(held))).toEqual({ kind: 'highlighted', ms: 600 });
+    const moving = drive(held, [moved]);
     expect(currentPresentStep(moving)).toEqual({ kind: 'wait', ms: GROUP_MOVE_MS });
     expect(shown(present(moving))).toEqual({ kind: 'moving', ms: 600 });
     expect(present(moving).prompt).toBeNull();
@@ -66,7 +71,7 @@ describe('the other way, counters stage: predict, then check', () => {
   });
 
   it('a right total: the celebration shows the work, the bond of the 9 as 4 and 5 and the two steps, and says them in order', () => {
-    const p = present(drive(runner(other(9, 6)), [tap(4), moved, tap(15)]));
+    const p = present(drive(runner(other(9, 6)), [tap(4), ...past, tap(15)]));
     expect(shown(p)).toEqual({ kind: 'made' });
     expect(said(p)).toBe('6 plus 4 is 10. Then 10 plus 5 is 15. 9 plus 6 is 15.');
     expect(workText(p.celebration)).toEqual({ bond: [9, 4, 5], steps: ['6 + 4 = 10', '10 + 5 = 15'] });
@@ -81,13 +86,14 @@ describe('the other way, counters stage: predict, then check', () => {
     const s = drive(runner(other(9, 6)), [tap(3), tap(5)]);
     expect(said(present(s))).toBe("It's 4. 6 and 4 make 10.");
     expect(present(s).pad).toBeNull();
-    const moving = drive(s, [next]);
-    expect(shown(present(moving))).toEqual({ kind: 'moving', ms: 600 });
-    expect(said(present(drive(moving, [moved])))).toBe("What's a 10 and a 5 called?");
+    const held = drive(s, [next]);
+    expect(shown(present(held))).toEqual({ kind: 'highlighted', ms: 600 });
+    expect(shown(present(drive(held, [moved])))).toEqual({ kind: 'moving', ms: 600 });
+    expect(said(present(drive(held, [...past])))).toBe("What's a 10 and a 5 called?");
   });
 
   it('a wrong total, helped: the moves said over the made ten and the work; a wrong fix names the teen', () => {
-    const s = drive(runner(other(9, 6)), [tap(4), moved, tap(14)]);
+    const s = drive(runner(other(9, 6)), [tap(4), ...past, tap(14)]);
     expect(shown(present(s))).toEqual({ kind: 'made' });
     expect(said(present(s))).toBe("Let's look together. Break apart the 9 into 4 and 5. 4 goes with 6. That makes a 10. What's a 10 and a 5 called?");
     expect(workText(present(s).work)).toEqual({ bond: [9, 4, 5], steps: ['6 + 4 = 10', '10 + 5 = ☐'] });
@@ -101,7 +107,7 @@ describe('the other way, counters stage: predict, then check', () => {
     expect(said(one)).toBe('Next one.');
     expect(shown(one)).toEqual({ kind: 'before', more: false });
     expect(one.work).toBeNull();
-    const two = present(drive(runner(other(9, 6), 'check'), [tap(4), moved, tap(14)]));
+    const two = present(drive(runner(other(9, 6), 'check'), [tap(4), ...past, tap(14)]));
     expect(said(two)).toBe('Next one.');
     expect(shown(two)).toEqual({ kind: 'made' });
     expect(two.work).toBeNull();
@@ -158,7 +164,7 @@ describe('the other way, the other stages', () => {
   it('every stage celebrates the same way, the work unlabelled', () => {
     for (const stage of STAGES) {
       const q = other(9, 6, stage);
-      const p = present(drive(runner(q), stage === 'counters' ? [tap(4), moved, tap(15)] : [tap(q.expected[0]!)]));
+      const p = present(drive(runner(q), stage === 'counters' ? [tap(4), ...past, tap(15)] : [tap(q.expected[0]!)]));
       expect(said(p), stage).toBe('6 plus 4 is 10. Then 10 plus 5 is 15. 9 plus 6 is 15.');
       expect(workText(p.celebration), stage).toEqual({ bond: [9, 4, 5], steps: ['6 + 4 = 10', '10 + 5 = 15'] });
       expect((p.celebration as NonNullable<Presentation['work']>).bond.labels, stage).toBe('none');
@@ -177,7 +183,7 @@ describe('the other way, the other stages', () => {
   });
 
   it('the group moves only at the counters stage, between its two parts', () => {
-    expect(partSteps(other(9, 6), 1)).toEqual([{ kind: 'wait', ms: 600 }]);
+    expect(partSteps(other(9, 6), 1)).toEqual([{ kind: 'wait', ms: 500, still: true }, { kind: 'wait', ms: 600 }]);
     expect(partSteps(other(9, 6), 0)).toEqual([]);
     for (const stage of ['blank', 'numerals', 'missing'] as const) expect(partSteps(other(9, 6, stage), 1), stage).toEqual([]);
   });
@@ -186,7 +192,7 @@ describe('the other way, the other stages', () => {
     const q = other(4, 9);
     expect(q.expected).toEqual([1, 13]);
     expect(said(present(runner(q)))).toBe('Here are 4 and 9. What goes with 9 to make 10?');
-    const done = present(drive(runner(q), [tap(1), moved, tap(13)]));
+    const done = present(drive(runner(q), [tap(1), ...past, tap(13)]));
     expect(said(done)).toBe('9 plus 1 is 10. Then 10 plus 3 is 13. 4 plus 9 is 13.');
     expect(workText(done.celebration)).toEqual({ bond: [4, 1, 3], steps: ['9 + 1 = 10', '10 + 3 = 13'] });
   });
@@ -194,7 +200,7 @@ describe('the other way, the other stages', () => {
 
 describe('one way at a time: the other way never asks the first way\'s move, nor the first way the other\'s', () => {
   it('9 + 6 the first way still breaks the 6 and fills the 9\'s ten', () => {
-    const p = present(drive(runner(first(9, 6)), [tap(1), moved, tap(15)]));
+    const p = present(drive(runner(first(9, 6)), [tap(1), ...past, tap(15)]));
     expect(said(present(runner(first(9, 6))))).toBe('Here are 9 and 6. What goes with 9 to make 10?');
     expect(said(p)).toBe('9 plus 1 is 10. Then 10 plus 5 is 15. 9 plus 6 is 15.');
     expect(p.picture).toMatchObject({ layout: { split: 'second' } });
@@ -208,7 +214,7 @@ describe('one way at a time: the other way never asks the first way\'s move, nor
       for (const stage of STAGES) {
         const q = other(a, b, stage);
         const off = (v: number) => (v === 0 ? 1 : v - 1);
-        const runs: RunnerEvent[][] = stage === 'counters' ? [[tap(toTen), moved, tap(a + b)], [tap(off(toTen)), tap(off(toTen)), next, moved, tap(off(a + b)), tap(off(a + b))]] : [[tap(q.expected[0]!)], [tap(off(q.expected[0]!)), tap(off(q.expected[0]!))]];
+        const runs: RunnerEvent[][] = stage === 'counters' ? [[tap(toTen), ...past, tap(a + b)], [tap(off(toTen)), tap(off(toTen)), next, ...past, tap(off(a + b)), tap(off(a + b))]] : [[tap(q.expected[0]!)], [tap(off(q.expected[0]!)), tap(off(q.expected[0]!))]];
         for (const events of runs) {
           let s = runner(q);
           const seen = [present(s)];
@@ -244,7 +250,7 @@ describe('the other way: the same place for everything, all question long', () =
 
   it('a check looks and sounds like practice up to the answer, through the first part and the move', () => {
     for (const stage of STAGES) {
-      const events = stage === 'counters' ? [[], [tap(4)], [tap(4), moved]] : [[]];
+      const events = stage === 'counters' ? [[], [tap(4)], [tap(4), ...past]] : [[]];
       for (const e of events) expect(present(drive(runner(other(9, 6, stage), 'check'), e)), stage).toEqual(present(drive(runner(other(9, 6, stage), 'practice'), e)));
     }
   });

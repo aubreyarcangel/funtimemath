@@ -6,8 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { buildQuestion, factsForSkill, type AnswerKind, type Fact, type PlanStep, type QuestionSpec, type SkillId, type Stage } from '../../engine';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { buildQuestion, factsForSkill, shiftParts, type AnswerKind, type Fact, type PlanStep, type QuestionSpec, type SkillId, type Stage } from '../../engine';
 import { HIGHLIGHT_EDGE, HIGHLIGHT_FILL, ONES_COLOUR, TENS_COLOUR } from '../../pictures/render';
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, partSteps, present, presentSteps } from './present';
@@ -27,6 +27,8 @@ function runner(q: QuestionSpec, kind: AnswerKind): RunnerState {
   return startSession({ game: 'make-ten-mover', steps: [s] }, T0, presentSteps, partSteps);
 }
 const render = (s: RunnerState) => renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
+/** The part asked first after the move: the total when adding; when shifting, the first part after the shift. */
+const afterMove = (q: QuestionSpec) => (q.fact.kind === 'shift-ten' ? shiftParts(q.fact.n).findIndex((p) => p.step === 1) : 1);
 const HOLD = { kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true } as const;
 const MOVE = { kind: 'wait', ms: GROUP_MOVE_MS } as const;
 
@@ -95,8 +97,9 @@ describe('every group move is highlighted, held still, then moved (R49, R131)', 
       ['g1-shift-a-ten', { kind: 'shift-ten', n: 47 }],
     ];
     for (const [skill, fact] of cases) {
-      expect(partSteps(question(skill, fact, 'counters'), 1), skill).toEqual([HOLD, MOVE]);
-      for (const stage of STAGES.slice(1)) expect(partSteps(question(skill, fact, stage), 1), `${skill} ${stage}`).toEqual([]);
+      const q = question(skill, fact, 'counters');
+      for (let part = 1; part < q.expected.length; part++) expect(partSteps(q, part), `${skill} ${part}`).toEqual(part === afterMove(q) ? [HOLD, MOVE] : []);
+      for (const stage of STAGES.slice(1)) for (let part = 1; part < 4; part++) expect(partSteps(question(skill, fact, stage), part), `${skill} ${stage}`).toEqual([]);
       for (const stage of STAGES) expect(presentSteps(question(skill, fact, stage)), `${skill} ${stage}`).toEqual([]);
     }
   });
@@ -114,7 +117,7 @@ describe('every group move is highlighted, held still, then moved (R49, R131)', 
       for (const fact of factsForSkill(skill).slice(0, 12))
         for (const stage of STAGES)
           for (const path of ['right', 'wrong'] as const) for (const { page } of walk(question(skill, fact, stage), 'practice', path)) expect(tiles(page), `${skill} ${stage}`).toEqual([]);
-  });
+  }, 60_000);
 });
 
 describe('the highlight is gold square tiles under the group, far from the tens and ones colours, never a counter (R49, R131)', () => {
@@ -219,16 +222,30 @@ function restOf(html: string): string {
 }
 
 /**
- * One sweep over every fact of every moving skill, at every stage, in practice and in a delayed check, on every
- * path (right first time, wrong then right, wrong twice), noting every state that breaks a rule below. Every
- * state is drawn and read.
+ * happy-dom keeps each query's result behind a WeakRef, and a WeakRef keeps what it holds alive until the task
+ * that made it ends. A sweep run as one task keeps every drawing it ever queried (several renderers query their
+ * own drawing): gigabytes. So the sweep lets each fact's task end before the next.
  */
-function sweep() {
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/**
+ * A state's stage drawn without its pad or celebration card (whether a hold has a pad is read from its
+ * presentation): the picture, the equation and the work are what a tile could be in, and the pads are most of
+ * the drawing time.
+ */
+const stageOf = (s: RunnerState) => renderMakeTenMover(document, { ...present(s), pad: null, celebration: null }, { cheer: (d: Document) => d.createElement('span') }).outerHTML;
+
+/**
+ * One sweep over every fact of every moving skill, at every stage, in practice and in a delayed check, on every
+ * path (right first time, wrong then right, wrong twice), noting every state that breaks a rule below.
+ */
+async function sweep() {
   const bad = { outsideHold: [] as string[], notCounters: [] as string[], tooEarly: [] as string[], adds: [] as string[], hidden: [] as string[], checkDiffers: [] as string[] };
   let holds = 0;
   for (const skill of MOVING)
     for (const fact of factsForSkill(skill))
       for (const stage of STAGES) {
+        await nextTask();
         const q = question(skill, fact, stage);
         let practiceHolds = '';
         for (const kind of ['practice', 'check'] as const)
@@ -236,59 +253,77 @@ function sweep() {
             // A check is not helped: "fixed" and "wrong" end the same way there.
             if (kind === 'check' && path === 'fixed') continue;
             const states = walkStates(q, kind, path);
-            const pages = states.map((s) => render(s).outerHTML);
+            // Every state's presentation is read. Drawn as well: every state of the counters stage answered right first
+            // time in practice (the views draw tiles only for a highlighted or moving picture, and every other walk's
+            // holds show the same pictures, checked below).
+            const drawn = stage === 'counters' && kind === 'practice' && path === 'right';
+            const kinds = states.map(pictureKind);
+            const pages = states.map((s) => (drawn ? stageOf(s) : ''));
             let answered = false;
             let theseHolds = '';
             states.forEach((state, i) => {
               const where = `${skill} ${q.itemKey} ${stage} ${kind} ${path} ${JSON.stringify(state.phase)}`;
-              const page = pages[i]!;
-              const shown = pictureKind(state);
+              const shown = kinds[i];
               const hold = state.phase.kind === 'present' && shown === 'highlighted';
-              const held = groupHtml(page, 'held');
-              const moving = groupHtml(page, 'moving');
-              // Tiles only in a held group, or carried under a moving one.
-              if ((held !== null) !== hold) bad.outsideHold.push(where);
-              if (tilesIn(page).length !== tilesIn(held ?? '').length + tilesIn(moving ?? '').length) bad.outsideHold.push(`${where} (tiles)`);
-              if (moving && state.phase.kind !== 'present') bad.outsideHold.push(`${where} (moving)`);
+              if (shown === 'highlighted' && !hold) bad.outsideHold.push(where);
+              if (shown === 'moving' && state.phase.kind !== 'present') bad.outsideHold.push(`${where} (moving)`);
+              if (stage !== 'counters' && (shown === 'highlighted' || shown === 'moving')) bad.hidden.push(where);
               if (hold) {
                 holds++;
-                theseHolds += page;
+                theseHolds += JSON.stringify(present(state).picture);
                 const st = currentPresentStep(state);
-                if (stage !== 'counters' || page.includes('num-btn') || present(state).prompt !== null || !st || st.kind !== 'wait' || !st.still) bad.notCounters.push(where);
+                if (stage !== 'counters' || present(state).pad !== null || present(state).prompt !== null || !st || st.kind !== 'wait' || !st.still) bad.notCounters.push(where);
                 // Adding and shifting: the group's size, or the ten, follows an answer the child has given.
-                if (!skill.startsWith('g1-subtract') && (!answered || state.phase.kind !== 'present' || state.phase.part !== 1)) bad.tooEarly.push(where);
-                // The move follows it, and the tiles add nothing to what the move shows.
-                const next = pages[i + 1] ?? '';
-                const nextMoving = groupHtml(next, 'moving');
-                if (!nextMoving) bad.tooEarly.push(`${where} (no move after)`);
-                else {
-                  const small = held!.includes('data-small-ten');
-                  const tiles = tilesIn(held!);
+                if (!skill.startsWith('g1-subtract') && (!answered || state.phase.kind !== 'present' || state.phase.part !== afterMove(q))) bad.tooEarly.push(where);
+                // The move follows it.
+                if (kinds[i + 1] !== 'moving') bad.tooEarly.push(`${where} (no move after)`);
+              }
+              if (drawn) {
+                const page = pages[i]!;
+                const held = groupHtml(page, 'held');
+                const moving = groupHtml(page, 'moving');
+                // Tiles only in a held group, or carried under a moving one.
+                if ((held !== null) !== hold) bad.outsideHold.push(`${where} (drawn)`);
+                if ((moving !== null) !== (shown === 'moving')) bad.outsideHold.push(`${where} (drawn moving)`);
+                if (tilesIn(page).length !== tilesIn(held ?? '').length + tilesIn(moving ?? '').length) bad.outsideHold.push(`${where} (tiles)`);
+                if (hold && held) {
+                  // The tiles add nothing to what the move shows.
+                  const next = pages[i + 1] ?? '';
+                  const nextMoving = groupHtml(next, 'moving') ?? '';
+                  const small = held.includes('data-small-ten');
+                  const tiles = tilesIn(held);
                   if (small) {
                     if (tiles.length !== 1) bad.adds.push(`${where} (small ten tile)`);
                   } else {
-                    if (JSON.stringify(countersIn(held!)) !== JSON.stringify(startsIn(nextMoving))) bad.adds.push(`${where} (counters)`);
-                    if (JSON.stringify(tiles) !== JSON.stringify(countersIn(held!).map((c) => c.split(',').slice(0, 2).join(',')))) bad.adds.push(`${where} (tiles)`);
+                    if (JSON.stringify(countersIn(held)) !== JSON.stringify(startsIn(nextMoving))) bad.adds.push(`${where} (counters)`);
+                    if (JSON.stringify(tiles) !== JSON.stringify(countersIn(held).map((c) => c.split(',').slice(0, 2).join(',')))) bad.adds.push(`${where} (tiles)`);
                   }
                   // Shifting crosses the ten out as it moves, so only there does the rest differ.
                   if (skill !== 'g1-shift-a-ten' && restOf(page) !== restOf(next)) bad.adds.push(`${where} (rest)`);
                   if (tilesIn(nextMoving).length !== tiles.length) bad.adds.push(`${where} (tiles on the move)`);
                 }
               }
-              if (stage !== 'counters' && (held || moving || tilesIn(page).length > 0)) bad.hidden.push(where);
-              if (state.phase.kind === 'showAnswer' || (state.phase.kind === 'answer' && state.phase.part === 0)) answered = true;
+              // Every part before the move has been asked once the last of them is (parts are asked in order); the hold after it follows its answer.
+              if ((state.phase.kind === 'showAnswer' || state.phase.kind === 'answer') && state.phase.part === afterMove(q) - 1) answered = true;
             });
             if (kind === 'practice' && path === 'right') practiceHolds = theseHolds;
-            if (kind === 'check' && path === 'right' && theseHolds !== practiceHolds) bad.checkDiffers.push(`${skill} ${q.itemKey} ${stage}`);
+            // Every walk that holds shows the very holds practice does: a check looks like practice, and a fix or a
+            // shown answer changes nothing about the group.
+            else if (theseHolds !== '' && theseHolds !== practiceHolds) bad.checkDiffers.push(`${skill} ${q.itemKey} ${stage} ${kind} ${path}`);
             // A check that misses the first part moves nothing, so highlights nothing.
-            if (kind === 'check' && path === 'wrong' && !skill.startsWith('g1-subtract') && pages.some((p) => p.includes('class="held"'))) bad.tooEarly.push(`${skill} ${q.itemKey} ${stage} check wrong`);
+            if (kind === 'check' && path === 'wrong' && !skill.startsWith('g1-subtract') && kinds.some((k) => k === 'highlighted')) bad.tooEarly.push(`${skill} ${q.itemKey} ${stage} check wrong`);
+            if (kind === 'check' && path === 'right' && theseHolds !== practiceHolds) bad.checkDiffers.push(`${skill} ${q.itemKey} ${stage} check`);
           }
       }
   return { bad, holds };
 }
 
 describe('where the highlight may show, for every fact of every moving skill, at every stage, in practice and in a delayed check (R49, R131)', () => {
-  const { bad, holds } = sweep();
+  let bad: Awaited<ReturnType<typeof sweep>>['bad'];
+  let holds = 0;
+  beforeAll(async () => {
+    ({ bad, holds } = await sweep());
+  }, 600_000);
 
   it('the sweep met many holds', () => {
     expect(holds).toBeGreaterThan(1000);
@@ -314,7 +349,7 @@ describe('where the highlight may show, for every fact of every moving skill, at
     expect(bad.hidden.slice(0, 5)).toEqual([]);
   });
 
-  it('a delayed check’s holds are the same markup as practice’s', () => {
+  it('every walk’s holds are practice’s: a delayed check looks like practice, and a fix or a shown answer changes nothing about the group', () => {
     expect(bad.checkDiffers.slice(0, 5)).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@
 // steps, help on each part, the celebration, and a page that gives no part away before it is given.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, deserialize, shiftParts, type AnswerKind, type QuestionSpec, type ShiftPart } from '../engine';
-import { GROUP_MOVE_MS } from '../games/make-ten-mover';
+import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS } from '../games/make-ten-mover';
 import { click, mountApp, padButton, qstep, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 12, 10).getTime();
@@ -85,8 +85,16 @@ describe('shifting a ten in the running app', () => {
       expect(written(root)).toEqual([]);
       click(padButton(root, p.value));
       if (i === STEP_TWO - 1) {
-        // The ten moves, as one group, with nothing to answer.
-        expect(root.querySelector('.picture.shift-ten [data-shifted-ten].moving')).not.toBeNull();
+        // The ten is highlighted on its gold tile, nothing crossed out yet (R49, R131); then it moves, as one group,
+        // with nothing to answer.
+        expect(root.querySelector('.picture.shift-ten .held [data-small-ten]')).not.toBeNull();
+        expect(root.querySelector('.picture.shift-ten .held [data-highlight]')).not.toBeNull();
+        expect(root.querySelector('[data-crossed], .moving')).toBeNull();
+        expect(root.querySelector('.num-btn')).toBeNull();
+        await vi.advanceTimersByTimeAsync(HIGHLIGHT_HOLD_MS - 10);
+        expect(root.querySelector('.held')).not.toBeNull();
+        await until(() => root.querySelector('.picture.shift-ten [data-shifted-ten].moving') !== null);
+        expect(root.querySelector('.held')).toBeNull();
         expect(root.querySelector('.num-btn')).toBeNull();
         await vi.advanceTimersByTimeAsync(GROUP_MOVE_MS + 10);
       }
@@ -108,7 +116,7 @@ describe('shifting a ten in the running app', () => {
       expect(said().at(-1), `part ${i}`).toBe(`Let's look together. ${again}`);
       await until(() => padButton(root, p.value) !== null);
       click(padButton(root, p.value));
-      if (i === STEP_TWO - 1) await vi.advanceTimersByTimeAsync(GROUP_MOVE_MS + 10);
+      if (i === STEP_TWO - 1) await vi.advanceTimersByTimeAsync(HIGHLIGHT_HOLD_MS + GROUP_MOVE_MS + 10);
     }
     expect(root.querySelector('.celebrate')).not.toBeNull();
     expect(saved(storage).skills[SKILL]!.stages.counters!.window).toEqual([false]);
@@ -124,7 +132,7 @@ describe('shifting a ten in the running app', () => {
         await vi.advanceTimersByTimeAsync(10);
       }
       click(padButton(root, p.value));
-      if (i === STEP_TWO - 1) await vi.advanceTimersByTimeAsync(GROUP_MOVE_MS + 10);
+      if (i === STEP_TWO - 1) await vi.advanceTimersByTimeAsync(HIGHLIGHT_HOLD_MS + GROUP_MOVE_MS + 10);
     }
     expect(root.querySelector('.celebrate')).not.toBeNull();
     expect(saved(storage).skills[SKILL]!.stages.counters!.window).toEqual([false]);

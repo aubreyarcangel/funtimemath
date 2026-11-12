@@ -181,7 +181,9 @@ describe('item generators', () => {
             // How many fill the ten, worked out here rather than taken from the question.
             const toTen = 10 - (fact.a % 10);
             expect(q.expected).toEqual([toTen, fact.a + fact.b]);
-            // The part that fills the ten is part of the second number, with some of it left.
+            // The part that fills the ten is part of the second number, with some of it left. That it and the
+            // rest make the second number (toTen + rest = b) is the picture's, for every fact: checkLayout in
+            // src/pictures/make-ten.test.ts; Make-ten mover refuses a key whose first part is not that toTen.
             expect(q.expected[0]!).toBeLessThan(fact.b);
           } else if (stage === 'missing') {
             expect(q.expected).toEqual([fact.b]);

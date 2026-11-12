@@ -106,21 +106,27 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
         if (voice === null) pickVoice();
         const text = utteranceText(utterance);
         let started = false;
+        let startedAt = 0;
         let settled = false;
         let watch: ReturnType<typeof setInterval> | undefined;
+        const timeouts: ReturnType<typeof setTimeout>[] = [];
         const settle = (outcome: SpeakResult['outcome']) => {
           if (settled) return;
           settled = true;
           clearInterval(watch);
+          timeouts.forEach(clearTimeout);
           if (cancelActive === cancelThis) cancelActive = null;
           resolve({ outcome });
         };
         const finish = (heard: boolean) => settle(heard ? 'heard' : 'unheard');
         const cancelThis = () => settle('cancelled');
         const begin = () => {
+          if (!started) startedAt = Date.now();
           started = true;
           everStarted = true;
         };
+        /** The engine still reports the line before this one (cut off by stop()) as speaking. */
+        let lingering = false;
         try {
           stop();
           cancelActive = cancelThis;
@@ -132,26 +138,35 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
           u.onstart = begin;
           u.onend = () => finish(true);
           u.onerror = () => finish(false);
+          lingering = synth.speaking;
           synth.speak(u);
           if (synth.paused) synth.resume();
         } catch {
           return finish(false);
         }
+        // Settled already inside speak() (an engine that refuses at once): no timer is left behind.
+        if (settled) return;
         // iPad Safari may fire neither onstart nor onend while the line is plainly being said, so the
-        // engine's own state is watched too: speaking means the line started, and quiet again after
-        // speaking means it ended. Only queued (pending) is not proof of anything heard.
-        let spoke = false;
+        // engine's own state is watched too, conservatively. Speaking means this line started, but only
+        // once any speaking left over from the line before has cleared (seen quiet once since speak()).
+        // Quiet again ends the line only once its estimated length has passed since it started, so a
+        // pause between sentences, or a flag that drops early, never ends a line sooner than its words
+        // could be said; a real onend still ends it at once. Queued (pending) alone proves nothing.
         watch = setInterval(() => {
-          if (synth.speaking) {
-            spoke = true;
-            begin();
-          } else if (spoke && !synth.pending) finish(true);
+          if (lingering) {
+            if (!synth.speaking) lingering = false;
+            return;
+          }
+          if (synth.speaking) begin();
+          else if (started && !synth.pending && Date.now() - startedAt >= spokenMsEstimate(text)) finish(true);
         }, WATCH_MS);
         // iOS sometimes never fires onend; a line that started counts as heard.
-        setTimeout(() => {
-          if (!started) finish(false);
-        }, START_TIMEOUT_MS);
-        setTimeout(() => finish(started), START_TIMEOUT_MS + 1500 + spokenMsEstimate(text));
+        timeouts.push(
+          setTimeout(() => {
+            if (!started) finish(false);
+          }, START_TIMEOUT_MS),
+          setTimeout(() => finish(started), START_TIMEOUT_MS + 1500 + spokenMsEstimate(text)),
+        );
       });
     },
     stop,

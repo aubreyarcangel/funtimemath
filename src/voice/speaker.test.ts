@@ -117,6 +117,96 @@ describe('device speaker', () => {
     expect(result).toBe('heard');
   });
 
+  it('a pause in the engine\'s speaking does not end a line before its estimated length (the watch only ends what onend would)', async () => {
+    const f = fakeSynth();
+    const synth = f.synth as { speaking: boolean };
+    const speaker = createDeviceSpeaker({ synth: f.synth, makeUtterance: f.make });
+    const line = [LINES.plusIs(8, 2, 10), LINES.plusIs(10, 4, 14, true), LINES.plusIs(8, 6, 14)]; // estimated 4770 ms
+    let result: string | null = null;
+    void speaker.say(line).then((r) => void (result = r.outcome));
+    synth.speaking = true;
+    await vi.advanceTimersByTimeAsync(1000);
+    synth.speaking = false; // a gap between sentences
+    await vi.advanceTimersByTimeAsync(300);
+    expect(result).toBeNull();
+    synth.speaking = true;
+    await vi.advanceTimersByTimeAsync(2000);
+    synth.speaking = false;
+    await vi.advanceTimersByTimeAsync(1300); // 4600 ms in: quiet, but short of the estimate from when it was seen to start
+    expect(result).toBeNull();
+    await vi.advanceTimersByTimeAsync(800);
+    expect(result).toBe('heard');
+  });
+
+  it('a real end event still ends a line at once, before its estimate', async () => {
+    const f = fakeSynth();
+    const synth = f.synth as { speaking: boolean };
+    const speaker = createDeviceSpeaker({ synth: f.synth, makeUtterance: f.make });
+    const done = speaker.say([LINES.plusIs(8, 2, 10), LINES.plusIs(10, 4, 14, true), LINES.plusIs(8, 6, 14)]);
+    synth.speaking = true;
+    f.spoken[0]!.onstart?.();
+    await vi.advanceTimersByTimeAsync(600);
+    synth.speaking = false;
+    f.spoken[0]!.onend?.();
+    await expect(done).resolves.toEqual({ outcome: 'heard' });
+  });
+
+  it('speaking left over from the line before does not start, or end, the new line', async () => {
+    const f = fakeSynth();
+    const synth = f.synth as { speaking: boolean };
+    const speaker = createDeviceSpeaker({ synth: f.synth, makeUtterance: f.make });
+    void speaker.say([LINES.look()]);
+    synth.speaking = true; // the first line is being said
+    await vi.advanceTimersByTimeAsync(300);
+    let result: string | null = null;
+    void speaker.say([LINES.howMany()]).then((r) => void (result = r.outcome)); // cuts it off; the flag lingers (cancel() is a no-op here)
+    await vi.advanceTimersByTimeAsync(500);
+    synth.speaking = false; // the old line's state clears; the new line never speaks
+    await vi.advanceTimersByTimeAsync(300);
+    expect(result).toBeNull();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(result).toBe('unheard');
+  });
+
+  it('a line that is speaking once the old line\'s state has cleared counts as started', async () => {
+    const f = fakeSynth();
+    const synth = f.synth as { speaking: boolean };
+    const speaker = createDeviceSpeaker({ synth: f.synth, makeUtterance: f.make });
+    void speaker.say([LINES.look()]);
+    synth.speaking = true;
+    await vi.advanceTimersByTimeAsync(300);
+    let result: string | null = null;
+    void speaker.say([LINES.howMany()]).then((r) => void (result = r.outcome));
+    await vi.advanceTimersByTimeAsync(300);
+    synth.speaking = false; // the old line's state clears
+    await vi.advanceTimersByTimeAsync(300);
+    synth.speaking = true; // and the new line speaks, with no events
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(result).toBeNull();
+    expect(speaker.hasStarted()).toBe(true);
+    synth.speaking = false;
+    await vi.advanceTimersByTimeAsync(300);
+    expect(result).toBe('heard');
+  });
+
+  it('leaves no timer running once a line has settled, even when it settles inside speak()', async () => {
+    const f = fakeSynth();
+    const synth = f.synth as { speak: (u: UtteranceLike) => void };
+    synth.speak = (u) => {
+      f.spoken.push(u);
+      u.onerror?.(); // an engine that refuses the line at once
+    };
+    const speaker = createDeviceSpeaker({ synth: f.synth, makeUtterance: f.make });
+    await expect(speaker.say([LINES.look()])).resolves.toEqual({ outcome: 'unheard' });
+    expect(vi.getTimerCount()).toBe(0);
+    synth.speak = (u) => void f.spoken.push(u);
+    const heard = speaker.say([LINES.howMany()]);
+    f.spoken.at(-1)!.onstart?.();
+    f.spoken.at(-1)!.onend?.();
+    await heard;
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('a line only queued (pending, never speaking) is still not heard at the start timeout', async () => {
     const f = fakeSynth();
     const synth = f.synth as { pending: boolean };

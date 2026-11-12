@@ -87,10 +87,14 @@ The session's **off-screen prompt** is the general one ("Tell a grown-up about y
 **Differences**, each for the owner:
 
 - **The game draws the matching** that his kindergarten sheet has the child draw (K `02ww10.pdf` p.5: draw a line from each, circle the extras). A step where the child drags to match is an open decision.
-- **Each count is not asked first.** Only his kindergarten sheet asks "How many apples?" and "How many oranges?" before matching; the grade 1 sheet does not. Asking the counts first is an open decision.
+- **Each count is not asked first.** His kindergarten sheet asks "How many apples?" and "How many oranges?" before matching (K `02ww10.pdf` p.5), and KE does too, of a picture-graph page ("how many hexagons, how many squares, how many circles?", then more and fewer, then "quantify the difference"); the grade 1 sheet does not. Asking the counts first is an open decision.
 - **Strips of boxes, not rows of pictures.** His sheets draw rows of fruit, one row per amount, aligned; ours draws a strip of boxes per number, aligned the same way (the owner's choice), with counters in boxes rather than pictures.
 - **Not the two-by-five ten frame** of every other game (R38 to R40), on purpose, so the matching lines drop straight (above).
 - **The same key "=".** He shows no such key; using "=" with a five-year-old is ours. R20 reads "=" as "is the same as", which the same-pair card follows.
+
+- **The word "extra".** His kindergarten sheet asks "How many extra oranges?" after matching (K `02ww10.pdf` p.5; R15 records "extra" as shown once). Ours asks "How many more on the bottom?" and says "more" and "fewer" only. Open decision.
+- **Help is the same whatever the wrong answer was** (R126; his KE: "the number one wrong answer"). Open decision.
+- **Highlighting before the matching is drawn** (R131) is not built here either; the matching appears as a whole after a wrong first try. Open decision.
 
 ## Open decisions for the owner
 

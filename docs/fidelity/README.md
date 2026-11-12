@@ -1,10 +1,10 @@
 # Fidelity check: our games against Greg Tang's teaching
 
-Checked 2026-11-11 by an independent reviewer. Corrected the same day where the rule-book writer ([rules.md](../teaching/rules.md)) found it wrong or overstated, and updated for round 1 (each difference fixed is marked with its commit) against everything in `reference/greg-tang/`: five workshop transcripts (read in full) and nine worksheet PDFs (every page viewed).
+Checked 2026-11-11 by an independent reviewer. Corrected the same day where the rule-book writer ([rules.md](../teaching/rules.md)) found it wrong or overstated, and updated for round 1 (each difference fixed is marked with its commit) against everything in `reference/greg-tang/`: five workshop transcripts (read in full) and nine worksheet PDFs (every page viewed). On 2026-11-12 an audit (issue #46) added the twelve stills of four of his online games in `reference/greg-tang/online-games/` (all twelve viewed; sections 11b and 13 to 17 are its dated tables).
 
 Transcript codes: **DT** Downingtown Parent K-2; **BW** Bethlehem Parent K-1; **KE** K-1 Essentials PM; **PD** K-2 Intervention and Enrichment AM; **SC** Manipulatives and Models short clip.
 
-Limits: these are workshops for adults and one week of each puzzle pack. They are not his lesson sequence for children, his tool screens or his online games. The captions are auto-generated and garble some passages.
+Limits: these are workshops for adults and one week of each puzzle pack. They are not his lesson sequence for children or his lesson tools: the screens of his "Shift left" lessons and of his flash tool are not in the material (rules Q24). Since 2026-11-12 the material also holds twelve stills of four of his online games (section 13): single pictures, so what they show about teaching is the models, the order of steps, what the child is asked, how an answer is entered and the words on screen, and nothing about timing or speech. The captions are auto-generated and garble some passages.
 
 ## Summary
 
@@ -18,18 +18,18 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 4. **Our missing-part wording is the phrasing he says to avoid.** He prefers "total six, one part five, what's the other part?" to "five plus what equals six". We said "8 and what make 14?" and "How many and 8 make 14?", and never said "part" or "total" aloud. **Fixed in round 1** (commit 89f5814): every missing part is "The total is 14. One part is 8. What's the other part?", with the total and the parts labelled on screen (R55). "Number bond" is still not said aloud.
 5. **Bond builder never asks two parts for the total, and starts with the missing part.** His order puts two parts to the total first (inferred from "result unknown first" and a K worksheet, R105). **Fixed in round 1** (commit b134f83): a join skill in each range comes before the split skill.
 
-**Things he teaches in K-1 that we don't have.** Counting sequences and one more or less. "Shift a ten" with number bonds (43 as 40 and 3, then 30 and 13), which is regrouping and not his "Shift left" lessons (section 6). Subtraction within 100 by any method but take to ten (take from ten and the missing part; take to ten within 100 is built, issue #12), and past 100 (103 − 8). Equal groups beyond one celebration line. Word problems (already our planned strand). Real cubes before the screen.
+**Things he teaches in K-1 that we don't have.** Counting sequences and one more or less. Shift a ten by choosing the bond to subtract with (73 − 5, part B; shifting itself, 43 as 40 and 3 then 30 and 13, is built within 50 since 2026-11-12, section 16), which is regrouping and not his "Shift left" lessons (section 6). Subtraction within 100 by any method but take to ten (take from ten and the missing part; take to ten within 100 is built, issue #12), and past 100 (103 − 8). Equal groups beyond one celebration line. Word problems (already our planned strand). Real cubes before the screen.
 
 **He is silent on:** delayed checks, covers, the voice gate, rewards, the hub, play breaks, tap pads, and our 3-second starting flash (he gives only 1 s and 0.5 s for teens by the end of kindergarten, and says half a second is not for the start of the year).
 
-**Cannot settle from this material.** Whether two ten frames sit stacked or side by side (one workshop says "take two from the bottom and move it up", a lesson title says "shift left"). His tool screens. His kindergarten sequence. Whether predict-then-check works at age 5. His online games.
+**Cannot settle from this material.** Whether two ten frames sit stacked or side by side (one workshop says "take two from the bottom and move it up", a lesson title says "shift left"). His tool screens. His kindergarten sequence. Whether predict-then-check works at age 5. What his online games do over time (a flash, a clock, why numerals vanish): their stills are in section 13, but a still shows no motion. His lesson tools ("Shift left", the flash tool): no screens.
 
 ## 1. Ten frames
 
 | Item | What he says or shows | What we do | Verdict |
 | --- | --- | --- | --- |
 | Orientation | Horizontal rows, because children read left to right; say "top" and "bottom", not left and right (SC, PD, DT) | Two horizontal rows of five; no line says left or right | Matches |
-| Fill order | Top row first, left to right; anchor at 5 so the child need not count (SC; K worksheets) | Same | Matches |
+| Fill order | Top row first, left to right; anchor at 5 so the child need not count (SC; K worksheets). His Math Limbo stills agree: 9 as five and four, 7 as five and two, 8 as five and three (`math-limbo-2-nine.png`, `math-limbo-3-seven.webp`, `math-limbo-4-eight.png`) | Same | Matches |
 | Five frame | Calls each row a "five frame"; K sheets use both a one-row strip of five (02tt10 p.6) and a two-row frame for small numbers (02ww10 p.4) | One-row five frame for 1 to 5, ten frame for 6 to 10 | Matches one of his two forms; choosing one form is our judgement (R41) |
 | Anchor at 5 then 10 | Everything at five first, then ten (BW, KE; SC "we anchor it five") | Skills run to 5, then 6 to 10, then more to 10 | Matches |
 | "How many" with "how many more" | Starting with the total alone is fine; "you really should be getting to both" (PD) | Every "see" question asks both | Matches the aim |
@@ -84,7 +84,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | Most important | Take to ten is "the single most important subtraction strategy in first grade" (BW) | Since round 1 take to ten leads | Matches |
 | How many methods | "Less is more, but the right less" (DT) | Since round 1 one at a time: the next only when the one before is secure | Matches |
 | Where taken counters go | Crossed off or removed | Moved to a dashed place; the rest covered | Differs; documented |
-| Predicting | "Show me" how you'd take it, then check | The app makes the moves; the child says what is left | Differs; documented |
+| Predicting | "Show me" how you'd take it, then check. His Ten Frame Mania tutorial shows the child showing a number by touching cells of an empty ten frame (`ten-frame-mania-tutorial.png`; one still, R163) | The app makes the moves; the child says what is left | Differs; documented (the child moving the group is "not built yet", rules R33, R34) |
 
 ## 6. Within 100
 
@@ -92,11 +92,11 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | --- | --- | --- | --- |
 | Next ten | "56 plus... what do you hope I put up? Four"; 37 + 8; 97 + 7 | Next ten; add across the next ten | Matches |
 | Subtraction within 100 | 25 − 6, 52 − 5, 84 − 9, 103 − 8 | Take to ten within 100, 21 to 99 (issue #12, branch `feat/12-subtract-within-100`): the ones first, then the rest from a ten. Take from ten and the missing part within 100 are later tickets; 103 − 8 is past the cap (owner decision) | Matches for take to ten, to 99; differs for the rest |
-| Shift a ten | Regrouping: break a number into tens and ones, then move one ten to the ones, 43 as 40 and 3, then 30 and 13 (R19, R85; his lessons "Shift within 50" and "Shift 10 pro"). To subtract when the ones are too few, 73 is 70 and 3 or 60 and 13 (R86). A grade 1 skill (R101), his "second most important tool" after subitizing (R87). Source: DT, PD (**full text read**); the rules are **plain** | None; not built | Differs; an omission |
+| Shift a ten | Regrouping: break a number into tens and ones, then move one ten to the ones, 43 as 40 and 3, then 30 and 13 (R19, R85; his lessons "Shift within 50" and "Shift 10 pro"). To subtract when the ones are too few, 73 is 70 and 3 or 60 and 13 (R86). A grade 1 skill (R101), his "second most important tool" after subitizing (R87). Source: DT, PD (**full text read**); the rules are **plain** | Since 2026-11-12 (issue #11 part A) the move is built within 50 in Make-ten mover; choosing the bond to subtract with (R86) is not (section 16) | Matches for the move; differs for its use in subtracting, an omission recorded as part B |
 | Tens | One colour for tens, another for ones | Small purple ten frames and a working frame | Matches on colour; small frames are ours |
 | Answering | Expanded form first (30 and 1) | Tens row and ones row; "90 and 4" | Matches in thinking |
 
-**Two things called "shift".** He uses the word for two skills. "Shift left" (section 4) is the make-ten within 20, which adding across 10 builds. Shift a ten (above) is regrouping within 100, which nothing built at this check (since 2026-11-12, issue #11 part A builds it within 50 in Make-ten mover; choosing the bond to subtract with, R86, is still to come). That these are two separate skills, linked only by his use of the word "shift", is an inference: he uses the word broadly (PD: "Shifting. So shifting is everything"), and the rule book gives no statement of his that separates them. Reading "Shift left" as the make-ten is also an inference, from what he says while demonstrating. No screens of those lessons have been supplied (rules Q24).
+**Two things called "shift".** He uses the word for two skills. "Shift left" (section 4) is the make-ten within 20, which adding across 10 builds. Shift a ten (above) is regrouping, which nothing built at this check; since 2026-11-12 (issue #11 part A) the move is built within 50 in Make-ten mover, and choosing the bond to subtract with (R86) is still to come. That these are two separate skills, linked only by his use of the word "shift", is an inference: he uses the word broadly (PD: "Shifting. So shifting is everything"), and the rule book gives no statement of his that separates them. Reading "Shift left" as the make-ten is also an inference, from what he says while demonstrating. No screens of those lessons have been supplied (rules Q24).
 
 ## 6b. Quantities to 100 in kindergarten (issue #13)
 
@@ -163,12 +163,240 @@ Checked by the builder against KE (searched for "are they the same", "Quantify",
 | Fewer | KE asks "are there fewer squares or circles?"; G1 02ww11 p.5 asks which has fewer and how many fewer; R15 says "fewer" on purpose | Half the questions ask which has fewer and how many fewer; the celebration says both | Matches |
 | Matching | K 02ww10 p.5: the child draws a line from each to one below, circles the extras, says how many extra (R51) | The game draws the lines and rings, as help after a wrong first try and in the celebration | Differs: the game draws what his sheet has the child draw. Open decision (a drag-to-match step) |
 | The picture | His sheets draw each amount as one row, the rows aligned one over the other (K 02ww10 p.5, G1 02ww11 p.5); the grade 1 sheet marks five with a dashed line | One strip of boxes per number, a gap after five, one strip over the other, box over box (owner's choice, 2026-11-12) | Matches his sheets' rows; departs on purpose from the two-by-five ten frame of R38 to R40 used in every other game, so one-to-one matching is readable |
-| Each count first | K 02ww10 p.5 asks "How many apples?", "How many oranges?" first (the grade 1 sheet does not) | Not asked; the frames are read at a glance | Differs from the kindergarten sheet; open decision |
+| Each count first | K 02ww10 p.5 asks "How many apples?", "How many oranges?" first (the grade 1 sheet does not) | Not asked; the frames are read at a glance | Differs from the kindergarten sheet; open decision. KE asks the counts first too (section 11b) |
 | No 50-50 guess | KE: "I never accept a guess ... how do you know?" (R143) | The row tap is accepted without the child saying how they know; "how many" follows an unequal pair, nothing follows a same pair | Judgement: our answer to it is "how many", not his "how do you know?" |
 | "More" not "add" | KE: "not a matter of more means add, fewer means subtract" (R142) | No line or card puts "more" or "fewer" with adding or taking away (a rule-book test over every game) | Matches; applying it to every spoken line is our extension of what he says about word problems |
 | Words more, fewer | SC: comparison key words in K and one (R97) | Both, in K and grade 1 | Matches; using them in every comparing question is our extension |
 | Stages | Pictures on the sheets; one spoken "what's the difference between eight and seven?" (KE) | Counters only | Open: no clear form for the others |
 | Ranges | Sheets: 3 and 5 (K), 3, 5 and 7 (G1); BW 8 and 7; KE 8 and 9 | K within 5 then within 10; G1 within 20; at most 5 apart | Our judgement (owner: K within 10, G1 within 20) |
+
+## 11b. Match maker, rechecked against his material (2026-11-12)
+
+Rechecked by an independent audit (issue #46), reading the transcripts and viewing K `02ww10.pdf` p.5, G1 `02ww11.pdf` p.5 and the stills in `online-games/`. Section 11 above was the builder's check; this table is the audit's, and where it differs the audit stands. Captions are auto-generated.
+
+| Item | What he says or shows | What we do (from the code) | Verdict |
+| --- | --- | --- | --- |
+| Both in view | KE: "You only build number sense by comparing things. So I want those, the eight and the nine up there at the same time." BW: "Would it be better if you could literally compare the eight and the seven side by side? … What if I just put another 10 frame out here?" | Both numbers in one panel, one strip over the other, all question long (`src/pictures/compare.ts`) | Matches |
+| The model | BW: two ten frames, "Do they both have a five? Is three more than two? … there's one extra". KE: a picture graph, "if this was full, this column, how many would there be? How many are missing?". K `02ww10.pdf` p.5 (viewed): 3 apples over 5 oranges, rows aligned, a dotted line already drawn from the first apple to the first orange. G1 `02ww11.pdf` p.5 (viewed): rows of 5, 7 and 3, a dashed line after the fifth column and another at the right edge (what the second one marks is not clear) | One strip of 5, 10 or 20 boxes per number, a gap after five, a wider gap after ten (`layoutCompare`) | Differs, recorded as a decision (owner, 2026-11-12, resting on the sheets; section 11). His stated model in BW is the two-row ten frame |
+| Order of questions | KE: "are they the same? No, what's my next question? If they're not the same, then what? How are they different? More fewer. … How many more?" | `LINES.compareAsk`: "Are they the same? Or does one have more?", then "How many more on the bottom?" (`src/voice/catalogue.ts`) | Matches the order; the first two questions are one question (recorded) |
+| Counts first | KE, a picture-graph page: "now it says how many hexagons, how many squares, how many circles? … Are there more hexagons or more squares? … Are there fewer squares or circles?" then "Quantify the difference". K `02ww10.pdf` p.5 questions 1 and 2 ask the counts; G1 `02ww11.pdf` p.5 does not | Not asked | Differs, recorded as open. Section 11 and the teaching page said only the kindergarten sheet asks this; KE says it too |
+| Fewer | KE: "how many more apples did Greg pick? Or … how many fewer apples did Tammy pick?"; "Nobody uses the word fewer". G1 `02ww11.pdf` p.5 questions 3 and 4 ask fewer and how many fewer | Half the questions ask "fewer"; the celebration says both | Matches |
+| "less" | KE: "three is less than five, three apples are fewer than five apples". Both sheets are titled "MORE or LESS" | Never "less" (tested); his sheet title is noted in the originality record | Matches KE for things counted; he accepts "less" for numbers |
+| Matching and extras | K `02ww10.pdf` p.5: "Draw a line from each apple to an orange. Circle the extra oranges. How many extra oranges?" | The game draws the lines and rings, as help and in the celebration; the question says "more", never "extra" | Differs, recorded for who draws; the word "extra" (R15) was not recorded and is now an open decision (`match-maker.md`) |
+| Which row | He does not name a row | "on the top", "on the bottom" (R16) | Judgement, recorded |
+| "more" is not "add" | KE: "keywords are key, but it's not a matter of more means add fewer means subtract" | A test over every spoken line (`src/games/spoken.test.ts`) | Matches |
+| Same pairs | KE asks "are they the same?"; his two sheets show only unequal pairs | About one in five pairs is the same | Judgement, recorded |
+| Stages | One spoken "What's the difference between eight and seven?" (KE) | Counters only | Recorded |
+
+## 12. Coverage map of the rule book (2026-11-12)
+
+Each rule of [rules.md](../teaching/rules.md) (R1 to R164), classed by how the shipped app is held to it, from an audit of `src/` (issue #46). The classes:
+
+- **enforced**: an automated test would fail if the app broke the rule; the test file is named. A mention of the rule number in a comment is not enough: the assertion was read. "Proved" means the code or data was broken, only that test file was run (`npx vitest run <file>`), it went red, and the file was restored.
+- **review**: covered by the fidelity record or a teaching page (named), no test.
+- **not built**: the rule is about something the app does not have yet; the page that records it is named.
+- **not applicable**: about something that is not the app's (paper, a teacher's mood, a fact about his own games).
+- **gap**: applies to something shipped, and neither a test nor a document covers it, or the app differs and nothing records it. None are left: the three found on 2026-11-12 (R49, R126, R131) were recorded as open decisions in the teaching pages in the same change and are counted as not built.
+
+Counts: enforced 104, review 19, not built 17, not applicable 24, gap 0. Of the enforced, 43 rules were proved by mutation (marked yes). The others were checked by reading the test's assertions, and for some only its title and its main assertions; read them as probable. A test (`src/rulebook.test.ts`) checks that every rule has one row, that these counts add up, and that every test file named here exists.
+
+| Rule | Class | Where | Proved |
+| --- | --- | --- | --- |
+| R1 | enforced | `src/games/spoken.test.ts`, `src/engine/items.test.ts` |  |
+| R2 | enforced | `src/games/spoken.test.ts` | yes |
+| R3 | enforced | `src/games/spoken.test.ts` |  |
+| R4 | review | fidelity section 10 (vocabulary): "think 10" is answered by "What goes with 8 to make 10?" |  |
+| R5 | enforced | `src/games/spoken.test.ts` | yes |
+| R6 to R7 | enforced | `src/games/spoken.test.ts` |  |
+| R8 | enforced | `src/games/spoken.test.ts` | yes |
+| R9 | enforced | `src/games/spoken.test.ts` |  |
+| R10 | enforced | `src/games/spoken.test.ts`, `src/games/make-ten-mover/present.test.ts` | yes |
+| R11 | enforced | `src/games/spoken.test.ts` |  |
+| R12 | enforced | `src/games/spoken.test.ts` | yes |
+| R13 to R14 | enforced | `src/games/spoken.test.ts` |  |
+| R15 | enforced | `src/games/spoken.test.ts`, `src/engine/compare.test.ts` |  |
+| R16 | enforced | `src/games/spoken.test.ts` |  |
+| R17 to R18 | not built | flash-frame.md, bond-builder.md, make-ten-mover.md "Not built yet" lists ("Show me", "How do you know?") |  |
+| R19 | enforced | `src/games/make-ten-mover/shift.test.ts`, `src/engine/shift.test.ts` | yes |
+| R20 | enforced | `src/games/make-ten-mover/shift.test.ts` |  |
+| R21 to R23 | enforced | `src/games/spoken.test.ts` |  |
+| R24 | enforced | `src/engine/gate.test.ts` |  |
+| R25 | enforced | `src/games/bond-builder/view.test.ts` |  |
+| R26 | enforced | `src/engine/items.test.ts` |  |
+| R27 | review | make-ten-mover.md, Following his teaching: the work shows with the model, not while a question is first asked (agreed difference) |  |
+| R28 | review | make-ten-mover.md, Following his teaching: the same agreed difference |  |
+| R29 | review | teaching README (stages); the accuracy gate lets a strong child through quickly |  |
+| R30 | enforced | `src/engine/gate.test.ts` |  |
+| R31 | review | teaching README (stages) |  |
+| R32 | review | fidelity section 4 (real objects first: differs, partly bridged by the off-screen prompt) |  |
+| R33 | not built | make-ten-mover.md "Not built yet": the child moving the group (his Ten Frame Mania tutorial shows the child touching frame cells, rules R163) |  |
+| R34 | enforced | `src/pictures/split.test.ts`, `src/pictures/make-ten-render.test.ts` |  |
+| R35 | enforced | `src/games/flash-frame/present.test.ts` |  |
+| R36 | enforced | `src/games/make-ten-mover/present.test.ts` |  |
+| R37 | review | teaching README (stages: numerals, then a missing part) |  |
+| R38 to R40 | enforced | `src/pictures/layout.test.ts` | yes |
+| R41 | enforced | `src/pictures/layout.test.ts` |  |
+| R42 | not applicable | about drawing on paper; counters on screen are circles (R130) |  |
+| R43 | enforced | `src/pictures/layout.test.ts` |  |
+| R44 | enforced | `src/pictures/make-ten-render.test.ts` |  |
+| R45 | enforced | `src/pictures/render.test.ts` |  |
+| R46 | enforced | `src/pictures/layout.test.ts`, `src/pictures/frames-to-100.test.ts` | yes |
+| R47 | enforced | `src/pictures/layout.test.ts` |  |
+| R48 | enforced | `src/games/match-maker/present.test.ts` |  |
+| R49 | not built | highlighting what is about to move: found 2026-11-12, recorded as an open decision in make-ten-mover.md "Differences not yet agreed" |  |
+| R50 | review | make-ten-mover.md: the ten is not circled, it turns the tens colour (owner agreed) |  |
+| R51 | enforced | `src/pictures/compare.test.ts` |  |
+| R52 to R53 | enforced | `src/pictures/bond.test.ts` | yes |
+| R54 to R55 | enforced | `src/pictures/bond.test.ts` |  |
+| R56 to R57 | enforced | `src/games/make-ten-mover/present.test.ts` |  |
+| R58 | enforced | `src/games/make-ten-mover/present.test.ts` | yes |
+| R59 | enforced | `src/games/make-ten-mover/subtract.test.ts` |  |
+| R60 to R62 | not built | bond-builder.md "Not built yet"; fidelity "Changes that would bring us closer" 10 |  |
+| R63 | enforced | `src/pictures/layout.test.ts` |  |
+| R64 | enforced | `src/engine/compare.test.ts` |  |
+| R65 | review | flash-frame.md, Following his teaching |  |
+| R66 | enforced | `src/engine/rulebook.test.ts` | yes |
+| R67 | not built | bond-builder.md "Not built yet"; fidelity "Changes that would bring us closer" 10 |  |
+| R68 | enforced | `src/engine/joins.test.ts` | yes |
+| R69 | enforced | `src/engine/items.test.ts` |  |
+| R70 | enforced | `src/games/make-ten-mover/present.test.ts` |  |
+| R71 | review | make-ten-mover.md: "What do you hope I add?" is not asked (agreed difference) |  |
+| R72 to R73 | enforced | `src/engine/other-way.test.ts`, `src/engine/five-and-five.test.ts` | yes |
+| R74 | review | make-ten-mover.md: one way at a time |  |
+| R75 | enforced | `src/games/spoken.test.ts`, `src/pictures/make-ten-render.test.ts` |  |
+| R76 | enforced | `src/engine/methods.test.ts` | yes |
+| R77 | enforced | `src/pictures/take-across-ten.test.ts`, `src/pictures/take-within-100.test.ts` |  |
+| R78 to R79 | enforced | `src/engine/methods.test.ts` |  |
+| R80 | not built | no enrichment strategies are built |  |
+| R81 | enforced | `src/engine/subtract-within-100.test.ts` |  |
+| R82 to R83 | enforced | `src/engine/methods.test.ts` | yes |
+| R84 | not applicable | a principle for choosing a method; nothing to check in the app |  |
+| R85 | enforced | `src/games/make-ten-mover/shift.test.ts`, `src/engine/shift.test.ts` | yes |
+| R86 | not built | make-ten-mover.md: choosing the bond to subtract with (issue #11 part B) |  |
+| R87 | review | make-ten-mover.md, Following his teaching (shift a ten) |  |
+| R88 | review | flash-frame.md: no fingers prompt past 20 (recorded) |  |
+| R89 | enforced | `src/games/spoken.test.ts` |  |
+| R90 | enforced | `src/games/match-maker/present.test.ts`, `src/voice/catalogue.test.ts` | yes |
+| R91 | not built | fidelity "Things he teaches in K-1 that we don't have" |  |
+| R92 | enforced | `src/engine/compare.test.ts` |  |
+| R93 to R94 | enforced | `src/engine/rulebook.test.ts` | yes |
+| R95 | enforced | `src/engine/quantities.test.ts` |  |
+| R96 | not built | fidelity "Things he teaches in K-1 that we don't have" |  |
+| R97 | enforced | `src/games/match-maker/present.test.ts` |  |
+| R98 | enforced | `src/engine/items.test.ts` |  |
+| R99 | enforced | `src/engine/rulebook.test.ts` | yes |
+| R100 | enforced | `src/engine/subtract-within-100.test.ts` |  |
+| R101 | enforced | `src/engine/shift.test.ts` |  |
+| R102 | not built | fidelity "Things he teaches in K-1 that we don't have" |  |
+| R103 to R105 | enforced | `src/engine/joins.test.ts` | yes |
+| R106 | review | teaching README: "Depth, not bigger numbers" |  |
+| R107 to R109 | enforced | `src/engine/rulebook.test.ts` | yes |
+| R110 | enforced | `src/engine/plan.test.ts` |  |
+| R111 to R112 | not applicable | the app has no counting mechanic; it never asks a child to count |  |
+| R113 | enforced | `src/games/spoken.test.ts` |  |
+| R114 | not built | fidelity "Things he teaches in K-1 that we don't have" |  |
+| R115 | enforced | `src/engine/rulebook.test.ts` | yes |
+| R116 | enforced | `src/engine/quantities.test.ts`, `src/engine/rulebook.test.ts` | yes |
+| R117 | enforced | `src/games/flash-frame/present.test.ts` |  |
+| R118 | enforced | `src/engine/rulebook.test.ts` | yes |
+| R119 to R120 | enforced | `src/engine/gate.test.ts`, `src/app/app.flow.test.ts` | yes |
+| R121 | not applicable | a policy about drills |  |
+| R122 | not built | fidelity "Things he teaches in K-1 that we don't have" |  |
+| R123 | review | fidelity section 10: the reveal is the self-check |  |
+| R124 | enforced | `src/voice/catalogue.test.ts` |  |
+| R125 | not applicable | a process for the authors, needing play data (none yet) |  |
+| R126 | not built | designing for the usual wrong answer: found 2026-11-12, recorded as an open decision in make-ten-mover.md and bond-builder.md |  |
+| R127 | review | flash-frame.md, bond-builder.md, make-ten-mover.md: "Were you right?" is not asked (owner agreed) |  |
+| R128 to R129 | not applicable | about a teacher's praise and mood |  |
+| R130 | enforced | `src/pictures/rulebook.test.ts` | yes |
+| R131 | not built | highlighting what is about to move: found 2026-11-12, recorded as an open decision in make-ten-mover.md "Differences not yet agreed" |  |
+| R132 | review | fidelity section 8 (counting by ones: no) |  |
+| R133 | enforced | `src/pictures/layout.test.ts` |  |
+| R134 | enforced | `src/engine/gate.test.ts` |  |
+| R135 | enforced | `src/engine/methods.test.ts` |  |
+| R136 | enforced | `src/engine/joins.test.ts`, `src/engine/other-way.test.ts` |  |
+| R137 | enforced | `src/engine/joins.test.ts` | yes |
+| R138 | enforced | `src/pictures/layout.test.ts`, `src/pictures/frames-to-100.test.ts` | yes |
+| R139 | enforced | `src/games/spoken.test.ts` |  |
+| R140 | enforced | `src/games/spoken.test.ts` | yes |
+| R141 | enforced | `src/engine/joins.test.ts`, `src/engine/other-way.test.ts` |  |
+| R142 | enforced | `src/games/spoken.test.ts` |  |
+| R143 | review | match-maker.md: the row tap is accepted; "how many" follows (judgement) |  |
+| R144 | enforced | `src/engine/gate.test.ts`, `src/app/app.flow.test.ts` | yes |
+| R145 | enforced | `src/engine/gate.test.ts` |  |
+| R146 | review | teaching README: "Depth, not bigger numbers" |  |
+| R147 | enforced | `src/pictures/bond.test.ts` | yes |
+| R148 | not applicable | about how a teacher teaches signs; no spoken line does it (R142) |  |
+| R149 | enforced | `src/pictures/rulebook.test.ts` | yes |
+| R150 to R164 | not applicable | a fact about his online games (rules.md section 9), not a rule for ours |  |
+
+## 13. What the four games' screens show about teaching (2026-11-12)
+
+`reference/greg-tang/online-games/` holds twelve stills of four of his online games: Breakapart (four), Math Limbo (four), Numskill (three) and the Ten Frame Mania tutorial (one). All twelve were viewed. They are single stills: nothing in them moves or speaks, so a flash, a time on screen or a spoken line cannot be read from them. They are not his lesson tools: the "Shift left" lessons and the flash tool of the workshops are still not shown (rules Q24).
+
+This section is about **teaching**, which we follow. **Look** (his blue and grey halves, emoji pictures, the notebook rings, the buttons, the clock and the maze) is not reproduced and is not compared ([ADR 0005](../adr/0005-original-games-no-greg-tang-recreation.md), [originality/restyle.md](../originality/restyle.md)).
+
+| His game | What the stills show | What ours does | Verdict |
+| --- | --- | --- | --- |
+| Math Limbo (`math-limbo-1-subitize-start.png` to `math-limbo-4-eight.png`), "Subitize within 10" | One ten frame of two rows of five, the top row full first: 9 as five and four, 7 as five and two, 8 as five and three. One kind of picture in every cell, a different kind each question. The child answers by tapping a numeral; all of 1 to 10 in one still, fewer in two others (9 gone; 1, 3, 7 and 9 gone) | Flash frame: the same frame, fill order and empty boxes in view. The pad never narrows | Matches on the model and fill order. Why numerals vanish cannot be told (Q19) |
+| Breakapart (`breakapart-1-modes.png` to `breakapart-4-doubles-total.png`) | The sum is written horizontally (8 + 9 = box). Under the second number a bond: two boxes joined by two lines, named "Double" and "The rest" (8 and 1). It has no circle for the total; the total is the equation's answer. Boxes are answered in order, the box with the question mark first. Each box is filled from four consecutive numerals. "Incorrect answers are not accepted", and a Hint removes one wrong numeral. The menu offers Doubles, Make 10, Make 100 and Partial Sums, each at two levels | Make-ten mover writes the bond of the second number and the steps, with a total circle on top | Matches: the bond under the second number, parts then total. Differs from his play form: we draw a total circle (Q22, recorded). Differs, now recorded as open decisions: four numerals to choose from with a hint button where we have an open pad; a wrong pick refused and tried again where our first miss counts and help follows; Doubles and Partial Sums on his strategy menu, which we do not teach |
+| Numskill (`numskill-1-one-set.webp` to `numskill-3-two-sets-filled.png`) | No objects. Six numeral tiles are placed in sets of three boxes; in both filled sets the third number is the sum of the first two (2, 5, 7 and 2, 7, 9) and the same tile is reused | Nothing equivalent | Not built; recorded as an open decision |
+| Ten Frame Mania (`ten-frame-mania-tutorial.png`) | "Show every number on the ten frame before a ball makes it through the maze." An empty two-row frame, a finger on the second cell of the top row, a lock beside the frame | The child never fills a frame; the app moves the counters | His on-screen "show me" is touching cells of an empty frame, numeral to picture (R163). Ours is picture to numeral. Recorded as not built (R33, R34) |
+
+## 14. Five and five, rechecked (2026-11-12)
+
+Issue #18's skill, `g1-add-across-10-five-and-five`. Source: PD only, auto-captions, garbled in places. His words are the captions'.
+
+| Item | What he says or shows | What we do (from the code) | Verdict |
+| --- | --- | --- | --- |
+| Place among the make-ten ways | PD: "What's the third strategy in my grade one curriculum? What if you're too lazy to move anything? Do you see a 10? Where's the 10?" Earlier in PD: "Do you see two different make 10 strategies in our curriculum" (moving one to the nine, moving four to the six) | Third, after the other way (`prerequisiteStage: 'missing'` in `src/engine/skills.ts`) | Matches. "Third" is stated; which of the first two comes first is a reading of the captions (rules Q6) |
+| The idea | PD: "I'm not putting the six with the four. I'm saying there's a five and there's a five. So aren't I really thinking about the nine as what? Five and a four and the six as a five and a one." | Both numbers on ten frames, nothing moves, the two top rows turn the tens colour | Matches the idea. That the fives are the top rows of two ten frames is our reading: no page or screen shows his layout |
+| The question | PD: "Do you see a 10? Where's the 10?"; also "If you tell me this is 10, what's this is the answer still 15, write the number bond for me" (garbled; uncertain reading) | "Here are 9 and 6. The top rows make 10. How many are in the bottom rows?", then "What's a 10 and a 5 called?" (`src/voice/catalogue.ts`) | Differs, recorded as an owner decision (a pad cannot point) |
+| Two bonds | PD: "did you need an extra number bond?"; "a month from now when I'm doing teen numbers, does everybody agree I need two number bonds?" | The 9 as 5 and 4 and the 6 as 5 and 1, side by side | Matches |
+| Steps | PD: "Write the equations. Are they the same number of equations or more? … I think you did that first. I think you did this next and I think you did this last"; "Did you actually need an extra equation?" (garbled; uncertain reading) | 5 + 5 = 10, 4 + 1 = 5, 10 + 5 = 15, said in that order, then "9 plus 6 is 15." | Matches on the number and order of steps. The forms are ours (recorded); his exact equations cannot be read |
+| Why | PD: "I'm worried about a month from now … two digit plus two digit"; "put the fives together and then later it's put the tens together" | The steps put the fives together, then the rest, then add | Matches |
+| Facts | His one example is 9 + 6 | Both numbers 6 to 9, both orders, doubles included (16 facts) | Our judgement, recorded |
+
+## 15. Subtracting within 100, rechecked (2026-11-12)
+
+Issue #12's skill, `g1-subtract-within-100`. Source: BW, auto-captions.
+
+| Item | What he says or shows | What we do | Verdict |
+| --- | --- | --- | --- |
+| Method | BW: "25 minus six, what would you do to the six? … A five and a one. Why a five? Because what's 25 minus five. Isn't that kind of easy to do? 25 going five is 20. What's 20 minus one? 19. Kids shouldn't be counting down" | The ones first to reach the ten, then the rest: 25 − 5 = 20, 20 − 1 = 19 | Matches |
+| Examples | BW: "52 minus five, what's the five, two and three? … 50 minus three is 47"; "84 minus … nine … 84 minus the four 80 … 80 minus the 5 75"; "103 minus … take away an eight" | Starts 21 to 99 not a multiple of ten, take 2 to 9 more than the ones; includes 25 − 6, 52 − 5, 84 − 9; excludes 103 − 8 | Matches; 103 − 8 is out by owner decision, recorded |
+| What the child is asked | BW: "What would you do to the six?"; "What are you gonna take away first? Four. Then how much more? Five." | One answer, the difference, on the tens and ones pad; the missing stage asks the number taken | Differs, recorded (ticket #39) |
+| The celebration | He says both steps (above) | "25 take away 5 is 20. Then 20 take away 1 is 19. 25 take away 6 is 19." | Matches |
+| Words | DT, BW: "take away", "how much is left" | "25 take away 6. How many are left?" | Matches |
+| The picture | BW's demonstration is on a ten frame (15 − 6: "your kid should know it's nine without counting because it's on a 10 frame"); nothing shows 25 | A ten comes down to the working frame as ten ones, then a cover | Cannot tell from this material; option A is the owner's choice |
+| Grade | BW is a K-1 parent workshop | Grade 1 | Inferred, recorded (R100) |
+
+## 16. Shift a ten, rechecked (2026-11-12)
+
+Issue #11 part A, `g1-shift-a-ten`. Sources: DT and PD, auto-captions.
+
+| Item | What he says or shows | What we do | Verdict |
+| --- | --- | --- | --- |
+| The steps | DT: "43 is really a 40 and a three … Can we still shift the 10? What do you see instead of a 40 and a three? … 30 and 13" (the caption drops the "30"; the next sentence says "Is 30 and 13 still 43?") | 43 as 40 and 3, then 30 and 13; facts 21 to 49, never a multiple of ten | Matches |
+| Range | DT: "You see how it says 'shift within 50?'", and "Shift 10 pro" | Within 50 | Matches |
+| What the child says | DT: "So what's the number bond? What are the two parts? … 30 and 1. I need you to shift a 10. Cross that out and move it over here. What's 30 and 1 the same as? … 20 and 11." "Pro": "Who can tell me the number bond after I shift the 10?" | "Here are 43. One part is 40. What's the other part?" (3), then "Shift a ten. One part is 30. What's the other part?" (13) | Differs. The child gives one part; he has the child say both. The teaching page recorded the phrasing as judgement but not this; it is now an open decision |
+| Spoken words | "I need you to shift a 10", "Cross that out and move it over here", "the same as" | "Shift a ten.", "Cross out a ten and move it over." (help; the sentence is ours), "40 and 3 is the same as 30 and 13." | Matches |
+| The bond | "Cross that out and move it over here"; what is crossed out is not stated (a ten block or a number in the bond: uncertain) | The bond written over in place: 30, the 40 and the 3 crossed out, an arrow marked 10 | Cannot tell; the owner's option A, recorded. No screen of it exists (rules Q24) |
+| The purpose | DT: "shifting a 10 is what makes a kid good at regrouping"; "73 minus … 70 and three or … 60 and 13" | Part A only: the move. Using it to subtract (part B) is not built | Differs, recorded (R86, part B) |
+| Priority | PD: "Here's the second most important tool. Shifting."; "This is a grade one skill" | Grade 1 | Matches |
+
+## 17. The soft world behind question screens, checked (2026-11-12)
+
+The question screens show the child's world behind the picture, still and softened under a wash (owner's decision from the live site, issue #37; [app.md](../app.md), Interpretation 56).
+
+| Item | What he says or shows | What we do | Verdict |
+| --- | --- | --- | --- |
+| Backgrounds and decoration | Nothing about what stands behind a model. I searched all five transcripts for distract, decorat, glossy, cute, background, noise, fancy and fun. PD "go down to the level of distraction they need" is the caption for abstraction, not decoration; KE "distractors" are wrong answer choices in a test | The child's world behind every question | Cannot tell from this material. Our basis is the owner's decision and two papers read only as abstracts (design.md section 7), not his teaching |
+| Pictures standing for counters | PD: "fancy intervention programs … are enamored with fruit and they want glossy photos because it's all about marketing"; "I don't want shapes … So guess what? I pick circles" (a range setting in his subitizing tool); "10 frames, emojis, okay, that's fun" | Solid circle counters | Matches for the model. His sentences are about what counters look like, not about scenery |
+| Fun | PD: "we make math as fun as we can" | | Not against |
+| His own screens | `math-limbo-2-nine.png` and the others: the frame on a white square on a flat blue half, the numerals on a grey half; `ten-frame-mania-tutorial.png`: a notebook page. No scenery and no characters | Scenery and a small character | Differs in look only; the owner's decision, not a teaching difference |
+
+The teaching pages said "No decoration or animation on the question" on the strength of those two papers. That line is now corrected on each page: the question screens do show the world, his material is silent on it, and the papers are the only support.
 
 ## Changes that would bring us closer
 

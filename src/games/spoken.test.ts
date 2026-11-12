@@ -12,6 +12,11 @@ import { startSession, step, type RunnerState } from '../session';
 import { LINES, allSampleUtterances, offScreenKinds, utteranceText } from '../voice';
 import { gameModule } from './registry';
 
+/** A teen named with "make" ("10 and 4 make 14", "A 10 and a 4 make 14"): it is "is called" (R5). */
+export const TEEN_MAKE = /\b10 and (?:an? )?[1-9] make 1[1-9]\b/i;
+/** A method named aloud (R12): he names none to the child, and the app's internal names are not for her. */
+export const STRATEGY_NAME = /\bstrateg|\bmake 10 (?:way|method)|\btake to (?:the )?ten\b|\btake from (?:the )?ten\b|\bmissing[- ]part\b/i;
+
 /** Phrasings to avoid, each with the rule that says so. */
 export const AVOID: readonly (readonly [rule: string, pattern: RegExp])[] = [
   ['R2: not "8 needs how many"', /\bneeds how many\b/i],
@@ -20,9 +25,10 @@ export const AVOID: readonly (readonly [rule: string, pattern: RegExp])[] = [
   ['R8: not "How many and 8 make 14"', /\bhow many and \d+ make\b/i],
   ['R8, R13: not "6 and how many make 14"', /\b\d+ and how many make\b/i],
   ['R8: not "5 is 2 and how many"', /\b\d+ is \d+ and how many\b/i],
-  ['R5: a teen is not "10 and 4 make 14"', /\b10 and [1-9] make 1[1-9]\b/],
-  ['R5: a teen is not "10 and 4 more"', /\b10 and \d+ more\b/i],
-  ['R5: a teen is not "what 10 and 4 make"', /\bwhat 10 and \d+ make\b/i],
+  ['R5: a teen is not "10 and 4 make 14" (nor "A 10 and a 4 make 14")', TEEN_MAKE],
+  ['R5: a teen is not "10 and 4 more" (nor "10 and a 4 more")', /\b10 and (?:an? )?\d+ more\b/i],
+  ['R5: a teen is not "what 10 and 4 make" (nor "what a 10 and a 4 make")', /\bwhat (?:a )?10 and (?:an? )?\d+ make\b/i],
+  ['R12: no method is named to the child (the make 10 strategy, take to ten, take from ten, the missing-part method)', STRATEGY_NAME],
   ['R5, R113: no counting up by ones', /\b10, 11, 12\b/],
   ['R6: not "fact family"', /\bfact famil/i],
   ['R7: "total", never "whole"', /\bwhole\b/i],
@@ -71,6 +77,17 @@ function walks(q: QuestionSpec): string[] {
 
 const question = (skill: SkillId, stage: Stage, fact: Fact) => buildQuestion({ skill, stage, fact, flashMs: 1000 });
 const getSkillStages = (skill: SkillId) => SKILLS.find((d) => d.id === skill)!.stages;
+
+describe('the avoided-phrasing patterns catch what they are for', () => {
+  it('R5: a teen named with "make", with or without the article', () => {
+    for (const bad of ['10 and 4 make 14.', 'A 10 and a 4 make 14.', 'A 10 and an 8 make 18.']) expect(bad).toMatch(TEEN_MAKE);
+    for (const ok of ['A 10 and a 4 is called 14.', '8 and 2 make 10.', '5 and 5 make 10.', '30 and 7 make 37.']) expect(ok).not.toMatch(TEEN_MAKE);
+  });
+  it('R12: a method named aloud, but not the plain words of a step', () => {
+    for (const bad of ['Use the make 10 strategy.', 'Now take to ten.', 'Try take from the ten.', 'The missing part way.', 'A new strategy.']) expect(bad).toMatch(STRATEGY_NAME);
+    for (const ok of ['14 take away 6. How many are left?', '8 plus 2 is 10. Then 10 plus 4 is 14.', 'What goes with 8 to make 10?', 'That makes a 10.', 'Shift a ten.']) expect(ok).not.toMatch(STRATEGY_NAME);
+  });
+});
 
 describe('every spoken line keeps to the rule book', () => {
   for (const skill of SKILLS) {

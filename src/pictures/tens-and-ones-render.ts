@@ -69,7 +69,7 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
 }
 
 /** Where the i-th small ten (from 0) starts, from the row's left edge: in order, with the wider gap after the fifth. */
-function smallTenX(i: number): number {
+export function smallTenX(i: number): number {
   return i * (SMALL_W + TEN_GAP) + (i >= 5 ? FIVES_GAP - TEN_GAP : 0);
 }
 

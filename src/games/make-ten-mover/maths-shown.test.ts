@@ -39,6 +39,7 @@ const CELEBRATED: Record<string, number> = {
   'g1-subtract-across-10': 4, // 14 − 6 = 8 on the card, and the bond and two steps in the picture
   'g1-subtract-from-ten': 4,
   'g1-subtract-missing-part': 2, // 6 + 8 = 14 on the card, and the labelled bond in the picture
+  'g1-subtract-within-100': 3, // the work on the card: 6 as 5 and 1, 25 − 5 = 20, 20 − 1 = 19
 };
 
 describe("Make-ten mover: how much maths a celebration shows", () => {
@@ -67,5 +68,7 @@ describe("Make-ten mover: how much maths a celebration shows", () => {
     expect(at('g1-add-across-10', 'counters')).toBe(1);
     // The next ten, written: its equation.
     expect(at('g1-next-ten', 'numerals')).toBe(1);
+    // Taking to the ten within 100, written: the equation, and the work beside it.
+    expect(at('g1-subtract-within-100', 'numerals')).toBe(4);
   });
 });

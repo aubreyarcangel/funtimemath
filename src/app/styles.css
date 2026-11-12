@@ -351,7 +351,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3vh; min-height: 0; position: relative;
   padding-bottom: calc(var(--char-h) + 6px);
 }
-.picture.make-ten svg { width: min(calc(100vw - 80px), 1100px); }
+.picture.make-ten svg, .picture.take-within-100 svg { width: min(calc(100vw - 80px), 1100px); }
 .mtm-stage .numerals {
   order: -1; padding: 0.1em 0.5em; border-radius: 36px; background: var(--panel); border: 4px solid #fff;
   box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
@@ -385,12 +385,14 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    counter travels from its box in the place (--dx, --dy, set by the renderer) to the box it fills, still
    raised, and in the last fifth the group settles and the shadow goes. Every counter shares that one
    timing, and the shadow is the group's, so it reads as one group carried over the counters that stay.
-   Only between the two parts. */
+   Only between the two parts. Subtracting within 100 (take-within-100-render.ts) moves its groups on the
+   same timing, before the question: its ten that comes down is one piece that also grows from the small
+   ten's size (--s, from its top-left corner) to the working frame's on the way; every other piece has no --s. */
 .make-ten .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
 .make-ten .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
 @keyframes make-ten-move {
-  0% { transform: translate(var(--dx), var(--dy)); animation-timing-function: ease-out; }
-  20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))); animation-timing-function: ease-in-out; }
+  0% { transform: translate(var(--dx), var(--dy)) scale(var(--s, 1)); animation-timing-function: ease-out; }
+  20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))) scale(var(--s, 1)); animation-timing-function: ease-in-out; }
   80% { transform: translate(0px, calc(0px - var(--lift))); animation-timing-function: ease-in; }
   100% { transform: translate(0px, 0px); }
 }

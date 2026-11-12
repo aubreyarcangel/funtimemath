@@ -10,3 +10,5 @@ export { TAKE_ACROSS_TEN_GEOMETRY, renderTakeAcrossTen, type TakeAcrossTenState 
 export { BOND_BLANK, BOND_UNKNOWN, bondLabel, bondNum, drawBond, drawStep, layoutBond, renderBond, stepWidth, type Bond, type BondCell, type BondLabels, type MathItem, type PictureWork } from './bond';
 export { layoutFramesTo100, type FramesTo100Layout } from './frames-to-100';
 export { FRAMES_TO_100_GEOMETRY, renderFramesTo100 } from './frames-to-100-render';
+export { isTakeWithin100, layoutTakeWithin100, type TakeWithin100Group, type TakeWithin100Layout, type TakeWithin100Scene } from './take-within-100';
+export { TAKE_WITHIN_100_GEOMETRY, renderTakeWithin100, type TakeWithin100State } from './take-within-100-render';

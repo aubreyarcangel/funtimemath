@@ -364,11 +364,13 @@ function expectedFor(f: Fact, stage: Stage): number[] {
 
 /**
  * Shifting a ten: whether the first step asks both parts of 43 (40, then 3), as the second step asks both
- * parts of the bond after the shift (30, then 13; owner decision, 2026-11-12, issue #49). True asks four
- * answers a question; false asks the first step's ones only (3), as a missing part. One switch: the
- * game reads the parts from `shiftParts`, so nothing else changes with it.
+ * parts of the bond after the shift (30, then 13; owner decision, 2026-11-12, issue #49). False (as built)
+ * asks three answers: the first step's ones only (3), as a missing part, then 30 and 13. True asks four.
+ * A question is right first time only if every part is, so each part asked makes the accuracy gate
+ * harder to pass (docs/engine.md, Interpretation 45); which to use is the owner's open choice. One
+ * switch: the game and the tests read the parts from `shiftParts`, so nothing else changes with it.
  */
-export const SHIFT_FIRST_STEP_BOTH_PARTS = true;
+export const SHIFT_FIRST_STEP_BOTH_PARTS = false;
 
 /** One answer of a shift question: its step (0 before the shift, 1 after), its part of the bond and its value. */
 export interface ShiftPart {

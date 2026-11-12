@@ -44,8 +44,9 @@ const counterWord = (count: number): Piece => (count === 1 ? w('counter', 'count
  * part is 2. What's the other part?". Said only where the picture labels the
  * total and the parts (R55). "total", never "whole" (R7, owner decision).
  */
+const totalIs = (total: number): Line => line('.', w('the-total-is', 'The total is'), n(total));
 const bondAsk = (total: number, part: number): Line[] => [
-  line('.', w('the-total-is', 'The total is'), n(total)),
+  totalIs(total),
   line('.', w('one-part-is', 'One part is'), n(part)),
   line('?', w('whats-the-other-part', "What's the other part")),
 ];
@@ -216,7 +217,8 @@ export const LINES = {
    */
   whatAreTheTwoParts: () => line('?', w('what-are-the-two-parts', 'What are the two parts')),
   whatAreTheTwoPartsNow: () => line('?', w('what-are-the-two-parts-now', 'What are the two parts now')),
-  theTotalIs: (total: number) => line('.', w('the-total-is', 'The total is'), n(total)),
+  /** "The total is 43.", the first line of a bond asked (`bondAsk`), said alone before "What are the two parts?". */
+  theTotalIs: (total: number) => totalIs(total),
   shiftATen: () => line('.', w('shift-a-ten', 'Shift a ten')),
   /** The help after a wrong second step: the move itself (R49). */
   crossOutATen: () => line('.', w('cross-out-a-ten-and-move-it-over', 'Cross out a ten and move it over')),
@@ -373,7 +375,7 @@ export function allSampleUtterances(): Utterance[] {
     // Both parts of each bond (issue #49): asked, helped, and a tens part's answer shown.
     const both = [LINES.whatAreTheTwoParts()];
     const now = [LINES.shiftATen(), LINES.whatAreTheTwoPartsNow()];
-    out.push([LINES.hereAre(value), ...both], [LINES.pictureNumber(value), ...both], [LINES.theTotalIs(value), ...both], now, LINES.otherPartAsk(tens - 10));
+    out.push([LINES.hereAre(value), ...both], [LINES.pictureNumber(value), ...both], [LINES.theTotalIs(value), ...both], now, LINES.otherPartAsk(tens), LINES.otherPartAsk(tens - 10));
     out.push([LINES.letsLookTogether(), LINES.hereAre(value), ...both], [LINES.letsLookTogether(), LINES.pictureNumber(value), ...both], [LINES.letsLookTogether(), LINES.theTotalIs(value), ...both]);
     out.push([LINES.letsLookTogether(), ...LINES.otherPartAsk(tens)], [LINES.letsLookTogether(), LINES.crossOutATen(), LINES.whatAreTheTwoPartsNow()]);
     out.push([LINES.itIs(tens)], [LINES.itIs(tens - 10)]);

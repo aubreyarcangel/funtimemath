@@ -2,7 +2,7 @@
  * Test support for shifting a ten's hidden-picture checks (shift-hidden.test.ts, shift-masked.test.ts):
  * a question walked to the moment before a part is answered, and the page drawn then. Not part of the app.
  */
-import { buildQuestion, type AnswerKind, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
+import { buildQuestion, shiftParts, type AnswerKind, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { partSteps, present, presentSteps } from './present';
@@ -25,8 +25,10 @@ function drive(s: RunnerState, taps: number[]): RunnerState {
   return r.phase.kind === 'present' ? step(r, moved).state : r;
 }
 
-/** The four parts of n, in the order asked (43: 40, 3, 30, 13). */
-export const parts = (n: number) => [n - (n % 10), n % 10, n - (n % 10) - 10, (n % 10) + 10];
+/** The parts of n, in the order asked, from the engine (43: 3, 30, 13; or 40, 3, 30, 13 with the first step's two parts). */
+export const parts = (n: number) => shiftParts(n).map((p) => p.value);
+/** The index of the first part after the shift. */
+export const STEP_TWO = shiftParts(43).findIndex((p) => p.step === 1);
 
 /** When a page is looked at: before part `before` is answered, in practice or a check, or after an unhelped miss on it. */
 export interface When {
@@ -34,7 +36,7 @@ export interface When {
   readonly kind: AnswerKind;
   readonly missed: boolean;
 }
-export const WHENS: readonly When[] = [0, 1, 2, 3].flatMap((before) => [
+export const WHENS: readonly When[] = parts(43).flatMap((_, before) => [
   { before, kind: 'practice' as const, missed: false },
   { before, kind: 'check' as const, missed: false },
   { before, kind: 'check' as const, missed: true },
@@ -43,8 +45,8 @@ export const WHENS: readonly When[] = [0, 1, 2, 3].flatMap((before) => [
 /** The runner at that moment: every part before it given right, then (missed) a wrong answer to it in a check. */
 export function at(n: number, stage: Stage, w: When): RunnerState {
   const right = parts(n).slice(0, w.before);
-  const p = parts(n)[w.before]!;
-  const wrong = p === 90 ? 80 : p + (w.before % 2 === 0 ? 10 : 1);
+  const p = shiftParts(n)[w.before]!;
+  const wrong = p.role === 'tens' ? (p.value === 90 ? 80 : p.value + 10) : p.value + 1;
   const s = startSession({ game: 'make-ten-mover', steps: [stepOf(shift(n, stage), w.kind)] }, T0, presentSteps, partSteps);
   return drive(s, w.missed ? [...right, wrong] : right);
 }

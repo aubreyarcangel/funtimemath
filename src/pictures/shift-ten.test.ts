@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOND_UNKNOWN, bondNum } from './bond';
 import { TENS_COLOUR } from './render';
-import { layoutShiftTen, renderShiftBond, renderShiftTen, SHIFT_ARROW_COLOUR } from './shift-ten';
+import { ASKING_R, layoutShiftTen, renderShiftBond, renderShiftTen, SHIFT_ARROW_COLOUR } from './shift-ten';
 import { TENS_AND_ONES_GEOMETRY } from './tens-and-ones-render';
 
 const viewBox = (svg: SVGSVGElement) => svg.getAttribute('viewBox');
@@ -137,21 +137,65 @@ describe('shifting a ten: the bond, written over in place (owner decision, 2026-
     expect(viewBox(svg)).toBe(viewBox(renderShiftBond(document, { total: 43, tens: bondNum(40), ones: BOND_UNKNOWN })));
   });
 
-  it('both parts asked (issue #49): two question marks, the part asked now ringed, clear of the crossed-out numbers', () => {
+  it('both parts asked (issue #49): two question marks, the part asked now ringed, said for a screen reader without a value', () => {
     const tens = renderShiftBond(document, { total: 43, tens: BOND_UNKNOWN, ones: BOND_UNKNOWN, was: { tens: 40, ones: 3 }, asking: 'tens' });
     expect(texts(tens)).toEqual(['43', '?', '?', '40', '3', '10']);
-    expect(tens.getAttribute('aria-label')).toBe('number bond: total 43, parts what and what');
-    const ring = (svg: SVGSVGElement) => svg.querySelector('[data-asking]')!;
-    expect(ring(tens).getAttribute('stroke')).toBe(SHIFT_ARROW_COLOUR);
+    expect(tens.getAttribute('aria-label')).toBe('number bond: total 43, parts what and what; the first part is asked now');
+    expect(tens.querySelector('[data-asking]')!.getAttribute('stroke')).toBe(SHIFT_ARROW_COLOUR);
     const ones = renderShiftBond(document, { total: 43, tens: bondNum(30), ones: BOND_UNKNOWN, was: { tens: 40, ones: 3 }, asking: 'ones' });
-    // Each ring round its own part's circle (centres 70 and 230 along from the bond's left, radius 38).
-    expect(Number(ring(ones).getAttribute('cx')) - Number(ring(tens).getAttribute('cx'))).toBe(160);
-    const r = Number(ring(tens).getAttribute('r'));
-    expect(r).toBeGreaterThan(38 + 3);
-    // Clear of the crossed-out numbers: "40" is centred 92 left of the tens part's centre and about 58 wide, "3" 70 right of the ones part's, about 32 wide.
-    expect(92 - 58 / 2).toBeGreaterThan(r + 3);
-    expect(70 - 32 / 2).toBeGreaterThan(r + 3);
+    expect(ones.getAttribute('aria-label')).toBe('number bond: total 43, parts 30 and what; the second part is asked now');
     expect(renderShiftBond(document, { total: 43, tens: bondNum(40), ones: BOND_UNKNOWN }).querySelector('[data-asking]')).toBeNull();
     expect(viewBox(tens)).toBe(viewBox(ones));
+  });
+
+  /** Points along an SVG path made of M, L and Q commands (a quadratic curve sampled finely). */
+  function pathPoints(d: string): [number, number][] {
+    const nums = (s: string) => s.trim().split(/[\s,]+/).map(Number);
+    const out: [number, number][] = [];
+    let at: [number, number] = [0, 0];
+    for (const m of d.matchAll(/([MLQZ])([^MLQZ]*)/g)) {
+      const v = nums(m[2]!);
+      if (m[1] === 'M' || m[1] === 'L') {
+        at = [v[0]!, v[1]!];
+        out.push(at);
+      } else if (m[1] === 'Q') {
+        const [cx, cy, ex, ey] = v as [number, number, number, number];
+        const [sx, sy] = at;
+        for (let i = 0; i <= 40; i++) {
+          const t = i / 40;
+          out.push([(1 - t) ** 2 * sx + 2 * (1 - t) * t * cx + t * t * ex, (1 - t) ** 2 * sy + 2 * (1 - t) * t * cy + t * t * ey]);
+        }
+        at = [ex, ey];
+      }
+    }
+    return out;
+  }
+
+  it('the ring is clear of the shift arrow, its head, the 10 and the crossed-out numbers, round either part, for every number', () => {
+    for (const n of [21, 27, 43, 49]) {
+      const tens = n - (n % 10);
+      for (const asking of ['tens', 'ones'] as const) {
+        const svg = renderShiftBond(document, { total: n, tens: BOND_UNKNOWN, ones: BOND_UNKNOWN, was: { tens, ones: n % 10 }, asking });
+        const ring = svg.querySelector('[data-asking]')!;
+        const [cx, cy, r] = ['cx', 'cy', 'r'].map((a) => Number(ring.getAttribute(a))) as [number, number, number];
+        expect(r).toBe(ASKING_R);
+        // The ring's outer edge (half its 6 px line) and a 3 px gap.
+        const reach = r + 3 + 3;
+        const [curve, head] = [...svg.querySelectorAll('[data-shift-arrow] path')];
+        // The curve's line is 6 px wide with round caps: 3 px more; the head is filled, its corners are its edge.
+        for (const [x, y] of pathPoints(curve!.getAttribute('d')!)) expect(Math.hypot(x - cx, y - cy), `${n} ${asking} curve`).toBeGreaterThan(reach + 3);
+        for (const [x, y] of pathPoints(head!.getAttribute('d')!)) expect(Math.hypot(x - cx, y - cy), `${n} ${asking} head`).toBeGreaterThan(reach);
+        // The 10 and the crossed-out numbers, as boxes: about 26 px a digit at 44 px (22 at 36), and their cross lines.
+        for (const t of svg.querySelectorAll('[data-shift-arrow] text, [data-was] text')) {
+          const x = Number(t.getAttribute('x'));
+          const y = Number(t.getAttribute('y'));
+          const big = t.getAttribute('font-size') === '44';
+          const w = (t.textContent!.length * (big ? 26 : 22) + 6) / 2;
+          const [x0, x1, y0, y1] = [x - w, x + w, y - (big ? 36 : 28), y + 4];
+          const nearest = Math.hypot(Math.max(x0, Math.min(cx, x1)) - cx, Math.max(y0, Math.min(cy, y1)) - cy);
+          expect(nearest, `${n} ${asking} "${t.textContent}"`).toBeGreaterThan(reach);
+        }
+      }
+    }
   });
 });

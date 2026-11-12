@@ -75,8 +75,10 @@ export interface Pad {
 
 /** The keys of a pad, in order. */
 export function padValues(p: Pad): number[] {
+  const step = p.step ?? 1;
+  if (!(step > 0) || !Number.isFinite(step)) throw new RangeError(`a pad's step must be a positive number, not ${p.step}`);
   const values: number[] = [];
-  for (let v = p.min; v <= p.max; v += p.step ?? 1) values.push(v);
+  for (let v = p.min; v <= p.max; v += step) values.push(v);
   return values;
 }
 
@@ -98,7 +100,7 @@ export function renderToken(doc: Document, t: Token): HTMLElement {
     case 'op':
       return h(doc, 'span', { class: 'tok op' }, t.text);
     case 'box':
-      return h(doc, 'span', { class: `tok box${t.was === undefined ? '' : ' has-was'}${t.asking ? ' asking' : ''}`, 'aria-label': 'missing number', 'data-label': t.label }, wasOf(doc, t.was));
+      return h(doc, 'span', { class: `tok box${t.was === undefined ? '' : ' has-was'}${t.asking ? ' asking' : ''}`, 'aria-label': t.asking ? 'missing number, asked now' : 'missing number', 'data-label': t.label }, wasOf(doc, t.was));
     case 'to':
       return h(doc, 'span', { class: 'tok to', 'aria-hidden': 'true' }, '→');
   }

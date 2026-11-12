@@ -520,8 +520,12 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    the parts are given; of two boxes, the one asked now is edged in the pop colour. */
 .numerals:has(.tok.has-was) .tok.has-was { min-width: 1.4em; text-align: center; }
 .tok.box.asking { border-color: var(--pop); box-shadow: 0 0 0 5px rgba(224, 69, 123, 0.3), inset 0 5px 0 rgba(35, 52, 92, 0.08); }
-/* The tens pad (10 to 90): its keys in the tens colour, as the tens and ones pad's tens row. */
-.pad.tens-pad .num-btn { color: #7a3fc2; }
+/* The tens pad (10 to 90, issue #49): one row of nine keys in the tens colour, as the tens and ones pad's
+   tens row (its --tens is the pictures' tens colour, tested). The keys keep the default pad's height and face. */
+.pad.tens-pad { --tens: #7a3fc2; --key-h: 88px; --rows: 1; }
+.pad.tens-pad .num-btn { color: var(--tens); font-size: 46px; }
+/* Narrow screens: nine keys are about 72 px wide at 744 px, so two digits get a smaller face, as the other pads' do. */
+@media (max-width: 860px) { .pad.tens-pad .num-btn { font-size: 40px; } }
 /* Shifting a ten, the numerals stage: the bond in the equation's panel. */
 .shift-bond-panel svg.shift-bond { display: block; height: clamp(150px, 22vh, 250px); width: auto; }
 /* In landscape the panel stands in the band beside the character's corner, so the bond fits that band. */

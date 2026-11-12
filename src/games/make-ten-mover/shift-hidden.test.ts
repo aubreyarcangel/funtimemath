@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { factsForSkill } from '../../engine';
-import { SKILL, STAGES, WHENS, at, numbersIn, page, parts } from './shift-test-support';
+import { SKILL, STAGES, STEP_TWO, WHENS, at, numbersIn, page, parts } from './shift-test-support';
 
 describe('shifting a ten: the page holds no part before it is given', () => {
   for (const stage of STAGES) {
@@ -32,10 +32,10 @@ describe('shifting a ten: the page holds no part before it is given', () => {
   }
 
   it('counters: the picture is the quantities by design (four small tens and 3, then the moved ten beside the 3); it writes no number', () => {
-    for (const before of [0, 1, 2, 3]) {
+    for (const before of parts(43).keys()) {
       const el = page(at(43, 'counters', { before, kind: 'practice', missed: false }));
       expect(el.querySelectorAll('.picture.shift-ten [data-small-ten]')).toHaveLength(4);
-      expect(el.querySelectorAll('.picture.shift-ten [data-shifted-ten]')).toHaveLength(before < 2 ? 0 : 1);
+      expect(el.querySelectorAll('.picture.shift-ten [data-shifted-ten]')).toHaveLength(before < STEP_TWO ? 0 : 1);
       expect(el.querySelectorAll('.picture text')).toHaveLength(0);
     }
   });

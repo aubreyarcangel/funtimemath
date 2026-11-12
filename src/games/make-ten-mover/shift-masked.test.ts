@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { factsForSkill } from '../../engine';
-import { SKILL, WHENS, at, masked, page, said } from './shift-test-support';
+import { SKILL, WHENS, at, masked, page, parts, said } from './shift-test-support';
 
 describe('shifting a ten: with every number masked, the page is the same for every fact', () => {
   for (const stage of ['blank', 'numerals', 'missing'] as const) {
@@ -21,7 +21,7 @@ describe('shifting a ten: with every number masked, the page is the same for eve
           if (other !== first) expect(other, `${n} before part ${w.before} ${w.kind}${w.missed ? ' missed' : ''}`).toBe(first);
         }
       }
-      for (const before of [0, 1, 2, 3]) {
+      for (const before of parts(43).keys()) {
         const check = at(43, stage, { before, kind: 'check', missed: false });
         expect(page(check).outerHTML).toBe(page(at(43, stage, { before, kind: 'practice', missed: false })).outerHTML);
         const miss = at(43, stage, { before, kind: 'check', missed: true });

@@ -1,10 +1,12 @@
 // Rule book (docs/teaching/rules.md), held in this file: R101: shifting a ten is a grade 1 skill; R85: the steps,
-// 43 is 40 and 3, then 30 and 13, within 50, each bond's two parts asked.
+// 43 is 40 and 3, then 30 and 13, within 50, the bond after the shift asked in both its parts.
 /**
  * Shifting a ten (issue #11 part A): 43 is 40 and 3; shift a ten, and 43 is 30
  * and 13. Within 50 (docs/teaching/make-ten-mover.md). A grade 1 Make-ten
- * mover skill on the tens and ones picture. At every stage the child gives both
- * parts of each bond: 40 and 3, then, a ten shifted, 30 and 13 (issue #49).
+ * mover skill on the tens and ones picture. At every stage the child gives the
+ * first step's ones, then both parts of the bond after the shift (issue #49), or,
+ * with `SHIFT_FIRST_STEP_BOTH_PARTS`, both parts of each bond. The tests read the
+ * parts from `shiftParts`, so they hold either way; one test per setting pins them.
  */
 import { describe, expect, it } from 'vitest';
 import { SHIFT_FIRST_STEP_BOTH_PARTS, SKILLS, buildQuestion, createChildState, deserialize, factsForSkill, getSkill, planSession, seededRng, serialize, shiftParts, type ChildState, type SkillId } from './index';
@@ -55,40 +57,48 @@ describe('shifting a ten: the skill', () => {
     expect(ns).toEqual([...Array(29).keys()].map((i) => 21 + i).filter((n) => n % 10 !== 0));
   });
 
-  it('asks both parts of each bond at every stage: 43 is 40 and 3, then, a ten shifted, 30 and 13 (issue #49)', () => {
+  it('asks the parts of shiftParts at every stage: the ones, then, a ten shifted, both parts of the new bond (issue #49)', () => {
     for (const stage of getSkill(SHIFT).stages) {
       for (const f of factsForSkill(SHIFT)) {
         if (f.kind !== 'shift-ten') throw new Error('wrong fact kind');
-        const tens = f.n - (f.n % 10);
-        const ones = f.n % 10;
         const q = buildQuestion({ skill: SHIFT, stage, fact: f, flashMs: 3000 });
-        expect(q.expected, `${stage} ${f.n}`).toEqual([tens, ones, tens - 10, ones + 10]);
+        expect(q.expected, `${stage} ${f.n}`).toEqual(shiftParts(f.n).map((p) => p.value));
+        // After the shift, always both parts: the tens less a ten, then the ones and a ten.
+        expect(q.expected.slice(-2), `${stage} ${f.n}`).toEqual([f.n - (f.n % 10) - 10, (f.n % 10) + 10]);
         expect(q.itemKey).toBe(`shift-ten:${f.n}`);
         expect(q.makeTen).toBeNull();
       }
     }
     const q = buildQuestion({ skill: SHIFT, stage: 'counters', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 });
-    expect(q.expected).toEqual([40, 3, 30, 13]);
     expect(q).toMatchObject({ frame: 'tens-and-ones', showCounters: true, flashMs: null, equation: 'none' });
     expect(buildQuestion({ skill: SHIFT, stage: 'blank', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 })).toMatchObject({ frame: 'tens-and-ones', showCounters: false, needsHearing: true });
     expect(buildQuestion({ skill: SHIFT, stage: 'numerals', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 })).toMatchObject({ frame: null, equation: 'numerals' });
     expect(buildQuestion({ skill: SHIFT, stage: 'missing', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 })).toMatchObject({ frame: null, equation: 'missing-part' });
   });
 
-  it('the parts in order, each with its step and its place in the bond; the first step can ask the ones only (one switch)', () => {
-    expect(shiftParts(43)).toEqual([
-      { step: 0, role: 'tens', value: 40 },
-      { step: 0, role: 'ones', value: 3 },
-      { step: 1, role: 'tens', value: 30 },
-      { step: 1, role: 'ones', value: 13 },
-    ]);
-    expect(SHIFT_FIRST_STEP_BOTH_PARTS).toBe(true);
-    // The other choice: "One part is 20. What's the other part?" (7), then both parts of the new bond.
+  it('the parts in order, each with its step and its place in the bond, for either setting of the switch', () => {
+    // As built: the first step's ones as a missing part, then both parts of the new bond.
     expect(shiftParts(27, false)).toEqual([
       { step: 0, role: 'ones', value: 7 },
       { step: 1, role: 'tens', value: 10 },
       { step: 1, role: 'ones', value: 17 },
     ]);
+    // The other choice, his first example: both parts of each bond.
+    expect(shiftParts(43, true)).toEqual([
+      { step: 0, role: 'tens', value: 40 },
+      { step: 0, role: 'ones', value: 3 },
+      { step: 1, role: 'tens', value: 30 },
+      { step: 1, role: 'ones', value: 13 },
+    ]);
+    expect(shiftParts(43)).toEqual(shiftParts(43, SHIFT_FIRST_STEP_BOTH_PARTS));
+  });
+
+  it.runIf(!SHIFT_FIRST_STEP_BOTH_PARTS)('as set (three parts): 43 asks 3, then 30 and 13', () => {
+    expect(buildQuestion({ skill: SHIFT, stage: 'counters', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 }).expected).toEqual([3, 30, 13]);
+  });
+
+  it.runIf(SHIFT_FIRST_STEP_BOTH_PARTS)('as set (four parts): 43 asks 40 and 3, then 30 and 13', () => {
+    expect(buildQuestion({ skill: SHIFT, stage: 'counters', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 }).expected).toEqual([40, 3, 30, 13]);
   });
 });
 
@@ -127,7 +137,8 @@ describe('shifting a ten: progress saved under the two-answer form (before issue
         back.push(st.question.itemKey);
         expect(st.question.stage).toBe('counters');
         const n = st.question.fact.kind === 'shift-ten' ? st.question.fact.n : NaN;
-        expect(st.question.expected).toEqual([n - (n % 10), n % 10, n - (n % 10) - 10, (n % 10) + 10]);
+        expect(st.question.expected).toEqual(shiftParts(n).map((p) => p.value));
+        expect(st.question.expected.slice(-2)).toEqual([n - (n % 10) - 10, (n % 10) + 10]);
       }
     }
     expect(new Set(back)).toEqual(new Set(['shift-ten:35', 'shift-ten:46']));

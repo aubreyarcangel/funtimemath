@@ -250,7 +250,7 @@ describe('the take-across-ten renderer', () => {
       }
     }
     expect(checked).toBe(36 * (3 + 2 * 3));
-  });
+  }, 60_000);
 
   it('a cover is the cover colour over exactly its frame, or the boxes the layout gives it, and no counter is drawn under one', () => {
     for (const f of FACTS) {

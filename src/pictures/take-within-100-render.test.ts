@@ -1,4 +1,7 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { factsForSkill } from '../engine';
 import { MAKE_TEN_GEOMETRY } from './make-ten-render';
@@ -86,6 +89,64 @@ describe('the picture of 25 − 6', () => {
     expect(svg.outerHTML).toBe(draw(l, { kind: 'covered' }).outerHTML);
   });
 });
+
+describe('where the ten that comes down starts and lands', () => {
+  /** A piece's custom properties and transform origin, from its style. */
+  const styleOf = (el: Element) => {
+    const s = el.getAttribute('style') ?? '';
+    const num = (name: string) => Number(new RegExp(`${name}:\\s*(-?[\\d.]+)`).exec(s)?.[1]);
+    const origin = /transform-origin:\s*(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(s);
+    return { dx: num('--dx'), dy: num('--dy'), s: num('--s'), origin: origin ? [Number(origin[1]), Number(origin[2])] : null };
+  };
+  /** Where a small ten is drawn: its translate, from the picture before anything moves. */
+  const smallTenAt = (svg: SVGSVGElement, i: number) => {
+    const t = svg.querySelectorAll('[data-small-ten]')[i]!.getAttribute('transform')!;
+    const m = /translate\((-?[\d.]+) (-?[\d.]+)\) scale\((-?[\d.]+)\)/.exec(t)!;
+    return { x: Number(m[1]), y: Number(m[2]), scale: Number(m[3]) };
+  };
+
+  it('84 − 9: it starts exactly where the last small ten (the eighth) stood, at its size, and lands on the working frame', () => {
+    const l = layoutTakeWithin100(84, 9);
+    const before = draw(l, { kind: 'before' });
+    const piece = draw(l, { kind: 'moving', group: 1, ms: 600 }).querySelector('.moving > [data-ten]')!;
+    const st = styleOf(piece);
+    const { x, y } = TAKE_WITHIN_100_GEOMETRY.working;
+    // Scaled about the working frame's top-left corner, then moved by (dx, dy): that corner lands on the small ten's.
+    expect(st.origin).toEqual([x, y]);
+    const last = smallTenAt(before, 7);
+    expect([x + st.dx, y + st.dy, st.s]).toEqual([last.x, last.y, last.scale]);
+    // Not the first small ten's place: the row has eight, and the eighth comes down.
+    expect(x + st.dx).not.toBe(smallTenAt(before, 0).x);
+    // Where it lands (no offset, no scale): the working frame's board, at full size.
+    const board = piece.querySelector('rect')!;
+    expect([Number(board.getAttribute('x')), Number(board.getAttribute('y')), Number(board.getAttribute('width')), Number(board.getAttribute('height'))]).toEqual([x, y, 500, 200]);
+  });
+
+  it('for every number of tens (2 to 9), the piece starts on that start\'s last small ten', () => {
+    for (let tens = 2; tens <= 9; tens++) {
+      const [a, b] = [tens * 10 + 3, 7];
+      const l = layoutTakeWithin100(a, b);
+      const st = styleOf(draw(l, { kind: 'moving', group: 1, ms: 600 }).querySelector('.moving > [data-ten]')!);
+      const last = smallTenAt(draw(l, { kind: 'before' }), l.tens - 1);
+      expect([G0.working.x + st.dx, G0.working.y + st.dy], `${a} − ${b}`).toEqual([last.x, last.y]);
+    }
+  });
+
+  it('the stylesheet\'s move scales only a piece that sets --s: its default is 1, so every other move (adding\'s, the counters\') is unchanged', () => {
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../app/styles.css'), 'utf8');
+    const kf = /@keyframes make-ten-move\s*\{([\s\S]*?)\n\}/.exec(css)![1]!;
+    const scales = [...kf.matchAll(/scale\(([^()]*(?:\([^()]*\))?[^()]*)\)/g)].map((m) => m[1]!.replace(/\s+/g, ''));
+    expect(scales.length).toBeGreaterThan(0);
+    for (const s of scales) expect(s).toBe('var(--s,1)');
+    // The slide pieces set no --s.
+    const l = layoutTakeWithin100(25, 6);
+    for (const g of [0, 2]) {
+      for (const p of draw(l, { kind: 'moving', group: g, ms: 600 }).querySelectorAll('.moving > g')) expect(p.getAttribute('style')).not.toContain('--s');
+    }
+  });
+});
+
+const G0 = TAKE_WITHIN_100_GEOMETRY;
 
 describe('a hidden picture holds no answer', () => {
   it('empty (the blank stage and the written stages\' kept place) is the same markup for every fact: no counter, no small ten, no cover', () => {

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../engine';
 import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
@@ -9,6 +12,38 @@ import { hatchlingOrder, type Theme } from './types';
 import { unicorns } from './unicorns';
 
 const THEMES: Theme[] = [dinosaurs, unicorns];
+
+/**
+ * The docs say how many skills share the mastery creatures, and which repeat. Rather than pin a
+ * number here, each place they say it is read and checked against the skill model, so a skill
+ * added without its docs (or docs changed without a skill) fails here.
+ */
+describe('the documented skill count', () => {
+  const docs = (path: string) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../docs', path), 'utf8');
+  const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
+
+  it('app.md\'s Rewards rule gives the skill model\'s count, and the repeats it names follow from it', () => {
+    const app = docs('app.md');
+    const said = /there are (\d+) skills .*?each world has (\d+) mastery creatures, dealt in order, so the 13th to (\d+)(?:st|nd|rd|th) skills mastered bring the first (\w+) creatures again/.exec(app);
+    expect(said, 'the Rewards rule in docs/app.md').not.toBeNull();
+    const [, skills, creatures, last, first] = said!;
+    expect(Number(skills)).toBe(SKILLS.length);
+    expect(Number(last)).toBe(SKILLS.length);
+    for (const t of THEMES) expect(t.masteryCreatures.length).toBe(Number(creatures));
+    expect(WORDS.indexOf(first!)).toBe(SKILLS.length - Number(creatures));
+  });
+
+  it('each game\'s teaching page that says how many skills share the creatures gives the same count', () => {
+    let pages = 0;
+    for (const page of ['teaching/flash-frame.md', 'teaching/bond-builder.md', 'teaching/make-ten-mover.md']) {
+      const m = /\*\*(\d+) skills share 12 mastery creatures\*\*/.exec(docs(page));
+      expect(m, page).not.toBeNull();
+      expect(Number(m![1]), page).toBe(SKILLS.length);
+      pages++;
+    }
+    expect(pages).toBe(3);
+  });
+});
 
 function hue(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];

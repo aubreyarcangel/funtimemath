@@ -224,7 +224,7 @@ export function gradeChange(state: ChildState, nick: string, built: readonly Gam
       title: `Move ${nick} up to grade 1?`,
       lead: `You can move ${nick} back at any time.`,
       stays: [`Everything ${nick} has done so far.`, ...(tried ? [`Kindergarten skills ${nick} has tried carry on as they are.`] : []), eggs],
-      changes: [g1Line, ...(quick ? [quick] : []), ...joining, ...notYet, ...leaving, 'Numbers go up to 20, and to 100 in the next-ten skills.'],
+      changes: [g1Line, ...(quick ? [quick] : []), ...joining, ...notYet, ...leaving, 'Numbers go up to 20, and to 100 in the next-ten skills and in taking away within 100.'],
       after: null,
       confirm: 'Yes, move up',
     };

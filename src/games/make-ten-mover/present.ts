@@ -29,6 +29,14 @@
  *   turn (take to ten: the 4 ones, then 2 from the ten; take from ten: 6 from
  *   the ten; missing part: nothing moves). Only then is the one question asked,
  *   and the cover lifts after the answer.
+ * - Subtracting within 100 (`g1-subtract-within-100`, rules R81), 25 − 6, by
+ *   taking to the ten only: two small tens and 5 on the working frame, "Here
+ *   are 25.", an untimed tap, then three moves, each as one: the 5 ones to the
+ *   taken counters' place, the last small ten down to the working frame, and,
+ *   with the cover now on the working frame, the 1 out from under it. Then
+ *   "25 take away 6. How many are left?", one answer on the tens and ones pad
+ *   (the number taken, at the missing stage, on 0 to 10). The celebration says
+ *   the two steps, then the fact.
  *
  * The adding moves are a step between the two parts (`partSteps`) and the
  * subtracting moves are presentation steps (`presentSteps`), before the
@@ -661,8 +669,8 @@ function presentSubtractAcross(state: RunnerState, q: QuestionSpec, f: SubtractA
     case 'showAnswer':
       return { ...asked, picture: model, work: takeWork(q, f, null), prompt: [LINES.itIs(answer), LINES.makes(b, left, a)] };
     case 'celebrate':
-      // The cover lifted; the card shows the work, and the two steps are said in order (R10, R58; BW "25 minus
-      // five is 20 ... 20 minus one? 19"), then the fact: "25 take away 5 is 20. Then 20 take away 1 is 19. 25 take away 6 is 19."
+      // The cover lifted; the card shows the work, and the two steps are said in order (rules R10, R58, R81),
+      // then the fact (owner decision, 2026-11-12): "25 take away 5 is 20. Then 20 take away 1 is 19. 25 take away 6 is 19."
       return {
         ...EMPTY,
         picture: model,

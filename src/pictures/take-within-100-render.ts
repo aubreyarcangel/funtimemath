@@ -134,7 +134,8 @@ function slideGroup(doc: Document, moves: readonly Move[], ms: number): SVGGElem
 function tenGroup(doc: Document, index: number, ms: number): SVGGElement {
   const group = el(doc, 'g', { 'data-group': 'group', class: 'moving', style: `--move-ms: ${ms}ms; --lift: ${lift}px` });
   const s = TENS_AND_ONES_GEOMETRY.smallScale;
-  const dx = G.working.x + smallTenX(index) - G.working.x;
+  // From the working frame's top-left corner to the small ten's: the row starts at the working frame's left edge.
+  const dx = smallTenX(index);
   const dy = G.row - G.working.y;
   const piece = el(doc, 'g', { 'data-ten': '', style: `--dx: ${dx}px; --dy: ${dy}px; --s: ${s}; transform-origin: ${G.working.x}px ${G.working.y}px` });
   piece.appendChild(board(doc, G.working.x, G.working.y, FRAME_W, FRAME_H));

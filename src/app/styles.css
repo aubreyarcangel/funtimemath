@@ -546,7 +546,23 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* The work's panel is the landscape written equation's size, whether or not there is an equation in it,
    in portrait too (at the portrait size an equation and its work are wider than the screen); a written
    adding question keeps that size in every state, so nothing changes size when the work joins it. */
-.mtm-stage .numerals.with-work, .mtm-stage.written:has(.picture.make-ten) .numerals { font-size: clamp(40px, 6.5vmin, 64px); }
+.mtm-stage .numerals.with-work, .mtm-stage.written:has(.picture.make-ten) .numerals, .mtm-stage.written:has(.picture.five-and-five) .numerals { font-size: clamp(40px, 6.5vmin, 64px); }
+/* Five and five (issue #18): two ten frames, the make-ten picture's size; its work is two bonds beside three
+   steps. How the two bonds stand is one word in src/games/shared/view.ts (TWO_BONDS): side by side (option B,
+   the owner's choice, 2026-11-12) or stacked (option C, the bonds smaller so the panel is no taller than the three steps). */
+.picture.five-and-five svg { width: min(calc(100vw - 80px), 1100px); }
+.work[data-bonds] .work-bond { display: flex; gap: 0.12em; }
+/* Three steps set a little closer than two, and in landscape the work alone (counters and blank help) a
+   little closer to the picture, so it stays clear of the top bar's band, as the first way's does (measured in
+   Chromium at 1180×820: the panel's top 98 px, the band's foot 92 px). The picture does not move. */
+.work[data-bonds] .work-steps { gap: 0; }
+.work[data-bonds] .step { line-height: 1; }
+@media (orientation: landscape) {
+  .mtm-stage:not(.written):has(.picture.five-and-five) { gap: 12px; }
+}
+.work[data-bonds="stacked"] .work-bond { flex-direction: column; gap: 0.04em; }
+.work[data-bonds="stacked"] .work-bond svg.bond { height: 1.6em; }
+.celebrate .maths.work[data-bonds="stacked"] .work-bond svg.bond { height: 1.1em; }
 
 /* The number pad: chunky keys that press down. */
 /* A pad's height comes from its size alone (key height × rows, plus the gaps and the top space), so

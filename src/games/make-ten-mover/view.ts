@@ -8,7 +8,7 @@
  * nothing picked; the app listens to it (attachTensOnesPad) and starts it
  * afresh for a fix and for the next question.
  */
-import { renderMakeTen, renderTakeAcrossTen, renderTensAndOnes } from '../../pictures';
+import { renderFiveAndFive, renderMakeTen, renderTakeAcrossTen, renderTensAndOnes } from '../../pictures';
 import { h } from '../../ui/dom';
 import { NO_PICK } from '../shared/tens-ones-pad';
 import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
@@ -18,6 +18,7 @@ import { TENS_ONES, type Picture, type Presentation } from './present';
 function svgOf(doc: Document, p: Picture): SVGSVGElement {
   if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state);
   if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state);
+  if (p.kind === 'five-and-five') return renderFiveAndFive(doc, p.layout, p.state);
   return renderTensAndOnes(doc, p.layout, { counters: p.counters });
 }
 
@@ -49,10 +50,10 @@ function blank(el: HTMLElement): HTMLElement {
 }
 
 /**
- * Taller than two ten frames: within 100 the picture has a row of small tens on
+ * Taller than two ten frames (five and five is two ten frames, as tall as 8 + 6): within 100 the picture has a row of small tens on
  * top, and the subtracting picture has the taken counters' place above its frames.
  */
-const tall = (p: Picture | null) => p !== null && (p.kind !== 'make-ten' || p.layout.tens > 0);
+const tall = (p: Picture | null) => p !== null && p.kind !== 'five-and-five' && (p.kind !== 'make-ten' || p.layout.tens > 0);
 
 /**
  * The equation, and beside it, once there is any, the work (the bond and the two

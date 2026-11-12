@@ -41,7 +41,7 @@ Each is a recorded decision in [docs/adr/](docs/adr/). If the owner asks to chan
 
 ## Agent skills
 
-The skills in [.claude/skills/](.claude/skills/) (`pr`, `handoff`, `triage`, `to-tickets`, `retro`) are copied from mattpocock/skills so every session has them. Use `pr` for every pull request body.
+The skills in [.claude/skills/](.claude/skills/) (`pr`, `handoff`, `triage`, `to-tickets`, `retro`, `writing-for-agents`) are copied from mattpocock/skills so every session has them. Use `pr` for every pull request body.
 
 ### Issue tracker
 

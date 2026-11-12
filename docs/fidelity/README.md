@@ -218,7 +218,7 @@ Counts: enforced 96, review 27, not built 14, being closed 2, not applicable 25,
 | R15 | enforced | `src/games/spoken.test.ts`, `src/engine/compare.test.ts` |  |
 | R16 | enforced | `src/games/spoken.test.ts` |  |
 | R17 to R18 | not built | flash-frame.md, bond-builder.md, make-ten-mover.md "Not built yet" lists ("Show me", "How do you know?") |  |
-| R19 | enforced | `src/games/make-ten-mover/shift.test.ts` | yes |
+| R19 | enforced | `src/games/make-ten-mover/shift.test.ts`; the bonds asked, never shown first: `src/games/make-ten-mover/shift-hidden.test.ts`, `src/games/make-ten-mover/shift-masked.test.ts` | yes |
 | R20 | enforced | `src/games/make-ten-mover/shift.test.ts` |  |
 | R21 to R23 | enforced | `src/games/spoken.test.ts` |  |
 | R24 | enforced | `src/engine/gate.test.ts` |  |
@@ -276,7 +276,7 @@ Counts: enforced 96, review 27, not built 14, being closed 2, not applicable 25,
 | R81 | enforced | `src/engine/subtract-within-100.test.ts` |  |
 | R82 to R83 | enforced | `src/engine/methods.test.ts` | yes |
 | R84 | not applicable | a principle for choosing a method; nothing to check in the app |  |
-| R85 | enforced | `src/games/make-ten-mover/shift.test.ts` | yes |
+| R85 | enforced | `src/games/make-ten-mover/shift.test.ts`, `src/engine/shift.test.ts` | yes |
 | R86 | not built | parked by the owner, 2026-11-12: choosing the bond to subtract with (issue #11 part B), make-ten-mover.md |  |
 | R87 | review | make-ten-mover.md, Following his teaching (shift a ten) |  |
 | R88 | review | flash-frame.md: no fingers prompt past 20 (recorded) |  |
@@ -386,7 +386,7 @@ Issue #11 part A, `g1-shift-a-ten`. Sources: DT and PD, auto-captions.
 | --- | --- | --- | --- |
 | The steps | DT: "43 is really a 40 and a three … Can we still shift the 10? What do you see instead of a 40 and a three? … 30 and 13" (the caption drops the "30"; the next sentence says "Is 30 and 13 still 43?") | 43 as 40 and 3, then 30 and 13; facts 21 to 49, never a multiple of ten | Matches |
 | Range | DT: "You see how it says 'shift within 50?'", and "Shift 10 pro" | Within 50 | Matches |
-| What the child says | DT: "So what's the number bond? What are the two parts? … 30 and 1. I need you to shift a 10. Cross that out and move it over here. What's 30 and 1 the same as? … 20 and 11." "Pro": "Who can tell me the number bond after I shift the 10?" | "Here are 43. One part is 40. What's the other part?" (3), then "Shift a ten. One part is 30. What's the other part?" (13) | Differs. The child gives one part; in his lesson demonstration the question asks for both parts, the audience being parents answering in chorus. The teaching page recorded the phrasing as judgement but not this. Decided 2026-11-12: give both parts (issue #49; section 18), which changes wording the owner accepted on 2026-11-12 for part A |
+| What the child says | DT: "So what's the number bond? What are the two parts? … 30 and 1. I need you to shift a 10. Cross that out and move it over here. What's 30 and 1 the same as? … 20 and 11." "Pro": "Who can tell me the number bond after I shift the 10?" | Since #49 (2026-11-12): "Here are 43. What are the two parts?" (40), "One part is 40. What's the other part?" (3), then "Shift a ten. What are the two parts now?" (30), "One part is 30. What's the other part?" (13). Before #49: "Here are 43. One part is 40. What's the other part?" (3), then "Shift a ten. One part is 30. What's the other part?" (13) | Matches since #49. It differed: the child gave one part, where in his lesson demonstration the question asks for both parts, the audience being parents answering in chorus. Decided and built 2026-11-12 (issue #49; section 18), changing the step-two wording the owner accepted on 2026-11-12 for part A. Asking the first step's two parts as well follows his first example and is judgement awaiting the owner; the child answers each part in turn, the second asked as a missing part (R8) |
 | Spoken words | "I need you to shift a 10", "Cross that out and move it over here", "the same as" | "Shift a ten.", "Cross out a ten and move it over." (help; the sentence is ours), "40 and 3 is the same as 30 and 13." | Matches |
 | The bond | "Cross that out and move it over here"; what is crossed out is not stated (a ten block or a number in the bond: uncertain) | The bond written over in place: 30, the 40 and the 3 crossed out, an arrow marked 10 | Cannot tell; the owner's option A, recorded. No screen of it exists (rules Q24) |
 | The purpose | DT: "shifting a 10 is what makes a kid good at regrouping"; "73 minus … 70 and three or … 60 and 13" | Part A only: the move. Using it to subtract (part B) is parked | Differs, recorded: parked by the owner, 2026-11-12, with the three choices weighed (section 18) |
@@ -412,7 +412,7 @@ Each is recorded in full, with its reason, once, in [make-ten-mover.md](../teach
 | Difference found | Decision | Why, in short |
 | --- | --- | --- |
 | No highlight before a group moves (R49, R131; BW "highlighted those three … pick them up") | Do it: issue #48, pictures first. Agreed difference, being closed | He highlights before he moves; it was not recorded |
-| Shift a ten gives one part, not both (DT) | Give both parts: issue #49. Changes wording accepted on 2026-11-12 for part A | In his lesson demonstration the question asks for both parts (the audience is parents) |
+| Shift a ten gives one part, not both (DT) | Give both parts: issue #49, done 2026-11-12. Changed the step-two wording accepted on 2026-11-12 for part A | In his lesson demonstration the question asks for both parts (the audience is parents) |
 | Breakapart's four numerals with a hint button (`breakapart-3`, `-4`; text in `-1`, `-2`) | Keep our open pad | A choice of four lets a child guess and narrows the answer; already declined for two-digit totals |
 | Breakapart's wrong pick refused (printed text, `breakapart-1`, `-2`) | Keep ours | The first miss is what mastery tracking runs on; a second try follows help |
 | Doubles, Partial Sums, Make 100 on his menu (`breakapart-2`) | Parked, not built | Partial sums is past the app's range; doubles must be read against his warning about a double as the go-to bond |

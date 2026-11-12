@@ -1,4 +1,5 @@
-// Rule book (docs/teaching/rules.md), held in this file: R101: shifting a ten is a grade 1 skill.
+// Rule book (docs/teaching/rules.md), held in this file: R101: shifting a ten is a grade 1 skill; R85: the steps,
+// 43 is 40 and 3, then 30 and 13, within 50, each bond's two parts asked.
 /**
  * Shifting a ten (issue #11 part A): 43 is 40 and 3; shift a ten, and 43 is 30
  * and 13. Within 50 (docs/teaching/make-ten-mover.md). A grade 1 Make-ten

@@ -73,7 +73,7 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
     expect(families).toEqual(theme.hatchlingFamilies.map((_, i) => i));
   });
 
-  it('puts every question on a flat, calm colour: light, and clear of the tens and ones colours (issue #19)', () => {
+  it('washes every question’s world in a calm colour, and stands the pad on it: light, and clear of the tens and ones colours (issues #19 and #37)', () => {
     const [, , l] = hexToHsl(theme.world.calm);
     expect(l).toBeGreaterThanOrEqual(90);
     expect(hueGap(theme.world.calm, TENS_COLOUR)).toBeGreaterThanOrEqual(40);

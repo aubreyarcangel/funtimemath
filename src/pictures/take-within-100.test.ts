@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R77: the ones of the start are taken first.
 import { describe, expect, it } from 'vitest';
 import { factsForSkill } from '../engine';
 import { isTakeWithin100, layoutTakeWithin100, type TakeWithin100Scene } from './take-within-100';

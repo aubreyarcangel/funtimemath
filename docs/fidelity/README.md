@@ -4,7 +4,7 @@ Checked 2026-11-11 by an independent reviewer. Corrected the same day where the 
 
 Transcript codes: **DT** Downingtown Parent K-2; **BW** Bethlehem Parent K-1; **KE** K-1 Essentials PM; **PD** K-2 Intervention and Enrichment AM; **SC** Manipulatives and Models short clip.
 
-Limits: these are workshops for adults and one week of each puzzle pack. They are not his lesson sequence for children or his lesson tools: the screens of his "Shift left" lessons and of his flash tool are not in the material (rules Q24). Since 2026-11-12 the material also holds twelve stills of four of his online games (section 13): single pictures, so what they show about teaching is the models, the order of steps, what the child is asked, how an answer is entered and the words on screen, and nothing about timing or speech. The captions are auto-generated and garble some passages.
+Limits: these are workshops for adults and one week of each puzzle pack. They are not his lesson sequence for children or his lesson tools: the screens of his "Shift left" lessons and of his flash tool are not in the material (rules Q24). Since 2026-11-12 the material also holds twelve stills of four of his online games (section 13): single pictures, so what they show about teaching is the models, the order of steps, what the child is asked, how an answer is entered and the words on screen (a clock's reading and a printed 5-second penalty included), and nothing about how long a picture shows or about speech. The captions are auto-generated and garble some passages.
 
 ## Summary
 
@@ -18,7 +18,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 4. **Our missing-part wording is the phrasing he says to avoid.** He prefers "total six, one part five, what's the other part?" to "five plus what equals six". We said "8 and what make 14?" and "How many and 8 make 14?", and never said "part" or "total" aloud. **Fixed in round 1** (commit 89f5814): every missing part is "The total is 14. One part is 8. What's the other part?", with the total and the parts labelled on screen (R55). "Number bond" is still not said aloud.
 5. **Bond builder never asks two parts for the total, and starts with the missing part.** His order puts two parts to the total first (inferred from "result unknown first" and a K worksheet, R105). **Fixed in round 1** (commit b134f83): a join skill in each range comes before the split skill.
 
-**Things he teaches in K-1 that we don't have.** Counting sequences and one more or less. Shift a ten by choosing the bond to subtract with (73 − 5, part B; shifting itself, 43 as 40 and 3 then 30 and 13, is built within 50 since 2026-11-12, section 16), which is regrouping and not his "Shift left" lessons (section 6). Subtraction within 100 by any method but take to ten (take from ten and the missing part; take to ten within 100 is built, issue #12), and past 100 (103 − 8). Equal groups beyond one celebration line. Word problems (already our planned strand). Real cubes before the screen.
+**Things he teaches in K-1 that we don't have.** Counting sequences and one more or less. Shift a ten by choosing the bond to subtract with (part B, parked 2026-11-12, section 18; shifting itself, 43 as 40 and 3 then 30 and 13, is built within 50 since 2026-11-12, section 16), which is regrouping and not his "Shift left" lessons (section 6). Subtraction within 100 by any method but take to ten (take from ten and the missing part; take to ten within 100 is built, issue #12), and past 100 (103 − 8). Equal groups beyond one celebration line. Word problems (already our planned strand). Real cubes before the screen.
 
 **He is silent on:** delayed checks, covers, the voice gate, rewards, the hub, play breaks, tap pads, and our 3-second starting flash (he gives only 1 s and 0.5 s for teens by the end of kindergarten, and says half a second is not for the start of the year).
 
@@ -92,11 +92,11 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | --- | --- | --- | --- |
 | Next ten | "56 plus... what do you hope I put up? Four"; 37 + 8; 97 + 7 | Next ten; add across the next ten | Matches |
 | Subtraction within 100 | 25 − 6, 52 − 5, 84 − 9, 103 − 8 | Take to ten within 100, 21 to 99 (issue #12, branch `feat/12-subtract-within-100`): the ones first, then the rest from a ten. Take from ten and the missing part within 100 are later tickets; 103 − 8 is past the cap (owner decision) | Matches for take to ten, to 99; differs for the rest |
-| Shift a ten | Regrouping: break a number into tens and ones, then move one ten to the ones, 43 as 40 and 3, then 30 and 13 (R19, R85; his lessons "Shift within 50" and "Shift 10 pro"). To subtract when the ones are too few, 73 is 70 and 3 or 60 and 13 (R86). A grade 1 skill (R101), his "second most important tool" after subitizing (R87). Source: DT, PD (**full text read**); the rules are **plain** | Since 2026-11-12 (issue #11 part A) the move is built within 50 in Make-ten mover; choosing the bond to subtract with (R86) is not (section 16) | Matches for the move; differs for its use in subtracting, an omission recorded as part B |
+| Shift a ten | Regrouping: break a number into tens and ones, then move one ten to the ones, 43 as 40 and 3, then 30 and 13 (R19, R85; his lessons "Shift within 50" and "Shift 10 pro"). To subtract when the ones are too few, 73 is 70 and 3 or 60 and 13 (R86). A grade 1 skill (R101), his "second most important tool" after subitizing (R87). Source: DT, PD (**full text read**); the rules are **plain** | Since 2026-11-12 (issue #11 part A) the move is built within 50 in Make-ten mover; choosing the bond to subtract with (R86) is parked, owner decision 2026-11-12 (section 18) | Matches for the move; differs for its use in subtracting, recorded as part B, parked |
 | Tens | One colour for tens, another for ones | Small purple ten frames and a working frame | Matches on colour; small frames are ours |
 | Answering | Expanded form first (30 and 1) | Tens row and ones row; "90 and 4" | Matches in thinking |
 
-**Two things called "shift".** He uses the word for two skills. "Shift left" (section 4) is the make-ten within 20, which adding across 10 builds. Shift a ten (above) is regrouping, which nothing built at this check; since 2026-11-12 (issue #11 part A) the move is built within 50 in Make-ten mover, and choosing the bond to subtract with (R86) is still to come. That these are two separate skills, linked only by his use of the word "shift", is an inference: he uses the word broadly (PD: "Shifting. So shifting is everything"), and the rule book gives no statement of his that separates them. Reading "Shift left" as the make-ten is also an inference, from what he says while demonstrating. No screens of those lessons have been supplied (rules Q24).
+**Two things called "shift".** He uses the word for two skills. "Shift left" (section 4) is the make-ten within 20, which adding across 10 builds. Shift a ten (above) is regrouping, which nothing built at this check; since 2026-11-12 (issue #11 part A) the move is built within 50 in Make-ten mover, and choosing the bond to subtract with (R86, part B) is parked (section 18). That these are two separate skills, linked only by his use of the word "shift", is an inference: he uses the word broadly (PD: "Shifting. So shifting is everything"), and the rule book gives no statement of his that separates them. Reading "Shift left" as the make-ten is also an inference, from what he says while demonstrating. No screens of those lessons have been supplied (rules Q24).
 
 ## 6b. Quantities to 100 in kindergarten (issue #13)
 
@@ -190,19 +190,20 @@ Rechecked by an independent audit (issue #46), reading the transcripts and viewi
 
 ## 12. Coverage map of the rule book (2026-11-12)
 
-Each rule of [rules.md](../teaching/rules.md) (R1 to R164), classed by how the shipped app is held to it, from an audit of `src/` (issue #46). The classes:
+Each rule of [rules.md](../teaching/rules.md) (R1 to R164), classed by how the shipped app is held to it, from an audit of `src/` (issue #46), corrected after an independent review the same day. The classes:
 
-- **enforced**: an automated test would fail if the app broke the rule; the test file is named. A mention of the rule number in a comment is not enough: the assertion was read. "Proved" means the code or data was broken, only that test file was run (`npx vitest run <file>`), it went red, and the file was restored.
-- **review**: covered by the fidelity record or a teaching page (named), no test.
+- **enforced**: an automated test would fail if the app broke the rule. The test file is named, and that file names the rule number next to the assertion that protects it (`src/rulebook.test.ts` checks the mention). "Proved" means the code or data was broken to break that rule, only that test file was run (`npx vitest run <file>`), it went red, and the file was restored. A rule is marked yes only when a mutation broke that rule itself, not a neighbour in the same row.
+- **review**: covered by the fidelity record or a teaching page (named), no test. Includes rules whose only test is indirect.
 - **not built**: the rule is about something the app does not have yet; the page that records it is named.
-- **not applicable**: about something that is not the app's (paper, a teacher's mood, a fact about his own games).
-- **gap**: applies to something shipped, and neither a test nor a document covers it, or the app differs and nothing records it. None are left: the three found on 2026-11-12 (R49, R126, R131) were recorded as open decisions in the teaching pages in the same change and are counted as not built.
+- **being closed**: the app differs from the rule, the owner agreed on 2026-11-12 to change it, and the issue is named. It stays here until the issue is built.
+- **not applicable**: not the app's business (paper, a teacher's mood, a fact about his own games), or a rule that does not say what the app should do on K-1 screens.
+- **gap**: applies to something shipped, and neither a test nor a document covers it, or the app differs and nothing records it. None are left: the gaps the audit found (R49, R126, R131) are recorded in [make-ten-mover.md](../teaching/make-ten-mover.md) as decisions of 2026-11-12.
 
-Counts: enforced 104, review 19, not built 17, not applicable 24, gap 0. Of the enforced, 43 rules were proved by mutation (marked yes). The others were checked by reading the test's assertions, and for some only its title and its main assertions; read them as probable. A test (`src/rulebook.test.ts`) checks that every rule has one row, that these counts add up, and that every test file named here exists.
+Counts: enforced 96, review 27, not built 14, being closed 2, not applicable 25, gap 0. Proved by mutation: 36 rules of the 96 enforced. The other 60 enforced rules rest on reading the assertions in the named file, some on its title and main assertions only; read them as probable. `src/rulebook.test.ts` checks that every rule has exactly one row, that the counts and the proved number add up to the rows, that every named test file exists and names its rule, and that every rule number a test cites is in the book.
 
 | Rule | Class | Where | Proved |
 | --- | --- | --- | --- |
-| R1 | enforced | `src/games/spoken.test.ts`, `src/engine/items.test.ts` |  |
+| R1 | enforced | `src/games/spoken.test.ts` |  |
 | R2 | enforced | `src/games/spoken.test.ts` | yes |
 | R3 | enforced | `src/games/spoken.test.ts` |  |
 | R4 | review | fidelity section 10 (vocabulary): "think 10" is answered by "What goes with 8 to make 10?" |  |
@@ -217,7 +218,7 @@ Counts: enforced 104, review 19, not built 17, not applicable 24, gap 0. Of the 
 | R15 | enforced | `src/games/spoken.test.ts`, `src/engine/compare.test.ts` |  |
 | R16 | enforced | `src/games/spoken.test.ts` |  |
 | R17 to R18 | not built | flash-frame.md, bond-builder.md, make-ten-mover.md "Not built yet" lists ("Show me", "How do you know?") |  |
-| R19 | enforced | `src/games/make-ten-mover/shift.test.ts`, `src/engine/shift.test.ts` | yes |
+| R19 | enforced | `src/games/make-ten-mover/shift.test.ts` | yes |
 | R20 | enforced | `src/games/make-ten-mover/shift.test.ts` |  |
 | R21 to R23 | enforced | `src/games/spoken.test.ts` |  |
 | R24 | enforced | `src/engine/gate.test.ts` |  |
@@ -236,19 +237,22 @@ Counts: enforced 104, review 19, not built 17, not applicable 24, gap 0. Of the 
 | R37 | review | teaching README (stages: numerals, then a missing part) |  |
 | R38 to R40 | enforced | `src/pictures/layout.test.ts` | yes |
 | R41 | enforced | `src/pictures/layout.test.ts` |  |
-| R42 | not applicable | about drawing on paper; counters on screen are circles (R130) |  |
+| R42 | not applicable | about drawing on paper; counters on screen are circles, held by R130 |  |
 | R43 | enforced | `src/pictures/layout.test.ts` |  |
 | R44 | enforced | `src/pictures/make-ten-render.test.ts` |  |
 | R45 | enforced | `src/pictures/render.test.ts` |  |
 | R46 | enforced | `src/pictures/layout.test.ts`, `src/pictures/frames-to-100.test.ts` | yes |
 | R47 | enforced | `src/pictures/layout.test.ts` |  |
 | R48 | enforced | `src/games/match-maker/present.test.ts` |  |
-| R49 | not built | highlighting what is about to move: found 2026-11-12, recorded as an open decision in make-ten-mover.md "Differences not yet agreed" |  |
+| R49 | being closed | highlighting a group before it moves: the owner agreed to build it (2026-11-12, issue #48, pictures first); make-ten-mover.md |  |
 | R50 | review | make-ten-mover.md: the ten is not circled, it turns the tens colour (owner agreed) |  |
 | R51 | enforced | `src/pictures/compare.test.ts` |  |
-| R52 to R53 | enforced | `src/pictures/bond.test.ts` | yes |
-| R54 to R55 | enforced | `src/pictures/bond.test.ts` |  |
-| R56 to R57 | enforced | `src/games/make-ten-mover/present.test.ts` |  |
+| R52 | enforced | `src/pictures/bond.test.ts` |  |
+| R53 | enforced | `src/pictures/bond.test.ts` | yes |
+| R54 | review | bond-builder.md: one bond symbol, the same in every game (one drawing function; no test asserts "one") |  |
+| R55 | enforced | `src/pictures/bond.test.ts` |  |
+| R56 | enforced | `src/games/make-ten-mover/present.test.ts` |  |
+| R57 | enforced | `src/pictures/rulebook.test.ts`, `src/games/make-ten-mover/rulebook.test.ts` | yes |
 | R58 | enforced | `src/games/make-ten-mover/present.test.ts` | yes |
 | R59 | enforced | `src/games/make-ten-mover/subtract.test.ts` |  |
 | R60 to R62 | not built | bond-builder.md "Not built yet"; fidelity "Changes that would bring us closer" 10 |  |
@@ -261,18 +265,19 @@ Counts: enforced 104, review 19, not built 17, not applicable 24, gap 0. Of the 
 | R69 | enforced | `src/engine/items.test.ts` |  |
 | R70 | enforced | `src/games/make-ten-mover/present.test.ts` |  |
 | R71 | review | make-ten-mover.md: "What do you hope I add?" is not asked (agreed difference) |  |
-| R72 to R73 | enforced | `src/engine/other-way.test.ts`, `src/engine/five-and-five.test.ts` | yes |
+| R72 | enforced | `src/engine/other-way.test.ts` |  |
+| R73 | enforced | `src/engine/five-and-five.test.ts` | yes |
 | R74 | review | make-ten-mover.md: one way at a time |  |
-| R75 | enforced | `src/games/spoken.test.ts`, `src/pictures/make-ten-render.test.ts` |  |
-| R76 | enforced | `src/engine/methods.test.ts` | yes |
+| R75 | enforced | `src/games/spoken.test.ts` |  |
+| R76 | enforced | `src/engine/methods.test.ts` |  |
 | R77 | enforced | `src/pictures/take-across-ten.test.ts`, `src/pictures/take-within-100.test.ts` |  |
 | R78 to R79 | enforced | `src/engine/methods.test.ts` |  |
 | R80 | not built | no enrichment strategies are built |  |
 | R81 | enforced | `src/engine/subtract-within-100.test.ts` |  |
 | R82 to R83 | enforced | `src/engine/methods.test.ts` | yes |
 | R84 | not applicable | a principle for choosing a method; nothing to check in the app |  |
-| R85 | enforced | `src/games/make-ten-mover/shift.test.ts`, `src/engine/shift.test.ts` | yes |
-| R86 | not built | make-ten-mover.md: choosing the bond to subtract with (issue #11 part B) |  |
+| R85 | enforced | `src/games/make-ten-mover/shift.test.ts` | yes |
+| R86 | not built | parked by the owner, 2026-11-12: choosing the bond to subtract with (issue #11 part B), make-ten-mover.md |  |
 | R87 | review | make-ten-mover.md, Following his teaching (shift a ten) |  |
 | R88 | review | flash-frame.md: no fingers prompt past 20 (recorded) |  |
 | R89 | enforced | `src/games/spoken.test.ts` |  |
@@ -283,65 +288,67 @@ Counts: enforced 104, review 19, not built 17, not applicable 24, gap 0. Of the 
 | R95 | enforced | `src/engine/quantities.test.ts` |  |
 | R96 | not built | fidelity "Things he teaches in K-1 that we don't have" |  |
 | R97 | enforced | `src/games/match-maker/present.test.ts` |  |
-| R98 | enforced | `src/engine/items.test.ts` |  |
+| R98 | review | fidelity section 7 (sequence): grade 1 adds within 20 with make ten and subtracts across 10 |  |
 | R99 | enforced | `src/engine/rulebook.test.ts` | yes |
 | R100 | enforced | `src/engine/subtract-within-100.test.ts` |  |
 | R101 | enforced | `src/engine/shift.test.ts` |  |
 | R102 | not built | fidelity "Things he teaches in K-1 that we don't have" |  |
-| R103 to R105 | enforced | `src/engine/joins.test.ts` | yes |
+| R103 | enforced | `src/engine/joins.test.ts` | yes |
+| R104 | review | bond-builder.md (R103, R105): the order of unknowns is held for bonds only, not for equations |  |
+| R105 | enforced | `src/engine/joins.test.ts` | yes |
 | R106 | review | teaching README: "Depth, not bigger numbers" |  |
 | R107 to R109 | enforced | `src/engine/rulebook.test.ts` | yes |
-| R110 | enforced | `src/engine/plan.test.ts` |  |
+| R110 | review | plan.test.ts places a grade 1 child in the kindergarten skills; the rule is the teaching page's (fidelity section 7) |  |
 | R111 to R112 | not applicable | the app has no counting mechanic; it never asks a child to count |  |
 | R113 | enforced | `src/games/spoken.test.ts` |  |
 | R114 | not built | fidelity "Things he teaches in K-1 that we don't have" |  |
-| R115 | enforced | `src/engine/rulebook.test.ts` | yes |
+| R115 | review | flash-frame.md: the engine sets the display time by accuracy (R116 and R118 are held by tests) |  |
 | R116 | enforced | `src/engine/quantities.test.ts`, `src/engine/rulebook.test.ts` | yes |
 | R117 | enforced | `src/games/flash-frame/present.test.ts` |  |
 | R118 | enforced | `src/engine/rulebook.test.ts` | yes |
-| R119 to R120 | enforced | `src/engine/gate.test.ts`, `src/app/app.flow.test.ts` | yes |
+| R119 | enforced | `src/engine/gate.test.ts`, `src/app/app.flow.test.ts` |  |
+| R120 | enforced | `src/engine/gate.test.ts`, `src/app/app.flow.test.ts` | yes |
 | R121 | not applicable | a policy about drills |  |
 | R122 | not built | fidelity "Things he teaches in K-1 that we don't have" |  |
 | R123 | review | fidelity section 10: the reveal is the self-check |  |
-| R124 | enforced | `src/voice/catalogue.test.ts` |  |
+| R124 | review | catalogue.test.ts never says "wrong" or "no" (R22); the rest of the rule is a design aim (teaching README) |  |
 | R125 | not applicable | a process for the authors, needing play data (none yet) |  |
-| R126 | not built | designing for the usual wrong answer: found 2026-11-12, recorded as an open decision in make-ten-mover.md and bond-builder.md |  |
+| R126 | not applicable | about teaching the usual wrong answer for multiple-choice tests in the upper grades; applying it to K-1 screens is our extension, researched first (issue #50, make-ten-mover.md) |  |
 | R127 | review | flash-frame.md, bond-builder.md, make-ten-mover.md: "Were you right?" is not asked (owner agreed) |  |
 | R128 to R129 | not applicable | about a teacher's praise and mood |  |
 | R130 | enforced | `src/pictures/rulebook.test.ts` | yes |
-| R131 | not built | highlighting what is about to move: found 2026-11-12, recorded as an open decision in make-ten-mover.md "Differences not yet agreed" |  |
+| R131 | being closed | highlighting a group before it moves: the owner agreed to build it (2026-11-12, issue #48, pictures first); make-ten-mover.md |  |
 | R132 | review | fidelity section 8 (counting by ones: no) |  |
 | R133 | enforced | `src/pictures/layout.test.ts` |  |
 | R134 | enforced | `src/engine/gate.test.ts` |  |
-| R135 | enforced | `src/engine/methods.test.ts` |  |
-| R136 | enforced | `src/engine/joins.test.ts`, `src/engine/other-way.test.ts` |  |
+| R135 | review | make-ten-mover.md: one way at a time; no screen lets a child choose a method |  |
+| R136 | enforced | `src/engine/joins.test.ts` |  |
 | R137 | enforced | `src/engine/joins.test.ts` | yes |
 | R138 | enforced | `src/pictures/layout.test.ts`, `src/pictures/frames-to-100.test.ts` | yes |
-| R139 | enforced | `src/games/spoken.test.ts` |  |
-| R140 | enforced | `src/games/spoken.test.ts` | yes |
-| R141 | enforced | `src/engine/joins.test.ts`, `src/engine/other-way.test.ts` |  |
+| R139 to R140 | enforced | `src/games/spoken.test.ts` |  |
+| R141 | enforced | `src/engine/joins.test.ts` |  |
 | R142 | enforced | `src/games/spoken.test.ts` |  |
 | R143 | review | match-maker.md: the row tap is accepted; "how many" follows (judgement) |  |
-| R144 | enforced | `src/engine/gate.test.ts`, `src/app/app.flow.test.ts` | yes |
-| R145 | enforced | `src/engine/gate.test.ts` |  |
+| R144 | enforced | `src/engine/gate.test.ts`, `src/app/app.flow.test.ts` |  |
+| R145 | review | teaching README (stages); gate.test.ts lets a stage open when the one before passes, which does not itself prove the child leaves the concrete model |  |
 | R146 | review | teaching README: "Depth, not bigger numbers" |  |
 | R147 | enforced | `src/pictures/bond.test.ts` | yes |
 | R148 | not applicable | about how a teacher teaches signs; no spoken line does it (R142) |  |
-| R149 | enforced | `src/pictures/rulebook.test.ts` | yes |
+| R149 | enforced | `src/pictures/rulebook.test.ts`, `src/games/make-ten-mover/rulebook.test.ts` | yes |
 | R150 to R164 | not applicable | a fact about his online games (rules.md section 9), not a rule for ours |  |
 
 ## 13. What the four games' screens show about teaching (2026-11-12)
 
-`reference/greg-tang/online-games/` holds twelve stills of four of his online games: Breakapart (four), Math Limbo (four), Numskill (three) and the Ten Frame Mania tutorial (one). All twelve were viewed. They are single stills: nothing in them moves or speaks, so a flash, a time on screen or a spoken line cannot be read from them. They are not his lesson tools: the "Shift left" lessons and the flash tool of the workshops are still not shown (rules Q24).
+`reference/greg-tang/online-games/` holds twelve stills of four of his online games: Breakapart (four), Math Limbo (four), Numskill (three) and the Ten Frame Mania tutorial (one). All twelve were viewed. They are single stills: nothing in them moves or speaks, so how long a picture shows, how his clock runs or a spoken line cannot be read from them. What is printed on them can: Breakapart's instructions and its clock reading (`0:07`, `1:03`), and the Ten Frame Mania tutorial's line. They are not his lesson tools: the "Shift left" lessons and the flash tool of the workshops are still not shown (rules Q24).
 
 This section is about **teaching**, which we follow. **Look** (his blue and grey halves, emoji pictures, the notebook rings, the buttons, the clock and the maze) is not reproduced and is not compared ([ADR 0005](../adr/0005-original-games-no-greg-tang-recreation.md), [originality/restyle.md](../originality/restyle.md)).
 
 | His game | What the stills show | What ours does | Verdict |
 | --- | --- | --- | --- |
 | Math Limbo (`math-limbo-1-subitize-start.png` to `math-limbo-4-eight.png`), "Subitize within 10" | One ten frame of two rows of five, the top row full first: 9 as five and four, 7 as five and two, 8 as five and three. One kind of picture in every cell, a different kind each question. The child answers by tapping a numeral; all of 1 to 10 in one still, fewer in two others (9 gone; 1, 3, 7 and 9 gone) | Flash frame: the same frame, fill order and empty boxes in view. The pad never narrows | Matches on the model and fill order. Why numerals vanish cannot be told (Q19) |
-| Breakapart (`breakapart-1-modes.png` to `breakapart-4-doubles-total.png`) | The sum is written horizontally (8 + 9 = box). Under the second number a bond: two boxes joined by two lines, named "Double" and "The rest" (8 and 1). It has no circle for the total; the total is the equation's answer. Boxes are answered in order, the box with the question mark first. Each box is filled from four consecutive numerals. "Incorrect answers are not accepted", and a Hint removes one wrong numeral. The menu offers Doubles, Make 10, Make 100 and Partial Sums, each at two levels | Make-ten mover writes the bond of the second number and the steps, with a total circle on top | Matches: the bond under the second number, parts then total. Differs from his play form: we draw a total circle (Q22, recorded). Differs, now recorded as open decisions: four numerals to choose from with a hint button where we have an open pad; a wrong pick refused and tried again where our first miss counts and help follows; Doubles and Partial Sums on his strategy menu, which we do not teach |
-| Numskill (`numskill-1-one-set.webp` to `numskill-3-two-sets-filled.png`) | No objects. Six numeral tiles are placed in sets of three boxes; in both filled sets the third number is the sum of the first two (2, 5, 7 and 2, 7, 9) and the same tile is reused | Nothing equivalent | Not built; recorded as an open decision |
-| Ten Frame Mania (`ten-frame-mania-tutorial.png`) | "Show every number on the ten frame before a ball makes it through the maze." An empty two-row frame, a finger on the second cell of the top row, a lock beside the frame | The child never fills a frame; the app moves the counters | His on-screen "show me" is touching cells of an empty frame, numeral to picture (R163). Ours is picture to numeral. Recorded as not built (R33, R34) |
+| Breakapart (`breakapart-1-modes.png` to `breakapart-4-doubles-total.png`) | The sum is written horizontally (8 + 9 = box). Under the second number a bond: two boxes joined by two lines, named "Double" and "The rest" (8 and 1). It has no circle for the total; the total is the equation's answer. Boxes are answered in order, the box with the question mark first. Each box is filled from four consecutive numerals, with a Hint button drawn below (`breakapart-3`, `-4`). A clock counts up in the corner (`0:07`, `1:03`). The printed instructions (`breakapart-1`, `-2`) say "Incorrect answers are not accepted and add a 5 second penalty to your final time" and "Each hint adds 5 seconds"; a Hint removes one wrong numeral. That a child tries again after a refused pick is our inference. The menu offers Doubles, Make 10, Make 100 and Partial Sums, each at two levels | Make-ten mover writes the bond of the second number and the steps, with a total circle on top | Matches: the bond under the second number, parts then total. Differs from his play form: we draw a total circle (Q22, recorded). Differs, decided 2026-11-12 (section 18): four numerals with a hint (we keep an open pad), a wrong pick refused (we keep ours), Doubles, Partial Sums and Make 100 on his menu (parked, not built). His clock and 5-second penalties are not followed: answers stay untimed (R155). A still shows the clock as it stood but not how it runs |
+| Numskill (`numskill-1-one-set.webp` to `numskill-3-two-sets-filled.png`) | No objects. Six numeral tiles are placed in sets of three boxes; in both filled sets the third number is the sum of the first two (2, 5, 7 and 2, 7, 9) and the same tile is reused | Nothing equivalent | Not built; parked by the owner, 2026-11-12 (section 18) |
+| Ten Frame Mania (`ten-frame-mania-tutorial.png`) | "Show every number on the ten frame before a ball makes it through the maze." An empty two-row frame, a finger on the second cell of the top row, a lock beside the frame | The child never fills a frame; the app moves the counters | His on-screen "show me" appears to be touching cells of an empty frame (R163). The direction, numeral to picture, is an inference from the red 4 on the maze (the number to show is not stated). Ours is picture to numeral. Recorded as not built (R33, R34) |
 
 ## 14. Five and five, rechecked (2026-11-12)
 
@@ -379,10 +386,10 @@ Issue #11 part A, `g1-shift-a-ten`. Sources: DT and PD, auto-captions.
 | --- | --- | --- | --- |
 | The steps | DT: "43 is really a 40 and a three … Can we still shift the 10? What do you see instead of a 40 and a three? … 30 and 13" (the caption drops the "30"; the next sentence says "Is 30 and 13 still 43?") | 43 as 40 and 3, then 30 and 13; facts 21 to 49, never a multiple of ten | Matches |
 | Range | DT: "You see how it says 'shift within 50?'", and "Shift 10 pro" | Within 50 | Matches |
-| What the child says | DT: "So what's the number bond? What are the two parts? … 30 and 1. I need you to shift a 10. Cross that out and move it over here. What's 30 and 1 the same as? … 20 and 11." "Pro": "Who can tell me the number bond after I shift the 10?" | "Here are 43. One part is 40. What's the other part?" (3), then "Shift a ten. One part is 30. What's the other part?" (13) | Differs. The child gives one part; he has the child say both. The teaching page recorded the phrasing as judgement but not this; it is now an open decision |
+| What the child says | DT: "So what's the number bond? What are the two parts? … 30 and 1. I need you to shift a 10. Cross that out and move it over here. What's 30 and 1 the same as? … 20 and 11." "Pro": "Who can tell me the number bond after I shift the 10?" | "Here are 43. One part is 40. What's the other part?" (3), then "Shift a ten. One part is 30. What's the other part?" (13) | Differs. The child gives one part; in his lesson demonstration the question asks for both parts, the audience being parents answering in chorus. The teaching page recorded the phrasing as judgement but not this. Decided 2026-11-12: give both parts (issue #49; section 18), which changes wording the owner accepted on 2026-11-12 for part A |
 | Spoken words | "I need you to shift a 10", "Cross that out and move it over here", "the same as" | "Shift a ten.", "Cross out a ten and move it over." (help; the sentence is ours), "40 and 3 is the same as 30 and 13." | Matches |
 | The bond | "Cross that out and move it over here"; what is crossed out is not stated (a ten block or a number in the bond: uncertain) | The bond written over in place: 30, the 40 and the 3 crossed out, an arrow marked 10 | Cannot tell; the owner's option A, recorded. No screen of it exists (rules Q24) |
-| The purpose | DT: "shifting a 10 is what makes a kid good at regrouping"; "73 minus … 70 and three or … 60 and 13" | Part A only: the move. Using it to subtract (part B) is not built | Differs, recorded (R86, part B) |
+| The purpose | DT: "shifting a 10 is what makes a kid good at regrouping"; "73 minus … 70 and three or … 60 and 13" | Part A only: the move. Using it to subtract (part B) is parked | Differs, recorded: parked by the owner, 2026-11-12, with the three choices weighed (section 18) |
 | Priority | PD: "Here's the second most important tool. Shifting."; "This is a grade one skill" | Grade 1 | Matches |
 
 ## 17. The soft world behind question screens, checked (2026-11-12)
@@ -398,6 +405,21 @@ The question screens show the child's world behind the picture, still and soften
 
 The teaching pages said "No decoration or animation on the question" on the strength of those two papers. That line is now corrected on each page: the question screens do show the world, his material is silent on it, and the papers are the only support.
 
+## 18. Owner decisions on this audit (2026-11-12)
+
+Each is recorded in full, with its reason, once, in [make-ten-mover.md](../teaching/make-ten-mover.md), "Owner decisions, 2026-11-12, on the fidelity audit" (the Numskill one in [bond-builder.md](../teaching/bond-builder.md)).
+
+| Difference found | Decision | Why, in short |
+| --- | --- | --- |
+| No highlight before a group moves (R49, R131; BW "highlighted those three … pick them up") | Do it: issue #48, pictures first. Agreed difference, being closed | He highlights before he moves; it was not recorded |
+| Shift a ten gives one part, not both (DT) | Give both parts: issue #49. Changes wording accepted on 2026-11-12 for part A | In his lesson demonstration the question asks for both parts (the audience is parents) |
+| Breakapart's four numerals with a hint button (`breakapart-3`, `-4`; text in `-1`, `-2`) | Keep our open pad | A choice of four lets a child guess and narrows the answer; already declined for two-digit totals |
+| Breakapart's wrong pick refused (printed text, `breakapart-1`, `-2`) | Keep ours | The first miss is what mastery tracking runs on; a second try follows help |
+| Doubles, Partial Sums, Make 100 on his menu (`breakapart-2`) | Parked, not built | Partial sums is past the app's range; doubles must be read against his warning about a double as the go-to bond |
+| Numskill (`numskill-1`, `-2`, `-3`) | Parked, not built | Only stills exist; what he asks of the child in it cannot be read (rules Q20) |
+| Help the same whatever the wrong answer (R126) | Research first: issue #50 | R126 is about multiple-choice test preparation in the upper grades (KE); K-1 help that fits the usual wrong answer is our extension |
+| Choosing the bond to subtract with (issue #11 part B) | Parked | Two-digit takes (DT 73 − 21, 73 − 27, 54 − 17, 92 − 26) go past grade 1 and need ADR 0001 widened; single-digit takes (73 − 5) are taught by take to ten and would add a method too soon |
+
 ## Changes that would bring us closer
 
 | # | Change | Size | Conflicts with a standing rule? |
@@ -412,7 +434,7 @@ The teaching pages said "No decoration or animation on the question" on the stre
 | 8 | Add a real-cubes step in the grown-up routine when a skill first appears | Small | No |
 | 9 | Introduce "part", "total" and "number bond" aloud | Small to medium | No. **Done for "part" and "total"** (89f5814); "number bond" is not said |
 | 10 | Add total-first equations (14 = 8 + 6) | Small | No |
-| 11 | Subtraction within 100 (R81) and shift a ten, the regrouping of section 6 (R85, R86) | Large | Was yes. **Take to ten within 100 done** (issue #12, branch `feat/12-subtract-within-100`; the ADR 0001 amendment of 2026-11-12 widened the grade 1 cap that far only); the other methods within 100 and shift a ten are not |
+| 11 | Subtraction within 100 (R81) and shift a ten, the regrouping of section 6 (R85, R86) | Large | Was yes. **Take to ten within 100 done** (issue #12, branch `feat/12-subtract-within-100`; the ADR 0001 amendment of 2026-11-12 widened the grade 1 cap that far only); the other methods within 100 are not; shift a ten within 50 is built (issue #11 part A); choosing the bond to subtract with (part B) is parked (section 18) |
 | 12 | Subitize past 20 in kindergarten | Medium | Was yes; the ADR 0001 amendment widened the kindergarten cap. **Done** (issue #13, branch `feat/13-quantities-to-100`) |
 | 13 | Correct the design doc's claim that flash durations "rest on his practice" | Small | No. **Done** (c67c87b) |
 | 14 | If screens of his "Shift left" lessons are supplied (none are, rules Q24), the owner looks at them to settle the two-frame orientation. The lessons themselves need no change: adding across 10 builds their make-ten (section 4) | Small | No |

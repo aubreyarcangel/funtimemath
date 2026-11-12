@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R136, R137: a double is never the first bond a child meets; R141: the first question about a bond asks the total from two parts (result unknown).
 /**
  * Bond builder asks two parts for the total before it asks for a missing part
  * (docs/teaching/rules.md R103 to R105: the result unknown first). The total

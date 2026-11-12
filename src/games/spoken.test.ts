@@ -14,8 +14,8 @@ import { gameModule } from './registry';
 
 /** A teen named with "make" ("10 and 4 make 14", "A 10 and a 4 make 14"): it is "is called" (R5). */
 export const TEEN_MAKE = /\b10 and (?:an? )?[1-9] make 1[1-9]\b/i;
-/** A method named aloud (R12): he names none to the child, and the app's internal names are not for her. */
-export const STRATEGY_NAME = /\bstrateg|\bmake 10 (?:way|method)|\btake to (?:the )?ten\b|\btake from (?:the )?ten\b|\bmissing[- ]part\b/i;
+/** R12: only taking the ones to reach 10 may be named, and then as "the make 10 strategy"; the other two ways of subtracting have no name, and nothing else is called a strategy. */
+export const STRATEGY_NAME = /\btake from (?:the )?ten\b|\bmissing[- ]part\b|\btake to (?:the )?ten\b|(?<!make 10 )\bstrateg/i;
 
 /** Phrasings to avoid, each with the rule that says so. */
 export const AVOID: readonly (readonly [rule: string, pattern: RegExp])[] = [
@@ -28,7 +28,7 @@ export const AVOID: readonly (readonly [rule: string, pattern: RegExp])[] = [
   ['R5: a teen is not "10 and 4 make 14" (nor "A 10 and a 4 make 14")', TEEN_MAKE],
   ['R5: a teen is not "10 and 4 more" (nor "10 and a 4 more")', /\b10 and (?:an? )?\d+ more\b/i],
   ['R5: a teen is not "what 10 and 4 make" (nor "what a 10 and a 4 make")', /\bwhat (?:a )?10 and (?:an? )?\d+ make\b/i],
-  ['R12: no method is named to the child (the make 10 strategy, take to ten, take from ten, the missing-part method)', STRATEGY_NAME],
+  ['R12: the other two ways of subtracting are never named; taking the ones to reach 10 is only ever "the make 10 strategy"', STRATEGY_NAME],
   ['R5, R113: no counting up by ones', /\b10, 11, 12\b/],
   ['R6: not "fact family"', /\bfact famil/i],
   ['R7: "total", never "whole"', /\bwhole\b/i],
@@ -83,9 +83,9 @@ describe('the avoided-phrasing patterns catch what they are for', () => {
     for (const bad of ['10 and 4 make 14.', 'A 10 and a 4 make 14.', 'A 10 and an 8 make 18.']) expect(bad).toMatch(TEEN_MAKE);
     for (const ok of ['A 10 and a 4 is called 14.', '8 and 2 make 10.', '5 and 5 make 10.', '30 and 7 make 37.']) expect(ok).not.toMatch(TEEN_MAKE);
   });
-  it('R12: a method named aloud, but not the plain words of a step', () => {
-    for (const bad of ['Use the make 10 strategy.', 'Now take to ten.', 'Try take from the ten.', 'The missing part way.', 'A new strategy.']) expect(bad).toMatch(STRATEGY_NAME);
-    for (const ok of ['14 take away 6. How many are left?', '8 plus 2 is 10. Then 10 plus 4 is 14.', 'What goes with 8 to make 10?', 'That makes a 10.', 'Shift a ten.']) expect(ok).not.toMatch(STRATEGY_NAME);
+  it('R12: the other two ways are never named, and the make 10 strategy is the one name allowed', () => {
+    for (const bad of ['Now take from the ten.', 'Try take from ten.', 'The missing part way.', 'Use take to ten.', 'A new strategy.', 'The second strategy.']) expect(bad).toMatch(STRATEGY_NAME);
+    for (const ok of ['Use the make 10 strategy.', '14 take away 6. How many are left?', '8 plus 2 is 10. Then 10 plus 4 is 14.', 'What goes with 8 to make 10?', 'That makes a 10.', 'Shift a ten.']) expect(ok).not.toMatch(STRATEGY_NAME);
   });
 });
 
@@ -155,7 +155,7 @@ describe('his forms, for sample facts of every skill and stage', () => {
   };
   const BOND = (total: number, part: number) => `The total is ${total}. One part is ${part}. What's the other part?`;
 
-  it('Flash frame: how many, then how many more; "What goes with 7 to make 10?" (R1, R2)', () => {
+  it('Flash frame: how many, then how many more; "What goes with 7 to make 10?"; "Picture 7 counters" (R1, R2, R23)', () => {
     expect(said('k-see-to-5', 'counters', { kind: 'see', count: 3, target: 5 })).toContain('How many? How many more make 5?');
     expect(said('k-more-to-10', 'blank', { kind: 'see', count: 7, target: 10 })).toContain('Picture 7 counters. How many more make 10?');
     expect(said('k-see-6-to-10', 'numerals', { kind: 'see', count: 7, target: 10 })).toContain('You have 7. How many more make 10?');
@@ -217,7 +217,7 @@ describe('his forms, for sample facts of every skill and stage', () => {
     expect(utteranceText(LINES.offScreen('grown-up', f))).toBe('Tell a grown-up. 30 and 7. What number is that?');
   });
 
-  it('Bond builder: every stage asks "The total is 5. One part is 2. What\'s the other part?" (R6, R8)', () => {
+  it('Bond builder: every stage asks "The total is 5. One part is 2. What\'s the other part?" (R6, R8); equal parts as groups (R14, R89)', () => {
     for (const skill of ['k-split-to-5', 'g1-pairs-to-10'] as const) {
       for (const stage of ['counters', 'blank', 'numerals', 'missing', 'fast'] as const) {
         expect(said(skill, stage, { kind: 'bond', total: 5, part: 2 }), `${skill} ${stage}`).toContain(BOND(5, 2));
@@ -269,7 +269,7 @@ describe('his forms, for sample facts of every skill and stage', () => {
     expect(said('g1-add-across-10-five-and-five', 'missing', f, [5, 5])).toContain("It's 6. 9 and 6 make 15.");
   });
 
-  it('Make-ten mover within 100: "What goes with 87 to make 90?", "What\'s 90 plus 4?", "What goes with 65 to make 70?" (R2, R3)', () => {
+  it('Make-ten mover within 100: "What goes with 87 to make 90?", "What\'s 90 plus 4?", "What goes with 65 to make 70?" (R2, R3, R75)', () => {
     const f = { kind: 'add-across', a: 87, b: 7 } as const;
     expect(said('g1-add-across-next-ten', 'counters', f)).toContain('Here are 87 and 7. What goes with 87 to make 90?');
     expect(said('g1-add-across-next-ten', 'counters', f)).toContain("What's 90 plus 4?");

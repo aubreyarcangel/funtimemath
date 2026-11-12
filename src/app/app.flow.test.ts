@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// Rule book (docs/teaching/rules.md), held in this file: R119, R120, R144: an answer waits as long as the child takes ("the flash and the untimed answer").
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, deserialize, type QuestionSpec, type Stage, type SubtractMethod } from '../engine';
 import { createSilentSpeaker, spokenMsEstimate, utteranceText, type Speaker } from '../voice';

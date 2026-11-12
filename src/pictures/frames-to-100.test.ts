@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R138: a ten is never a frame of mixed colours.
 import { describe, expect, it } from 'vitest';
 import { layoutFramesTo100 } from './frames-to-100';
 import type { FrameRows } from './tens-and-ones';

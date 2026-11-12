@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R38, R39, R40, R41, R43, R63, R133: frames of rows of five filled top row first, left to right, never scattered; R46, R47, R138: a full ten beside more counters is one colour; the ones apart.
 import { describe, expect, it } from 'vitest';
 import { layoutFrame } from './layout';
 

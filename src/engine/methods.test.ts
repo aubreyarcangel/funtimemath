@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R78, R79: the three subtracting methods are skills in his order; R82: one method at a time: the next opens only when the one before is secure.
 /**
  * Subtracting across 10 leads with one method (docs/teaching/rules.md R76 to
  * R83): the make 10 strategy (take to ten) first; take from ten only once take

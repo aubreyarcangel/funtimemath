@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// Rule book (docs/teaching/rules.md), held in this file: R25: every picture stage shows the bond (the pictorial step) with the picture.
 import { describe, expect, it } from 'vitest';
 import type { PlanStep, QuestionSpec } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';

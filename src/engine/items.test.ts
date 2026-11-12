@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R26: counters show quantities, blank a frame, numerals no frame; R69: make-ten items split the second addend first.
 import { describe, expect, it } from 'vitest';
 import { factsForSkill, generateQuestion, type QuestionSpec } from './items';
 import { seededRng } from './rng';

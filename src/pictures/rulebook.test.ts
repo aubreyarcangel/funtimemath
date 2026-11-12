@@ -13,7 +13,7 @@ import { renderFrames } from './render';
 import { layoutTensAndOnes } from './make-ten';
 import { renderTensAndOnes } from './tens-and-ones-render';
 
-describe('counters are circles (R130, R42): the point is number, so no shapes and no pictures', () => {
+describe('counters are circles (R130): the point is number, so no shapes and no pictures', () => {
   const pictures: [string, SVGSVGElement][] = [
     ['five frame', renderFrames(document, layoutFrame('five-frame', 4, 1), { counters: 'shown' })],
     ['ten frame', renderFrames(document, layoutFrame('ten-frame', 7, 2), { counters: 'shown' })],

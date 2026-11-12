@@ -63,7 +63,6 @@ Deliberate differences, **owner agreed, 2026-11-11**:
 
 Differences not yet agreed (judgement, for the owner):
 
-- **Help is the same whatever the wrong answer was** (R126). He says to know the number one wrong answer for each question type and design for it (KE: "the number one wrong answer"); here a wrong first try shows the model and asks again, and a wrong fix says the answer, whichever number was tapped. Not built; open decision for the owner (found by the 2026-11-12 audit).
 - **The flash starts at 3 seconds** and steps down to 0.5 s; he gives nothing above 1 s (R118). Recorded in the engine.
 - **One form for 1 to 5**, the one-row five frame; his kindergarten sheets use both a strip of five and a two-row frame (R41).
 

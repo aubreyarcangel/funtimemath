@@ -25,17 +25,29 @@ function testFiles(dir: string): string[] {
 const BOOK = new Set([...RULES.matchAll(/^\|\s*R(\d{1,3})\s*\|/gm)].map((m) => Number(m[1])));
 const HIGHEST = Math.max(...BOOK);
 
-const CLASSES = ['enforced', 'review', 'not built', 'not applicable', 'gap'] as const;
+const CLASSES = ['enforced', 'review', 'not built', 'being closed', 'not applicable', 'gap'] as const;
 type Class = (typeof CLASSES)[number];
 
 interface MapRow {
   readonly rules: readonly number[];
   readonly cls: Class;
   readonly where: string;
+  readonly proved: boolean;
+}
+
+/** Every rule number a text names, a range such as "R56 to R58" included. */
+function mentioned(text: string): Set<number> {
+  const out = new Set<number>();
+  for (const m of text.matchAll(/(?<![A-Za-z0-9_])R(\d{1,3})(?:\s+to\s+R(\d{1,3}))?(?![0-9A-Za-z_])/g)) {
+    const a = Number(m[1]);
+    const b = m[2] ? Number(m[2]) : a;
+    for (let r = a; r <= b; r++) out.add(r);
+  }
+  return out;
 }
 
 /** The coverage map: rows `| R38 to R40 | enforced | `file` | yes |` of section 12. */
-function coverageMap(): { rows: MapRow[]; counts: Record<string, number> } {
+function coverageMap(): { rows: MapRow[]; counts: Record<string, number>; proved: number } {
   const start = FIDELITY.indexOf('## 12. ');
   expect(start, 'section 12 of the fidelity record').toBeGreaterThan(-1);
   const rest = FIDELITY.slice(start + 1);
@@ -52,13 +64,15 @@ function coverageMap(): { rows: MapRow[]; counts: Record<string, number> } {
       const b = range[2] ? Number(range[2]) : a;
       for (let r = a; r <= b; r++) rules.push(r);
     }
-    rows.push({ rules, cls: m[2] as Class, where: m[3]! });
+    rows.push({ rules, cls: m[2] as Class, where: m[3]!, proved: m[4] === 'yes' });
   }
   const counts: Record<string, number> = {};
   const line = section.match(/Counts: ([^\n]*)\./);
   expect(line, 'a "Counts:" line in section 12').not.toBeNull();
-  for (const m of line![1]!.matchAll(/(enforced|review|not built|not applicable|gap) (\d+)/g)) counts[m[1]!] = Number(m[2]);
-  return { rows, counts };
+  for (const m of line![1]!.matchAll(/(enforced|review|not built|being closed|not applicable|gap) (\d+)/g)) counts[m[1]!] = Number(m[2]);
+  const proved = section.match(/Proved by mutation: (\d+) rules/);
+  expect(proved, 'a "Proved by mutation: N rules" sentence in section 12').not.toBeNull();
+  return { rows, counts, proved: Number(proved![1]) };
 }
 
 describe('the rule numbers tests cite are rules of the book', () => {
@@ -80,7 +94,7 @@ describe('the rule numbers tests cite are rules of the book', () => {
 });
 
 describe('the coverage map (docs/fidelity/README.md, section 12)', () => {
-  const { rows, counts } = coverageMap();
+  const { rows, counts, proved } = coverageMap();
 
   it('gives every rule of the book exactly one class', () => {
     const seen = new Map<number, number>();
@@ -97,7 +111,14 @@ describe('the coverage map (docs/fidelity/README.md, section 12)', () => {
     expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(HIGHEST);
   });
 
-  it('every rule "enforced by test" names test files that exist', () => {
+  it('the number of rules marked proved by mutation is the number the section states, and only enforced rules are marked', () => {
+    const marked = rows.filter((row) => row.proved);
+    expect(marked.every((row) => row.cls === 'enforced')).toBe(true);
+    expect(marked.reduce((n, row) => n + row.rules.length, 0)).toBe(proved);
+    expect(proved).toBeLessThanOrEqual(counts.enforced!);
+  });
+
+  it('every rule "enforced by test" names test files that exist and that name the rule', () => {
     const enforced = rows.filter((row) => row.cls === 'enforced');
     expect(enforced.length).toBeGreaterThan(0);
     for (const row of enforced) {
@@ -106,6 +127,8 @@ describe('the coverage map (docs/fidelity/README.md, section 12)', () => {
       for (const f of files) {
         expect(f, `R${row.rules[0]}`).toMatch(/^src\/.*\.test\.tsx?$/);
         expect(existsSync(join(ROOT, f)), `R${row.rules[0]}: ${f}`).toBe(true);
+        const named = mentioned(readFileSync(join(ROOT, f), 'utf8'));
+        for (const r of row.rules) expect(named.has(r), `${f} does not name R${r}`).toBe(true);
       }
     }
   });

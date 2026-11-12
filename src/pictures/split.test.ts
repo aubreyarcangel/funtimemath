@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// Rule book (docs/teaching/rules.md), held in this file: R34: the part moves out as one group.
 import { describe, expect, it } from 'vitest';
 import { ONES_COLOUR } from './render';
 import { COVER_COLOUR, layoutSplit, renderSplit, type SplitState } from './split';

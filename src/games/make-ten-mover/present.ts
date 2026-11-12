@@ -60,7 +60,7 @@
  * question (`QuestionSpec`), never the plan step's meta, so a delayed check
  * looks and sounds exactly like practice until the child answers (tested).
  */
-import { OTHER_WAY_MOST_MOVED, getSkill, shiftParts, type Fact, type QuestionSpec } from '../../engine';
+import { OTHER_WAY_MOST_MOVED, getSkill, shiftParts, type Fact, type QuestionSpec, type Stage } from '../../engine';
 import {
   BOND_BLANK,
   BOND_UNKNOWN,
@@ -260,8 +260,19 @@ function shiftValues(n: number) {
 }
 
 /**
+ * The stage a question is shown as: a frame with counters (counters), the frame empty (blank), or no frame
+ * and an equation (numerals, missing); null if it is none of these. A question is presented only when this
+ * is its stage, so the stage the game reads (`q.stage`) always agrees with what the page draws.
+ */
+function shownAs(q: QuestionSpec): Stage | null {
+  if (q.frame !== null) return q.equation !== 'none' ? null : q.showCounters ? 'counters' : 'blank';
+  if (q.showCounters) return null;
+  return q.equation === 'numerals' ? 'numerals' : q.equation === 'missing-part' ? 'missing' : null;
+}
+
+/**
  * Whether Make-ten mover can present this question: its skill's fact, laid out by the game's pictures, at a
- * stage that does not flash (no Make-ten mover skill has a speed stage), with the answer key the game says
+ * stage that does not flash (no Make-ten mover skill has a speed stage) and is shown as that stage, with the answer key the game says
  * (`answersSaid`). Anything else is a bug in the plan, the engine or the game, and is refused rather than
  * taught. src/games/answers.test.ts holds every game to the engine's answer parts (one answer rule, issue #69).
  */
@@ -281,6 +292,7 @@ export function canPresent(q: QuestionSpec): boolean {
   if (first < built.from || first > built.to || first % 10 === 0) return false;
   // Nothing flashes in this game.
   if (q.stage === 'fast' || q.flashMs !== null) return false;
+  if (shownAs(q) !== q.stage) return false;
   if (q.frame !== null && q.frame !== getSkill(q.skill).frame) return false;
   try {
     const said = answersSaid(q, f);

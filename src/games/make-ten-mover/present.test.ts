@@ -267,6 +267,26 @@ describe('Make-ten mover: a check looks and sounds like practice', () => {
 });
 
 describe('Make-ten mover: what it can present', () => {
+  it('a question shown as its stage: a frame with counters (counters), an empty frame (blank), an equation and no frame (numerals, missing)', () => {
+    for (const stage of ['counters', 'blank', 'numerals', 'missing'] as const) expect(canPresent(add(8, 6, stage)), stage).toBe(true);
+    const mixed: [string, QuestionSpec][] = [
+      ['counters with no frame', { ...add(8, 6), frame: null }],
+      ['counters with no counters', { ...add(8, 6), showCounters: false }],
+      ['counters with an equation', { ...add(8, 6), equation: 'numerals' }],
+      ['blank with counters', { ...add(8, 6, 'blank'), showCounters: true }],
+      ['blank with no frame', { ...add(8, 6, 'blank'), frame: null }],
+      ['blank with an equation', { ...add(8, 6, 'blank'), equation: 'missing-part' }],
+      ['numerals with a frame', { ...add(8, 6, 'numerals'), frame: 'two-ten-frames' }],
+      ['numerals with counters', { ...add(8, 6, 'numerals'), showCounters: true }],
+      ['numerals with no equation', { ...add(8, 6, 'numerals'), equation: 'none' }],
+      ['numerals as a missing part', { ...add(8, 6, 'numerals'), equation: 'missing-part' }],
+      ['missing with a frame', { ...add(8, 6, 'missing'), frame: 'two-ten-frames' }],
+      ['missing with counters', { ...add(8, 6, 'missing'), showCounters: true }],
+      ['missing as numerals', { ...add(8, 6, 'missing'), equation: 'numerals' }],
+    ];
+    for (const [what, q] of mixed) expect(canPresent(q), what).toBe(false);
+  });
+
   it('every fact of adding across 10, at every stage the engine builds', () => {
     const facts = factsForSkill(SKILL);
     expect(facts).toHaveLength(36);

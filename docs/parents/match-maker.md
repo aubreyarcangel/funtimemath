@@ -14,8 +14,8 @@ Kindergarten compares within 5, then within 10. Grade 1 compares within 20, each
 
 **One question, for example 4 on top and 7 below.**
 
-1. Two strips of boxes, one above the other, box over box, each number in one outlined strip with its five marked by a short dashed line (and, in a strip of twenty, its ten by a dashed line down through both strips). Each strip sits on its own light blue band, which is what your child taps. An "=" key is beside them. "Are they the same? Or does one have more?"
-2. Your child taps the bottom band (or "=" if they are the same).
+1. Two strips of boxes, one above the other, box over box, each number in one outlined strip with its five marked by a short dashed line (and, in a strip of twenty, its ten by a dashed line down through both strips). Each strip sits on its own light blue band; your child taps the top or bottom band, or anywhere in that half. An "=" key is beside them. "Are they the same? Or does one have more?"
+2. Your child taps the bottom band, or anywhere in that half (or "=" if they are the same).
 3. "How many more on the bottom?" Your child taps 3 on the number pad.
 4. A short celebration: "7 is 3 more than 4. 4 is 3 fewer than 7." The card shows 4 over 7 and a 3 in a circle.
 

@@ -109,7 +109,7 @@ export function specificity(sel: string): number {
 }
 
 type Part = 'half' | 'lane' | 'after';
-interface Landing { part: Part; state: boolean; rule: Rule; spec: number }
+interface Landing { part: Part; state: boolean; rule: Rule; spec: number; unreadable: boolean }
 
 /** The rules that may land on this element (or its ::before / ::after), whatever the screen and pointer. */
 function landings(el: Element, rules: Rule[]): Landing[] {
@@ -124,8 +124,9 @@ function landings(el: Element, rules: Rule[]): Landing[] {
     sel = sel.replace(/:not\(\s*:(active|hover|focus|focus-visible|focus-within)\s*\)/g, '').replace(/:(active|hover|focus-visible|focus-within|focus)\b/g, '');
     if (!sel.trim() || /[>+~]\s*$/.test(sel.trim())) sel = `${sel}*`;
     let hit: boolean;
-    try { hit = el.matches(sel); } catch { hit = true; } // a selector this DOM cannot read is taken as landing
-    if (hit) out.push({ part, state: dynamic, rule, spec: specificity(rule.selector) });
+    let unreadable = false;
+    try { hit = el.matches(sel); } catch { hit = true; unreadable = true; } // a selector this DOM cannot read is taken as landing
+    if (hit) out.push({ part, state: dynamic, rule, spec: specificity(rule.selector), unreadable });
   }
   return out;
 }
@@ -202,11 +203,20 @@ function walk(skill: SkillId, top: number, bottom: number) {
   const take = (name: string) =>
     shots.push({ name, halves: [...root.querySelectorAll<HTMLElement>('.picture.compare .choice')].map((h) => [h, h.classList.contains('top') ? 'top' : 'bottom']), answering: !!$('.picture.compare .num-btn.choice') });
   const results: string[] = [];
+  /** Per state, everything that can land on the panel and on its drawing (and their pseudo-elements). */
+  const surfaces: Record<string, Map<string, string>> = { panel: new Map(), drawing: new Map() };
   const check = (name: string) => {
     take(name);
     const s = shots.at(-1)!;
     expect(s.halves, name).toHaveLength(2);
     for (const [el, which] of s.halves) results.push(...problems(el, which, s.answering, rules).map((p) => `${skill} ${name}: ${p}`));
+    const panel = $('.picture.compare')!;
+    for (const [surface, el] of [['panel', panel], ['drawing', panel.querySelector('svg')!]] as const) {
+      const lands = landings(el, rules);
+      // Fail-safe: a selector this DOM cannot read might land in one state only, so it may not touch the panel or the drawing.
+      for (const l of lands.filter((x) => x.unreadable)) results.push(`${skill} ${name}: ${surface}: ${l.rule.selector} cannot be read here, so it cannot be shown to be the same in every state`);
+      surfaces[surface]!.set(name, lands.flatMap((l) => l.rule.decls.map((d) => `${l.part} ${l.rule.media} ${l.rule.selector} { ${d.prop}: ${d.value}${d.important ? ' !important' : ''} }`)).sort().join('\n'));
+    }
   };
   const rules = cssRules(css);
   click($('.card.sparkle'));
@@ -228,6 +238,18 @@ function walk(skill: SkillId, top: number, bottom: number) {
   click($(`.pad:not(.off) .num-btn[data-value="${diff}"]`));
   until(() => !!$('.celebrate'));
   check('celebration');
+  // The panel and the drawing: the same rules land on them in every state of the question, so nothing on
+  // them (opacity, visibility, filter, transform, display, background, size or place) changes between states.
+  for (const [surface, byState] of Object.entries(surfaces)) {
+    const [first, ...rest] = [...byState.entries()];
+    for (const [state, sig] of rest) {
+      if (sig === first![1]) continue;
+      const a = new Set(first![1].split('\n'));
+      const b = new Set(sig.split('\n'));
+      const only = [...b].filter((x) => !a.has(x)).map((x) => `+ ${x}`).concat([...a].filter((x) => !b.has(x)).map((x) => `- ${x}`));
+      results.push(`${skill} ${surface}: what lands on it in "${state}" differs from "${first![0]}": ${only.join('; ')}`);
+    }
+  }
   return results;
 }
 
@@ -238,7 +260,7 @@ describe('Match maker’s lanes: each whole half answers, and its lane is drawn 
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('no rule anywhere in the stylesheet, under any at-rule, changes how a half or its lane is drawn, in either part, for every skill', () => {
+  it('no rule anywhere in the stylesheet, under any at-rule, changes how a half or its lane is drawn, in either part, nor lands on the panel or its drawing in one state and not another, for every skill', () => {
     const found = SKILLS.flatMap(([skill, t, b]) => walk(skill, t, b));
     expect(found).toEqual([]);
   }, 60_000);

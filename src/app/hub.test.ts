@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createChildState, planSession, recordAnswer, seededRng, skillsForGrade, unlockedGames, type ChildState, type GameId, type SkillId } from '../engine';
+import { createChildState, finishSession, planSession, recordAnswer, seededRng, skillsForGrade, unlockedGames, type ChildState, type GameId, type SkillId } from '../engine';
 import { hubGames } from './hub';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
@@ -19,28 +19,9 @@ function rexWithBondBuilder(): ChildState {
   return skills.reduce(passCounters, createChildState('rex'));
 }
 
-/** Stages of Rex's skills in a game that are not mastered (what the suggestion counts). */
-function unfinishedIn(s: ChildState, game: GameId): number {
-  return skillsForGrade('K')
-    .filter((d) => d.game === game)
-    .reduce((n, d) => n + d.stages.filter((st) => s.skills[d.id]!.stages[st]!.status !== 'mastered').length, 0);
-}
-
-/**
- * The same, with Flash frame stages mastered (last skill first) until Bond builder has the most
- * unfinished stages, so the test holds whatever the skill list.
- */
+/** The same, after a finished Flash frame session today, so Bond builder (never played) has waited longest. */
 function rexWithBondBuilderSuggested(): ChildState {
-  let s = rexWithBondBuilder();
-  for (const def of [...skillsForGrade('K')].reverse().filter((d) => d.game === 'flash-frame')) {
-    for (const st of [...def.stages].reverse()) {
-      if (unfinishedIn(s, 'flash-frame') < unfinishedIn(s, 'bond-builder')) return s;
-      const sk = s.skills[def.id]!;
-      s = { ...s, skills: { ...s.skills, [def.id]: { ...sk, stages: { ...sk.stages, [st]: { ...sk.stages[st]!, status: 'mastered' } } } } };
-    }
-  }
-  if (unfinishedIn(s, 'flash-frame') >= unfinishedIn(s, 'bond-builder')) throw new Error('cannot give Bond builder the most unfinished stages');
-  return s;
+  return finishSession(rexWithBondBuilder(), 'flash-frame', NOW).state;
 }
 
 describe('the hub', () => {
@@ -54,7 +35,7 @@ describe('the hub', () => {
 
   it('highlights the engine’s suggestion when it is built and unlocked', () => {
     const s = rexWithBondBuilderSuggested();
-    // Bond builder has the most unfinished stages, so the engine suggests it.
+    // Bond builder has gone longest without a session, so the engine suggests it.
     expect(hubGames(s, NOW, ['flash-frame', 'bond-builder']).highlighted).toBe('bond-builder');
   });
 

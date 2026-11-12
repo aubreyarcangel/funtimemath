@@ -5,10 +5,10 @@ import { DEFAULTS } from './config';
 import { flashDurationMs } from './flash';
 import { generateQuestion, type QuestionSpec } from './items';
 import { planSession, suggestedGame, unlockedGames, type QuestionStep, type SessionPlan } from './plan';
-import { recordAnswer } from './record';
+import { finishSession, recordAnswer } from './record';
 import { seededRng } from './rng';
-import { getSkill, skillsForGrade, type GameId, type SkillId, type Stage } from './skills';
-import { createChildState, isStageOffered, withStage, type ChildState } from './state';
+import { getSkill, skillsForGrade, type GameId } from './skills';
+import { createChildState, isStageOffered, type ChildState } from './state';
 import { tryOutState } from './tryout';
 import { answer, at, miss, ok, passAllGates, passGate, play, simulateChild } from './test-helpers';
 
@@ -281,31 +281,32 @@ describe('games', () => {
     expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
   });
 
-  it('suggests a game with a pending placement first, even with fewer unfinished stages', () => {
+  it('suggests a game with a pending placement first, even when another game has waited longer', () => {
     let s = createChildState('sparkle');
     for (const skill of ['k-join-to-5', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100'] as const) {
       s = play(s, skill, 'counters', miss(4), DAY0, 'placement').state;
     }
-    // Only Flash frame still has placement pending, and it has fewer unfinished stages.
-    s = masterUntil(s, 'flash-frame', unfinishedIn(s, 'bond-builder') - 1);
-    expect(unfinishedIn(s, 'flash-frame')).toBeLessThan(unfinishedIn(s, 'bond-builder'));
+    // Only Flash frame still has placement pending; it was played today and Bond builder never.
+    s = playedOn(s, 'flash-frame', DAY0);
     expect(suggestedGame(s, DAY0)).toBe('flash-frame');
     for (const skill of ['k-see-to-5', 'k-see-6-to-10', 'k-more-to-10', 'k-teens'] as const) {
       s = play(s, skill, 'counters', miss(4), DAY0, 'placement').state;
     }
     // Placement settled; Bond builder opens once k-see-to-5 passes counters (a failed
-    // placement keeps the teaching order), and it has more unfinished stages.
+    // placement keeps the teaching order), and it has gone longer without a session.
     s = passGate(s, 'k-see-to-5', 'counters', DAY0);
     expect(suggestedGame(s, DAY0)).toBe('bond-builder');
   });
 
-  it('next suggests the game with the most overdue check, not the first in game order', () => {
+  it('next suggests the game with the most overdue check, not the first in game order, nor the one waiting longest', () => {
     // Day 0: k-see-to-5 counters and every k-join-to-5 stage pass their gates; first checks fall due on day 1.
     let s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
     s = passAllGates(s, 'k-join-to-5', getSkill('k-join-to-5').stages, DAY0);
     // Day 1: Flash frame's check is passed, so its next is due on day 3. Bond builder's waits.
     s = play(s, 'k-see-to-5', 'counters', ok(DEFAULTS.checkLength), at(2026, 11, 3), 'check').state;
     const day3 = at(2026, 11, 5);
+    // Bond builder was played on day 3 itself; Flash frame not since day 1.
+    s = playedOn(playedOn(s, 'flash-frame', at(2026, 11, 3)), 'bond-builder', day3);
     const today = dayNumber(day3);
     const due = dueChecks(s, day3);
     // Flash frame's check is due today; Bond builder's are two days overdue.
@@ -314,12 +315,12 @@ describe('games', () => {
     expect(suggestedGame(s, day3)).toBe('bond-builder');
   });
 
-  it('breaks a tie in due day by game order, before counting unfinished stages', () => {
+  it('breaks a tie in due day by game order, before asking which game has waited longest', () => {
     // Day 0: counters passes in k-see-to-5 (Flash frame) and k-join-to-5 (Bond builder); both checks fall due on day 1.
     let s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
     s = passGate(s, 'k-join-to-5', 'counters', DAY0);
-    // Bond builder has more unfinished stages, so counting them would pick it.
-    s = masterUntil(s, 'flash-frame', unfinishedIn(s, 'bond-builder') - 1, ['k-see-to-5']);
+    // Flash frame was played on day 0, Bond builder never, so waiting longest would pick Bond builder.
+    s = playedOn(s, 'flash-frame', DAY0);
     const day1 = at(2026, 11, 3);
     expect(dueChecks(s, day1).map((d) => `${d.skill}/${d.dueDay - dayNumber(day1)}`)).toEqual(['k-see-to-5/0', 'k-join-to-5/0']);
     expect(suggestedGame(s, day1)).toBe('flash-frame');
@@ -340,32 +341,62 @@ describe('games', () => {
       s = play(s, skill, 'counters', miss(4), day3, 'placement').state;
     }
     s = passGate(s, 'k-join-to-5', 'counters', day3);
+    // Flash frame was played on day 3; Bond builder on day 2, so it has waited longer.
+    s = lastPlayed(s, { 'bond-builder': at(2026, 11, 4), 'flash-frame': day3 });
     const day4 = at(2026, 11, 6);
     const due = dueChecks(s, day4);
     expect(due.map((d) => `${d.skill}/${d.stage}/${dayNumber(day4) - d.dueDay}`)).toEqual(['k-see-to-5/fast/3', 'k-join-to-5/counters/0']);
-    // Bond builder has more unfinished stages, so with no askable check it is the suggestion.
-    s = masterUntil(s, 'flash-frame', unfinishedIn(s, 'bond-builder') - 1, ['k-see-to-5']);
     expect(isStageOffered(s, 'k-see-to-5', 'fast')).toBe(false);
     expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
     // Counted, the speed-stage check (3 days overdue) would make it Flash frame.
     expect(suggestedGame(s, day4)).toBe('bond-builder');
   });
 
-  it('with no check due, suggests the game with the most unfinished stages', () => {
-    // Same day, so nothing is due. Flash frame and Bond builder tie on unfinished stages.
-    let s = tie(passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0), 'flash-frame', 'bond-builder', ['k-see-to-5']);
-    expect(dueChecks(s, DAY0)).toEqual([]);
-    expect(suggestedGame(s, DAY0)).toBe('flash-frame');
-    // One Flash frame stage mastered leaves Bond builder with more.
-    s = masterStage(s, 'k-see-to-5', 'counters');
-    expect(suggestedGame(s, DAY0)).toBe('bond-builder');
-  });
+  describe('with no placement and no check due: the open game that has gone longest without a session', () => {
+    // A kindergarten child with Flash frame and Bond builder open, on the day both opened: nothing is due.
+    const bothOpen = () => passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
+    const later = (days: number) => DAY0 + days * 86_400_000;
 
-  it('breaks a tie in unfinished stages by game order', () => {
-    const s = tie(passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0), 'flash-frame', 'bond-builder', ['k-see-to-5']);
-    expect(unfinishedIn(s, 'flash-frame')).toBe(unfinishedIn(s, 'bond-builder'));
-    expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
-    expect(suggestedGame(s, DAY0)).toBe('flash-frame');
+    it('a game never played comes first', () => {
+      let s = bothOpen();
+      expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
+      expect(dueChecks(s, DAY0)).toEqual([]);
+      s = playedOn(s, 'flash-frame', DAY0);
+      expect(suggestedGame(s, DAY0)).toBe('bond-builder');
+      // Flash frame played long ago has still waited less than Bond builder, never played.
+      s = lastPlayed(bothOpen(), { 'flash-frame': at(2025, 1, 1) });
+      expect(suggestedGame(s, DAY0)).toBe('bond-builder');
+    });
+
+    it('the game played longest ago wins, whatever its place in game order', () => {
+      let s = lastPlayed(bothOpen(), { 'flash-frame': DAY0, 'bond-builder': later(-2) });
+      expect(suggestedGame(s, DAY0)).toBe('bond-builder');
+      s = lastPlayed(bothOpen(), { 'bond-builder': later(-1), 'flash-frame': later(-2) });
+      expect(suggestedGame(s, DAY0)).toBe('flash-frame');
+      // Playing it moves it to the back.
+      s = playedOn(s, 'flash-frame', DAY0);
+      expect(suggestedGame(s, DAY0)).toBe('bond-builder');
+    });
+
+    it('a tie goes to game order: both never played, or both last played on the same day', () => {
+      expect(suggestedGame(bothOpen(), DAY0)).toBe('flash-frame');
+      const s = playedOn(playedOn(bothOpen(), 'bond-builder', DAY0), 'flash-frame', at(2026, 11, 2, 18));
+      expect(s.lastPlayedDay).toEqual({ 'flash-frame': dayNumber(DAY0), 'bond-builder': dayNumber(DAY0) });
+      expect(suggestedGame(s, DAY0)).toBe('flash-frame');
+    });
+
+    it('a locked game is never suggested, however long it has gone unplayed', () => {
+      // Bond builder is not open yet; Flash frame was just played.
+      const fresh = playedOn(createChildState('rex'), 'flash-frame', DAY0);
+      expect(unlockedGames(fresh)).toEqual(['flash-frame']);
+      expect(suggestedGame(fresh, DAY0)).toBe('flash-frame');
+      // Make-ten mover never opens for kindergarten, and is never played.
+      let s = createChildState('rex');
+      for (const def of skillsForGrade('K')) s = passAllGates(s, def.id, def.stages, DAY0);
+      s = playedOn(playedOn(s, 'flash-frame', DAY0), 'bond-builder', DAY0);
+      expect(s.lastPlayedDay).not.toHaveProperty('make-ten-mover');
+      for (let d = 0; d < 30; d++) expect(suggestedGame(s, later(d))).not.toBe('make-ten-mover');
+    });
   });
 
   it('suggests Make-ten mover on some days to a child who slips in Flash frame and Bond builder, while it has unfinished stages', () => {
@@ -395,41 +426,19 @@ describe('games', () => {
   });
 });
 
-/** A stage marked mastered, as after its three delayed checks. */
-function masterStage(state: ChildState, skill: SkillId, stage: Stage): ChildState {
-  const rec = state.skills[skill]!.stages[stage]!;
-  return withStage(state, skill, stage, { ...rec, status: 'mastered' });
-}
-
-/** Stages of the grade's skills in a game that are not mastered (what `suggestedGame` counts). */
-function unfinishedIn(state: ChildState, game: GameId): number {
-  return skillsForGrade(state.grade)
-    .filter((d) => d.game === game)
-    .reduce((n, d) => n + d.stages.filter((st) => state.skills[d.id]!.stages[st]!.status !== 'mastered').length, 0);
+/** The state after a finished session of `game` at `now` (no answers needed). */
+function playedOn(state: ChildState, game: GameId, now: number): ChildState {
+  return finishSession(state, game, now).state;
 }
 
 /**
- * Master a game's stages, last skill and last stage first, until it has `count`
- * unfinished, leaving `keep` alone. Tests use it so they do not depend on how
- * many skills each game has.
+ * The state with games last played at the given moments, set directly. (A
+ * session finished at an earlier moment would also write later stored days
+ * back to that day, as the clock safety rule does.)
  */
-function masterUntil(state: ChildState, game: GameId, count: number, keep: readonly SkillId[] = []): ChildState {
-  let s = state;
-  for (const def of [...skillsForGrade(s.grade)].reverse()) {
-    if (def.game !== game || keep.includes(def.id) || s.skills[def.id]!.placement?.status === 'pending') continue;
-    for (const st of [...def.stages].reverse()) {
-      if (unfinishedIn(s, game) <= count) return s;
-      if (s.skills[def.id]!.stages[st]!.status !== 'mastered') s = masterStage(s, def.id, st);
-    }
-  }
-  if (unfinishedIn(s, game) !== count) throw new Error(`cannot bring ${game} to ${count} unfinished stages`);
-  return s;
-}
-
-/** Bring the game with more unfinished stages down to the other's count, so the two tie. */
-function tie(state: ChildState, a: GameId, b: GameId, keep: readonly SkillId[] = []): ChildState {
-  const [na, nb] = [unfinishedIn(state, a), unfinishedIn(state, b)];
-  return na > nb ? masterUntil(state, a, nb, keep) : masterUntil(state, b, na, keep);
+function lastPlayed(state: ChildState, when: Partial<Record<GameId, number>>): ChildState {
+  const days = Object.fromEntries(Object.entries(when).map(([g, now]) => [g, dayNumber(now)]));
+  return { ...state, lastPlayedDay: { ...state.lastPlayedDay, ...days } };
 }
 
 describe('a first question redrawn because it was a double (R68, R137)', () => {

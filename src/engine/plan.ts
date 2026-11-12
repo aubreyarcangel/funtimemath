@@ -272,9 +272,10 @@ export function unlockedGames(state: ChildState): GameId[] {
  * 2. otherwise the game of the most overdue askable check (earliest due day;
  *    ties to game order), so a game with an older check comes first whatever
  *    its place in game order;
- * 3. otherwise the unlocked game with the most unfinished stages (stages of
- *    the grade's skills in that game, locked ones included, that are not
- *    mastered); ties to game order.
+ * 3. otherwise the unlocked game that has gone longest without a session
+ *    (`lastPlayedDay`; a game never played has waited longest); ties to game
+ *    order (issue #31), so every open game gets a turn.
+ * Only the hub's highlight follows this; the child can pick any open game.
  */
 export function suggestedGame(state: ChildState, now: number): GameId | null {
   const games = unlockedGames(state);
@@ -286,17 +287,7 @@ export function suggestedGame(state: ChildState, now: number): GameId | null {
     const oldest = Math.min(...due.map((d) => d.dueDay));
     return games.find((g) => due.some((d) => d.dueDay === oldest && getSkill(d.skill).game === g)) as GameId;
   }
-  let best: GameId = games[0] as GameId;
-  let bestCount = -1;
-  for (const game of games) {
-    const count = gameSkills(state, game).reduce(
-      (n, def) => n + def.stages.filter((st) => stageRecord(state, def.id, st)?.status !== 'mastered').length,
-      0,
-    );
-    if (count > bestCount) {
-      bestCount = count;
-      best = game;
-    }
-  }
-  return best;
+  const played = (g: GameId) => state.lastPlayedDay[g] ?? -Infinity;
+  const longest = Math.min(...games.map(played));
+  return games.find((g) => played(g) === longest) as GameId;
 }

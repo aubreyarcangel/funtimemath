@@ -18,8 +18,12 @@
  * over the covered ten, with nothing in view on its way. No moving counter comes
  * within a whole box of a counter in view.
  *
- * Each group moves as one (owner decision): it lifts a little together, a soft
- * shadow appearing under it, travels, and settles, every counter of it on one
+ * Before it moves, each group is highlighted (owner decision, 2026-11-12, issue
+ * #48; rules R49, R131): each of its counters on a square gold tile where it
+ * stands, the group rising a little and staying raised (`highlighted`). Only the
+ * group is marked, in front of the covers where its move starts; nothing that
+ * stays covered is. Then each group moves as one (owner decision), its tiles
+ * under it: still raised, a soft shadow under it, it travels and settles, every counter of it on one
  * timing set once on the group (`--move-ms`), each with its own offset (`--dx`,
  * `--dy`: where it starts, from where it lands). It is drawn last, in front of
  * the covers and of everything still, so a group leaving the ten comes out from
@@ -34,7 +38,7 @@
  * The picture uses no ids, so any number of copies can share a page.
  */
 import { drawBond, drawStep, layoutBond, stepWidth, type PictureWork } from './bond';
-import { FRAME_LINE, ONES_COLOUR, RIM_WIDTH, TENS_COLOUR, board, counter, well } from './render';
+import { FRAME_LINE, ONES_COLOUR, RIM_WIDTH, TENS_COLOUR, board, counter, highlightTile, well } from './render';
 import { COVER_COLOUR } from './split';
 import type { Box, Move } from './make-ten';
 import type { Cover, TakeAcrossTenLayout, TakeFrame, TakeScene } from './take-across-ten';
@@ -44,6 +48,12 @@ import type { FrameRows } from './tens-and-ones';
 export type TakeAcrossTenState =
   /** The whole on two ten frames (a full ten in the tens colour beside the ones), the place empty, nothing covered. */
   | { readonly kind: 'before' }
+  /**
+   * Group `group` (0 first) before it moves (rules R49, R131): where it stands, each counter on a gold
+   * tile, in front of the covers (as when it starts to move), rising a little in the first fifth of `ms`
+   * and staying raised. Everything else as when it moves: nothing under a cover is drawn or marked.
+   */
+  | { readonly kind: 'highlighted'; readonly group: number; readonly ms: number }
   /**
    * Group `group` (0 first) moving from its frame to the place, for `ms`, with the
    * covers on; the groups before it have landed. `ms: null` (reduced motion): it
@@ -208,10 +218,27 @@ function movingGroup(doc: Document, from: TakeFrame, moves: readonly Move[], aft
     shadows.appendChild(shadow);
     const piece = el(doc, 'g', { class: 'piece', style: offset });
     const cell = after.taken[m.to.row]![m.to.col]!;
+    // The gold tile travels with its counter, under it.
+    piece.appendChild(highlightTile(doc, to.cx, to.cy, CELL));
     counter(doc, piece, cell, to.cx, to.cy, G.radius, colourOf(cell));
     pieces.appendChild(piece);
   }
   group.append(shadows, pieces);
+  return group;
+}
+
+/**
+ * The group before it moves: each counter where it stands, on a gold tile, drawn in front of the covers
+ * exactly where the move will start it (only boxes the group leaves, never one that stays covered).
+ */
+function heldGroup(doc: Document, from: TakeFrame, moves: readonly Move[], after: TakeScene, ms: number): SVGGElement {
+  const group = el(doc, 'g', { 'data-group': 'group', 'data-from': from, class: 'held', style: `--move-ms: ${ms}ms; --lift: ${LIFT}px` });
+  for (const m of moves) {
+    const start = centre(from, m.from);
+    const cell = after.taken[m.to.row]![m.to.col]!;
+    group.appendChild(highlightTile(doc, start.cx, start.cy, CELL));
+    counter(doc, group, cell, start.cx, start.cy, G.radius, colourOf(cell));
+  }
   return group;
 }
 
@@ -261,16 +288,17 @@ function draw(doc: Document, layout: TakeAcrossTenLayout, state: TakeAcrossTenSt
     case 'uncovered':
       scene(doc, svg, layout.asked, false, [], true);
       return svg;
+    case 'highlighted':
     case 'moving': {
       const g = Number.isInteger(state.group) ? layout.groups[state.group] : undefined;
       if (!g) throw new RangeError(`${layout.total} − ${layout.take} by ${layout.method} has no group ${state.group}`);
-      if (state.ms === null) {
+      if (state.kind === 'moving' && state.ms === null) {
         scene(doc, svg, g.after, true);
         return svg;
       }
-      // Everything else is already where this move leaves it; only the group is on its way, in front of all of it.
+      // Everything else is already where this move leaves it; only the group is apart, in front of all of it.
       scene(doc, svg, g.after, true, g.moves.map((m) => m.to));
-      svg.appendChild(movingGroup(doc, g.from, g.moves, g.after, state.ms));
+      svg.appendChild(state.kind === 'highlighted' ? heldGroup(doc, g.from, g.moves, g.after, state.ms) : movingGroup(doc, g.from, g.moves, g.after, state.ms!));
       return svg;
     }
   }

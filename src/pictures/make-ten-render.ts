@@ -17,9 +17,12 @@
  * frame becomes one more small ten: the row gains one and the working frame is
  * empty, beside the rest ("90 and 4").
  *
- * The group moves as one (owner decision, 2026-11-11): it lifts, travels and
- * settles. Every counter of it shares one timing: the whole group rises a
- * little with a soft shadow under it (`--lift`), slides from the place to the
+ * Before it moves, the group is highlighted (owner decision, 2026-11-12, issue #48;
+ * rules R49, R131): each of its counters stands on a square gold tile, and the
+ * group rises a little and stays raised (the `highlighted` state, held still for
+ * a moment). Then it moves as one (owner decision, 2026-11-11), its tiles under
+ * it: it travels and settles. Every counter of it shares one timing: still raised, with a
+ * soft shadow under it (`--lift`), the whole group slides from the place to the
  * boxes it fills (`--dx`, `--dy`: where each counter starts, from where it
  * lands), and settles into them. It is drawn in front of everything, so where
  * it passes over counters that stay it reads as being carried over them.
@@ -29,7 +32,7 @@
  * other (2 + 9 and five other facts; tested).
  */
 import type { MakeTenLayout } from './make-ten';
-import { FRAME_LINE, ONES_COLOUR, RIM_WIDTH, TENS_COLOUR, board, counter, well } from './render';
+import { FRAME_LINE, ONES_COLOUR, RIM_WIDTH, TENS_COLOUR, board, counter, highlightTile, well } from './render';
 import type { FrameRows } from './tens-and-ones';
 import { TENS_AND_ONES_GEOMETRY, smallTensRow } from './tens-and-ones-render';
 
@@ -37,7 +40,12 @@ import { TENS_AND_ONES_GEOMETRY, smallTensRow } from './tens-and-ones-render';
 export type MakeTenState =
   /** a on the frame, b in its place. `more`: the empty boxes the ten needs are outlined (after a wrong first try). */
   | { readonly kind: 'before'; readonly more: boolean }
-  /** The group moving from the place to fill the frame, for `ms`; the rest stays in the place. */
+  /**
+   * Before the move (rules R49, R131): the group where it stands in the place, each counter on a gold tile,
+   * rising a little in the first fifth of `ms` (the move's own lift) and staying raised. The rest as when moving.
+   */
+  | { readonly kind: 'highlighted'; readonly ms: number }
+  /** The group moving from the place to fill the frame, for `ms`, its tiles under it; the rest stays in the place. */
   | { readonly kind: 'moving'; readonly ms: number }
   /** The ten made (the tens colour) and the rest beside it. */
   | { readonly kind: 'made' }
@@ -163,14 +171,27 @@ export function renderMakeTen(doc: Document, layout: MakeTenLayout, state: MakeT
     return svg;
   }
 
-  // Moving: a and the rest are already where they end; only the group is on its way.
+  // Highlighted and moving: a and the rest are already where they end; only the group is apart.
   svg.appendChild(counters('frame', layout.before.frame, frameX));
   svg.appendChild(counters('place', layout.after.place, placeX));
+  if (state.kind === 'highlighted') {
+    // Before it moves, the group stands where it is, each counter on a gold tile, and rises a little (rules R49, R131).
+    const held = el(doc, 'g', { 'data-group': 'group', class: 'held', style: `--move-ms: ${state.ms}ms; --lift: ${lift}px` });
+    for (const m of layout.group) {
+      const from = centre(placeX, m.from.row, m.from.col);
+      held.appendChild(highlightTile(doc, from.cx, from.cy, CELL));
+      counter(doc, held, 'one', from.cx, from.cy, radius, ONES_COLOUR);
+    }
+    svg.appendChild(held);
+    return svg;
+  }
   const group = el(doc, 'g', { 'data-group': 'group', class: 'moving', style: `--move-ms: ${state.ms}ms; --lift: ${lift}px` });
   for (const m of layout.group) {
     const to = centre(frameX, m.to.row, m.to.col);
     const from = centre(placeX, m.from.row, m.from.col);
     const one = el(doc, 'g', { style: `--dx: ${from.cx - to.cx}px; --dy: ${from.cy - to.cy}px` });
+    // The tile travels with its counter, under it.
+    one.appendChild(highlightTile(doc, to.cx, to.cy, CELL));
     counter(doc, one, 'one', to.cx, to.cy, radius, ONES_COLOUR);
     group.appendChild(one);
   }

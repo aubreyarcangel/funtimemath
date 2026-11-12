@@ -33,6 +33,9 @@
   /* The sticker style's ink (the theme's INK) and the question screens' quiet key edge. */
   --sticker-ink: #2b2340;
   --quiet-edge: #c3c9dd;
+  /* "Look here": the hub's suggested tile, and the gold tiles under a group about to move (pictures/render.ts,
+     HIGHLIGHT_FILL, tested equal). */
+  --look-here: #ffd23f;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
@@ -209,7 +212,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .hub .tile { transform: rotate(-2deg); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); animation: rise .55s cubic-bezier(.3, 1.5, .5, 1) both; }
 .hub .tile:nth-child(2n) { transform: rotate(2deg); animation-delay: .08s; }
 .hub .tile:active { transform: translateY(6px) scale(.98); }
-.tile.highlighted { box-shadow: 0 8px 0 var(--edge), 0 0 0 6px #fff, 0 0 0 9px var(--sticker-ink), 0 0 0 18px #ffd23f, 0 0 0 21px var(--sticker-ink); }
+.tile.highlighted { box-shadow: 0 8px 0 var(--edge), 0 0 0 6px #fff, 0 0 0 9px var(--sticker-ink), 0 0 0 18px var(--look-here), 0 0 0 21px var(--sticker-ink); }
 /* Today's suggestion: a gold star sticker on the corner, outlined in ink. */
 .tile.highlighted::after {
   content: ""; position: absolute; right: -34px; top: -38px; width: 78px; height: 78px; z-index: 2;
@@ -395,8 +398,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
     position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; margin: 0;
   }
 }
-/* The group fills the ten as one, lifted, carried and set down (owner decision): in the first fifth the
-   whole group rises a little (--lift) and a soft shadow grows under it, in the next three fifths every
+/* The group fills the ten as one, lifted, carried and set down (owner decision): it rose a little (--lift),
+   with a soft shadow under it, while it was highlighted (`.held`, below); in the first fifth it stays raised
+   where it stands, in the next three fifths every
    counter travels from its box in the place (--dx, --dy, set by the renderer) to the box it fills, still
    raised, and in the last fifth the group settles and the shadow goes. Every counter shares that one
    timing, and the shadow is the group's, so it reads as one group carried over the counters that stay.
@@ -404,16 +408,28 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    same timing, before the question: its ten that comes down is one piece that also grows from the small
    ten's size (--s, from its top-left corner) to the working frame's on the way; every other piece has no --s. */
 /* Shifting a ten (shift-ten.ts) moves its ten the same way, growing from the small ten's size (--s) as it lands. */
+/* Before every move the group is highlighted (issue #48, owner decision 2026-11-12; rules R49, R131): it stands
+   where it is on gold tiles, drawn as a `.held` group, and in the first fifth of the move's time (--move-ms) it
+   rises a little (--lift) with the soft shadow under it, then stays raised for the rest of the hold. The move
+   that follows starts raised, so the group is lifted once, during the hold, and travels and settles after it.
+   With reduced motion it does not rise: the tiles show, still, for the hold. A group lifted at the picture's
+   top edge (a small ten in the row) may rise past the drawing's box, so these pictures do not clip. */
+.make-ten-mover .picture svg { overflow: visible; }
+.make-ten-mover .picture .held { animation-name: held-rise; animation-duration: calc(var(--move-ms) / 5); animation-timing-function: ease-out; animation-fill-mode: both; }
+@keyframes held-rise {
+  from { transform: translate(0px, 0px); filter: drop-shadow(0 0 0 rgba(35, 52, 92, 0)); }
+  to { transform: translate(0px, calc(0px - var(--lift))); filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); }
+}
 .make-ten .moving, .picture.shift-ten .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
 .make-ten .moving > g, .picture.shift-ten .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
 @keyframes make-ten-move {
-  0% { transform: translate(var(--dx), var(--dy)) scale(var(--s, 1)); animation-timing-function: ease-out; }
+  0% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))) scale(var(--s, 1)); }
   20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))) scale(var(--s, 1)); animation-timing-function: ease-in-out; }
   80% { transform: translate(0px, calc(0px - var(--lift))); animation-timing-function: ease-in; }
   100% { transform: translate(0px, 0px); }
 }
 @keyframes make-ten-lift {
-  0% { filter: drop-shadow(0 0 0 rgba(35, 52, 92, 0)); animation-timing-function: ease-out; }
+  0% { filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); }
   20% { filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); }
   80% { filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); animation-timing-function: ease-in; }
   100% { filter: drop-shadow(0 0 0 rgba(35, 52, 92, 0)); }
@@ -482,6 +498,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 @media (prefers-reduced-motion: reduce) {
   .split .moving { animation: none; }
   .make-ten .moving, .make-ten .moving > g, .picture.shift-ten .moving, .picture.shift-ten .moving > g { animation: none; }
+  .make-ten-mover .picture .held { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation: none !important; transition: none !important; }
@@ -763,13 +780,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .take-across-ten .moving .piece { animation-name: take-lift; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
 .take-across-ten .moving .shadow { animation-name: take-shadow; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
 @keyframes take-lift {
-  0% { transform: translate(var(--dx), var(--dy)); }
+  0% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))); }
   20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))); }
   80% { transform: translate(0px, calc(0px - var(--lift))); }
   100% { transform: translate(0px, 0px); }
 }
 @keyframes take-shadow {
-  0% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+  0% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
   20% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
   80% { transform: translate(0px, 0px); opacity: 1; }
   100% { transform: translate(0px, 0px); opacity: 0; }

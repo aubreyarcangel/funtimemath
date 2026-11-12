@@ -6,7 +6,10 @@
  * place on its right, the same size in every state and for every fact, so the
  * working frame is exactly the size of every other ten frame within 100.
  *
- * Each group moves as one (owner decision, for every group move in the game),
+ * Before it moves, each group is highlighted (owner decision, 2026-11-12, issue
+ * #48; rules R49, R131): square gold tiles under it where it stands (one under
+ * the small ten that comes down), the group rising a little and staying raised.
+ * Then each group moves as one (owner decision, for every group move in the game),
  * on the make-ten picture's one timing (the stylesheet's `.make-ten .moving`):
  * it lifts a little, travels and settles, every piece from its own offset
  * (`--dx`, `--dy`). The ten that comes down is one piece: a whole ten frame of
@@ -20,7 +23,7 @@
  */
 import type { Move } from './make-ten';
 import { MAKE_TEN_GEOMETRY } from './make-ten-render';
-import { FRAME_LINE, ONES_COLOUR, board, counter, well } from './render';
+import { FRAME_LINE, ONES_COLOUR, SMALL_TEN_TILE, board, counter, highlightBoard, highlightTile, well } from './render';
 import { COVER_COLOUR } from './split';
 import type { TakeWithin100Layout, TakeWithin100Scene } from './take-within-100';
 import type { FrameRows } from './tens-and-ones';
@@ -30,7 +33,13 @@ import { TENS_AND_ONES_GEOMETRY, smallTenX, smallTensRow } from './tens-and-ones
 export type TakeWithin100State =
   /** The whole: the small tens and the ones on the working frame, the place empty. */
   | { readonly kind: 'before' }
-  /** Group `group` (0 to 2) on its way for `ms`; the groups before it have landed. `ms: null` (reduced motion): it has landed too. */
+  /**
+   * Group `group` (0 to 2) before it moves (rules R49, R131): where it stands, on gold tiles (the ten that comes
+   * down: the small ten in the row, on one tile), in front of the cover, rising a little in the first fifth of
+   * `ms` and staying raised. Nothing that stays covered is drawn or marked.
+   */
+  | { readonly kind: 'highlighted'; readonly group: number; readonly ms: number }
+  /** Group `group` (0 to 2) on its way for `ms`, its tiles under it; the groups before it have landed. `ms: null` (reduced motion): it has landed too. */
   | { readonly kind: 'moving'; readonly group: number; readonly ms: number | null }
   /** As the child is asked: every group landed, the working frame covered. */
   | { readonly kind: 'covered' }
@@ -124,6 +133,8 @@ function slideGroup(doc: Document, moves: readonly Move[], ms: number): SVGGElem
     const to = centre('taken', m.to.row, m.to.col);
     const from = centre('working', m.from.row, m.from.col);
     const one = el(doc, 'g', { style: `--dx: ${from.cx - to.cx}px; --dy: ${from.cy - to.cy}px` });
+    // The gold tile travels with its counter, under it.
+    one.appendChild(highlightTile(doc, to.cx, to.cy, CELL));
     counter(doc, one, 'one', to.cx, to.cy, radius, ONES_COLOUR);
     group.appendChild(one);
   }
@@ -138,6 +149,8 @@ function tenGroup(doc: Document, index: number, ms: number): SVGGElement {
   const dx = smallTenX(index);
   const dy = G.row - G.working.y;
   const piece = el(doc, 'g', { 'data-ten': '', style: `--dx: ${dx}px; --dy: ${dy}px; --s: ${s}; transform-origin: ${G.working.x}px ${G.working.y}px` });
+  // Its gold tile, under it, grows with it: as wide around the small ten when it starts as the held one's.
+  piece.appendChild(highlightBoard(doc, G.working.x, G.working.y, FRAME_W, FRAME_H, SMALL_TEN_TILE.pad / s, SMALL_TEN_TILE.edge / s));
   piece.appendChild(board(doc, G.working.x, G.working.y, FRAME_W, FRAME_H));
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < ROW; c++) {
@@ -147,6 +160,23 @@ function tenGroup(doc: Document, index: number, ms: number): SVGGElement {
     }
   }
   group.appendChild(piece);
+  return group;
+}
+
+/** The group before it moves: its counters where they stand on gold tiles, or the small ten in the row on one. */
+function heldGroup(doc: Document, g: TakeWithin100Layout['groups'][number], ms: number): SVGGElement {
+  const group = el(doc, 'g', { 'data-group': 'group', class: 'held', style: `--move-ms: ${ms}ms; --lift: ${lift}px` });
+  if (g.kind === 'ten') {
+    const s = TENS_AND_ONES_GEOMETRY.smallScale;
+    group.appendChild(highlightBoard(doc, G.working.x + smallTenX(g.index), G.row, FRAME_W * s, FRAME_H * s, SMALL_TEN_TILE.pad, SMALL_TEN_TILE.edge));
+    group.appendChild(smallTensRow(doc, g.index + 1, G.working.x, G.row)[g.index]!);
+    return group;
+  }
+  for (const m of g.moves) {
+    const from = centre('working', m.from.row, m.from.col);
+    group.appendChild(highlightTile(doc, from.cx, from.cy, CELL));
+    counter(doc, group, 'one', from.cx, from.cy, radius, ONES_COLOUR);
+  }
   return group;
 }
 
@@ -166,9 +196,17 @@ export function renderTakeWithin100(doc: Document, layout: TakeWithin100Layout, 
     case 'uncovered':
       scene(doc, svg, layout.asked, { revealed: true, covered: false });
       return svg;
+    case 'highlighted':
     case 'moving': {
       const g = Number.isInteger(state.group) ? layout.groups[state.group as 0 | 1 | 2] : undefined;
       if (!g) throw new RangeError(`${layout.a} − ${layout.b} has no group ${state.group}`);
+      if (state.kind === 'highlighted') {
+        // As the move starts: the ten coming down has left the row; slid counters have left their boxes.
+        if (g.kind === 'ten') scene(doc, svg, g.after, { withoutWorking: true });
+        else scene(doc, svg, g.after, { away: g.moves });
+        svg.appendChild(heldGroup(doc, g, state.ms));
+        return svg;
+      }
       if (state.ms === null) {
         scene(doc, svg, g.after);
         return svg;

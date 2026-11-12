@@ -96,6 +96,22 @@ import { box, eq, labelled, minus, num, plus, type Pad, type Token, type Work } 
  */
 export const GROUP_MOVE_MS = 600;
 
+/**
+ * How long the group about to move is shown highlighted, still, before it moves: its counters on gold tiles,
+ * the group raised a little (rules R49, R131; owner decision, 2026-11-12, issue #48). A display time, the one
+ * place it is set. With reduced motion it is held too, as a still picture (the move itself is not).
+ */
+export const HIGHLIGHT_HOLD_MS = 500;
+
+/** Before every group move: the highlight, held still, then the move. */
+const HOLD_THEN_MOVE: readonly PresentStep[] = [
+  { kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true },
+  { kind: 'wait', ms: GROUP_MOVE_MS },
+];
+
+/** A step of a group's highlight and move (`index` 0 first, after any tap): which group, and whether it is still held. */
+const moveStep = (index: number) => ({ group: Math.floor(index / 2), held: index % 2 === 0 });
+
 /** The pictures Make-ten mover draws, each at one size throughout a question. */
 export type Picture =
   /** a + b by making ten: the frame (the working frame within 100) and b's place beside it. */
@@ -292,20 +308,20 @@ export const partSteps: PartSteps = (q, part) => {
   if (shapeOf(q) !== 'counters' || part !== 1) return [];
   const f = q.fact;
   const adding = (f.kind === 'add' || f.kind === 'add-across') && splitOf(f) !== 'fives';
-  return adding || f.kind === 'shift-ten' ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : [];
+  return adding || f.kind === 'shift-ten' ? HOLD_THEN_MOVE : [];
 };
 
 /**
  * Make-ten mover's steps before a question: when subtracting at the counters
- * stage, the untimed tap on the whole, then each group's move, in turn (take to
+ * stage, the untimed tap on the whole, then each group's highlight and move, in turn (take to
  * ten two, take from ten one, missing part none: the tap only puts the covers on).
  */
 export const presentSteps: PresentSteps = (q) => {
   const f = q.fact;
   // Within 100: the tap, then the ones, the ten coming down and the rest of the take, each moving as one.
-  if (f.kind === 'subtract-across' && shapeOf(q) === 'counters') return [{ kind: 'tap' }, ...layoutTakeWithin100(f.a, f.b).groups.map((): PresentStep => ({ kind: 'wait', ms: GROUP_MOVE_MS }))];
+  if (f.kind === 'subtract-across' && shapeOf(q) === 'counters') return [{ kind: 'tap' }, ...layoutTakeWithin100(f.a, f.b).groups.flatMap(() => HOLD_THEN_MOVE)];
   if (f.kind !== 'subtract' || shapeOf(q) !== 'counters') return [];
-  const moves = layoutTakeAcrossTen(f.total, f.take, f.method).groups.map((): PresentStep => ({ kind: 'wait', ms: GROUP_MOVE_MS }));
+  const moves = layoutTakeAcrossTen(f.total, f.take, f.method).groups.flatMap(() => HOLD_THEN_MOVE);
   return [{ kind: 'tap' }, ...moves];
 };
 
@@ -541,8 +557,9 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
   const phase = state.phase;
   switch (phase.kind) {
     case 'present':
-      // The only steps are between the parts at the counters stage: the group fills the ten.
-      return { ...asked(0), picture: picture({ kind: 'moving', ms: GROUP_MOVE_MS }) };
+      // The only steps are between the parts at the counters stage, after the first part is answered: the group
+      // that fills the ten is highlighted, then moves. Its size is that answer, so it is never highlighted sooner.
+      return { ...asked(0), picture: picture(moveStep(phase.step).held ? { kind: 'highlighted', ms: GROUP_MOVE_MS } : { kind: 'moving', ms: GROUP_MOVE_MS }) };
     case 'ready':
     case 'flash':
       // Nothing flashes in this game.
@@ -738,7 +755,8 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
     case 'present': {
       // The tap step shows the whole, named, to be tapped; each wait step shows one group on its way.
       if (currentPresentStep(state)?.kind === 'tap') return { ...asked, picture: picture({ kind: 'before' }, true), prompt: [LINES.hereAre(total)] };
-      return { ...asked, picture: picture({ kind: 'moving', group: phase.step - 1, ms: GROUP_MOVE_MS }) };
+      const { group, held } = moveStep(phase.step - 1);
+      return { ...asked, picture: picture({ kind: held ? 'highlighted' : 'moving', group, ms: GROUP_MOVE_MS }) };
     }
     case 'ready':
     case 'flash':
@@ -810,8 +828,8 @@ function presentShift(state: RunnerState, q: QuestionSpec, f: ShiftFact): Presen
   const phase = state.phase;
   switch (phase.kind) {
     case 'present':
-      // Between the steps at the counters stage: the ten crosses over, as one group.
-      return { ...asked(0), picture: picture({ kind: 'moving', ms: GROUP_MOVE_MS }) };
+      // Between the steps at the counters stage: the ten is highlighted, then crosses over, as one group.
+      return { ...asked(0), picture: picture(moveStep(phase.step).held ? { kind: 'highlighted', ms: GROUP_MOVE_MS } : { kind: 'moving', ms: GROUP_MOVE_MS }) };
     case 'ready':
     case 'flash':
       return asked(0);
@@ -901,7 +919,8 @@ function presentSubtractAcross(state: RunnerState, q: QuestionSpec, f: SubtractA
     case 'present': {
       // The tap step shows the whole, named, to be tapped; each wait step shows one group on its way.
       if (currentPresentStep(state)?.kind === 'tap') return { ...asked, picture: picture({ kind: 'before' }, true), prompt: [LINES.hereAre(a)] };
-      return { ...asked, picture: picture({ kind: 'moving', group: phase.step - 1, ms: GROUP_MOVE_MS }) };
+      const { group, held } = moveStep(phase.step - 1);
+      return { ...asked, picture: picture({ kind: held ? 'highlighted' : 'moving', group, ms: GROUP_MOVE_MS }) };
     }
     case 'ready':
     case 'flash':

@@ -58,6 +58,29 @@ export function well(doc: Document, x: number, y: number, size: number): SVGRect
   return el(doc, 'rect', { 'data-box': '', x: x + inset, y: y + inset, width: size - 2 * inset, height: size - 2 * inset, rx: size * 0.16, fill: WELL_FILL, stroke: WELL_LINE, 'stroke-width': 3 });
 }
 
+/**
+ * The highlight on a group about to move (rules R49, R131; issue #48): the app's "look here" gold, the hub's
+ * suggested tile (`--look-here` in styles.css, tested equal), with a darker edge so it holds on white and on a
+ * cover. It is far from the tens and ones colours (tested), and it is drawn as square tiles under the
+ * group's boxes, never as a circle, so nothing about it looks like a counter.
+ */
+export const HIGHLIGHT_FILL = '#ffd23f';
+export const HIGHLIGHT_EDGE = '#b8860b';
+
+/** One gold tile under a counter about to move, centred on it, a little smaller than its box. */
+export function highlightTile(doc: Document, cx: number, cy: number, cell: number): SVGRectElement {
+  const size = cell * 0.9;
+  return el(doc, 'rect', { 'data-highlight': '', x: cx - size / 2, y: cy - size / 2, width: size, height: size, rx: cell * 0.18, fill: HIGHLIGHT_FILL, stroke: HIGHLIGHT_EDGE, 'stroke-width': cell * 0.04 });
+}
+
+/** One gold tile under a whole ten about to move (its board at x, y), `pad` wider on every side. */
+export function highlightBoard(doc: Document, x: number, y: number, width: number, height: number, pad: number, edge: number): SVGRectElement {
+  return el(doc, 'rect', { 'data-highlight': '', x: x - pad, y: y - pad, width: width + 2 * pad, height: height + 2 * pad, rx: pad * 1.4, fill: HIGHLIGHT_FILL, stroke: HIGHLIGHT_EDGE, 'stroke-width': edge });
+}
+
+/** The gold tile around a small ten about to move, in the picture's units: it fits the gap between two small tens. */
+export const SMALL_TEN_TILE = { pad: 5, edge: 2.5 } as const;
+
 /** A counter's rim, as a share of its radius; half of it lies outside the radius. */
 export const RIM_WIDTH = 0.1;
 

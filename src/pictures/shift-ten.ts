@@ -6,8 +6,9 @@
  * - The tens and ones picture (tens-and-ones-render.ts), with the ten shifted:
  *   the last small ten stays where it was, faded and crossed out, and the ten
  *   is drawn again at full size in the picture's second place, beside the
- *   ones, as a full ten frame in the tens colour (a 10 and 3). It can travel
- *   there as one group, as the make-ten group does. Hidden, it is the empty
+ *   ones, as a full ten frame in the tens colour (a 10 and 3). Before it
+ *   travels it is highlighted on a gold tile, as every group that moves is
+ *   (rules R49, R131); it travels there as one group, as the make-ten group does. Hidden, it is the empty
  *   working frame alone, the same for every number and either step.
  * - The number bond (bond.ts), written over in place (owner decision,
  *   2026-11-12): the tens part holds 30, with the 40 it held crossed out beside
@@ -18,7 +19,7 @@
  * are the ones the child has already been told or has already answered.
  */
 import { UNKNOWN_COLOUR, drawBond, bondLabel, type BondCell } from './bond';
-import { TENS_COLOUR, board, counter, well, type RenderOptions } from './render';
+import { SMALL_TEN_TILE, TENS_COLOUR, board, counter, highlightBoard, well, type RenderOptions } from './render';
 import { layoutTensAndOnes, type TensAndOnesLayout } from './tens-and-ones';
 import { TENS_AND_ONES_GEOMETRY, renderTensAndOnes, smallTenX } from './tens-and-ones-render';
 
@@ -57,7 +58,12 @@ export function layoutShiftTen(total: number): ShiftTenLayout {
 export type ShiftTenState =
   /** As the number is: its tens in the row and its ones on the working frame. */
   | { readonly kind: 'before' }
-  /** The last ten crossed out in the row and travelling, as one group, to the place beside the ones, for `ms`. */
+  /**
+   * Before it shifts (rules R49, R131): the last small ten where it stands, on a gold tile, rising a little in the
+   * first fifth of `ms` and staying raised. Nothing is crossed out yet.
+   */
+  | { readonly kind: 'highlighted'; readonly ms: number }
+  /** The last ten crossed out in the row and travelling, as one group, to the place beside the ones, for `ms`, its tile under it. */
   | { readonly kind: 'moving'; readonly ms: number }
   /** The last ten crossed out in the row and drawn beside the ones. */
   | { readonly kind: 'shifted' };
@@ -81,6 +87,13 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
   const row = group.querySelectorAll('[data-small-ten]');
   const last = row[row.length - 1]!;
   const { x: fx, y: fy, width: fw, height: fh, scale: s } = layout.last;
+  if (options.state.kind === 'highlighted') {
+    const held = el(doc, 'g', { 'data-group': 'group', class: 'held', style: `--move-ms: ${options.state.ms}ms; --lift: ${LIFT}px` });
+    held.appendChild(highlightBoard(doc, fx, fy, fw, fh, SMALL_TEN_TILE.pad, SMALL_TEN_TILE.edge));
+    last.replaceWith(held);
+    held.appendChild(last);
+    return svg;
+  }
 
   // Crossed out where it was, and drawn again in its new place (rules R49).
   last.setAttribute('data-crossed', '');
@@ -105,6 +118,8 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
   // The ten, full size, beside the ones.
   const moved = el(doc, 'g', { 'data-shifted-ten': '' });
   const ten = el(doc, 'g', {});
+  // Its gold tile, under it, grows with it from the held tile's size around the small ten.
+  ten.appendChild(highlightBoard(doc, MOVED_X, working.y, working.width, working.height, SMALL_TEN_TILE.pad / s, SMALL_TEN_TILE.edge / s));
   ten.appendChild(board(doc, MOVED_X, working.y, working.width, working.height));
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < 5; c++) {

@@ -395,8 +395,10 @@ function presentFives(state: RunnerState, q: QuestionSpec, f: AddFact): Presenta
     case 'answer': {
       const pad = padFor(q, phase.part);
       if (!phase.helped) return { ...asked(phase.part), prompt: ask(phase.part), pad };
-      // A wrong total: each number broken at 5, and the two sums, said over the ten and the work. A missing
-      // number keeps the question alone: b broken at 5 would give it away.
+      // A wrong total: each number broken at 5, and the two sums, said over the ten and the work. A wrong
+      // missing number: only the question is said again (the breaks are not said, as "6 is 5 and 1" says the
+      // answer), but the work is shown: the 9's bond, the second bond with a question mark on top and its parts
+      // 5 and 1, and every step (4 + 1 = 5), as the other ways' work shows the parts of the number asked.
       const breaks: Utterance = s === 'missing' ? [] : [LINES.isAnd(a, 5, a - 5), LINES.isAnd(b, 5, b - 5), LINES.makes(5, 5, 10), LINES.makes(a - 5, b - 5, left)];
       const again: Utterance = bottomRows(phase.part)
         ? [LINES.lookAtBottomRows(), LINES.howManyBottomRows()]

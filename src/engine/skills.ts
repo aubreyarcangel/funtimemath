@@ -336,8 +336,8 @@ export const SKILLS: readonly SkillDef[] = [
   }),
   // The third make-ten way, five and five (docs/teaching/rules.md R73; issue #18): nothing moves; the
   // ten is the two top rows of the two ten frames (9 + 6: 5 + 5 = 10, 4 + 1 = 5, 10 + 5 = 15). It waits
-  // until the other way is secure (R72, R73, Q6: the owner agreed that order), and is listed last, as the
-  // other way was, so once open it is the session's focus.
+  // until the other way is secure (R72, R73, Q6: the owner agreed that order), and is listed last (owner
+  // decision, 2026-11-12), so once open it is the session's focus.
   skill({
     id: 'g1-add-across-10-five-and-five',
     grade: '1',

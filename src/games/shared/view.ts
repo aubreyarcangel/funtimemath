@@ -46,7 +46,7 @@ export interface Work {
 
 /**
  * How two bonds stand in the work, beside its steps (issue #18, picture options A to C): 'side-by-side'
- * (option B, recommended) puts them in a row, then the steps; 'stacked' (option C) puts one over the
+ * (option B, the owner's choice, 2026-11-12) puts them in a row, then the steps; 'stacked' (option C) puts one over the
  * other. Only the stylesheet reads it (`.work[data-bonds]`), so trying the other option is this one word.
  */
 export const TWO_BONDS: 'side-by-side' | 'stacked' = 'side-by-side';

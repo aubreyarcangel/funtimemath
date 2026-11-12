@@ -59,7 +59,7 @@ describe('adding across 10 with five and five: the skill and when it opens', () 
     const def = getSkill(FIVES);
     expect(def).toMatchObject({ grade: '1', game: 'make-ten-mover', prerequisites: [OTHER], prerequisiteStage: 'missing', speed: false, frame: getSkill(FIRST).frame, flashCounters: false });
     expect(def.stages).toEqual(getSkill(FIRST).stages);
-    // Last of the skills, as the other way was, so it is the session's focus once open (judgement, as the owner chose for the other way).
+    // Last of the skills (owner decision, 2026-11-12), so it is the session's focus once open.
     expect(SKILLS.at(-1)!.id).toBe(FIVES);
     expect(SKILLS.at(-2)!.id).toBe(OTHER);
   });

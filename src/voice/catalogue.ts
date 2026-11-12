@@ -142,7 +142,7 @@ export const LINES = {
   /**
    * Five and five (R73; issue #18): the ten is the two top rows (R16: "top row", "bottom row"). "The top
    * rows make 10.", "How many are in the bottom rows?", "Look at the bottom rows.", and a number broken at
-   * 5: "9 is 5 and 4." (his PD workshop: "the nine as what? Five and a four and the six as a five and a one").
+   * 5: "9 is 5 and 4." (where this comes from: docs/teaching/make-ten-mover.md, "Adding across 10 with five and five").
    */
   topRowsMakeTen: () => line('.', w('the-top-rows-make', 'The top rows make'), n(10)),
   howManyBottomRows: () => line('?', w('how-many-are-in-the-bottom-rows', 'How many are in the bottom rows')),

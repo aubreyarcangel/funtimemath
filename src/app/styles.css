@@ -536,7 +536,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .mtm-stage .numerals.with-work, .mtm-stage.written:has(.picture.make-ten) .numerals, .mtm-stage.written:has(.picture.five-and-five) .numerals { font-size: clamp(40px, 6.5vmin, 64px); }
 /* Five and five (issue #18): two ten frames, the make-ten picture's size; its work is two bonds beside three
    steps. How the two bonds stand is one word in src/games/shared/view.ts (TWO_BONDS): side by side (option B,
-   built) or stacked (option C, the bonds smaller so the panel is no taller than the three steps). */
+   the owner's choice, 2026-11-12) or stacked (option C, the bonds smaller so the panel is no taller than the three steps). */
 .picture.five-and-five svg { width: min(calc(100vw - 80px), 1100px); }
 .work[data-bonds] .work-bond { display: flex; gap: 0.12em; }
 /* Three steps set a little closer than two, and in landscape the work alone (counters and blank help) a

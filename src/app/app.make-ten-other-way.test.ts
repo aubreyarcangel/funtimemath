@@ -66,7 +66,10 @@ describe('Make-ten mover the other way, in the running app', () => {
     expect(root.querySelectorAll('[data-group="frame"] [data-cell="one"]')).toHaveLength(6);
     const box = root.querySelector('.picture.make-ten svg')!.getAttribute('viewBox');
     click(padButton(root, 4));
-    expect(moving(root)).toBe(true);
+    // The 4 are highlighted first, on four gold tiles (R49, R131), then move.
+    expect(root.querySelectorAll('.held [data-cell="one"]')).toHaveLength(4);
+    expect(root.querySelectorAll('.held [data-highlight]')).toHaveLength(4);
+    await until(() => moving(root));
     expect(root.querySelectorAll('.moving [data-cell="one"]')).toHaveLength(4);
     expect(keys(root)).toEqual([]);
     const waited = await until(() => keys(root).length > 0);

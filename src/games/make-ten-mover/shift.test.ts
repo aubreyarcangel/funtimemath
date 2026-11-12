@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest';
 import { SHIFT_FIRST_STEP_BOTH_PARTS, buildQuestion, factsForSkill, getSkill, shiftParts, type AnswerKind, type PlanStep, type QuestionSpec, type ShiftPart, type Stage } from '../../engine';
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { allSampleUtterances, utteranceText } from '../../voice';
-import { GROUP_MOVE_MS, TENS_PAD, canPresent, mathsShown, padFor, partSteps, present, presentSteps, type Presentation } from './present';
+import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, TENS_PAD, canPresent, mathsShown, padFor, partSteps, present, presentSteps, type Presentation } from './present';
 import { renderMakeTenMover } from './view';
 
 const T0 = 7_000_000;
@@ -43,7 +43,12 @@ function drive(s: RunnerState, taps: number[]): RunnerState {
   }
   return r;
 }
-const settle = (s: RunnerState) => (s.phase.kind === 'present' ? step(s, moved).state : s);
+/** Through any steps left: the ten's highlight and its move (R49, R131). */
+function settle(s: RunnerState): RunnerState {
+  let r = s;
+  while (r.phase.kind === 'present') r = step(r, moved).state;
+  return r;
+}
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
 const pic = (p: Presentation) => (p.picture?.kind === 'shift-ten' ? { state: p.picture.state.kind, counters: p.picture.counters, total: p.picture.layout.total } : p.picture);
 const tokens = (p: Presentation) =>
@@ -168,14 +173,19 @@ describe('shifting a ten: the counters stage', () => {
     expect(said(present(runner(shift(43))))).toBe(SHIFT_FIRST_STEP_BOTH_PARTS ? 'Here are 43. What are the two parts?' : "Here are 43. One part is 40. What's the other part?");
   });
 
-  it('the first bond given: the ten moves over as one group, with nothing asked, and only then', () => {
-    const moving = drive(runner(shift(43)), values(43).slice(0, STEP_TWO));
+  it('the first bond given: the ten is highlighted, then moves over as one group, with nothing asked, and only then', () => {
+    const held = drive(runner(shift(43)), values(43).slice(0, STEP_TWO));
+    expect(currentPresentStep(held)).toEqual({ kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true });
+    expect(present(held).picture).toMatchObject({ kind: 'shift-ten', state: { kind: 'highlighted', ms: GROUP_MOVE_MS } });
+    expect(present(held).prompt).toBeNull();
+    expect(present(held).pad).toBeNull();
+    const moving = step(held, moved).state;
     expect(currentPresentStep(moving)).toEqual({ kind: 'wait', ms: GROUP_MOVE_MS });
     const p = present(moving);
     expect(p.picture).toMatchObject({ kind: 'shift-ten', state: { kind: 'moving', ms: GROUP_MOVE_MS } });
     expect(p.prompt).toBeNull();
     expect(p.pad).toBeNull();
-    for (let i = 0; i < PARTS.length; i++) expect(partSteps(shift(43), i), `part ${i}`).toEqual(i === STEP_TWO ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : []);
+    for (let i = 0; i < PARTS.length; i++) expect(partSteps(shift(43), i), `part ${i}`).toEqual(i === STEP_TWO ? [{ kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true }, { kind: 'wait', ms: GROUP_MOVE_MS }] : []);
     expect(said(present(settle(moving)))).toBe('Shift a ten. What are the two parts now?');
   });
 

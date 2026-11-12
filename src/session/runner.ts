@@ -36,8 +36,12 @@ import type { Answer, PlanStep, QuestionSpec, QuestionStep, SessionPlan } from '
 export type PresentStep =
   /** Wait, untimed, for the child to tap the picture. */
   | { readonly kind: 'tap' }
-  /** Let the picture settle (a group moving into place) for `ms`. */
-  | { readonly kind: 'wait'; readonly ms: number };
+  /**
+   * Let the picture settle (a group moving into place) for `ms`. `still`: the picture holds still for `ms` (a
+   * group highlighted before it moves), so the wait is kept with reduced motion too; without it, reduced motion
+   * completes the wait at once.
+   */
+  | { readonly kind: 'wait'; readonly ms: number; readonly still?: true };
 
 /** A game's presentation steps for a question. Read only from the question, never from meta. */
 export type PresentSteps = (question: QuestionSpec) => readonly PresentStep[];

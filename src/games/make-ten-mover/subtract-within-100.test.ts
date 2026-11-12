@@ -8,7 +8,7 @@ import { buildQuestion, factsForSkill, type AnswerKind, type PlanStep, type Ques
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import type { Token, Work } from '../shared/view';
-import { GROUP_MOVE_MS, TENS_ONES, canPresent, mathsShown, partSteps, present, presentSteps, type Presentation } from './present';
+import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, TENS_ONES, canPresent, mathsShown, partSteps, present, presentSteps, type Presentation } from './present';
 
 const T0 = 9_000_000;
 const SKILL = 'g1-subtract-within-100';
@@ -57,16 +57,17 @@ describe('the counters stage: predict, then check, as subtracting within 20', ()
     expect(p.picture).toMatchObject({ layout: { a: 25, b: 6, ones: 5, second: 1, difference: 19 } });
   });
 
-  it('the tap starts three moves, each 600 ms with nothing said: the 5 ones, the ten coming down, the 1; then "25 take away 6. How many are left?"', () => {
+  it('the tap starts three moves, each highlighted for 500 ms and moved in 600 ms with nothing said: the 5 ones, the ten coming down, the 1; then "25 take away 6. How many are left?"', () => {
     const q = sub(25, 6);
-    expect(presentSteps(q)).toEqual([{ kind: 'tap' }, { kind: 'wait', ms: GROUP_MOVE_MS }, { kind: 'wait', ms: GROUP_MOVE_MS }, { kind: 'wait', ms: GROUP_MOVE_MS }]);
-    for (const g of [0, 1, 2]) {
-      const p = present(drive(runner(q), Array<RunnerEvent>(g + 1).fill(done)));
-      expect(shown(p)).toEqual({ kind: 'moving', group: g, ms: GROUP_MOVE_MS });
-      expect(p.prompt).toBeNull();
-      expect(p.pad).toBeNull();
-      expect(tapped(p)).toBe(false);
-    }
+    expect(presentSteps(q)).toEqual([{ kind: 'tap' }, { kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true }, { kind: 'wait', ms: GROUP_MOVE_MS }, { kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true }, { kind: 'wait', ms: GROUP_MOVE_MS }, { kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true }, { kind: 'wait', ms: GROUP_MOVE_MS }]);
+    for (const g of [0, 1, 2])
+      for (const held of [true, false]) {
+        const p = present(drive(runner(q), Array<RunnerEvent>(2 * g + (held ? 1 : 2)).fill(done)));
+        expect(shown(p)).toEqual({ kind: held ? 'highlighted' : 'moving', group: g, ms: GROUP_MOVE_MS });
+        expect(p.prompt).toBeNull();
+        expect(p.pad).toBeNull();
+        expect(tapped(p)).toBe(false);
+      }
     const a = present(asked(q));
     expect(shown(a)).toEqual({ kind: 'covered' });
     expect(said(a)).toBe('25 take away 6. How many are left?');

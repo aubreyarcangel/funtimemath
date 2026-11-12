@@ -24,7 +24,8 @@ async function open(questions: QuestionSpec[]) {
 }
 
 const target = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-present]');
-const moving = (root: HTMLElement) => root.querySelector('.picture.take-within-100 .moving') !== null;
+/** A group under way: highlighted before its move (R49, R131), or moving. */
+const moving = (root: HTMLElement) => root.querySelector('.picture.take-within-100 .moving, .picture.take-within-100 .held') !== null;
 const tensKey = (root: HTMLElement, row: 'tens' | 'ones', v: number) => root.querySelector<HTMLElement>(`.tens-ones-pad [data-row="${row}"][data-key="${v}"]`);
 function tap(el: Element | null) {
   if (!el) throw new Error('nothing to tap');

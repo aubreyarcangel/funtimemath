@@ -7,7 +7,9 @@
  *   repeated line has finished.
  * - `wait`: complete the step `ms` after the picture is painted, or at once
  *   with reduced motion (nothing moves, so nothing is waited for; the step
- *   still runs, so the route through the runner is the same).
+ *   still runs, so the route through the runner is the same). A `still` wait
+ *   (a group highlighted before it moves) is a still picture, not a movement:
+ *   it is held for its `ms` with reduced motion too.
  *
  * Effects are tied to an effect run: a result for a cancelled run does nothing.
  * The app wires this to its speech, timers and runner; it decides nothing else.
@@ -58,7 +60,7 @@ export function createPresenting(deps: PresentingDeps): Presenting {
         return;
       }
       if (line) void deps.sayLine(line);
-      if (deps.reducedMotion()) {
+      if (deps.reducedMotion() && !step.still) {
         // Completed at once, but not from inside the effects that entered it.
         void Promise.resolve().then(() => {
           if (deps.still(run)) deps.presented();

@@ -18,6 +18,8 @@ const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) 
 const render = (s: RunnerState) => renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 });
 const moved: RunnerEvent = { type: 'presented', now: T0 };
+/** The group's highlight held, then its move: two steps (rules R49, R131). */
+const past: RunnerEvent[] = [moved, moved];
 const keys = (el: Element) => [...el.querySelectorAll('.num-btn')].map((b) => Number(b.getAttribute('data-value')));
 /** The pad's kept place: the largest pad the question answers on. */
 const kept = (el: Element) => el.querySelector('.pad.off')?.getAttribute('data-size') ?? null;
@@ -31,12 +33,16 @@ describe('Make-ten mover view', () => {
     expect(el.querySelector('.moving')).toBeNull();
   });
 
-  it('while the group moves, nothing can be answered and the pad’s place is kept; then the 0 to 20 pad', () => {
-    const moving = render(drive(runner(add(8, 6)), [tap(2)]));
+  it('while the group is highlighted and while it moves, nothing can be answered and the pad’s place is kept; then the 0 to 20 pad', () => {
+    const held = render(drive(runner(add(8, 6)), [tap(2)]));
+    expect(held.querySelectorAll('.held')).toHaveLength(1);
+    expect(keys(held)).toEqual([]);
+    expect(kept(held)).toBe('21');
+    const moving = render(drive(runner(add(8, 6)), [tap(2), moved]));
     expect(moving.querySelectorAll('.moving')).toHaveLength(1);
     expect(keys(moving)).toEqual([]);
     expect(kept(moving)).toBe('21');
-    const asked = render(drive(runner(add(8, 6)), [tap(2), moved]));
+    const asked = render(drive(runner(add(8, 6)), [tap(2), ...past]));
     expect(asked.querySelector('.moving')).toBeNull();
     expect(keys(asked)).toEqual(Array.from({ length: 21 }, (_, i) => i));
     expect(asked.querySelector('.pad-slot')).toBeNull();
@@ -44,14 +50,14 @@ describe('Make-ten mover view', () => {
   });
 
   it('the picture is the same element shape, at one size, in every state of a question', () => {
-    const states = [[], [tap(2)], [tap(2), moved], [tap(2), moved, tap(14)]].map((e) => render(drive(runner(add(8, 6)), e)));
+    const states = [[], [tap(2)], [tap(2), ...past], [tap(2), ...past, tap(14)]].map((e) => render(drive(runner(add(8, 6)), e)));
     const boxes = states.map((el) => el.querySelector('.picture svg')!.getAttribute('viewBox'));
     expect(new Set(boxes).size).toBe(1);
     expect(states.map((el) => el.querySelector('.picture')!.className)).toEqual(Array(4).fill('picture make-ten'));
   });
 
   it('a celebration: the card with the work (the bond of 6 as 2 and 4, then 8 + 2 = 10 and 10 + 4 = 14), the made ten under it', () => {
-    const el = render(drive(runner(add(8, 6)), [tap(2), moved, tap(14)]));
+    const el = render(drive(runner(add(8, 6)), [tap(2), ...past, tap(14)]));
     // Was 8 + 6 = 14 alone on the card.
     const bond = el.querySelector('.celebrate .work-bond svg.bond')!;
     expect([...bond.querySelectorAll('[data-value]')].map((t) => t.textContent)).toEqual(['6', '2', '4']);
@@ -71,7 +77,7 @@ describe('Make-ten mover view', () => {
     expect(place.getAttribute('aria-hidden')).toBe('true');
     expect([...place.querySelectorAll('.step')].map((s) => s.textContent)).toEqual([' + =  ', '  + =  ']);
     // The counters stage has no equation: the work has the panel to itself, above the picture.
-    const counters = render(drive(runner(add(8, 6)), [tap(2), moved, tap(13)]));
+    const counters = render(drive(runner(add(8, 6)), [tap(2), ...past, tap(13)]));
     expect(counters.querySelector('.numerals .work')).not.toBeNull();
     expect(counters.querySelectorAll('.numerals > .tok')).toHaveLength(0);
   });
@@ -100,7 +106,7 @@ describe('Make-ten mover view', () => {
     expect(kept(first)).toBe('21');
     expect(first.querySelectorAll('[data-small-ten]')).toHaveLength(8);
     expect(kept(render(drive(runner(q), [tap(3)])))).toBe('21');
-    const asked = render(drive(runner(q), [tap(3), moved]));
+    const asked = render(drive(runner(q), [tap(3), ...past]));
     const pad = asked.querySelector('.pad.tens-ones-pad:not(.off)')!;
     expect(pad).not.toBeNull();
     expect(pad.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
@@ -133,10 +139,18 @@ describe('Make-ten mover view', () => {
     }
   });
 
-  it('subtracting: the whole is one tap target until tapped; then each group moves with nothing to answer; then the 0 to 10 pad', () => {
+  it('subtracting: the whole is one tap target until tapped; then each group is highlighted and moves with nothing to answer; then the 0 to 10 pad', () => {
     const q = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'counters', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }, flashMs: 3000 });
-    const states = [[], [moved], [moved, moved], [moved, moved, moved], [moved, moved, moved, tap(8)]].map((e) => render(drive(runner(q), e)));
+    // The tap, then each group's highlight and move (R49, R131).
+    const after = (n: number) => Array<RunnerEvent>(n).fill(moved);
+    const states = [[], after(2), after(4), after(5), [...after(5), tap(8)]].map((e) => render(drive(runner(q), e)));
     const [before, first, second, asked, celebrated] = states as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    for (const n of [1, 3]) {
+      const held = render(drive(runner(q), after(n)));
+      expect(held.querySelectorAll('.held'), String(n)).toHaveLength(1);
+      expect(keys(held)).toEqual([]);
+      expect(kept(held)).toBe('11');
+    }
     const target = before.querySelector('button[data-present]')!;
     expect(target).not.toBeNull();
     expect(target.querySelectorAll('.picture.take-across-ten svg.take-across-ten')).toHaveLength(1);

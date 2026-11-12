@@ -3,7 +3,7 @@
 // moments around the group move (leaving, hiding, speech), and the guard against a repeat tap.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, deserialize, serialize, type AnswerKind, type QuestionSpec, type SkillId } from '../engine';
-import { GROUP_MOVE_MS } from '../games/make-ten-mover';
+import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS } from '../games/make-ten-mover';
 import { PAD_GUARD_MS } from './pad-guard';
 import { addQuestion, click, mountApp, padButton, pageMarkup, passCounters, planOf, qstep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
 
@@ -11,6 +11,8 @@ const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';
 
 const nextTen = (n: number, stage: QuestionSpec['stage'] = 'counters') => buildQuestion({ skill: 'g1-next-ten', stage, fact: { kind: 'next-ten', n }, flashMs: 3000 });
+/** Five and five (9 + 6): nothing moves between its parts. */
+const fives = (a: number, b: number) => buildQuestion({ skill: 'g1-add-across-10-five-and-five', stage: 'counters', fact: { kind: 'add', a, b, split: 'fives' }, flashMs: 3000 });
 const across = (a: number, b: number, stage: QuestionSpec['stage'] = 'counters') =>
   buildQuestion({ skill: 'g1-add-across-next-ten', stage, fact: { kind: 'add-across', a, b }, flashMs: 3000 });
 
@@ -49,7 +51,8 @@ async function open(questions: QuestionSpec[], options: { kind?: AnswerKind; red
 }
 
 const keys = (root: HTMLElement) => [...root.querySelectorAll('.num-btn[data-value]')].map((b) => Number(b.getAttribute('data-value')));
-const moving = (root: HTMLElement) => root.querySelector('.make-ten .moving') !== null;
+/** A group under way: highlighted before its move (R49, R131), or moving. */
+const moving = (root: HTMLElement) => root.querySelector('.make-ten .moving, .make-ten .held') !== null;
 const tensKey = (root: HTMLElement, row: 'tens' | 'ones', v: number) => root.querySelector<HTMLElement>(`.tens-ones-pad [data-row="${row}"][data-key="${v}"]`);
 const picked = (root: HTMLElement) => [...root.querySelectorAll('.tens-ones-pad [aria-pressed="true"]')].map((b) => `${b.getAttribute('data-row')}:${b.getAttribute('data-key')}`);
 
@@ -320,50 +323,66 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
 
   describe('a repeat tap cannot answer the next part', () => {
     it('with reduced motion, a double tap on the first part’s key does not answer the total; a deliberate tap does', async () => {
-      const { root, said, storage } = await open([addQuestion(8, 6)], { reducedMotion: true });
+      // Five and five: nothing moves between its parts, so with reduced motion the 0 to 20 pad replaces the 0 to 10
+      // pad at once, under the finger. (Where a group moves it is highlighted first, with no pad: below.)
+      const { root, said } = await open([fives(9, 6)], { reducedMotion: true });
       await until(() => padButton(root, 0) !== null);
       await vi.advanceTimersByTimeAsync(1500);
-      tap(padButton(root, 2));
+      tap(padButton(root, 5));
       await vi.advanceTimersByTimeAsync(1);
       expect(keys(root)).toHaveLength(21);
       // The second tap of a double tap lands on the new pad, under the same finger.
       await vi.advanceTimersByTimeAsync(150);
       tap(padButton(root, 13));
-      expect(root.querySelector('[data-cell="more"]')).toBeNull();
       expect(keys(root)).toHaveLength(21);
       await vi.advanceTimersByTimeAsync(1500);
       expect(said().some((t) => t.startsWith("Let's look together."))).toBe(false);
       // Answers are untimed: once the guard has passed, a tap answers as usual, however long it takes.
+      tap(padButton(root, 15));
+      expect(root.querySelector('.celebrate')).not.toBeNull();
+    });
+
+    it('with reduced motion, where a group moves: a double tap meets no pad, as the group is highlighted first (R49, R131); the total is answered on the pad after it', async () => {
+      const { root, said } = await open([addQuestion(8, 6)], { reducedMotion: true });
+      await until(() => padButton(root, 0) !== null);
+      await vi.advanceTimersByTimeAsync(1500);
+      tap(padButton(root, 2));
+      await vi.advanceTimersByTimeAsync(150);
+      expect(root.querySelector('.held')).not.toBeNull();
+      expect(keys(root)).toEqual([]);
+      await until(() => keys(root).length === 21);
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(said().some((t) => t.startsWith("Let's look together."))).toBe(false);
       tap(padButton(root, 14));
       expect(root.querySelector('.celebrate')).not.toBeNull();
-      expect(saved(storage).skills['g1-add-across-10']!.stages.counters!.window).toEqual([true]);
     });
 
     it('a finger still down when it answered holds the next pad until it is lifted, then for the guard', async () => {
-      const { root } = await open([addQuestion(8, 6)], { reducedMotion: true });
+      const { root } = await open([fives(9, 6)], { reducedMotion: true });
       await until(() => padButton(root, 0) !== null);
-      const key = padButton(root, 2)!;
+      const key = padButton(root, 5)!;
       key.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 }));
       key.click();
       await vi.advanceTimersByTimeAsync(1);
       expect(keys(root)).toHaveLength(21);
       await vi.advanceTimersByTimeAsync(2000);
-      click(padButton(root, 14));
+      click(padButton(root, 15));
       expect(root.querySelector('.celebrate')).toBeNull();
       document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 }));
       await vi.advanceTimersByTimeAsync(PAD_GUARD_MS);
-      click(padButton(root, 14));
+      click(padButton(root, 15));
       expect(root.querySelector('.celebrate')).not.toBeNull();
     });
 
-    it('a double tap on the 0 to 10 pad does not pick on the tens and ones pad that replaces it', async () => {
+    it('a double tap on the 0 to 10 pad does not pick on the tens and ones pad that follows: the 3 are highlighted first, with no pad (R49, R131)', async () => {
       const { root } = await open([across(87, 7)], { reducedMotion: true });
       await until(() => padButton(root, 0) !== null);
       tap(padButton(root, 3));
-      await vi.advanceTimersByTimeAsync(1);
-      expect(root.querySelector('.tens-ones-pad:not(.off)')).not.toBeNull();
       await vi.advanceTimersByTimeAsync(120);
-      tap(tensKey(root, 'ones', 3));
+      expect(root.querySelector('.held')).not.toBeNull();
+      expect(root.querySelector('.tens-ones-pad:not(.off)')).toBeNull();
+      expect(keys(root)).toEqual([]);
+      await until(() => root.querySelector('.tens-ones-pad:not(.off)') !== null);
       expect(picked(root)).toEqual([]);
       await vi.advanceTimersByTimeAsync(PAD_GUARD_MS);
       tap(tensKey(root, 'tens', 90));

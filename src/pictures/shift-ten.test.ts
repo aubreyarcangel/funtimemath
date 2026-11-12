@@ -89,7 +89,7 @@ describe('shifting a ten: the tens and ones picture', () => {
       const v = (name: string) => Number(new RegExp(`${name}:\\s*(-?[\\d.]+)`).exec(style)![1]);
       const origin = /transform-origin:\s*(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(style)!;
       const [ox, oy] = [Number(origin[1]), Number(origin[2])];
-      const board = piece.querySelector('rect')!;
+      const board = piece.querySelector('rect:not([data-highlight])')!;
       const [bx, by, bw, bh] = ['x', 'y', 'width', 'height'].map((a) => Number(board.getAttribute(a))) as [number, number, number, number];
       // The first frame: translate(--dx, --dy) scale(--s) about the origin, as the stylesheet's make-ten-move does.
       const start = (px: number, py: number): [number, number] => [ox + v('--dx') + v('--s') * (px - ox), oy + v('--dy') + v('--s') * (py - oy)];

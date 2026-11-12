@@ -124,4 +124,17 @@ describe('presentation steps in the app', () => {
     await h.settle();
     expect(h.presented()).toBe(1);
   });
+
+  it('a still wait (a group highlighted before it moves, R49, R131) is held for its time with reduced motion too: it is a still picture, not a movement', async () => {
+    for (const reduced of [false, true]) {
+      const h = harness(reduced);
+      h.p.enter({ kind: 'wait', ms: 500, still: true }, null, h.run());
+      await h.settle();
+      expect(h.presented(), String(reduced)).toBe(0);
+      h.paints.shift()!();
+      expect(h.timers.map((t) => t.ms)).toEqual([500]);
+      h.timers.shift()!.fn();
+      expect(h.presented()).toBe(1);
+    }
+  });
 });

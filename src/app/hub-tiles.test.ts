@@ -119,10 +119,11 @@ describe('the two worlds', () => {
 // ---------- The game colours on a tile
 
 describe('the game colours', () => {
-  /** The highlight's gold: the ring round today's suggestion. */
+  /** The highlight's gold: the ring round today's suggestion, `--look-here` (also the tiles under a group about to move). */
   const gold = () => {
     const body = /\.tile\.highlighted\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    return /0 0 0 \d+px (#[0-9a-f]{6})/i.exec(body)?.[1]?.toLowerCase();
+    if (!/0 0 0 \d+px var\(--look-here\)/.test(body)) return undefined;
+    return /--look-here:\s*(#[0-9a-f]{6})/i.exec(css)?.[1]?.toLowerCase();
   };
 
   it('stay clear of the highlight’s gold and of the tens and ones colours', () => {

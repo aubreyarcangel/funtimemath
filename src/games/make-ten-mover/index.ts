@@ -22,4 +22,4 @@ export const makeTenMover: GameModule = {
   render: (doc, runner, decor) => renderMakeTenMover(doc, present(runner), decor),
 };
 
-export { GROUP_MOVE_MS, canPresent, mathsShown, padFor, partSteps, present, presentSteps, type Presentation } from './present';
+export { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, canPresent, mathsShown, padFor, partSteps, present, presentSteps, type Presentation } from './present';

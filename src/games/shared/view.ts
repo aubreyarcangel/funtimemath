@@ -10,9 +10,13 @@ export type TokenLabel = 'part' | 'total';
 
 /** One piece of written maths. */
 export type Token =
-  | { readonly kind: 'num'; readonly value: number; readonly label?: TokenLabel }
+  /**
+   * `was`: the number this one was written over, shown small and crossed out above it (shifting a ten);
+   * null keeps that room, empty, so the panel is the same size before anything is written over.
+   */
+  | { readonly kind: 'num'; readonly value: number; readonly label?: TokenLabel; readonly was?: number | null }
   | { readonly kind: 'op'; readonly text: '+' | '−' | '=' }
-  | { readonly kind: 'box'; readonly label?: TokenLabel }
+  | { readonly kind: 'box'; readonly label?: TokenLabel; readonly was?: number | null }
   /** "and how many more make": an arrow to the target. */
   | { readonly kind: 'to' };
 
@@ -72,14 +76,20 @@ export interface Decor {
   readonly cheer: (doc: Document) => Element;
 }
 
+/** A number written over: small and crossed out above the token, for the eye only. */
+function wasOf(doc: Document, was: number | null | undefined): HTMLElement | null {
+  if (was === undefined) return null;
+  return was === null ? h(doc, 'span', { class: 'was room', 'aria-hidden': 'true' }) : h(doc, 'span', { class: 'was', 'aria-hidden': 'true' }, String(was));
+}
+
 export function renderToken(doc: Document, t: Token): HTMLElement {
   switch (t.kind) {
     case 'num':
-      return h(doc, 'span', { class: 'tok num', 'data-label': t.label }, String(t.value));
+      return h(doc, 'span', { class: t.was === undefined ? 'tok num' : 'tok num has-was', 'data-label': t.label }, String(t.value), wasOf(doc, t.was));
     case 'op':
       return h(doc, 'span', { class: 'tok op' }, t.text);
     case 'box':
-      return h(doc, 'span', { class: 'tok box', 'aria-label': 'missing number', 'data-label': t.label });
+      return h(doc, 'span', { class: t.was === undefined ? 'tok box' : 'tok box has-was', 'aria-label': 'missing number', 'data-label': t.label }, wasOf(doc, t.was));
     case 'to':
       return h(doc, 'span', { class: 'tok to', 'aria-hidden': 'true' }, '→');
   }

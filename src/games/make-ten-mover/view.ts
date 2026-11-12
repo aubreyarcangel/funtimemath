@@ -8,7 +8,7 @@
  * nothing picked; the app listens to it (attachTensOnesPad) and starts it
  * afresh for a fix and for the next question.
  */
-import { renderFiveAndFive, renderMakeTen, renderTakeAcrossTen, renderTakeWithin100, renderTensAndOnes } from '../../pictures';
+import { renderFiveAndFive, renderMakeTen, renderShiftBond, renderShiftTen, renderTakeAcrossTen, renderTakeWithin100, renderTensAndOnes } from '../../pictures';
 import { h } from '../../ui/dom';
 import { NO_PICK } from '../shared/tens-ones-pad';
 import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
@@ -18,6 +18,7 @@ import { TENS_ONES, type Picture, type Presentation } from './present';
 function svgOf(doc: Document, p: Picture): SVGSVGElement {
   if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state);
   if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state);
+  if (p.kind === 'shift-ten') return renderShiftTen(doc, p.layout, { counters: p.counters, state: p.state });
   if (p.kind === 'take-within-100') return renderTakeWithin100(doc, p.layout, p.state);
   if (p.kind === 'five-and-five') return renderFiveAndFive(doc, p.layout, p.state);
   return renderTensAndOnes(doc, p.layout, { counters: p.counters });
@@ -73,7 +74,9 @@ function written(doc: Document, p: Presentation): HTMLElement {
   // A written adding question keeps the work's place, hidden, from the start; the work, once shown,
   // stands in the same place over it, so the panel never changes size and the equation never moves.
   const slot = p.workPlace ? h(doc, 'div', { class: 'work-slot' }, work(p.workPlace, true), p.work ? work(p.work) : null) : p.work ? work(p.work) : null;
-  return h(doc, 'div', { class: cls }, ...toks, slot);
+  // Shifting a ten, the numerals stage: the bond in the equation's place, in the same panel.
+  const bond = p.shiftBond ? renderShiftBond(doc, p.shiftBond) : null;
+  return h(doc, 'div', { class: bond ? `${cls} shift-bond-panel` : cls }, ...toks, bond, slot);
 }
 
 export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor): HTMLElement {
@@ -87,7 +90,7 @@ export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor)
       'div',
       { class: cls },
       p.picture ? picture(doc, p.picture) : p.modelPlace ? place(doc, p.modelPlace) : null,
-      p.numerals || p.work || p.workPlace ? written(doc, p) : null,
+      p.numerals || p.shiftBond || p.work || p.workPlace ? written(doc, p) : null,
       p.celebration ? renderCelebration(doc, p.celebration, decor) : null,
     ),
     // The tens and ones pad takes the 0 to 20 pad's place exactly, so it needs no slot.

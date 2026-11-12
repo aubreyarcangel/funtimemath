@@ -52,7 +52,10 @@ describe('the skill', () => {
 
   it('sits with the other skills within 100, after adding across the next ten and before the other way and five and five, which stay the last two (owner decision, 2026-11-12)', () => {
     const ids = SKILLS.map((x) => x.id);
-    expect(ids.indexOf(ID)).toBe(ids.indexOf('g1-add-across-next-ten') + 1);
+    // After adding across the next ten, with shifting a ten (issue #11) between them: it opens from the
+    // next ten's counters gate too, so it is listed first, and this skill stays the focus once it opens.
+    expect(ids.indexOf(ID)).toBeGreaterThan(ids.indexOf('g1-add-across-next-ten'));
+    expect(ids.indexOf(ID)).toBe(ids.indexOf('g1-shift-a-ten') + 1);
     expect(ids.slice(-2)).toEqual(['g1-add-across-10-other-way', 'g1-add-across-10-five-and-five']);
   });
 });

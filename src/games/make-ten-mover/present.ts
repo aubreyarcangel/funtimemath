@@ -27,6 +27,12 @@
  * - The next ten (`g1-next-ten`), 65: six small tens and 5 on the working
  *   frame. "How many more make 70?", one answer on the 0 to 10 pad, as Flash
  *   frame asks how many more make 10.
+ * - Shifting a ten (`g1-shift-a-ten`), 43: four small tens and 3 on the
+ *   working frame. "Here are 43. One part is 40. What's the other part?" (3,
+ *   on 0 to 10); then the last ten is crossed out and moves, as one group, to
+ *   beside the ones, and "Shift a ten. One part is 30. What's the other part?"
+ *   (13, on 0 to 20). The numerals stage shows the bond, written over in place
+ *   (owner decision, 2026-11-12); the missing stage only the numerals.
  *
  * - Subtracting across 10 (`g1-subtract-across-10`), 14 − 6, three ways (take
  *   to ten, take from ten, missing part): predict, then check, in Bond
@@ -62,10 +68,14 @@ import {
   layoutMakeTen,
   layoutTakeWithin100,
   layoutTakeAcrossTen,
+  layoutShiftTen,
   layoutTensAndOnes,
   type FiveAndFiveLayout,
   type FiveAndFiveState,
   type MakeTenLayout,
+  type ShiftBond,
+  type ShiftTenLayout,
+  type ShiftTenState,
   type MakeTenState,
   type TakeAcrossTenLayout,
   type TakeAcrossTenState,
@@ -96,6 +106,8 @@ export type Picture =
   | { readonly kind: 'tens-and-ones'; readonly layout: TensAndOnesLayout; readonly counters: 'shown' | 'hidden' }
   /** total − take across 10 on two ten frames and the taken counters' place. `tap`: the whole, to be tapped to start. */
   | { readonly kind: 'take-across-ten'; readonly layout: TakeAcrossTenLayout; readonly state: TakeAcrossTenState; readonly tap: boolean }
+  /** Shifting a ten: a number as tens and ones, then with its last ten crossed out and moved beside the ones. */
+  | { readonly kind: 'shift-ten'; readonly layout: ShiftTenLayout; readonly state: ShiftTenState; readonly counters: 'shown' | 'hidden' }
   /** a − b across a ten within 100 on the tens and ones picture and the taken counters' place. `tap`: the whole, to be tapped to start. */
   | { readonly kind: 'take-within-100'; readonly layout: TakeWithin100Layout; readonly state: TakeWithin100State; readonly tap: boolean };
 
@@ -135,6 +147,8 @@ export interface Presentation {
   readonly written: boolean;
   /** On a written question, in every state of it: the model's picture, empty, its place kept until the model is shown. */
   readonly modelPlace: Picture | null;
+  /** Shifting a ten, the numerals stage: the bond, in the equation's place (owner decision, 2026-11-12). */
+  readonly shiftBond: ShiftBond | null;
   /** The maths restated by a celebration: the equation, or (adding by making ten) the work. */
   readonly celebration: readonly Token[] | Work | null;
 }
@@ -142,8 +156,9 @@ export interface Presentation {
 type AddFact = Extract<Fact, { kind: 'add' } | { kind: 'add-across' }>;
 type NextTenFact = Extract<Fact, { kind: 'next-ten' }>;
 type SubtractFact = Extract<Fact, { kind: 'subtract' }>;
+type ShiftFact = Extract<Fact, { kind: 'shift-ten' }>;
 type SubtractAcrossFact = Extract<Fact, { kind: 'subtract-across' }>;
-type MoverFact = AddFact | NextTenFact | SubtractFact | SubtractAcrossFact;
+type MoverFact = AddFact | NextTenFact | SubtractFact | SubtractAcrossFact | ShiftFact;
 type Shape = 'counters' | 'blank' | 'numerals' | 'missing';
 
 /** Which of the four stages the question is, from how it is shown; null if it is none of them. */
@@ -167,6 +182,7 @@ const BUILT: Readonly<Record<string, { kind: Fact['kind']; from: number; to: num
   'g1-subtract-missing-part': { kind: 'subtract', from: 11, to: 18 },
   'g1-add-across-next-ten': { kind: 'add-across', from: 21, to: 89 },
   'g1-next-ten': { kind: 'next-ten', from: 21, to: 99 },
+  'g1-shift-a-ten': { kind: 'shift-ten', from: 21, to: 49 },
   'g1-subtract-within-100': { kind: 'subtract-across', from: 21, to: 98 },
 };
 
@@ -193,6 +209,8 @@ const nextTenOf = (n: number) => Math.ceil(n / 10) * 10;
 /** The answer parts for each stage. */
 function expectedFor(shape: Shape, f: MoverFact): number[] {
   if (f.kind === 'next-ten') return [nextTenOf(f.n) - f.n];
+  // The two steps, at every stage: the ones, then the ones with the ten shifted.
+  if (f.kind === 'shift-ten') return [f.n % 10, (f.n % 10) + 10];
   // One answer, the difference; the missing stage asks for the number taken.
   if (f.kind === 'subtract') return shape === 'missing' ? [f.take] : [f.total - f.take];
   if (f.kind === 'subtract-across') return shape === 'missing' ? [f.b] : [f.a - f.b];
@@ -208,14 +226,14 @@ function expectedFor(shape: Shape, f: MoverFact): number[] {
 export function canPresent(q: QuestionSpec): boolean {
   const f = q.fact;
   const built = BUILT[q.skill];
-  if (!built || f.kind !== built.kind || (f.kind !== 'add' && f.kind !== 'add-across' && f.kind !== 'next-ten' && f.kind !== 'subtract' && f.kind !== 'subtract-across')) return false;
+  if (!built || f.kind !== built.kind || (f.kind !== 'add' && f.kind !== 'add-across' && f.kind !== 'next-ten' && f.kind !== 'subtract' && f.kind !== 'subtract-across' && f.kind !== 'shift-ten')) return false;
   // Each subtracting skill is one method (rules R76 to R79).
   if (f.kind === 'subtract' && METHOD_OF[q.skill] !== f.method) return false;
   // Each adding skill is one way (rules R72): the first way never asks the other's move, nor the other the first's.
   // A double is not the other way: there both ways are one move. Nor is a part of more than 5 (owner decision).
   if ((f.kind === 'add' || f.kind === 'add-across') && splitOf(f) !== (SPLIT_OF[q.skill] ?? 'second')) return false;
   if (f.kind === 'add' && f.split === 'first' && (f.a === f.b || 10 - f.b > OTHER_WAY_MOST_MOVED)) return false;
-  const first = f.kind === 'next-ten' ? f.n : f.kind === 'subtract' ? f.total : f.a;
+  const first = f.kind === 'next-ten' || f.kind === 'shift-ten' ? f.n : f.kind === 'subtract' ? f.total : f.a;
   // Subtracting within 100: only a take that crosses a ten, by taking to the ten (owner decisions, issue #12).
   if (f.kind === 'subtract-across' && !isTakeWithin100(f.a, f.b)) return false;
   if (first < built.from || first > built.to || first % 10 === 0) return false;
@@ -226,6 +244,7 @@ export function canPresent(q: QuestionSpec): boolean {
   if (q.expected.length !== expected.length || q.expected.some((v, i) => v !== expected[i])) return false;
   try {
     if (f.kind === 'next-ten') layoutTensAndOnes(f.n, nextTenOf(f.n) - f.n);
+    else if (f.kind === 'shift-ten') layoutShiftTen(f.n);
     else if (f.kind === 'subtract') layoutTakeAcrossTen(f.total, f.take, f.method);
     else if (f.kind === 'subtract-across') layoutTakeWithin100(f.a, f.b);
     else if (splitOf(f) === 'fives') layoutFiveAndFive(f.a, f.b);
@@ -253,6 +272,8 @@ export function padFor(q: QuestionSpec, part: number): AnswerPad {
   const s = shapeOf(q);
   const f = q.fact;
   if (f.kind === 'next-ten' || f.kind === 'subtract') return SMALL_PAD;
+  // The ones, then the ones with a ten: a teen.
+  if (f.kind === 'shift-ten') return part === 0 ? SMALL_PAD : TEEN_PAD;
   // Within 100 every difference is tapped as tens and ones, a teen too (21 − 6), so the pad never hints at the answer.
   if (f.kind === 'subtract-across') return s === 'missing' ? SMALL_PAD : TENS_ONES;
   const small = (s === 'counters' && part === 0) || s === 'missing';
@@ -263,9 +284,16 @@ export function padFor(q: QuestionSpec, part: number): AnswerPad {
 /** The place a pad takes: the tens and ones pad takes the 0 to 20 pad's exactly. */
 const placeOf = (p: AnswerPad): Pad => (p === TENS_ONES ? TEEN_PAD : p);
 
-/** Make-ten mover's steps between parts: when adding at the counters stage, the group moves before the total is asked. */
-export const partSteps: PartSteps = (q, part) =>
-  (q.fact.kind === 'add' || q.fact.kind === 'add-across') && splitOf(q.fact) !== 'fives' && shapeOf(q) === 'counters' && part === 1 ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : [];
+/**
+ * Make-ten mover's steps between parts, at the counters stage only: a group moves before the second part is
+ * asked when adding by making ten (not five and five, where nothing moves) and when shifting a ten.
+ */
+export const partSteps: PartSteps = (q, part) => {
+  if (shapeOf(q) !== 'counters' || part !== 1) return [];
+  const f = q.fact;
+  const adding = (f.kind === 'add' || f.kind === 'add-across') && splitOf(f) !== 'fives';
+  return adding || f.kind === 'shift-ten' ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : [];
+};
 
 /**
  * Make-ten mover's steps before a question: when subtracting at the counters
@@ -281,7 +309,7 @@ export const presentSteps: PresentSteps = (q) => {
   return [{ kind: 'tap' }, ...moves];
 };
 
-const EMPTY: Presentation = { picture: null, numerals: null, work: null, workPlace: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, celebration: null };
+const EMPTY: Presentation = { picture: null, numerals: null, work: null, workPlace: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, shiftBond: null, celebration: null };
 
 /**
  * How many pieces of maths a presentation shows: the equation, and each bond and written step of
@@ -291,7 +319,7 @@ export function mathsShown(p: Presentation): number {
   const work = (w: { readonly steps: readonly unknown[]; readonly secondBond?: unknown }) => (w.secondBond ? 2 : 1) + w.steps.length;
   const c = p.celebration;
   const inPicture = p.picture?.kind === 'take-across-ten' && (p.picture.state.kind === 'uncovered' || p.picture.state.kind === 'covered') ? p.picture.state.work : undefined;
-  const n = (c === null ? 0 : 'bond' in c ? work(c) : 1) + (p.numerals ? 1 : 0) + (p.work ? work(p.work) : 0) + (inPicture ? work(inPicture) : 0);
+  const n = (c === null ? 0 : 'bond' in c ? work(c) : 1) + (p.numerals ? 1 : 0) + (p.shiftBond ? 1 : 0) + (p.work ? work(p.work) : 0) + (inPicture ? work(inPicture) : 0);
   return Math.max(1, n);
 }
 
@@ -308,6 +336,8 @@ export function present(state: RunnerState): Presentation {
     ? null
     : f.kind === 'next-ten'
       ? { kind: 'tens-and-ones', layout: layoutTensAndOnes(f.n), counters: 'hidden' }
+      : f.kind === 'shift-ten'
+        ? { kind: 'shift-ten', layout: layoutShiftTen(f.n), state: { kind: 'before' }, counters: 'hidden' }
       : f.kind === 'subtract'
         ? { kind: 'take-across-ten', layout: layoutTakeAcrossTen(f.total, f.take, f.method), state: { kind: 'empty' }, tap: false }
         : f.kind === 'subtract-across'
@@ -349,6 +379,7 @@ function presentPhase(state: RunnerState): Presentation {
   const q = st.question;
   assertPlayable(q);
   const f = q.fact;
+  if (f.kind === 'shift-ten') return presentShift(state, q, f);
   if (f.kind === 'subtract-across') return presentSubtractAcross(state, q, f);
   if (f.kind === 'next-ten') return presentNextTen(state, q, f);
   if (f.kind === 'subtract') return presentSubtract(state, q, f);
@@ -728,6 +759,91 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
       // An unhelped miss reveals nothing and moves nothing: the picture stays as it was asked.
       const fixed = state.progress.secondTryCorrect !== null;
       return { ...asked, picture: fixed ? model : asked.picture, prompt: [LINES.nextOne()] };
+    }
+    case 'playBreak':
+    case 'finished':
+      return EMPTY;
+  }
+}
+
+/**
+ * Shifting a ten (43): two answers at every stage. First 43 as tens and ones, the
+ * ones asked as a missing part ("One part is 40. What's the other part?", R8, R85);
+ * then a ten shifted ("Shift a ten.", R19) and the new ones part asked (13). The
+ * counters stage shows the picture, and the ten moves between the steps; the blank
+ * stage the empty working frame; the numerals stage the bond, written over in place;
+ * the missing stage 43 = 40 + ☐, then 43 = 30 + ☐ with the 40 and 3 crossed out above.
+ */
+function presentShift(state: RunnerState, q: QuestionSpec, f: ShiftFact): Presentation {
+  const { n } = f;
+  const ones = n % 10;
+  const tens = n - ones;
+  const s = shape(q);
+  const layout = layoutShiftTen(n);
+  const picture = (st: ShiftTenState, counters: 'shown' | 'hidden' = 'shown'): Picture => ({ kind: 'shift-ten', layout, state: st, counters });
+  const before = picture({ kind: 'before' });
+  const shifted = picture({ kind: 'shifted' });
+  /** The step's model, shown with help and with the answer: the picture as it is at that step. */
+  const model = (part: number) => (part === 0 ? before : shifted);
+  /** What step `part` shows as it is asked, before any help. */
+  const asked = (part: number): Presentation => ({
+    ...EMPTY,
+    picture: s === 'counters' ? model(part) : s === 'blank' ? picture(part === 0 ? { kind: 'before' } : { kind: 'shifted' }, 'hidden') : null,
+    shiftBond: s !== 'numerals' ? null : part === 0 ? { total: n, tens, ones: BOND_UNKNOWN } : { total: n, tens: tens - 10, ones: BOND_UNKNOWN, was: { tens, ones } },
+    // The missing stage keeps the room for the written-over numbers from the first step (`was: null`), so the
+    // panel is the same size in both steps.
+    numerals:
+      s !== 'missing'
+        ? null
+        : part === 0
+          ? [num(n), eq, { kind: 'num', value: tens, was: null }, plus, { kind: 'box', was: null }]
+          : [num(n), eq, { kind: 'num', value: tens - 10, was: tens }, plus, { kind: 'box', was: ones }],
+  });
+  /** The question for step `part`, as first asked. */
+  const ask = (part: number): Utterance => {
+    if (part === 1) return [LINES.shiftATen(), ...LINES.otherPartAsk(tens - 10)];
+    if (s === 'counters') return [LINES.hereAre(n), ...LINES.otherPartAsk(tens)];
+    if (s === 'blank') return [LINES.pictureNumber(n), ...LINES.otherPartAsk(tens)];
+    // The bond, or the equation, shows the total: said as a bond (R8, R55).
+    return LINES.bondAsk(n, tens);
+  };
+  const phase = state.phase;
+  switch (phase.kind) {
+    case 'present':
+      // Between the steps at the counters stage: the ten crosses over, as one group.
+      return { ...asked(0), picture: picture({ kind: 'moving', ms: GROUP_MOVE_MS }) };
+    case 'ready':
+    case 'flash':
+      return asked(0);
+    case 'answer': {
+      const pad = padFor(q, phase.part);
+      if (!phase.helped) return { ...asked(phase.part), prompt: ask(phase.part), pad };
+      const again: Utterance = phase.part === 0 ? [LINES.letsLookTogether(), ...ask(0)] : [LINES.letsLookTogether(), LINES.crossOutATen(), ...LINES.otherPartAsk(tens - 10)];
+      return { ...asked(phase.part), picture: model(phase.part), prompt: again, pad };
+    }
+    case 'showAnswer': {
+      const prompt: Utterance = phase.part === 0 ? [LINES.itIs(ones), LINES.isAnd(n, tens, ones)] : [LINES.itIs(ones + 10), LINES.isAnd(n, tens - 10, ones + 10)];
+      return { ...asked(phase.part), picture: model(phase.part), prompt };
+    }
+    case 'celebrate':
+      // The two bonds are the same number (R20): the card shows the bond after the shift and 43 written both ways.
+      return {
+        ...EMPTY,
+        picture: shifted,
+        prompt: [LINES.sameAs(tens, ones, tens - 10, ones + 10)],
+        celebration: {
+          bond: { total: bondNum(n), parts: [bondNum(tens - 10), bondNum(ones + 10)], labels: 'none' },
+          steps: [
+            [num(n), eq, num(tens), plus, num(ones)],
+            [num(n), eq, num(tens - 10), plus, num(ones + 10)],
+          ],
+        },
+      };
+    case 'moveOn': {
+      // An unhelped miss reveals nothing and moves nothing.
+      const part = state.progress.reached;
+      const fixed = state.progress.secondTryCorrect !== null;
+      return { ...asked(part), picture: fixed ? model(part) : asked(part).picture, prompt: [LINES.nextOne()] };
     }
     case 'playBreak':
     case 'finished':

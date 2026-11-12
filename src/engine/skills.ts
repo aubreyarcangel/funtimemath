@@ -45,7 +45,8 @@ export type SkillId =
   | 'g1-subtract-within-100'
   | 'k-compare-to-5'
   | 'k-compare-to-10'
-  | 'g1-compare-to-20';
+  | 'g1-compare-to-20'
+  | 'g1-shift-a-ten';
 
 export interface SkillDef {
   readonly id: SkillId;
@@ -315,6 +316,20 @@ export const SKILLS: readonly SkillDef[] = [
     title: 'Add a single digit across the next ten within 100',
     game: 'make-ten-mover',
     prerequisites: ['g1-next-ten'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+  }),
+  // Shifting a ten, within 50 (rules R19, R85, R87, R101; issue #11 part A): 43 is 40 and 3, then a ten
+  // shifted, 30 and 13. After breaking a number into tens and ones (R61, R68), on the next ten's picture.
+  // Listed right after adding across the next ten and before subtracting within 100, so subtracting within
+  // 100 is still the focus once it opens, and the other ways of adding across 10 stay the last two.
+  skill({
+    id: 'g1-shift-a-ten',
+    grade: '1',
+    title: 'Shift a ten within 50: 43 is 40 and 3, and also 30 and 13',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-next-ten', 'k-see-21-to-50'],
     speed: false,
     frame: 'tens-and-ones',
     flashCounters: false,

@@ -174,8 +174,9 @@ describe('a new skill, wherever it sits in the skill list, changes no creature a
 
   it('the existing skills keep their order in the list, with the new ones only added', () => {
     // Added since: the other way (issue #10), kindergarten quantities to 100 after the teens (issue #13),
-    // comparing two quantities (issue #14), five and five (issue #18) and subtracting within 100 (issue #12).
-    const added: readonly string[] = ['g1-add-across-10-other-way', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'g1-compare-to-20', 'g1-add-across-10-five-and-five', 'g1-subtract-within-100'];
+    // comparing two quantities (issue #14), five and five (issue #18), subtracting within 100 (issue #12)
+    // and shifting a ten (issue #11).
+    const added: readonly string[] = ['g1-add-across-10-other-way', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'g1-compare-to-20', 'g1-add-across-10-five-and-five', 'g1-subtract-within-100', 'g1-shift-a-ten'];
     expect(SKILLS.map((d) => d.id).filter((id) => !added.includes(id))).toEqual(BEFORE);
   });
 

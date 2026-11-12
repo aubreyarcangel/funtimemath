@@ -401,8 +401,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    Only between the two parts. Subtracting within 100 (take-within-100-render.ts) moves its groups on the
    same timing, before the question: its ten that comes down is one piece that also grows from the small
    ten's size (--s, from its top-left corner) to the working frame's on the way; every other piece has no --s. */
-.make-ten .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
-.make-ten .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
+/* Shifting a ten (shift-ten.ts) moves its ten the same way, growing from the small ten's size (--s) as it lands. */
+.make-ten .moving, .picture.shift-ten .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
+.make-ten .moving > g, .picture.shift-ten .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
 @keyframes make-ten-move {
   0% { transform: translate(var(--dx), var(--dy)) scale(var(--s, 1)); animation-timing-function: ease-out; }
   20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))) scale(var(--s, 1)); animation-timing-function: ease-in-out; }
@@ -478,7 +479,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* Reduced motion: no slide; the split simply appears. And nothing else moves either. */
 @media (prefers-reduced-motion: reduce) {
   .split .moving { animation: none; }
-  .make-ten .moving, .make-ten .moving > g { animation: none; }
+  .make-ten .moving, .make-ten .moving > g, .picture.shift-ten .moving, .picture.shift-ten .moving > g { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation: none !important; transition: none !important; }
@@ -503,6 +504,20 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 /* A part-and-total equation's numbers are labelled under them while those words are said (R55). */
 .tok[data-label] { position: relative; }
+/* Shifting a ten, numerals only: a number written over, small and crossed out above the one that took
+   its place (43 = 30 + ☐, the 40 above the 30 and the 3 above the box); the panel makes room above. */
+.tok.has-was { position: relative; }
+.tok .was {
+  position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 0.04em;
+  font-size: 0.42em; line-height: 1; color: var(--ink-soft); white-space: nowrap;
+  text-decoration: line-through; text-decoration-color: var(--pop); text-decoration-thickness: 0.14em;
+}
+.numerals:has(.tok.has-was) { padding-top: 0.5em; font-variant-numeric: tabular-nums; }
+.tok .was.room { visibility: hidden; }
+/* Shifting a ten, the numerals stage: the bond in the equation's panel. */
+.shift-bond-panel svg.shift-bond { display: block; height: clamp(150px, 22vh, 250px); width: auto; }
+/* In landscape the panel stands in the band beside the character's corner, so the bond fits that band. */
+@media (orientation: landscape) { .shift-bond-panel svg.shift-bond { height: calc(var(--char-h) - 28px); } }
 .tok[data-label]::after {
   content: attr(data-label); position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
   margin-top: 0.06em; font-size: 0.26em; line-height: 1; font-weight: 800; color: var(--ink-soft); white-space: nowrap;
@@ -693,7 +708,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    two keys wide; the ones row is ten keys. Each row, its picked key and its readout slot are in the
    pictures' tens or ones colour (the same values as src/pictures/render.ts, tested). A picked key stays
    picked by colour alone; only the press moves it. Nothing here animates. */
-.picture.tens-and-ones svg { width: min(calc(100vw - 80px), 1100px); }
+.picture.tens-and-ones svg, .picture.shift-ten svg { width: min(calc(100vw - 80px), 1100px); }
 .pad.tens-ones-pad { --tens: #7a3fc2; --tens-edge: #55279a; --ones: #0f8a7e; --ones-edge: #08615a; --key-h: 76px; --rows: 2; --key-w: calc((100% - 10 * 8px) / 11); }
 .tens-ones-pad .pad-row { justify-content: flex-start; }
 .tens-ones-pad .num-btn { flex: 0 0 var(--key-w); font-size: 40px; }

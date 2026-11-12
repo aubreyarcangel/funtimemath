@@ -49,6 +49,8 @@ export type Fact =
   | { readonly kind: 'next-ten'; readonly n: number }
   /** a + single digit b across the next ten. */
   | { readonly kind: 'add-across'; readonly a: number; readonly b: number }
+  /** n as tens and ones (43 is 40 and 3), then with a ten shifted to the ones (30 and 13). */
+  | { readonly kind: 'shift-ten'; readonly n: number }
   /**
    * a − single digit b across a ten within 100, by taking to the ten first (rules R81): 25 − 6, the
    * 5 ones to reach 20, then 1 from the ten.
@@ -259,6 +261,11 @@ function enumerateFacts(skill: SkillId): Fact[] {
       return compareFacts(6, 10);
     case 'g1-compare-to-20':
       return compareFacts(11, 20);
+    // Within 50 first (rules R85), with a ten left after the shift and some ones to shift it to.
+    case 'g1-shift-a-ten':
+      return range(21, 49)
+        .filter((n) => n % 10 !== 0)
+        .map((n) => ({ kind: 'shift-ten', n }));
   }
 }
 
@@ -302,6 +309,8 @@ export function factKey(f: Fact): string {
     case 'compare':
       // "more" keeps the key it had before "fewer" was asked.
       return f.ask === 'more' ? `compare:${f.top},${f.bottom}` : `compare:${f.top},${f.bottom}:fewer`;
+    case 'shift-ten':
+      return `shift-ten:${f.n}`;
   }
 }
 
@@ -347,6 +356,9 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       // Asked "more": the row with more; asked "fewer": the row with fewer. Then how many.
       if (f.top === f.bottom) return [COMPARE_CHOICE.same];
       return [(f.top > f.bottom) === (f.ask === 'more') ? COMPARE_CHOICE.top : COMPARE_CHOICE.bottom, Math.abs(f.top - f.bottom)];
+    case 'shift-ten':
+      // The two steps, at every stage (R85): 43 is 40 and 3, then 30 and 13.
+      return [f.n % 10, (f.n % 10) + 10];
   }
 }
 

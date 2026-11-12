@@ -70,6 +70,8 @@ describe('the words for parents', () => {
       expect(PARENT_SKILLS[id].example, id).not.toMatch(/[+−-]|\bless\b|\badd\b|\bplus\b/);
     }
     expect(PARENT_SKILLS['g1-add-across-10-five-and-five']).toEqual({ name: 'Add past 10: the two fives make a ten', example: '9 + 6 = 5 + 5 + 4 + 1' });
+    // Shifting a ten: its "Numbers only" step shows the numbers as a number bond, and the example says so.
+    expect(PARENT_SKILLS['g1-shift-a-ten']).toEqual({ name: 'Shift a ten, within 50', example: '43 is 40 and 3, and 30 and 13 ("Numbers only" shows a number bond)' });
     expect(PARENT_STAGE_NAMES).toEqual({ counters: 'With counters', blank: 'Picture it', numerals: 'Numbers only', missing: 'Missing number', fast: 'By heart' });
     expect(RATING_WORDS).toEqual({ solid: 'Solid', shaky: 'Shaky', untouched: 'Untouched' });
     expect(GRADE_CONFIRM_HOLD_MS).toBe(2000);
@@ -154,9 +156,9 @@ const named = (line: string): SkillId[] => {
 };
 
 describe('the grade panel’s numbers line is true of the skills', () => {
-  it('"to 100 in the next-ten skills and in taking away within 100": exactly those grade 1 skills ask a number past 20', () => {
+  it('"to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100": exactly those grade 1 skills ask a number past 20', () => {
     const past20 = SKILLS.filter((d) => d.grade === '1' && factsForSkill(d.id).some((f) => Object.values(f).some((v) => typeof v === 'number' && v > 20))).map((d) => d.id);
-    expect(past20.sort()).toEqual(['g1-add-across-next-ten', 'g1-next-ten', 'g1-subtract-within-100']);
+    expect(past20.sort()).toEqual(['g1-add-across-next-ten', 'g1-next-ten', 'g1-shift-a-ten', 'g1-subtract-within-100']);
   });
 });
 
@@ -175,7 +177,7 @@ describe('the grade panel’s lines are worked out from the real state, and are 
       // nor the two comparing skills (issue #14).
       `5 kindergarten skills Rex has not tried yet start with ${DEFAULTS.placementLength} quick questions, to see if Rex knows them already (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10).`,
       'Make-ten mover joins the games once its first skill can be played.',
-      'Numbers go up to 20, and to 100 in the next-ten skills and in taking away within 100.',
+      'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);
     expect(c.after).toBeNull();
 
@@ -204,7 +206,7 @@ describe('the grade panel’s lines are worked out from the real state, and are 
       'Bond builder joins the games now.',
       'Match maker joins the games now.',
       'Make-ten mover joins the games once its first skill can be played.',
-      'Numbers go up to 20, and to 100 in the next-ten skills and in taking away within 100.',
+      'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);
     const after = setGrade(createChildState('rex'), '1');
     expect(skillsForGrade('K').every((d) => after.skills[d.id]!.placement?.status === 'pending')).toBe(true);

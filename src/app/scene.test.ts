@@ -389,7 +389,7 @@ describe('contrast on the flat question screens (issue #19)', () => {
   });
 });
 
-describe('the world behind a question (owner’s decisions from the live site, issue #37; app.md Interpretation 55)', () => {
+describe('the world behind a question (owner’s decisions from the live site, issue #37; app.md Interpretation 56)', () => {
   const all = rules(css);
   const selectorsOf = (r: { selector: string }) => r.selector.split(',').map((s) => s.trim());
   const body = (selector: string) => all.filter((r) => selectorsOf(r).includes(selector)).map((r) => r.body).join(';');

@@ -61,6 +61,7 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'g1-add-across-next-ten': { name: 'Add past the next ten, to 100', example: '87 + 7 = 90 + 4' },
   'g1-add-across-10-other-way': { name: 'Add past 10: make the second number a ten', example: '9 + 6 = 5 + 10' },
   'g1-compare-to-20': { name: 'Comparing two amounts up to 20', example: '12 and 15: 15 is 3 more' },
+  'g1-subtract-within-100': { name: 'Take away past a ten, to 100: down to the ten first', example: '25 − 5 − 1' },
   'g1-add-across-10-five-and-five': { name: 'Add past 10: the two fives make a ten', example: '9 + 6 = 5 + 5 + 4 + 1' },
 };
 
@@ -224,7 +225,7 @@ export function gradeChange(state: ChildState, nick: string, built: readonly Gam
       title: `Move ${nick} up to grade 1?`,
       lead: `You can move ${nick} back at any time.`,
       stays: [`Everything ${nick} has done so far.`, ...(tried ? [`Kindergarten skills ${nick} has tried carry on as they are.`] : []), eggs],
-      changes: [g1Line, ...(quick ? [quick] : []), ...joining, ...notYet, ...leaving, 'Numbers go up to 20, and to 100 in the next-ten skills.'],
+      changes: [g1Line, ...(quick ? [quick] : []), ...joining, ...notYet, ...leaving, 'Numbers go up to 20, and to 100 in the next-ten skills and in taking away within 100.'],
       after: null,
       confirm: 'Yes, move up',
     };

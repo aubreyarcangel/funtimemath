@@ -42,6 +42,7 @@ export type SkillId =
   | 'g1-subtract-missing-part'
   | 'g1-next-ten'
   | 'g1-add-across-next-ten'
+  | 'g1-subtract-within-100'
   | 'k-compare-to-5'
   | 'k-compare-to-10'
   | 'g1-compare-to-20';
@@ -314,6 +315,21 @@ export const SKILLS: readonly SkillDef[] = [
     title: 'Add a single digit across the next ten within 100',
     game: 'make-ten-mover',
     prerequisites: ['g1-next-ten'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+  }),
+  // Subtracting a single digit across a ten within 100 by the make 10 strategy (rules R81, R100;
+  // issue #12; the ADR 0001 amendment of 2026-11-12): 25 − 6, the 5 ones first to reach 20, then 1.
+  // Take to ten only (owner decision on the issue). Listed with the other skills within 100, before the
+  // other way and five and five, so those stay the last two and each is the session's focus once it opens
+  // (owner decision, 2026-11-12).
+  skill({
+    id: 'g1-subtract-within-100',
+    grade: '1',
+    title: 'Subtract a single digit across a ten within 100 by the make 10 strategy: take the ones to reach the ten, then the rest',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-subtract-across-10', 'g1-next-ten'],
     speed: false,
     frame: 'tens-and-ones',
     flashCounters: false,

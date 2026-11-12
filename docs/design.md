@@ -33,7 +33,7 @@ The owner's central goal: children gain more mastery without levelling up too fa
 ### Grade caps
 
 - Kindergarten: within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 at a glance on ten frames, as tens and ones, never a multiple of ten (widened 2026-11-11 by the [ADR 0001](adr/0001-grade-caps-and-depth-stages.md) amendment, when that skill was built: he subitizes to 100 in kindergarten, rules R95). Kindergarten adds and subtracts only within 10.
-- Grade 1: within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
+- Grade 1: within 20, plus make-the-next-ten and adding a single digit across the next ten within 100, plus subtracting a single digit across a ten within 100 by taking to the ten first: a start number from 21 to 99, not a multiple of ten, take away 2 to 9, more than its ones (25 − 6; widened 2026-11-12 by the [ADR 0001](adr/0001-grade-caps-and-depth-stages.md) amendment, when that skill was built: he subtracts within 100 in grade 1, rules R81, R100; owner decisions on issue #12).
 - An adult sets each profile's grade. Promotion to the next grade is an adult action, never automatic.
 - A grade 1 child starts with a short check of the kindergarten skills.
 
@@ -80,6 +80,7 @@ There is one **skill model** per child across all games; games are views onto th
 6. How many more to the next ten within 100 (65 needs 5).
 7. Add a single digit across the next ten within 100 (87 + 7, 65 + 8).
 8. Compare two numbers within 20 on two ten frames each: are they the same, which has more or fewer, and how many (Match maker).
+9. Subtract a single digit across a ten within 100 by taking to the ten first (25 − 6: take 5, then 1). The other two subtracting methods within 100 are not built.
 
 ## 3. What the child experiences
 
@@ -120,7 +121,7 @@ Modelled on what the children love in the earlier Rainbow Dragon game: a creatur
 - One shared world. The ten frame and counters look identical in every game. One colour means tens and another means ones, everywhere.
 - Creatures: dinosaurs for Rex, unicorns for Sparkle, for now. Later games may use different creatures.
 - The **theme** is a swappable layer, separate from the maths and the skill model. It gives each profile its own world (a scene behind every screen) and a drawn character that stands in it, calm during a question and cheering after a right answer (see [app.md](app.md), Interpretation 29).
-- A question screen is plain and calm: the child's world behind it, still and softened under a wash of the world's calm colour, the picture on its white panel, the character small and calm in a corner, plain keys standing on the calm colour, so the picture is the loudest thing on it (owner's choice, issue #19; the softened world, the owner's decision from the live site, issue #37, at the strength the owner picked from pictures on 2026-11-12, "soft"; [app.md](app.md), Interpretations 51 and 55). How strong the world is is one setting, so it can be made softer or stronger later.
+- A question screen is plain and calm: the child's world behind it, still and softened under a wash of the world's calm colour, the picture on its white panel, the character small and calm in a corner, plain keys standing on the calm colour, so the picture is the loudest thing on it (owner's choice, issue #19; the softened world, the owner's decision from the live site, issue #37, at the strength the owner picked from pictures on 2026-11-12, "soft"; [app.md](app.md), Interpretations 51 and 56). How strong the world is is one setting, so it can be made softer or stronger later.
 
 ## 4. Games and the skill model
 

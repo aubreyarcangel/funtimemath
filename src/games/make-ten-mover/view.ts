@@ -8,7 +8,7 @@
  * nothing picked; the app listens to it (attachTensOnesPad) and starts it
  * afresh for a fix and for the next question.
  */
-import { renderFiveAndFive, renderMakeTen, renderTakeAcrossTen, renderTensAndOnes } from '../../pictures';
+import { renderFiveAndFive, renderMakeTen, renderTakeAcrossTen, renderTakeWithin100, renderTensAndOnes } from '../../pictures';
 import { h } from '../../ui/dom';
 import { NO_PICK } from '../shared/tens-ones-pad';
 import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
@@ -18,6 +18,7 @@ import { TENS_ONES, type Picture, type Presentation } from './present';
 function svgOf(doc: Document, p: Picture): SVGSVGElement {
   if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state);
   if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state);
+  if (p.kind === 'take-within-100') return renderTakeWithin100(doc, p.layout, p.state);
   if (p.kind === 'five-and-five') return renderFiveAndFive(doc, p.layout, p.state);
   return renderTensAndOnes(doc, p.layout, { counters: p.counters });
 }
@@ -25,7 +26,7 @@ function svgOf(doc: Document, p: Picture): SVGSVGElement {
 function picture(doc: Document, p: Picture): HTMLElement {
   const drawn = h(doc, 'div', { class: `picture ${p.kind}` }, svgOf(doc, p));
   // Subtracting: the whole is tapped to start, as in Bond builder; one big target, the picture itself.
-  return p.kind === 'take-across-ten' && p.tap
+  return (p.kind === 'take-across-ten' || p.kind === 'take-within-100') && p.tap
     ? h(doc, 'button', { class: 'split-tap', type: 'button', 'data-present': '', 'aria-label': 'Start' }, drawn)
     : drawn;
 }

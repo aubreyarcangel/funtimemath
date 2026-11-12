@@ -1,6 +1,6 @@
 # Grade caps and depth stages instead of levels
 
-Status: accepted. Amended 2026-11-11: a grade's number range follows Greg Tang's placement for that grade ([ADR 0010](0010-his-teaching-is-the-reference.md)).
+Status: accepted. Amended 2026-11-11: a grade's number range follows Greg Tang's placement for that grade ([ADR 0010](0010-his-teaching-is-the-reference.md)). Amended 2026-11-12: grade 1 subtracts within 100, only as far as issue #12 needs.
 
 ## Context
 
@@ -13,6 +13,10 @@ Each profile has a hard grade cap on number range, set by an adult. Progress is 
 ### Amendment, 2026-11-11
 
 Owner decision: the games teach the way Greg Tang teaches (ADR 0010). Where he teaches a skill in a grade with a wider number range than the cap set here (in the shared material: subtracting within 100 in grade 1; seeing quantities past 20 in kindergarten), the cap for that grade widens to his placement when that skill is built, and [design.md §2](../design.md) records the new range. The rest of this decision stands: a cap per profile set by an adult, progress as depth through the stages, promotion by an adult only.
+
+### Amendment, 2026-11-12: subtracting within 100 (issue #12)
+
+Built under the amendment above: subtracting within 100 is the grade 1 skill it names (rules R81, R100). The grade 1 cap widens **only as far as this skill needs**: a start number from 21 to 99, not a multiple of ten, take away a single digit from 2 to 9 that is more than its ones, so every question crosses a ten (25 − 6, 52 − 5, 84 − 9), by taking to the ten first. Every number in such a question is at most 99; "within 100" means at most 100 (owner decision, recorded on the issue), so his 103 − 8 stays out. Nothing else widens: no other subtraction past 20 (no take from ten or missing part within 100, which are later tickets; no two-digit take; no question that stays inside a ten, such as 27 − 4), and kindergarten is unchanged. [design.md §2](../design.md) and the glossary record the new range.
 
 ## Consequences
 

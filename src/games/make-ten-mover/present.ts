@@ -35,6 +35,14 @@
  *   turn (take to ten: the 4 ones, then 2 from the ten; take from ten: 6 from
  *   the ten; missing part: nothing moves). Only then is the one question asked,
  *   and the cover lifts after the answer.
+ * - Subtracting within 100 (`g1-subtract-within-100`, rules R81), 25 − 6, by
+ *   taking to the ten only: two small tens and 5 on the working frame, "Here
+ *   are 25.", an untimed tap, then three moves, each as one: the 5 ones to the
+ *   taken counters' place, the last small ten down to the working frame, and,
+ *   with the cover now on the working frame, the 1 out from under it. Then
+ *   "25 take away 6. How many are left?", one answer on the tens and ones pad
+ *   (the number taken, at the missing stage, on 0 to 10). The celebration says
+ *   the two steps, then the fact.
  *
  * The adding moves are a step between the two parts (`partSteps`) and the
  * subtracting moves are presentation steps (`presentSteps`), before the
@@ -49,8 +57,10 @@ import {
   BOND_BLANK,
   BOND_UNKNOWN,
   bondNum,
+  isTakeWithin100,
   layoutFiveAndFive,
   layoutMakeTen,
+  layoutTakeWithin100,
   layoutTakeAcrossTen,
   layoutTensAndOnes,
   type FiveAndFiveLayout,
@@ -59,6 +69,8 @@ import {
   type MakeTenState,
   type TakeAcrossTenLayout,
   type TakeAcrossTenState,
+  type TakeWithin100Layout,
+  type TakeWithin100State,
   type TensAndOnesLayout,
   type Bond,
   type MathItem,
@@ -83,7 +95,9 @@ export type Picture =
   /** A number as tens and ones (the next ten); hidden, only the empty working frame. */
   | { readonly kind: 'tens-and-ones'; readonly layout: TensAndOnesLayout; readonly counters: 'shown' | 'hidden' }
   /** total − take across 10 on two ten frames and the taken counters' place. `tap`: the whole, to be tapped to start. */
-  | { readonly kind: 'take-across-ten'; readonly layout: TakeAcrossTenLayout; readonly state: TakeAcrossTenState; readonly tap: boolean };
+  | { readonly kind: 'take-across-ten'; readonly layout: TakeAcrossTenLayout; readonly state: TakeAcrossTenState; readonly tap: boolean }
+  /** a − b across a ten within 100 on the tens and ones picture and the taken counters' place. `tap`: the whole, to be tapped to start. */
+  | { readonly kind: 'take-within-100'; readonly layout: TakeWithin100Layout; readonly state: TakeWithin100State; readonly tap: boolean };
 
 /** A total above 20 is tapped as tens and ones (owner decision); every other answer on a number pad. */
 export const TENS_ONES = 'tens-ones';
@@ -128,7 +142,8 @@ export interface Presentation {
 type AddFact = Extract<Fact, { kind: 'add' } | { kind: 'add-across' }>;
 type NextTenFact = Extract<Fact, { kind: 'next-ten' }>;
 type SubtractFact = Extract<Fact, { kind: 'subtract' }>;
-type MoverFact = AddFact | NextTenFact | SubtractFact;
+type SubtractAcrossFact = Extract<Fact, { kind: 'subtract-across' }>;
+type MoverFact = AddFact | NextTenFact | SubtractFact | SubtractAcrossFact;
 type Shape = 'counters' | 'blank' | 'numerals' | 'missing';
 
 /** Which of the four stages the question is, from how it is shown; null if it is none of them. */
@@ -152,6 +167,7 @@ const BUILT: Readonly<Record<string, { kind: Fact['kind']; from: number; to: num
   'g1-subtract-missing-part': { kind: 'subtract', from: 11, to: 18 },
   'g1-add-across-next-ten': { kind: 'add-across', from: 21, to: 89 },
   'g1-next-ten': { kind: 'next-ten', from: 21, to: 99 },
+  'g1-subtract-within-100': { kind: 'subtract-across', from: 21, to: 98 },
 };
 
 /** The one method each subtracting skill asks. */
@@ -179,6 +195,7 @@ function expectedFor(shape: Shape, f: MoverFact): number[] {
   if (f.kind === 'next-ten') return [nextTenOf(f.n) - f.n];
   // One answer, the difference; the missing stage asks for the number taken.
   if (f.kind === 'subtract') return shape === 'missing' ? [f.take] : [f.total - f.take];
+  if (f.kind === 'subtract-across') return shape === 'missing' ? [f.b] : [f.a - f.b];
   // Five and five: how many are in the two bottom rows, then the total; the missing stage asks b (a + ☐ = sum).
   if (splitOf(f) === 'fives') return shape === 'counters' ? [f.a - 5 + (f.b - 5), f.a + f.b] : shape === 'missing' ? [f.b] : [f.a + f.b];
   // How many of the number broken fill the other's ten, then the total; the missing stage asks the number broken.
@@ -191,7 +208,7 @@ function expectedFor(shape: Shape, f: MoverFact): number[] {
 export function canPresent(q: QuestionSpec): boolean {
   const f = q.fact;
   const built = BUILT[q.skill];
-  if (!built || f.kind !== built.kind || (f.kind !== 'add' && f.kind !== 'add-across' && f.kind !== 'next-ten' && f.kind !== 'subtract')) return false;
+  if (!built || f.kind !== built.kind || (f.kind !== 'add' && f.kind !== 'add-across' && f.kind !== 'next-ten' && f.kind !== 'subtract' && f.kind !== 'subtract-across')) return false;
   // Each subtracting skill is one method (rules R76 to R79).
   if (f.kind === 'subtract' && METHOD_OF[q.skill] !== f.method) return false;
   // Each adding skill is one way (rules R72): the first way never asks the other's move, nor the other the first's.
@@ -199,6 +216,8 @@ export function canPresent(q: QuestionSpec): boolean {
   if ((f.kind === 'add' || f.kind === 'add-across') && splitOf(f) !== (SPLIT_OF[q.skill] ?? 'second')) return false;
   if (f.kind === 'add' && f.split === 'first' && (f.a === f.b || 10 - f.b > OTHER_WAY_MOST_MOVED)) return false;
   const first = f.kind === 'next-ten' ? f.n : f.kind === 'subtract' ? f.total : f.a;
+  // Subtracting within 100: only a take that crosses a ten, by taking to the ten (owner decisions, issue #12).
+  if (f.kind === 'subtract-across' && !isTakeWithin100(f.a, f.b)) return false;
   if (first < built.from || first > built.to || first % 10 === 0) return false;
   const shape = shapeOf(q);
   if (shape === null) return false;
@@ -208,6 +227,7 @@ export function canPresent(q: QuestionSpec): boolean {
   try {
     if (f.kind === 'next-ten') layoutTensAndOnes(f.n, nextTenOf(f.n) - f.n);
     else if (f.kind === 'subtract') layoutTakeAcrossTen(f.total, f.take, f.method);
+    else if (f.kind === 'subtract-across') layoutTakeWithin100(f.a, f.b);
     else if (splitOf(f) === 'fives') layoutFiveAndFive(f.a, f.b);
     else layoutMakeTen(f.a, f.b, moveWay(f));
     return true;
@@ -233,6 +253,8 @@ export function padFor(q: QuestionSpec, part: number): AnswerPad {
   const s = shapeOf(q);
   const f = q.fact;
   if (f.kind === 'next-ten' || f.kind === 'subtract') return SMALL_PAD;
+  // Within 100 every difference is tapped as tens and ones, a teen too (21 − 6), so the pad never hints at the answer.
+  if (f.kind === 'subtract-across') return s === 'missing' ? SMALL_PAD : TENS_ONES;
   const small = (s === 'counters' && part === 0) || s === 'missing';
   if (small) return SMALL_PAD;
   return f.kind === 'add-across' ? TENS_ONES : TEEN_PAD;
@@ -252,6 +274,8 @@ export const partSteps: PartSteps = (q, part) =>
  */
 export const presentSteps: PresentSteps = (q) => {
   const f = q.fact;
+  // Within 100: the tap, then the ones, the ten coming down and the rest of the take, each moving as one.
+  if (f.kind === 'subtract-across' && shapeOf(q) === 'counters') return [{ kind: 'tap' }, ...layoutTakeWithin100(f.a, f.b).groups.map((): PresentStep => ({ kind: 'wait', ms: GROUP_MOVE_MS }))];
   if (f.kind !== 'subtract' || shapeOf(q) !== 'counters') return [];
   const moves = layoutTakeAcrossTen(f.total, f.take, f.method).groups.map((): PresentStep => ({ kind: 'wait', ms: GROUP_MOVE_MS }));
   return [{ kind: 'tap' }, ...moves];
@@ -286,11 +310,13 @@ export function present(state: RunnerState): Presentation {
       ? { kind: 'tens-and-ones', layout: layoutTensAndOnes(f.n), counters: 'hidden' }
       : f.kind === 'subtract'
         ? { kind: 'take-across-ten', layout: layoutTakeAcrossTen(f.total, f.take, f.method), state: { kind: 'empty' }, tap: false }
-        : splitOf(f) === 'fives'
-          ? { kind: 'five-and-five', layout: layoutFiveAndFive(f.a, f.b), state: { kind: 'empty' } }
-          : { kind: 'make-ten', layout: layoutMakeTen(f.a, f.b, moveWay(f)), state: { kind: 'empty' } };
+        : f.kind === 'subtract-across'
+          ? { kind: 'take-within-100', layout: layoutTakeWithin100(f.a, f.b), state: { kind: 'empty' }, tap: false }
+          : splitOf(f) === 'fives'
+            ? { kind: 'five-and-five', layout: layoutFiveAndFive(f.a, f.b), state: { kind: 'empty' } }
+            : { kind: 'make-ten', layout: layoutMakeTen(f.a, f.b, moveWay(f)), state: { kind: 'empty' } };
   const adding = f.kind === 'add' || f.kind === 'add-across';
-  const kept = adding ? (splitOf(f) === 'fives' ? fivesWork(q, f, null) : addWork(q, f, null)) : null;
+  const kept = adding ? (splitOf(f) === 'fives' ? fivesWork(q, f, null) : addWork(q, f, null)) : f.kind === 'subtract-across' ? takeWork(q, f, null) : null;
   return { ...shown, room, written, modelPlace, workPlace: written && shown.numerals !== null ? kept : null };
 }
 
@@ -323,6 +349,7 @@ function presentPhase(state: RunnerState): Presentation {
   const q = st.question;
   assertPlayable(q);
   const f = q.fact;
+  if (f.kind === 'subtract-across') return presentSubtractAcross(state, q, f);
   if (f.kind === 'next-ten') return presentNextTen(state, q, f);
   if (f.kind === 'subtract') return presentSubtract(state, q, f);
   return splitOf(f) === 'fives' ? presentFives(state, q, f) : presentAdd(state, q, f);
@@ -701,6 +728,87 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
       // An unhelped miss reveals nothing and moves nothing: the picture stays as it was asked.
       const fixed = state.progress.secondTryCorrect !== null;
       return { ...asked, picture: fixed ? model : asked.picture, prompt: [LINES.nextOne()] };
+    }
+    case 'playBreak':
+    case 'finished':
+      return EMPTY;
+  }
+}
+
+/**
+ * The work of taking to the ten within 100 (rules R56 to R58, R76, R77, R81): the number taken broken
+ * into the ones and the rest (6 as 5 and 1), then a − ones = the ten and the ten − rest = the
+ * difference (25 − 5 = 20, 20 − 1 = 19). `asked`: which number is being asked for, written as a box
+ * (the difference) or a question mark in the bond (the number taken, at the missing stage). The bond's
+ * parts are labelled "part" at the missing stage, whose question says those words and whose equation
+ * labels the total; not in the celebration (as adding's work).
+ */
+function takeWork(q: QuestionSpec, f: SubtractAcrossFact, asked: 'difference' | 'taken' | null, celebrating = false): Work {
+  const { a, b } = f;
+  const { ones, second, ten, difference } = layoutTakeWithin100(a, b);
+  return {
+    bond: { total: asked === 'taken' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(ones), bondNum(second)], labels: !celebrating && shape(q) === 'missing' ? 'parts' : 'none' },
+    steps: [
+      [num(a), minus, num(ones), eq, num(ten)],
+      [num(ten), minus, num(second), eq, asked === 'difference' ? box : num(difference)],
+    ],
+  };
+}
+
+/**
+ * Subtracting a single digit across a ten within 100 (25 − 6), by taking to the ten: one answer, the
+ * difference (the missing stage asks the number taken). At the counters stage 25 is shown and named,
+ * an untimed tap starts the three moves (the 5 ones, a ten down to the working frame, the 1 from under
+ * the cover), and only then is the question asked; the cover lifts after the answer. As subtracting
+ * within 20 does, with its work on the card, as adding within 100 has it (the picture has no room for it).
+ */
+function presentSubtractAcross(state: RunnerState, q: QuestionSpec, f: SubtractAcrossFact): Presentation {
+  const { a, b } = f;
+  const layout = layoutTakeWithin100(a, b);
+  const { ones, second, ten, difference: left } = layout;
+  const s = shape(q);
+  const picture = (st: TakeWithin100State, tap = false): Picture => ({ kind: 'take-within-100', layout, state: st, tap });
+  const model = picture({ kind: 'uncovered' });
+  const asksTake = s === 'missing';
+  const P = (t: Token) => labelled(t, 'part');
+  const numerals: Token[] | null =
+    s === 'numerals' ? [num(a), minus, num(b), eq, box] : s === 'missing' ? [labelled(num(a), 'total'), minus, P(box), eq, P(num(left))] : null;
+  const asked: Presentation = { ...EMPTY, picture: s === 'counters' ? picture({ kind: 'covered' }) : s === 'blank' ? picture({ kind: 'empty' }) : null, numerals };
+  /** "25 take away 6. How many are left?" (R11), or at the missing stage the bond, "The total is 25. One part is 19. What's the other part?" (R8). */
+  const question: Utterance = asksTake ? LINES.bondAsk(a, left) : LINES.takeAwayHowMany(a, b);
+  const ask: Utterance = s === 'blank' ? [LINES.pictureNumber(a), ...question] : question;
+  const answer = asksTake ? b : left;
+  const pad = padFor(q, 0);
+
+  const phase = state.phase;
+  switch (phase.kind) {
+    case 'present': {
+      // The tap step shows the whole, named, to be tapped; each wait step shows one group on its way.
+      if (currentPresentStep(state)?.kind === 'tap') return { ...asked, picture: picture({ kind: 'before' }, true), prompt: [LINES.hereAre(a)] };
+      return { ...asked, picture: picture({ kind: 'moving', group: phase.step - 1, ms: GROUP_MOVE_MS }) };
+    }
+    case 'ready':
+    case 'flash':
+      // Nothing flashes in this game.
+      return asked;
+    case 'answer':
+      if (!phase.helped) return { ...asked, prompt: ask, pad };
+      return { ...asked, picture: model, work: takeWork(q, f, asksTake ? 'taken' : 'difference'), prompt: [LINES.letsLookTogether(), ...question], pad };
+    case 'showAnswer':
+      return { ...asked, picture: model, work: takeWork(q, f, null), prompt: [LINES.itIs(answer), LINES.makes(b, left, a)] };
+    case 'celebrate':
+      // The cover lifted; the card shows the work, and the two steps are said in order (rules R10, R58, R81),
+      // then the fact (owner decision, 2026-11-12): "25 take away 5 is 20. Then 20 take away 1 is 19. 25 take away 6 is 19."
+      return {
+        ...EMPTY,
+        picture: model,
+        prompt: [LINES.takeAwayIs(a, ones, ten), LINES.takeAwayIs(ten, second, left, true), LINES.takeAwayIs(a, b, left)],
+        celebration: takeWork(q, f, null, true),
+      };
+    case 'moveOn': {
+      // An unhelped miss reveals nothing and moves nothing: the picture stays as it was asked.
+      const fixed = state.progress.secondTryCorrect !== null;
+      return { ...asked, picture: fixed ? model : asked.picture, work: fixed ? takeWork(q, f, null) : null, prompt: [LINES.nextOne()] };
     }
     case 'playBreak':
     case 'finished':

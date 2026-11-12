@@ -32,10 +32,14 @@ export interface VariantConfig {
   /** Review prefers stages in practice, weighted by how few questions the skill has had lately. */
   readonly reviewWeighted: boolean;
   /**
-   * 'off': main. 'strict': the session has one make-ten adding way (the focus's, else a chosen one); review and
+   * 'review-only': like 'strict' for review, but a due check is never held back (the session has at most the focus's way and that day's check's way). 'off': main. 'strict': the session has one make-ten adding way (the focus's, else a chosen one); review and
    * checks use only that way. 'focus-only': only a focus that is a way limits review and checks; any other focus lets all ways in.
    */
-  readonly oneWay: 'off' | 'strict' | 'focus-only';
+  readonly oneWay: 'off' | 'strict' | 'focus-only' | 'review-only';
+  /** Order of the rivals when the minimum share cannot cover them all: 'recent' (fewest questions in the last sessions first; needs a memory) or 'rotate' (list order rotated by the number of sessions finished; needs nothing new). */
+  readonly rivalOrder?: 'recent' | 'rotate';
+  /** With reviewWeighted: 'status' weights only by stage status (in practice 3, otherwise 1), with no memory of recent questions. */
+  readonly weightBy?: 'recent' | 'status';
   /** With oneWay: a check of another way that is this many days overdue is asked anyway (an escape against starving it). */
   readonly checkEscapeDays?: number;
   /** Delayed checks a session may hold (main: 1). Information only: not one of the options of the issue. */
@@ -153,7 +157,7 @@ export function planVariant(state: ChildState, game: GameId, now: number, rng: R
   let allowedWay: SkillId | null = null;
   if (cfg.oneWay !== 'off') {
     if (focus && WAYS.includes(focus.skill)) allowedWay = focus.skill;
-    else if (cfg.oneWay === 'strict') {
+    else if (cfg.oneWay === 'strict' || cfg.oneWay === 'review-only') {
       const open = WAYS.filter((w) => inGame.has(w) && skills.some((d) => d.id === w && d.stages.some((st) => isStageOffered(state, w, st))));
       if (open.length > 0) {
         const overdue = allChecks.filter((d) => WAYS.includes(d.skill));
@@ -169,7 +173,7 @@ export function planVariant(state: ChildState, game: GameId, now: number, rng: R
   // 1. Due delayed checks.
   const checks: QuestionStep[] = [];
   const today = dayNumber(now);
-  const checkOk = (d: { skill: SkillId; dueDay: number }) => allowed(d.skill) || (cfg.checkEscapeDays !== undefined && today - d.dueDay >= cfg.checkEscapeDays);
+  const checkOk = (d: { skill: SkillId; dueDay: number }) => allowed(d.skill) || (cfg.oneWay === 'review-only') || (cfg.checkEscapeDays !== undefined && today - d.dueDay >= cfg.checkEscapeDays);
   for (const due of allChecks.filter(checkOk).slice(0, cfg.maxChecks ?? DEFAULTS.maxChecksPerSession)) {
     const flashMs =
       due.stage === 'fast'
@@ -206,7 +210,11 @@ export function planVariant(state: ChildState, game: GameId, now: number, rng: R
     const left = rivals.map((r) => ({ r, n: cfg.minShare }));
     // fewest recent questions first, one at a time, until the minimum or the cap is reached
     while (want.length < cap && left.some((x) => x.n > 0)) {
-      const next = left.filter((x) => x.n > 0).sort((a, b) => recentCount(mem, a.r.skill) + (cfg.minShare - a.n) - (recentCount(mem, b.r.skill) + (cfg.minShare - b.n)))[0]!;
+      const key = (x: { r: SkillStage; n: number }) =>
+        cfg.rivalOrder === 'rotate'
+          ? (cfg.minShare - x.n) * 1000 + ((left.indexOf(x) - state.sessionsFinished) % left.length + left.length) % left.length
+          : recentCount(mem, x.r.skill) + (cfg.minShare - x.n);
+      const next = left.filter((x) => x.n > 0).sort((a, b) => key(a) - key(b))[0]!;
       want.push(next.r);
       next.n--;
     }
@@ -221,7 +229,7 @@ export function planVariant(state: ChildState, game: GameId, now: number, rng: R
 
   const weights = (t: SkillStage) => {
     const status = stageRecord(state, t.skill, t.stage)?.status;
-    return (status === 'practice' ? 3 : 1) / (1 + recentCount(mem, t.skill));
+    return (status === 'practice' ? 3 : 1) / (cfg.weightBy === 'status' ? 1 : 1 + recentCount(mem, t.skill));
   };
   const chooseReview = (): SkillStage => {
     if (!cfg.reviewWeighted) return pool[Math.floor(rng() * pool.length)] as SkillStage;

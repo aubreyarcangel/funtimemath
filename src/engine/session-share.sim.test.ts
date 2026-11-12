@@ -32,6 +32,46 @@
  * k-see-to-5 waits 41-62 sessions, k-see-6-to-10 33-50, k-join-to-5 32-48 (p .99-.9) at 0.4-0.7 questions a session; k-see-to-5 takes 141 days to master at .95.
  * Make-ten adding ways in one session: 44-65% of sessions with 2+ ways open asked 2+ ways, 8-19% asked all 3 (p .9 lower: fewer sessions have checks due).
  */
+/*
+ * NOTES: VARIANTS, 40 seeds per cell (seeds 7919 x 1..40), same method as the baseline above (p per part, one session a day of the real suggestedGame).
+ * Headline cell: grade 1, p .95 per part, start "subtract-within-100 in practice" (shift-a-ten opened afresh behind it). Columns: grade done = mean day
+ * (worst) from the start; shift q/session while not focus; shift longest wait for focus (game sessions) mean/worst; shift days open to mastery;
+ * rival (subtract-within-100) days to mastery; mean days open to mastery over all skills; days late of ALL checks p90/max; days late of the adding-way
+ * checks median/p90/max; share of sessions with 2+ adding ways, and 3 ways (of sessions with 2+ ways open).
+ * a = focus is the skill waiting longest; a-age3 = furthest-listed, but a skill that waited 3 sessions gets one turn; b2/b3 = every other skill in practice gets
+ * 2/3 questions, review slots first then the focus's (the focus keeps at least half); bRot2 = 2 each from the review share only, rivals rotated by
+ * sessionsFinished (no new state); c = review weighted to stages in practice and to skills with few recent questions; cS = by stage status only (no memory);
+ * d0 = literal d (only a session whose focus is a way is limited); d = one way every session, other ways' checks held back; d-esc3 = d, but a check 3+ days
+ * late goes ahead; dR = one way for review, checks never held back (at most the focus's way plus that day's check's way); R = bRot2 + cS + dR; x2/Rx2 = two
+ * checks a session (config only, not one of the issue's options).
+ *
+ * --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
+ * main (baseline) | 125 (145) | 0.20 | 10.8/22 | 91.2 | 34.9 | 25.3 | 15/20 | 12/16/20 | 63% | 17%
+ * a: waited longest | 128 (154) | 0.28 | 4.1/6 | 122.3 | 76.9 | 27.8 | 14/19 | 11/15/18 | 41% | 8%
+ * a-age3: furthest, but a skill that waited 3 sessions gets on... | 131 (178) | 0.25 | 4.0/5 | 127.6 | 65.1 | 27.6 | 14/19 | 11/15/19 | 41% | 8%
+ * b2: min 2 each | 127 (156) | 1.31 | 16.9/39 | 121.9 | 59.4 | 31.8 | 22/27 | 17/23/26 | 47% | 11%
+ * b3: min 3 each | 130 (184) | 1.24 | 18.6/39 | 126.5 | 58.9 | 32.1 | 22/26 | 17/23/26 | 47% | 11%
+ * bRot2: min 2 from review share, rotating order, no memory | 129 (147) | 0.76 | 12.3/22 | 119.3 | 55.1 | 31.9 | 22/27 | 17/23/27 | 49% | 11%
+ * c: weighted review | 128 (157) | 0.41 | 10.8/20 | 105.5 | 39.1 | 26.8 | 16/22 | 12/17/22 | 50% | 9%
+ * cS: review weighted by status only (no memory) | 126 (151) | 0.32 | 11.4/22 | 102.7 | 40.2 | 26.4 | 16/21 | 13/17/21 | 60% | 16%
+ * d0: one way, only if focus is a way | 126 (167) | 0.22 | 10.7/24 | 90.6 | 34.9 | 24.9 | 15/39 | 11/18/39 | 46% | 14%
+ * d: one way (strict) | 125 (148) | 0.22 | 10.7/24 | 90.3 | 34.9 | 24.8 | 15/39 | 11/18/39 | 0% | 0%
+ * d-esc3: d, a check 3+ days overdue is asked anyway | 125 (169) | 0.22 | 10.8/22 | 91.2 | 34.9 | 25.4 | 15/20 | 12/16/20 | 9% | 0%
+ * dR: one way, review only; checks never held back | 125 (169) | 0.22 | 10.8/22 | 91.4 | 34.9 | 25.4 | 15/20 | 12/16/20 | 9% | 0%
+ * a+dR | 131 (172) | 0.30 | 4.1/6 | 125.2 | 75.3 | 27.9 | 14/18 | 11/15/18 | 5% | 0%
+ * R: min 2 from review share (rotating), status-weighted revie... | 126 (147) | 0.77 | 12.2/22 | 119.1 | 55.0 | 31.7 | 22/27 | 17/23/27 | 5% | 0%
+ * Rx2: R with two checks a session (not an option of the issue... | 105 (129) | 0.62 | 18.6/33 | 64.8 | 23.2 | 15.8 | 1/8 | 0/1/7 | 12% | 0%
+ * x2: two checks a session (not an option of the issue) | 115 (143) | 0.16 | 14.1/22 | 47.9 | 22.3 | 15.4 | 1/8 | 0/0/7 | 62% | 9%
+ *
+ * Other cells, same direction (see the report): the grade takes the same days under every rule at p .99 and .95 (differences of 0-6 days; one standard error
+ * is 0.4-2.5 days); at p .90 one standard error is 5-12 days, and only a is clearly slower (+17 to +60 days). No rule makes shift-a-ten master sooner:
+ * mastery is bound by the one-delayed-check-a-session queue (x2 cuts shift mastery from 91 to 48 days in the headline cell). Sharing raises the days late of
+ * checks (p90 15 -> 22) and the mean days open to mastery of a skill (25 -> 32), because more skills reach their gates together. The simulated child
+ * has a fixed accuracy: it cannot show any gain from more practice or any loss from less review of mastered skills.
+ * Existing tests run against each variant (copy of the repo, plan wrapper): c, cS, dR, d-esc3: 0 fail; bR2 1 (placement-order); R 2 (placement-order, suggestion.sim
+ * lateness bound); d, d0: 1 (suggestion.sim lateness bound); b2: 3; b3: 5; a: 1 (determinism: artifact of the simulation's memory). One shift-hidden test times out at 5 s under load,
+ * also in the unchanged baseline.
+ */
 /**
  * THROWAWAY RESEARCH for issue #43 (how a session shares its questions between skills in practice).
  * Not part of the shipped suite: everything past the equivalence check is opt-in.
@@ -75,6 +115,7 @@ interface SkillM {
   masteredSessions: number;
   notFocusSessions: number;
   notFocusQs: number;
+  focusQs: number;
   poolSum: number;
   focusSessions: number;
   longestWaitSessions: number;
@@ -84,7 +125,7 @@ interface SkillM {
   late: number[];
 }
 const newSkillM = (): SkillM => ({
-  open: null, openSessions: 0, gated: null, mastered: null, masteredSessions: 0, notFocusSessions: 0, notFocusQs: 0, poolSum: 0, focusSessions: 0,
+  open: null, openSessions: 0, gated: null, mastered: null, masteredSessions: 0, notFocusSessions: 0, notFocusQs: 0, focusQs: 0, poolSum: 0, focusSessions: 0,
   longestWaitSessions: 0, longestWaitDays: 0, waitSessions: 0, lastRef: null, late: [],
 });
 
@@ -168,6 +209,7 @@ function runSim(start: Start, cfg: VariantConfig, p: number, seed: number, maxDa
       const today = dayNumber(now);
       if (id === focus) {
         m.focusSessions++;
+        m.focusQs += counts.get(id) ?? 0;
         m.longestWaitSessions = Math.max(m.longestWaitSessions, m.waitSessions);
         m.longestWaitDays = Math.max(m.longestWaitDays, today - m.lastRef);
         m.waitSessions = 0;
@@ -279,6 +321,13 @@ const CONFIGS: Record<string, VariantConfig> = {
   'd-esc7: same, 7 days': { ...BASELINE, oneWay: 'strict', checkEscapeDays: 7 },
   'b2+c+d-esc7': { ...BASELINE, minShare: 2, reviewWeighted: true, oneWay: 'strict', checkEscapeDays: 7 },
   'b2+d-esc7': { ...BASELINE, minShare: 2, oneWay: 'strict', checkEscapeDays: 7 },
+  'R: min 2 from review share (rotating), status-weighted review, one way (review only, checks never held)': { ...BASELINE, minShare: 2, minShareFromReviewOnly: true, rivalOrder: 'rotate', reviewWeighted: true, weightBy: 'status', oneWay: 'review-only' },
+  'Rs: same without the one-way rule': { ...BASELINE, minShare: 2, minShareFromReviewOnly: true, rivalOrder: 'rotate', reviewWeighted: true, weightBy: 'status' },
+  'bRot2: min 2 from review share, rotating order, no memory': { ...BASELINE, minShare: 2, minShareFromReviewOnly: true, rivalOrder: 'rotate' },
+  'cS: review weighted by status only (no memory)': { ...BASELINE, reviewWeighted: true, weightBy: 'status' },
+  'dR: one way, review only; checks never held back': { ...BASELINE, oneWay: 'review-only' },
+  'a+dR': { ...BASELINE, focus: 'longest', oneWay: 'review-only' },
+  'Rx2: R with two checks a session (not an option of the issue)': { ...BASELINE, minShare: 2, minShareFromReviewOnly: true, rivalOrder: 'rotate', reviewWeighted: true, weightBy: 'status', oneWay: 'review-only', maxChecks: 2 },
   'x2: two checks a session (not an option of the issue)': { ...BASELINE, maxChecks: 2 },
   'b2+c+x2': { ...BASELINE, minShare: 2, reviewWeighted: true, maxChecks: 2 },
 };
@@ -321,7 +370,7 @@ const pct = (xs: number[], q: number) => {
 function record(start: string, grade: string, p: number, rule: string, seed: number, r: Result) {
   const sk: Record<string, unknown> = {};
   for (const [id, m] of r.skills) {
-    sk[id] = { open: m.open, gated: m.gated, mastered: m.mastered, openSessions: m.openSessions, masteredSessions: m.masteredSessions, nfS: m.notFocusSessions, nfQ: m.notFocusQs, fS: m.focusSessions, waitS: m.longestWaitSessions, waitD: m.longestWaitDays, late: m.late };
+    sk[id] = { open: m.open, gated: m.gated, mastered: m.mastered, openSessions: m.openSessions, masteredSessions: m.masteredSessions, nfS: m.notFocusSessions, nfQ: m.notFocusQs, fQ: m.focusQs, fS: m.focusSessions, waitS: m.longestWaitSessions, waitD: m.longestWaitDays, late: m.late };
   }
   return { start, grade, p, rule, seed, complete: r.complete, days: r.days, mtmDone: r.mtmDone, mtmSessions: r.mtmSessions, waysAsked: r.waysAsked, waysAskedOpen2: r.waysAskedOpen2, endOverdue: r.endOverdueMax, sk };
 }

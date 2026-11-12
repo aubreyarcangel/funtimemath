@@ -88,7 +88,7 @@ There is one **skill model** per child across all games; games are views onto th
 ### Hub and session
 
 - The hub shows only games the skill model has unlocked, with one highlighted as today's suggestion. The child chooses freely among unlocked games.
-- Each game's tile on the hub is a place in the child's own world (Rex's or Sparkle's), under a sky of the game's own colour, with the game's name written along the bottom. A child who cannot read knows the games by colour and by the shape of the place; the name is there for whoever can read it (owner decision, [app.md](app.md), Interpretation 40).
+- Each game's tile on the hub is a place in the child's own world (Rex's or Sparkle's), under a sky of the game's own colour, with the game's name written along the bottom. A child who cannot read knows the games by colour and by the shape of the place; the name is there for whoever can read it (owner decision, [app.md](app/40-the-hubs-tiles-are-places-in-the-childs-world.md), Interpretation 40).
 - No level numbers, ranks or scores on child screens. Each profile shows only its own progress.
 - A **session** is about 12 to 15 questions, one unscored **play break** at the midpoint, then a **rest card** with a keep-going button. There is no time limit and no daily cap (owner's decision).
 - Each session ends with one **off-screen prompt**: show it on your fingers, build it with real cubes, or say it to a grown-up. The app does not check speech or handwriting.
@@ -120,9 +120,9 @@ Modelled on what the children love in the earlier Rainbow Dragon game: a creatur
 ### Theme
 
 - One shared world. The ten frame and counters look identical in every game. One colour means tens and another means ones, everywhere.
-- A picture that compares two numbers (Match maker) draws each number as one unbroken shape, and what separates the two numbers is always clearly stronger than anything that marks five or ten inside a number (owner's rule, 2026-11-12; [teaching/match-maker.md](teaching/match-maker.md), [app.md](app.md), Interpretation 60).
+- A picture that compares two numbers (Match maker) draws each number as one unbroken shape, and what separates the two numbers is always clearly stronger than anything that marks five or ten inside a number (owner's rule, 2026-11-12; [teaching/match-maker.md](teaching/match-maker.md), [app.md](app/60-match-makers-picture-one-shape-per-number.md), Interpretation 60).
 - Creatures: dinosaurs for Rex, unicorns for Sparkle, for now. Later games may use different creatures.
-- The **theme** is a swappable layer, separate from the maths and the skill model. It gives each profile its own world (a scene behind every screen) and a drawn character that stands in it, calm during a question and cheering after a right answer (see [app.md](app.md), Interpretation 29).
+- The **theme** is a swappable layer, separate from the maths and the skill model. It gives each profile its own world (a scene behind every screen) and a drawn character that stands in it, calm during a question and cheering after a right answer (see [app.md](app/29-the-worlds-and-characters.md), Interpretation 29).
 - A question screen is plain and calm: the child's world behind it, still and softened under a wash of the world's calm colour, the picture on its white panel, the character small and calm in a corner, plain keys standing on the calm colour, so the picture is the loudest thing on it (owner's choice, issue #19; the softened world, the owner's decision from the live site, issue #37, at the strength the owner picked from pictures on 2026-11-12, "soft"; [app.md](app.md), Interpretations 51 and 56). How strong the world is is one setting, so it can be made softer or stronger later.
 
 ## 4. Games and the skill model
@@ -135,7 +135,7 @@ Games are views onto shared skills, so a game asks the model what to present rat
 - It shows skills as solid, shaky or untouched, which is the true mastery state.
 - It holds three quick weekly **transfer probes** with tap-to-record (pass or not yet).
 - Written routine: sit alongside the first time a new skill appears; spend two minutes a week on the transfer probes.
-- Setting the grade and promoting to the next grade happen here: the grown-up menu's Grade button ([app.md](app.md), Interpretation 49). The transfer probes are not built yet.
+- Setting the grade and promoting to the next grade happen here: the grown-up menu's Grade button ([app.md](app/49-the-grown-up-menu-progress-screen-and-grade.md), Interpretation 49). The transfer probes are not built yet.
 
 ## 6. Build
 

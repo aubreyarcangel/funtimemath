@@ -1,0 +1,3 @@
+# Interpretation 30: A game reaches the hub only when it is whole
+
+30. **A game reaches the hub only when it is whole.** A game is reachable only when it can present every question of every one of its skills. Until then it has a module in [registry.ts](../../src/games/registry.ts) but is listed in `IN_PROGRESS_GAMES` and left out of `BUILT_GAMES`, which is all the hub shows; tests and walks reach it through the test-only `AppDeps.games`. Make-ten mover was held there until subtracting across 10, its fourth skill, was presentable (Interpretation 39); the list is empty now and kept for future games. [registry.test.ts](../../src/games/registry.test.ts) checks that every built game presents every question of its skills and that every module is either built or in progress.

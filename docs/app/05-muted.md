@@ -1,0 +1,3 @@
+# Interpretation 5: `muted`
+
+5. **`muted`** means speech was unavailable or the utterance genuinely failed (errored, or never started within a few seconds: neither its start event nor the speech engine reporting it as speaking, Interpretation 52). Since 2026-11-12 (deliberate, issue #33) a line the engine reports as speaking counts as heard even with no events, so its prompt is not muted and a blank-stage answer is scored; the engine's flag cannot tell a silent device from an audible one (Interpretation 52). A line the app cut off itself does not count. There is no in-app mute toggle. A failed prompt marks the question muted; the prompt heard later, before the answer, clears it.

@@ -1,0 +1,3 @@
+# Interpretation 18: One malformed collection entry quarantines the whole collection text
+
+18. **One malformed collection entry quarantines the whole collection text.** It is kept under its own `.corrupt.<n>` key and the collection starts empty, rather than guessing which entries to trust. After a quarantine, mastery creatures are restored from the skill model (every skill it records as mastered), dated the day they are restored, and they may be different creatures from the roster than before, because the roster is dealt in order. Hatchlings cannot be recovered: the skill model keeps only a count of finished sessions, not which hatchlings hatched.

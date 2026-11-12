@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMPARE_CHOICE, buildQuestion, factsForSkill, type AnswerKind, type CompareAsk, type PlanStep, type QuestionSpec, type SkillId } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
-import { utteranceText } from '../../voice';
+import { allSampleUtterances, utteranceText } from '../../voice';
 import { canPresent, padFor, present, type Presentation } from './present';
 
 const T0 = 5_000_000;
@@ -216,6 +216,46 @@ describe('the picture never moves within a question', () => {
   it('the pad’s place is kept at the one size in every state', () => {
     const rooms = [[], [TOP], [BOTTOM], [BOTTOM, 2], [BOTTOM, 3]].map((t) => present(at(k10(4, 7), t)).room);
     expect(new Set(rooms.map((r) => JSON.stringify(r))).size).toBe(1);
+  });
+});
+
+/** Every line Match maker says, at every fact, either word, on every path: right, wrong then right, wrong twice, in each part; and on a check. */
+function everyLine(): Set<string> {
+  const lines = new Set<string>();
+  for (const skill of ['k-compare-to-5', 'k-compare-to-10', 'g1-compare-to-20'] as const) {
+    for (const fact of factsForSkill(skill)) {
+      if (fact.kind !== 'compare') continue;
+      const question = q(skill, fact.top, fact.bottom, fact.ask);
+      const [first, second] = question.expected;
+      const wrongFirst = first === SAME ? TOP : SAME;
+      const runs = [[first!, ...(second === undefined ? [] : [second])], [wrongFirst, first!], [wrongFirst, wrongFirst]];
+      if (second !== undefined) runs.push([first!, second + 1, second], [first!, second + 1, second + 2], [wrongFirst, wrongFirst, second, second]);
+      for (const kind of ['practice', 'check'] as const) {
+        for (const taps of runs) {
+          let s = runner(question, kind);
+          const queue = [...taps];
+          for (let i = 0; i < 12 && s.step !== null; i++) {
+            const p = present(s);
+            if (p.prompt) lines.add(utteranceText(p.prompt));
+            if (s.phase.kind === 'answer') {
+              const v = queue.shift();
+              if (v === undefined) break;
+              s = step(s, tap(v)).state;
+            } else if (s.phase.kind === 'showAnswer') s = step(s, next).state;
+            else break;
+          }
+        }
+      }
+    }
+  }
+  return lines;
+}
+
+describe('the voice catalogue’s sample covers every line Match maker says', () => {
+  it('each spoken utterance, at every fact and on every path, is one of allSampleUtterances (so each has its clips checked)', () => {
+    const sample = new Set(allSampleUtterances().map(utteranceText));
+    const missing = [...everyLine()].filter((l) => !sample.has(l));
+    expect(missing).toEqual([]);
   });
 });
 

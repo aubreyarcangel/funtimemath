@@ -47,7 +47,6 @@ export type Fact =
   | { readonly kind: 'next-ten'; readonly n: number }
   /** a + single digit b across the next ten. */
   | { readonly kind: 'add-across'; readonly a: number; readonly b: number }
-  /** Two quantities, one above the other: which has more (or the same), then how many more. */
   /**
    * Two quantities, one above the other: are they the same, or which has more (or fewer), then how
    * many more (or fewer). `ask` is the word the question is asked with, for same pairs too, so the
@@ -145,7 +144,7 @@ function quantityFacts(from: number, to: number): Fact[] {
  * the bottom) whose larger number is from `from` to `to`, both at least 1 and
  * at most COMPARE_MOST_APART apart, so the extras are seen at a glance (R64).
  * Every pair is asked both ways, "more" and "fewer", so half the questions ask
- * which has fewer (R15, G1 02ww11 p.5). Each same pair is listed often enough
+ * which has fewer (R15, R90). Each same pair is listed often enough
  * that about one question in five is the same (judgement), so the same key is
  * a real choice: the planner draws facts evenly from this list.
  */

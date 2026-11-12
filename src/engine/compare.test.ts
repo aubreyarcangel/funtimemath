@@ -95,7 +95,7 @@ describe('comparing facts', () => {
     }
   });
 
-  it('asks every pair, same ones too, both with "more" and with "fewer": half and half in every skill (R15, G1 02ww11 p.5)', () => {
+  it('asks every pair, same ones too, both with "more" and with "fewer": half and half in every skill (R15, R90)', () => {
     for (const id of COMPARE) {
       const all = compareFacts(id);
       const fewer = all.filter((f) => f.ask === 'fewer');
@@ -341,6 +341,17 @@ describe('saves from before the comparing skills', () => {
     const s = play(createChildState('sparkle'), 'k-compare-to-5', 'counters', ok(4), NOW, 'placement').state;
     const loaded = deserialize(serialize(s));
     expect(loaded.skills['k-compare-to-5']).toEqual(s.skills['k-compare-to-5']);
+  });
+
+  it('a placed comparing skill on its track whose counters record lost its gate day loads reset to practice: counters is its track stage', () => {
+    const s = play(createChildState('sparkle'), 'k-compare-to-5', 'counters', ok(4), NOW, 'placement').state;
+    const raw = JSON.parse(serialize(s));
+    expect(raw.skills['k-compare-to-5'].placement.track).toBe('checks');
+    expect(raw.skills['k-compare-to-5'].stages.counters.status).toBe('awaitingChecks');
+    raw.skills['k-compare-to-5'].stages.counters.gatePassedDay = null;
+    const loaded = deserialize(JSON.stringify(raw)).skills['k-compare-to-5']!.stages.counters!;
+    // Its checks need a gate day to run from; with none they could never fall due, so it practises again.
+    expect(loaded).toMatchObject({ status: 'practice', checksPassed: 0, checkProgress: null });
   });
 
   it('a kindergarten child promoted to grade 1 keeps comparing progress and places only the untouched comparing skill', () => {

@@ -38,10 +38,11 @@ describe('shifting a ten: the skill', () => {
     expect(def.stages).toEqual(['counters', 'blank', 'numerals', 'missing']);
   });
 
-  it('comes after adding across the next ten, and the other way stays the last of the game\'s skills (owner decision, 2026-11-11)', () => {
+  it('comes after adding across the next ten and before the other ways of adding across 10, so the last-listed skill is unchanged', () => {
     const ids = SKILLS.filter((d) => d.game === 'make-ten-mover').map((d) => d.id);
     expect(ids.indexOf(SHIFT)).toBe(ids.indexOf('g1-add-across-next-ten') + 1);
-    expect(ids.at(-1)).toBe('g1-add-across-10-other-way');
+    expect(ids.indexOf(SHIFT)).toBe(ids.indexOf('g1-add-across-10-other-way') - 1);
+    expect(ids.at(-1)).toBe('g1-add-across-10-five-and-five');
   });
 
   it('its facts: 21 to 49, never a multiple of ten (27)', () => {

@@ -80,7 +80,7 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
   const fw = 5 * CELL * s;
   const fh = 2 * CELL * s;
 
-  // Crossed out where it was (on paper: cross it off, draw it in the new place; rules R49).
+  // Crossed out where it was, and drawn again in its new place (rules R49).
   last.setAttribute('data-crossed', '');
   last.setAttribute('opacity', '0.35');
   group.appendChild(el(doc, 'line', { 'data-cross': '', x1: fx - 4, y1: fy + fh + 4, x2: fx + fw + 4, y2: fy - 4, stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 8, 'stroke-linecap': 'round' }));

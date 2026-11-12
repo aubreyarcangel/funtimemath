@@ -81,7 +81,7 @@ describe('shifting a ten in the running app', () => {
     expect(saved(storage).skills[SKILL]!.stages.counters!.window).toEqual([true]);
   });
 
-  it('a helped wrong second step: help in his words, then a right fix is celebrated, not right first time', async () => {
+  it('a helped wrong second step: the move said as help, then a right fix is celebrated, not right first time', async () => {
     const { root, said, storage } = await open([shift(27)]);
     await until(() => padButton(root, 0) !== null);
     click(padButton(root, 7));

@@ -33,9 +33,11 @@ export type Fact =
   /**
    * a + b across 10, by making ten. Without `split` the second number is broken to fill the
    * first number's ten (8 + 6: 6 as 2 and 4). `split: 'first'`, the other way (rules R72): the
-   * first number is broken to fill the second number's ten (9 + 6: 9 as 4 and 5).
+   * first number is broken to fill the second number's ten (9 + 6: 9 as 4 and 5). `split: 'fives'`,
+   * five and five (rules R73): both numbers are broken at 5 and nothing moves; the two fives are the ten
+   * (9 + 6: 9 as 5 and 4, 6 as 5 and 1).
    */
-  | { readonly kind: 'add'; readonly a: number; readonly b: number; readonly split?: 'first' }
+  | { readonly kind: 'add'; readonly a: number; readonly b: number; readonly split?: 'first' | 'fives' }
   /** total − take across 10, by one of three methods. */
   | {
       readonly kind: 'subtract';
@@ -213,6 +215,12 @@ function enumerateFacts(skill: SkillId): Fact[] {
           .filter((b) => a + b > 10 && a !== b && 10 - b <= OTHER_WAY_MOST_MOVED)
           .map((b) => ({ kind: 'add', a, b, split: 'first' }) as const),
       );
+    // Five and five (rules R73): both numbers 6 to 9, so each has a full top row and some in its bottom
+    // row, and the two fives are the ten. Not with a 5: 5 + 7 would be 7 as 5 and 2 filling the 5's ten,
+    // the first way's move. Doubles are kept: 7 + 7 by five and five (5 + 5, then 2 + 2) is not either
+    // other way's move (3 of a 7 to the other).
+    case 'g1-add-across-10-five-and-five':
+      return range(6, 9).flatMap((a) => range(6, 9).map((b) => ({ kind: 'add', a, b, split: 'fives' }) as const));
     // One method per skill, the make 10 strategy first (rules R76 to R79).
     case 'g1-subtract-across-10':
       return subtractFacts('take-to-ten');
@@ -274,7 +282,7 @@ export function factKey(f: Fact): string {
     case 'quantity':
       return `quantity:${f.n}`;
     case 'add':
-      return f.split === 'first' ? `add:${f.a}+${f.b}:split-first` : `add:${f.a}+${f.b}`;
+      return f.split === 'first' ? `add:${f.a}+${f.b}:split-first` : f.split === 'fives' ? `add:${f.a}+${f.b}:fives` : `add:${f.a}+${f.b}`;
     case 'subtract':
       return `subtract:${f.total}-${f.take}:${f.method}`;
     case 'next-ten':
@@ -306,6 +314,11 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       return stage === 'missing' ? [f.n % 10] : [f.n];
     case 'add':
     case 'add-across':
+      if (f.kind === 'add' && f.split === 'fives') {
+        // Five and five: how many are in the two bottom rows, then the total; the missing stage asks b (a + ☐ = sum).
+        if (showsPicture) return [f.a - 5 + (f.b - 5), f.a + f.b];
+        return stage === 'missing' ? [f.b] : [f.a + f.b];
+      }
       if (f.kind === 'add' && f.split === 'first') {
         // The other way: how many of a fill b's ten, then the total; the missing stage asks a, the number broken.
         if (showsPicture) return [10 - f.b, f.a + f.b];
@@ -337,6 +350,8 @@ function toTenFor(a: number): number {
 
 function makeTenFor(f: Fact): MakeTenSplit | null {
   if (f.kind !== 'add' && f.kind !== 'add-across') return null;
+  // Five and five moves nothing: no part fills a ten.
+  if (f.kind === 'add' && f.split === 'fives') return null;
   if (f.kind === 'add' && f.split === 'first') {
     const toTen = 10 - f.b;
     return { split: 'first', toTen, rest: f.a - toTen };

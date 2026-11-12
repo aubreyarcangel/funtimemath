@@ -14,6 +14,12 @@
  *   and 6 on the ten frame; "What goes with 6 to make 10?"; 4 of the 9 move and
  *   fill the 6's ten; "What's a 10 and a 5 called?". The missing stage asks the
  *   number broken: ☐ + 6 = 15.
+ * - Adding across 10 with five and five (`g1-add-across-10-five-and-five`,
+ *   rules R73), 9 + 6: both numbers on ten frames and nothing moves. "The top
+ *   rows make 10. How many are in the bottom rows?" (5); the two top rows turn
+ *   the tens colour; "What's a 10 and a 5 called?". The work is two bonds (9 as
+ *   5 and 4, 6 as 5 and 1) beside three steps (5 + 5 = 10, 4 + 1 = 5,
+ *   10 + 5 = 15). The missing stage asks the second number: 9 + ☐ = 15.
  * - Adding across the next ten (`g1-add-across-next-ten`), 87 + 7: the same,
  *   on the working frame of the tens and ones picture, with eight small tens
  *   above it. 3 move, the working frame becomes one more small ten, and "What's
@@ -49,10 +55,13 @@ import {
   BOND_BLANK,
   BOND_UNKNOWN,
   bondNum,
+  layoutFiveAndFive,
   layoutMakeTen,
   layoutTakeAcrossTen,
   layoutShiftTen,
   layoutTensAndOnes,
+  type FiveAndFiveLayout,
+  type FiveAndFiveState,
   type MakeTenLayout,
   type ShiftBond,
   type ShiftTenLayout,
@@ -79,6 +88,8 @@ export const GROUP_MOVE_MS = 600;
 export type Picture =
   /** a + b by making ten: the frame (the working frame within 100) and b's place beside it. */
   | { readonly kind: 'make-ten'; readonly layout: MakeTenLayout; readonly state: MakeTenState }
+  /** a + b by five and five: both on ten frames; nothing moves, the two top rows are the ten. */
+  | { readonly kind: 'five-and-five'; readonly layout: FiveAndFiveLayout; readonly state: FiveAndFiveState }
   /** A number as tens and ones (the next ten); hidden, only the empty working frame. */
   | { readonly kind: 'tens-and-ones'; readonly layout: TensAndOnesLayout; readonly counters: 'shown' | 'hidden' }
   /** total − take across 10 on two ten frames and the taken counters' place. `tap`: the whole, to be tapped to start. */
@@ -150,6 +161,7 @@ function shapeOf(q: QuestionSpec): Shape | null {
 const BUILT: Readonly<Record<string, { kind: Fact['kind']; from: number; to: number }>> = {
   'g1-add-across-10': { kind: 'add', from: 2, to: 9 },
   'g1-add-across-10-other-way': { kind: 'add', from: 2, to: 9 },
+  'g1-add-across-10-five-and-five': { kind: 'add', from: 6, to: 9 },
   'g1-subtract-across-10': { kind: 'subtract', from: 11, to: 18 },
   'g1-subtract-from-ten': { kind: 'subtract', from: 11, to: 18 },
   'g1-subtract-missing-part': { kind: 'subtract', from: 11, to: 18 },
@@ -167,10 +179,13 @@ const METHOD_OF: Readonly<Record<string, SubtractFact['method']>> = {
 
 /**
  * Which number is broken: the second (b fills a's ten), or, adding across 10 the other way, the
- * first (a fills b's ten). One way per skill.
+ * first (a fills b's ten), or, five and five, both at 5 (nothing moves). One way per skill.
  */
-const splitOf = (f: AddFact): 'first' | 'second' => (f.kind === 'add' && f.split === 'first' ? 'first' : 'second');
-const SPLIT_OF: Readonly<Record<string, 'first' | 'second'>> = { 'g1-add-across-10-other-way': 'first' };
+type Way = 'first' | 'second' | 'fives';
+const splitOf = (f: AddFact): Way => (f.kind === 'add' && f.split !== undefined ? f.split : 'second');
+const SPLIT_OF: Readonly<Record<string, Way>> = { 'g1-add-across-10-other-way': 'first', 'g1-add-across-10-five-and-five': 'fives' };
+/** The make-ten layout of a way that moves a part (the first two ways). */
+const moveWay = (f: AddFact): 'first' | 'second' => (splitOf(f) === 'first' ? 'first' : 'second');
 
 /** The next ten after n: 70 for 65. */
 const nextTenOf = (n: number) => Math.ceil(n / 10) * 10;
@@ -182,6 +197,8 @@ function expectedFor(shape: Shape, f: MoverFact): number[] {
   if (f.kind === 'shift-ten') return [f.n % 10, (f.n % 10) + 10];
   // One answer, the difference; the missing stage asks for the number taken.
   if (f.kind === 'subtract') return shape === 'missing' ? [f.take] : [f.total - f.take];
+  // Five and five: how many are in the two bottom rows, then the total; the missing stage asks b (a + ☐ = sum).
+  if (splitOf(f) === 'fives') return shape === 'counters' ? [f.a - 5 + (f.b - 5), f.a + f.b] : shape === 'missing' ? [f.b] : [f.a + f.b];
   // How many of the number broken fill the other's ten, then the total; the missing stage asks the number broken.
   const other = splitOf(f) === 'first';
   if (shape === 'counters') return [other ? 10 - f.b : 10 - (f.a % 10), f.a + f.b];
@@ -210,7 +227,8 @@ export function canPresent(q: QuestionSpec): boolean {
     if (f.kind === 'next-ten') layoutTensAndOnes(f.n, nextTenOf(f.n) - f.n);
     else if (f.kind === 'shift-ten') layoutShiftTen(f.n);
     else if (f.kind === 'subtract') layoutTakeAcrossTen(f.total, f.take, f.method);
-    else layoutMakeTen(f.a, f.b, splitOf(f));
+    else if (splitOf(f) === 'fives') layoutFiveAndFive(f.a, f.b);
+    else layoutMakeTen(f.a, f.b, moveWay(f));
     return true;
   } catch {
     return false;
@@ -246,7 +264,7 @@ const placeOf = (p: AnswerPad): Pad => (p === TENS_ONES ? TEEN_PAD : p);
 
 /** Make-ten mover's steps between parts: when adding at the counters stage, the group moves before the total is asked. */
 export const partSteps: PartSteps = (q, part) =>
-  (q.fact.kind === 'add' || q.fact.kind === 'add-across' || q.fact.kind === 'shift-ten') && shapeOf(q) === 'counters' && part === 1 ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : [];
+  (q.fact.kind === 'add' || q.fact.kind === 'add-across' || q.fact.kind === 'shift-ten') && (q.fact.kind === 'shift-ten' || splitOf(q.fact) !== 'fives') && shapeOf(q) === 'counters' && part === 1 ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : [];
 
 /**
  * Make-ten mover's steps before a question: when subtracting at the counters
@@ -267,7 +285,7 @@ const EMPTY: Presentation = { picture: null, numerals: null, work: null, workPla
  * the work, on the card, beside the equation or in the picture. A celebration's hold grows with it.
  */
 export function mathsShown(p: Presentation): number {
-  const work = (w: { readonly steps: readonly unknown[] }) => 1 + w.steps.length;
+  const work = (w: { readonly steps: readonly unknown[]; readonly secondBond?: unknown }) => (w.secondBond ? 2 : 1) + w.steps.length;
   const c = p.celebration;
   const inPicture = p.picture?.kind === 'take-across-ten' && (p.picture.state.kind === 'uncovered' || p.picture.state.kind === 'covered') ? p.picture.state.work : undefined;
   const n = (c === null ? 0 : 'bond' in c ? work(c) : 1) + (p.numerals ? 1 : 0) + (p.shiftBond ? 1 : 0) + (p.work ? work(p.work) : 0) + (inPicture ? work(inPicture) : 0);
@@ -291,8 +309,12 @@ export function present(state: RunnerState): Presentation {
         ? { kind: 'shift-ten', layout: layoutShiftTen(f.n), state: { kind: 'before' }, counters: 'hidden' }
       : f.kind === 'subtract'
         ? { kind: 'take-across-ten', layout: layoutTakeAcrossTen(f.total, f.take, f.method), state: { kind: 'empty' }, tap: false }
-        : { kind: 'make-ten', layout: layoutMakeTen(f.a, f.b, splitOf(f)), state: { kind: 'empty' } };
-  return { ...shown, room, written, modelPlace, workPlace: written && shown.numerals !== null && (f.kind === 'add' || f.kind === 'add-across') ? addWork(q, f, null) : null };
+        : splitOf(f) === 'fives'
+          ? { kind: 'five-and-five', layout: layoutFiveAndFive(f.a, f.b), state: { kind: 'empty' } }
+          : { kind: 'make-ten', layout: layoutMakeTen(f.a, f.b, moveWay(f)), state: { kind: 'empty' } };
+  const adding = f.kind === 'add' || f.kind === 'add-across';
+  const kept = adding ? (splitOf(f) === 'fives' ? fivesWork(q, f, null) : addWork(q, f, null)) : null;
+  return { ...shown, room, written, modelPlace, workPlace: written && shown.numerals !== null ? kept : null };
 }
 
 /**
@@ -306,7 +328,7 @@ export function present(state: RunnerState): Presentation {
  */
 function addWork(q: QuestionSpec, f: AddFact, asked: 'sum' | 'broken' | null, celebrating = false): Work {
   const { a, b } = f;
-  const way = splitOf(f);
+  const way = moveWay(f);
   const { toTen, rest, nextTen } = layoutMakeTen(a, b, way);
   const [filled, broken] = way === 'first' ? [b, a] : [a, b];
   return {
@@ -325,7 +347,114 @@ function presentPhase(state: RunnerState): Presentation {
   assertPlayable(q);
   const f = q.fact;
   if (f.kind === 'shift-ten') return presentShift(state, q, f);
-  return f.kind === 'next-ten' ? presentNextTen(state, q, f) : f.kind === 'subtract' ? presentSubtract(state, q, f) : presentAdd(state, q, f);
+  if (f.kind === 'next-ten') return presentNextTen(state, q, f);
+  if (f.kind === 'subtract') return presentSubtract(state, q, f);
+  return splitOf(f) === 'fives' ? presentFives(state, q, f) : presentAdd(state, q, f);
+}
+
+/**
+ * The work of five and five (R73; owner decision, 2026-11-11): two bonds, a's and b's, each broken at 5
+ * (9 as 5 and 4, 6 as 5 and 1), beside three steps: 5 + 5 = 10, the bottom rows (4 + 1 = 5), then
+ * 10 + 5 = 15. `asked`: the sum written as a box, or (the missing stage) b's bond a question mark. Both
+ * bonds' parts are labelled "part" at the missing stage, as the first way's bond is; not in the celebration.
+ */
+function fivesWork(q: QuestionSpec, f: AddFact, asked: 'sum' | 'b' | null, celebrating = false): Work {
+  const { a, b } = f;
+  const left = a - 5 + (b - 5);
+  const labels = !celebrating && shape(q) === 'missing' ? 'parts' : 'none';
+  return {
+    bond: { total: bondNum(a), parts: [bondNum(5), bondNum(a - 5)], labels },
+    secondBond: { total: asked === 'b' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(5), bondNum(b - 5)], labels },
+    steps: [
+      [num(5), plus, num(5), eq, num(10)],
+      [num(a - 5), plus, num(b - 5), eq, num(left)],
+      [num(10), plus, num(left), eq, asked === 'sum' ? box : num(a + b)],
+    ],
+  };
+}
+
+/**
+ * Adding across 10 with five and five (9 + 6; R73): the same two parts at the counters stage as the
+ * other ways, but nothing moves. The child first says how many are in the two bottom rows (4 and 1);
+ * then the two top rows are seen as the ten (the tens colour) and the total is asked. Help says each
+ * number broken at 5 and the two sums, over the ten and the work.
+ */
+function presentFives(state: RunnerState, q: QuestionSpec, f: AddFact): Presentation {
+  const { a, b } = f;
+  const layout = layoutFiveAndFive(a, b);
+  const { left } = layout;
+  const sum = a + b;
+  const s = shape(q);
+  const picture = (st: FiveAndFiveState): Picture => ({ kind: 'five-and-five', layout, state: st });
+  const before = picture({ kind: 'before', bottom: false });
+  const made = picture({ kind: 'made' });
+  const numerals: Token[] | null =
+    s === 'numerals' ? [num(a), plus, num(b), eq, box] : s === 'missing' ? [labelled(num(a), 'part'), plus, labelled(box, 'part'), eq, labelled(num(sum), 'total')] : null;
+  const work = (asked: 'sum' | 'b' | null, celebrating = false): Work => fivesWork(q, f, asked, celebrating);
+  /** What the question shows on answer part `part`, before any help: at the counters stage the ten is seen once the bottom rows are counted. */
+  const asked = (part: number): Presentation => ({
+    ...EMPTY,
+    picture: s === 'counters' ? (part === 0 ? before : made) : s === 'blank' ? picture({ kind: 'empty' }) : null,
+    numerals,
+  });
+  const askTotal = (): Utterance => (s === 'counters' ? [LINES.whatIsTenCalled(left)] : [LINES.whatsPlus(a, b)]);
+  const ask = (part: number): Utterance => {
+    if (s === 'counters') return part === 0 ? [LINES.hereAreTwo(a, b), LINES.topRowsMakeTen(), LINES.howManyBottomRows()] : askTotal();
+    if (s === 'blank') return [LINES.pictureTwo(a, b), LINES.whatsPlus(a, b)];
+    if (s === 'numerals') return [LINES.whatsPlus(a, b)];
+    return LINES.bondAsk(sum, a);
+  };
+  /** Whether answer part `part` is how many are in the bottom rows (no work: the work would give it away). */
+  const bottomRows = (part: number) => s === 'counters' && part === 0;
+  /** The model a helped part shows: the bottom rows outlined, both numbers as they are (missing), or the ten seen. */
+  const model = (part: number): Picture => (bottomRows(part) ? picture({ kind: 'before', bottom: true }) : s === 'missing' ? before : made);
+
+  const phase = state.phase;
+  switch (phase.kind) {
+    case 'present':
+    case 'ready':
+    case 'flash':
+      // Nothing moves and nothing flashes.
+      return asked(0);
+    case 'answer': {
+      const pad = padFor(q, phase.part);
+      if (!phase.helped) return { ...asked(phase.part), prompt: ask(phase.part), pad };
+      // A wrong total: each number broken at 5, and the two sums, said over the ten and the work. A wrong
+      // missing number: only the question is said again (the breaks are not said, as "6 is 5 and 1" says the
+      // answer), but the work is shown: the 9's bond, the second bond with a question mark on top and its parts
+      // 5 and 1, and every step (4 + 1 = 5), as the other ways' work shows the parts of the number asked.
+      const breaks: Utterance = s === 'missing' ? [] : [LINES.isAnd(a, 5, a - 5), LINES.isAnd(b, 5, b - 5), LINES.makes(5, 5, 10), LINES.makes(a - 5, b - 5, left)];
+      const again: Utterance = bottomRows(phase.part)
+        ? [LINES.lookAtBottomRows(), LINES.howManyBottomRows()]
+        : [LINES.letsLookTogether(), ...breaks, ...(s === 'counters' || s === 'blank' ? askTotal() : ask(0))];
+      return { ...asked(phase.part), picture: model(phase.part), work: bottomRows(phase.part) ? null : work(s === 'missing' ? 'b' : 'sum'), prompt: again, pad };
+    }
+    case 'showAnswer': {
+      const prompt: Utterance = bottomRows(phase.part)
+        ? [LINES.itIs(left), LINES.makes(a - 5, b - 5, left)]
+        : s === 'missing'
+          ? [LINES.itIs(b), LINES.makes(a, b, sum)]
+          : [LINES.itIs(sum), LINES.tenIsCalled(left)];
+      return { ...asked(phase.part), picture: model(phase.part), work: bottomRows(phase.part) ? null : work(null), prompt };
+    }
+    case 'celebrate':
+      // The ten in view; the card shows the two bonds and three steps, said in order (R10, R58), then the fact.
+      return {
+        ...EMPTY,
+        picture: made,
+        prompt: [LINES.plusIs(5, 5, 10), LINES.plusIs(a - 5, b - 5, left), LINES.plusIs(10, left, sum, true), LINES.plusIs(a, b, sum)],
+        celebration: work(null, true),
+      };
+    case 'moveOn': {
+      // An unhelped miss reveals nothing.
+      const part = state.progress.reached;
+      const fixed = state.progress.secondTryCorrect !== null;
+      return { ...asked(part), picture: fixed ? model(part) : asked(part).picture, work: fixed && !bottomRows(part) ? work(null) : null, prompt: [LINES.nextOne()] };
+    }
+    case 'playBreak':
+    case 'finished':
+      return EMPTY;
+  }
 }
 
 /**
@@ -335,7 +464,7 @@ function presentPhase(state: RunnerState): Presentation {
  */
 function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentation {
   const { a, b } = f;
-  const way = splitOf(f);
+  const way = moveWay(f);
   const layout = layoutMakeTen(a, b, way);
   const { toTen, rest, nextTen } = layout;
   const [filled, broken] = way === 'first' ? [b, a] : [a, b];

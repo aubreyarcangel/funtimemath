@@ -5,6 +5,7 @@
  *
  * A box is { x, y, w, h } in CSS px, as getBoundingClientRect gives it.
  */
+import path from 'node:path';
 import { COMMON_BOXES, DEFAULT_INSETS, DEFAULT_SKILLS, GAME_BOXES, GAME_DERIVED, SIZES, SKILL_GAMES, SKILL_PLANS, WORLDS } from './games.js';
 
 /** Overlaps or edges within this many px are not counted: sub-pixel rounding, and boxes that only touch. */
@@ -193,7 +194,7 @@ export function planJobs(opts) {
   for (const skill of opts.skills) {
     const plan = SKILL_PLANS[skill];
     const fact = opts.fact ? { ...plan.fact, ...opts.fact } : plan.fact;
-    const scenarios = [{ name: 'main', fact, wrong: opts.wrong }, ...(opts.fact ? [] : (plan.also ?? []).map((s) => ({ wrong: opts.wrong, ...s })))];
+    const scenarios = [{ name: 'question', fact, wrong: opts.wrong },...(opts.fact ? [] : (plan.also ?? []).map((s) => ({ wrong: opts.wrong, ...s })))];
     for (const scenario of scenarios) {
       for (const size of opts.sizes) {
         const insets = opts.insets ?? DEFAULT_INSETS[sizeKey(size)] ?? [0];
@@ -204,6 +205,52 @@ export function planJobs(opts) {
     }
   }
   return jobs;
+}
+
+const problemText = (p) => [p.id, p.rule, p.what, p.detail].join('|');
+
+/**
+ * The branch's problems, split by whether base has one with the same text (same
+ * screen, rule, box and detail): `already` ones are on base too; `fresh` ones are new.
+ */
+export function classifyProblems(base, branch) {
+  const onBase = new Set(base.map(problemText));
+  return { fresh: branch.filter((p) => !onBase.has(problemText(p))), already: branch.filter((p) => onBase.has(problemText(p))) };
+}
+
+/**
+ * The screenshot folder, as an absolute path: outside the repository at `root`,
+ * or inside it only where `isIgnored(path of a file in it)` says git ignores it.
+ */
+export function checkShotsDir(dir, root, isIgnored, cwd) {
+  const abs = path.resolve(cwd, dir);
+  const rel = path.relative(root, abs);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return abs;
+  if (!isIgnored(path.join(abs, 'x.png'))) throw new Error(`${dir} is not git-ignored; put screenshots under shots/ (ignored) or outside the repository`);
+  return abs;
+}
+
+/**
+ * The rows of a contact sheet: every screen reached in any of the runs (one
+ * skill, one world), once each, in the order the states were reached.
+ */
+export function sheetRows(runs) {
+  const key = (s) => [s.scenario, s.size, s.inset, s.world, s.state].join('|');
+  const rows = [];
+  for (const run of runs) {
+    // A screen only this run reached goes after the last shared one before it (at the end if none).
+    let at = rows.length;
+    for (const s of run) {
+      const found = rows.findIndex((r) => key(r) === key(s));
+      if (found >= 0) {
+        at = found + 1;
+        continue;
+      }
+      rows.splice(at, 0, s);
+      at++;
+    }
+  }
+  return rows;
 }
 
 /** The selectors the page measures for one game. */
@@ -225,17 +272,20 @@ Options:
   --stage counters   the stage asked (default counters)
   --fact JSON        fields to change in each skill's question, e.g. '{"top":4,"bottom":7}'
   --wrong all|first|none   which parts get one wrong try before the right one (default all)
-  --base <git ref>   also measure that ref (in a temporary git worktree) and print only what differs
+  --base <git ref>   also measure that ref (in a temporary git worktree) and print only what differs,
+                     and which problems are new and which were already on base
   --tolerance px     differences up to this are not reported (default 0.05)
-  --fail-on-diff     exit 1 when anything differs from --base
+  --fail-on-diff     with --base: exit 1 when anything differs from it, too
   --shots <dir>      save screenshots (device scale 2) and contact sheets there; must be git-ignored
   --json <file>      write every measurement there
-  --table            print every screen's boxes (one block per question, a column per state)
+  --table            print every screen's boxes (one block per question, a column per state; not with --base)
   --jobs n           pages measured at once (default: up to 4)
   --help
 
-Exit code: 0 when nothing is wrong, 1 when a screen has a problem, could not be
-reached, or (with --fail-on-diff) differs from --base; 2 for a usage error.`;
+Exit code: 0 when nothing is wrong; 1 when a screen has a problem or a state is
+not reached (with --base, only problems not already on base count), or with
+--fail-on-diff anything differs from base; 2 for a usage error, a --base ref
+that is not a commit, or one the measuring harness cannot run on.`;
 
 /** Parses argv into options; throws an Error with a one-line message on a bad option. */
 export function parseArgs(argv) {
@@ -256,13 +306,17 @@ export function parseArgs(argv) {
     jobs: null,
     help: false,
   };
-  const list = (v) => v.split(',').map((s) => s.trim()).filter(Boolean);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = () => {
       const v = argv[++i];
       if (v === undefined || v.startsWith('--')) throw new Error(`${arg} needs a value`);
       return v;
+    };
+    const list = (v) => {
+      const items = v.split(',').map((s) => s.trim()).filter(Boolean);
+      if (items.length === 0) throw new Error(`${arg} is empty: give at least one`);
+      return items;
     };
     switch (arg) {
       case '--skills':
@@ -292,7 +346,10 @@ export function parseArgs(argv) {
         try {
           opts.fact = JSON.parse(value());
         } catch {
-          throw new Error('--fact takes JSON, e.g. \'{"top":4,"bottom":7}\'');
+          opts.fact = null;
+        }
+        if (opts.fact === null || typeof opts.fact !== 'object' || Array.isArray(opts.fact)) {
+          throw new Error('--fact takes a JSON object, e.g. \'{"top":4,"bottom":7}\'');
         }
         break;
       case '--wrong':
@@ -332,5 +389,18 @@ export function parseArgs(argv) {
   }
   for (const s of opts.skills) if (!SKILL_PLANS[s]) throw new Error(`unknown skill ${s} (see --help)`);
   for (const w of opts.worlds) if (!WORLDS.includes(w)) throw new Error(`unknown world ${w}`);
+  if (opts.fact) {
+    for (const s of opts.skills) {
+      const own = SKILL_PLANS[s].fact;
+      if (opts.fact.kind !== undefined && opts.fact.kind !== own.kind) throw new Error(`${s} asks a "${own.kind}" question, not "${opts.fact.kind}"`);
+      const fields = Object.keys(own).filter((k) => k !== 'kind');
+      for (const k of Object.keys(opts.fact)) {
+        if (k !== 'kind' && !fields.includes(k)) throw new Error(`${s}'s question has no "${k}" (it has ${fields.join(', ')})`);
+      }
+    }
+  }
+  if (opts.failOnDiff && !opts.base) throw new Error('--fail-on-diff needs --base: there is nothing to differ from');
+  opts.warnings = opts.table && opts.base ? ['--table is ignored with --base: only differences are printed'] : [];
+  if (!opts.help && planJobs(opts).length === 0) throw new Error('nothing to measure');
   return opts;
 }

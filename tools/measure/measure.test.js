@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill } from '../../src/engine';
 import { GAME_MODULES } from '../../src/games/registry';
 import { COMMON_BOXES, DEFAULT_SKILLS, GAME_BOXES, SKILL_GAMES, SKILL_PLANS } from './games.js';
-import { diffRuns, meets, outside, parseArgs, planJobs, screenProblems, stateName, unsteady } from './lib.js';
+import { checkShotsDir, classifyProblems, diffRuns, meets, outside, parseArgs, planJobs, screenProblems, sheetRows, stateName, unsteady } from './lib.js';
 
 const box = (x, y, w, h) => ({ x, y, w, h });
 
@@ -55,6 +55,12 @@ describe('screen problems', () => {
     expect(rules(screen({ panel: box(200, 100, 600, 300), same: box(780, 200, 100, 100) }))).toEqual(['over the = key: panel']);
     expect(rules(screen({ panel: box(200, 100, 900, 300) }))).toEqual(['outside the screen: panel']);
     expect(rules(screen({}, { keys: [{ key: '3', ...box(40, 600, 60, 80) }] }))).toEqual(["over the character's drawing: key 3"]);
+  });
+
+  it('finds the celebration card over the pad, under a top-bar control and over the character', () => {
+    expect(rules(screen({ celebration: box(300, 650, 300, 100) }))).toEqual(['over the pad: celebration']);
+    expect(rules(screen({ celebration: box(850, 40, 100, 100) }))).toEqual(['under the top bar: celebration']);
+    expect(rules(screen({ celebration: box(100, 500, 100, 100) }))).toEqual(["over the character's drawing: celebration"]);
   });
 });
 
@@ -128,7 +134,7 @@ describe('options and screens', () => {
   });
 
   it("adds Match maker's same pair, and --fact changes the question", () => {
-    expect(planJobs(parseArgs(['--skills', 'k-compare-to-10', '--sizes', '744x1133', '--worlds', 'rex'])).map((j) => j.scenario.name)).toEqual(['main', 'same']);
+    expect(planJobs(parseArgs(['--skills', 'k-compare-to-10', '--sizes', '744x1133', '--worlds', 'rex'])).map((j) => j.scenario.name)).toEqual(['question', 'same']);
     const [j] = planJobs(parseArgs(['--skills', 'k-compare-to-10', '--sizes', '744x1133', '--worlds', 'rex', '--fact', '{"top":4,"bottom":7}']));
     expect(j.scenario.fact).toEqual({ kind: 'compare', top: 4, bottom: 7, ask: 'more' });
   });
@@ -139,11 +145,70 @@ describe('options and screens', () => {
     expect(() => parseArgs(['--frobnicate'])).toThrow(/unknown option/);
   });
 
+  it('refuses empty lists, so a run always measures something', () => {
+    for (const flag of ['--skills', '--worlds', '--sizes', '--insets']) {
+      expect(() => parseArgs([flag, '']), flag).toThrow(/is empty/);
+      expect(() => parseArgs([flag, ',']), flag).toThrow(/is empty/);
+    }
+  });
+
+  it('refuses options that mean nothing together', () => {
+    expect(() => parseArgs(['--fail-on-diff'])).toThrow(/--fail-on-diff needs --base/);
+    expect(parseArgs(['--table', '--base', 'origin/main']).warnings).toEqual(['--table is ignored with --base: only differences are printed']);
+    expect(parseArgs(['--table']).warnings).toEqual([]);
+  });
+
+  it("refuses a --fact that is not the skill's kind of question, or names a field it does not have", () => {
+    expect(() => parseArgs(['--skills', 'k-see-to-5', '--fact', '{"kind":"join","a":1,"b":2}'])).toThrow(/k-see-to-5 asks a "see" question, not "join"/);
+    expect(() => parseArgs(['--skills', 'k-see-to-5', '--fact', '{"top":4}'])).toThrow(/k-see-to-5's question has no "top" \(it has count, target\)/);
+    expect(() => parseArgs(['--skills', 'k-see-to-5', '--fact', '[1]'])).toThrow(/--fact takes a JSON object/);
+    expect(parseArgs(['--skills', 'k-see-to-5', '--fact', '{"count":4}']).fact).toEqual({ count: 4 });
+  });
+
   it('names the states', () => {
     expect(stateName({ kind: 'answer', part: 0, helped: false })).toBe('asked');
     expect(stateName({ kind: 'answer', part: 0, helped: true })).toBe('helped');
     expect(stateName({ kind: 'answer', part: 1, helped: true }, ['how-many'])).toBe('how-many-helped');
     expect(stateName({ kind: 'answer', part: 2, helped: false })).toBe('part3');
     expect(stateName({ kind: 'celebration' })).toBe('celebration');
+  });
+});
+
+describe('problems on base and on the branch', () => {
+  const p = (id, rule, detail = 'd') => ({ id, rule, what: 'panel', detail });
+
+  it('splits the branch problems into new ones and ones already on base, by their whole text', () => {
+    const base = [p('a', 'over the pad'), p('b', 'over the pad', 'x')];
+    const branch = [p('a', 'over the pad'), p('b', 'over the pad', 'y'), p('c', 'under the top bar')];
+    const { fresh, already } = classifyProblems(base, branch);
+    expect(already).toEqual([p('a', 'over the pad')]);
+    expect(fresh).toEqual([p('b', 'over the pad', 'y'), p('c', 'under the top bar')]);
+  });
+});
+
+describe('the screenshot folder', () => {
+  const ignored = (abs) => abs.startsWith('/repo/shots/');
+
+  it('takes an ignored folder in the repository, or any folder outside it', () => {
+    expect(checkShotsDir('shots/review', '/repo', ignored, '/repo')).toBe('/repo/shots/review');
+    expect(checkShotsDir('/elsewhere/shots', '/repo', ignored, '/repo')).toBe('/elsewhere/shots');
+    expect(checkShotsDir('../out', '/repo', ignored, '/repo')).toBe('/out');
+  });
+
+  it('refuses a folder in the repository that would be tracked', () => {
+    expect(() => checkShotsDir('docs/x', '/repo', ignored, '/repo')).toThrow(/docs\/x is not git-ignored/);
+    expect(() => checkShotsDir('.', '/repo', ignored, '/repo')).toThrow(/is not git-ignored/);
+  });
+});
+
+describe('contact sheet rows', () => {
+  const s = (state, scenario = 'question') => ({ skill: 'k', scenario, size: '744x1133', inset: 0, world: 'rex', state });
+
+  it('has a row for every state reached on either side, in the order reached', () => {
+    const base = [s('asked'), s('helped'), s('celebration')];
+    const branch = [s('asked'), s('celebration')];
+    expect(sheetRows([base, branch]).map((r) => r.state)).toEqual(['asked', 'helped', 'celebration']);
+    expect(sheetRows([branch, base]).map((r) => r.state)).toEqual(['asked', 'helped', 'celebration']);
+    expect(sheetRows([[s('asked')], [s('asked', 'same')]]).map((r) => r.scenario)).toEqual(['question', 'same']);
   });
 });

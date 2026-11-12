@@ -1,11 +1,12 @@
 /**
- * The app's Interpretations (docs/app.md, and once split, one file each in docs/app/; issue #57) and everything
- * that cites them stay in step:
- * - the notes are numbered 1 to N with no gap or repeat; once split, each file's heading carries its filename's
- *   number and the index in docs/app.md lists every file once, in order;
+ * The app's Interpretations (one file each in docs/app/, indexed in docs/app.md; issue #57) and everything that
+ * cites them stay in step:
+ * - the notes are numbered 1 to N with no gap or repeat; each file is named by its number (two digits below 100,
+ *   so the names never change), its heading carries that number, and the index in docs/app.md lists every file
+ *   once, in order;
  * - every relative link in docs/app.md and docs/app/*.md, and every link anywhere to them, reaches a file (and a
  *   heading, when it names one);
- * - every "Interpretation N" or "Interpretations N and M" in src/, docs/, scripts/, CONTEXT.md, AGENTS.md,
+ * - every number in "Interpretation N", "Interpretations N, M and K" or "Interpretations N to M" in src/, docs/, CONTEXT.md, AGENTS.md,
  *   README.md and .claude/ names a note that exists (in engine.md's list when the citation names engine.md, or
  *   sits in engine.md or src/engine/ without naming app.md; otherwise in the app's).
  * Plain file reading; no DOM.
@@ -19,7 +20,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 const APP = 'docs/app.md';
 const NOTES_DIR = 'docs/app';
-const SPLIT = existsSync(join(ROOT, NOTES_DIR));
 
 /** The lines of a `## ` section, heading excluded, up to the next `#` or `##` heading. */
 function section(text: string, heading: string): string[] {
@@ -32,10 +32,13 @@ function section(text: string, heading: string): string[] {
 
 const numbered = (lines: string[]) => lines.flatMap((l) => /^(\d+)\. /.exec(l)?.[1] ?? []).map(Number);
 
-const NOTE_FILES = SPLIT ? readdirSync(join(ROOT, NOTES_DIR)).filter((f) => f.endsWith('.md')).sort() : [];
 const fileNumber = (f: string) => Number(/^(\d+)-/.exec(f)?.[1]);
+/** The note files in number order (not name order: 100 sorts after 99). */
+const NOTE_FILES = readdirSync(join(ROOT, NOTES_DIR))
+  .filter((f) => f.endsWith('.md'))
+  .sort((a, b) => fileNumber(a) - fileNumber(b) || a.localeCompare(b));
 
-const APP_NUMBERS: number[] = SPLIT ? NOTE_FILES.map(fileNumber) : numbered(section(read(APP), '## Interpretations'));
+const APP_NUMBERS: number[] = NOTE_FILES.map(fileNumber);
 const ENGINE_NUMBERS: number[] = numbered(section(read('docs/engine.md'), '## Interpretations'));
 
 /** GitHub's heading anchors of a Markdown text. */
@@ -117,7 +120,7 @@ function scanned(): string[] {
       walk(rel ? `${rel}/${name}` : name);
     }
   };
-  for (const p of ['src', 'docs', 'scripts', 'CONTEXT.md', 'AGENTS.md', 'README.md', '.claude']) walk(p);
+  for (const p of ['src', 'docs', 'CONTEXT.md', 'AGENTS.md', 'README.md', '.claude']) walk(p);
   return out;
 }
 
@@ -129,19 +132,25 @@ describe('the Interpretations of docs/app.md', () => {
     expect(APP_NUMBERS).toEqual(APP_NUMBERS.map((_, i) => i + 1));
   });
 
-  it.skipIf(!SPLIT)('each file in docs/app/ is named by its number, and its heading carries that number', () => {
-    const width = Math.max(2, String(NOTE_FILES.length).length);
+  it('each file in docs/app/ is named by its number, and its heading carries that number', () => {
     for (const f of NOTE_FILES) {
-      expect(f, f).toMatch(new RegExp(`^\\d{${width}}-[a-z0-9]+(-[a-z0-9]+)*\\.md$`));
+      expect(f, f).toMatch(/^\d+-[a-z0-9]+(-[a-z0-9]+)*\.md$/);
+      expect(f.split('-')[0], `${f}: the number is written with at least two digits, no more than it needs`).toBe(
+        String(fileNumber(f)).padStart(2, '0'),
+      );
       const head = read(`${NOTES_DIR}/${f}`).split('\n')[0];
       expect(head, f).toMatch(/^# Interpretation \d+: \S/);
       expect(Number(/^# Interpretation (\d+):/.exec(head!)?.[1]), f).toBe(fileNumber(f));
     }
   });
 
-  it.skipIf(!SPLIT)('the index in docs/app.md lists every file in docs/app/ once, in order, with its heading’s title', () => {
+  it('the index in docs/app.md lists every file in docs/app/ once, in order, with its heading’s title', () => {
     const lines = section(read(APP), '## Interpretations');
-    expect(numbered(lines), 'a numbered note left in docs/app.md').toEqual([]);
+    expect(
+      numbered(lines),
+      'A numbered Interpretation is written in docs/app.md. To add one, create docs/app/NN-slug.md starting ' +
+        '"# Interpretation NN: Title", with NN the next number, then add its row to the index table in docs/app.md.',
+    ).toEqual([]);
     const rows = lines.flatMap((l) => {
       const m = /^\| (\d+) \| \[(.+)\]\(app\/([^)]+)\) \| (.+) \|$/.exec(l);
       return m ? [{ n: Number(m[1]), title: m[2]!, file: m[3]!, area: m[4]! }] : [];
@@ -197,11 +206,12 @@ describe('what cites the Interpretations', () => {
       read(file)
         .split('\n')
         .forEach((text, i) => {
-          for (const m of text.matchAll(/Interpretations? (\d+)((?:, \d+)*(?:,? and \d+)?)/g)) {
+          for (const m of text.matchAll(/Interpretations? (\d+)((?:(?:,| to|,? and) \d+)*)/g)) {
             const before = text.slice(Math.max(0, m.index - 100), m.index);
             const e = before.lastIndexOf('engine.md');
             const a = Math.max(before.lastIndexOf('app.md'), before.search(/app\/\d+-[^)]*\)[^)]*$/));
             const inEngine = e >= 0 || a >= 0 ? e > a : ownEngine;
+            // Every number of a list, and both ends of a range ("30 to 39, 48, 54 and 57").
             const nums = [m[1]!, ...[...m[2]!.matchAll(/\d+/g)].map((x) => x[0])].map(Number);
             for (const n of nums) {
               count++;

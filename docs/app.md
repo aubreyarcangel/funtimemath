@@ -64,7 +64,7 @@ Rules checked by [src/boundaries.test.ts](../src/boundaries.test.ts): outside th
 
 Where the design was silent, these choices were made. The owner may overrule any of them.
 
-Each is in its own file in [app/](app/), named by its number, which never changes.
+Each is in its own file in [app/](app/), named by its number, which never changes. To add one, create `docs/app/NN-slug.md` starting `# Interpretation NN: Title`, with NN the next number, then add its row to this table; [src/app-notes.test.ts](../src/app-notes.test.ts) checks both.
 
 | No. | Interpretation | Concerns |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ Each is in its own file in [app/](app/), named by its number, which never change
 | 3 | [Unbuilt games are hidden from the hub](app/03-unbuilt-games-are-hidden-from-the-hub.md) | Hub |
 | 4 | [Not in this slice](app/04-not-in-this-slice.md) | Scope |
 | 5 | [`muted`](app/05-muted.md) | Voice |
-| 6 | [The picture comes back for the second part](app/06-the-picture-comes-back-for-the-second-part.md) | Flash frame |
+| 6 | [The picture comes back for the second part](app/06-the-picture-comes-back-for-the-second-part.md) | Sessions |
 | 7 | [One fix per part, then the answer](app/07-one-fix-per-part-then-the-answer.md) | Sessions |
 | 8 | [A full ten is drawn in the tens colour only beside more ones](app/08-a-full-ten-is-drawn-in-the-tens-colour.md) | Pictures |
 | 9 | [Unreachable storage](app/09-unreachable-storage.md) | Saving |
@@ -111,7 +111,7 @@ Each is in its own file in [app/](app/), named by its number, which never change
 | 41 | [Spoken lines in his words](app/41-spoken-lines-in-his-words.md) | Voice, all games |
 | 42 | [The number bond picture](app/42-the-number-bond-picture.md) | Pictures, all games |
 | 43 | [Make-ten mover's work](app/43-make-ten-movers-work.md) | Make-ten mover |
-| 44 | [Labels on a part-and-total equation](app/44-labels-on-a-part-and-total-equation.md) | All games |
+| 44 | [Labels on a part-and-total equation](app/44-labels-on-a-part-and-total-equation.md) | Written equations: part and total labels |
 | 45 | [Bond builder's joins](app/45-bond-builders-joins.md) | Bond builder |
 | 46 | [Subtracting, one method at a time](app/46-subtracting-one-method-at-a-time.md) | Make-ten mover |
 | 47 | [The grown-up's try-out](app/47-the-grown-ups-try-out.md) | Grown-up |

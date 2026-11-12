@@ -10,6 +10,7 @@ import {
   getSkill,
   isNumeralStage,
   skillsForGrade,
+  type GameId,
   type Grade,
   type SkillDef,
   type SkillId,
@@ -120,6 +121,12 @@ export interface ChildState {
   readonly itemDrops: readonly ItemDrop[];
   readonly sessionsFinished: number;
   readonly lastSessionDay: number | null;
+  /**
+   * Per game, the calendar day its last session finished. A game with no
+   * entry has never been played (so has waited longest). Read only by
+   * `suggestedGame` (issue #31).
+   */
+  readonly lastPlayedDay: Readonly<Partial<Record<GameId, number>>>;
 }
 
 export function newStageRecord(status: StageStatus): StageRecord {
@@ -192,6 +199,7 @@ export function createChildState(profileId: ProfileId, grade: Grade = PROFILES[p
     itemDrops: [],
     sessionsFinished: 0,
     lastSessionDay: null,
+    lastPlayedDay: {},
   });
 }
 
@@ -306,6 +314,10 @@ export function clampFutureDays(state: ChildState, today: number): ChildState {
     }
   }
   const lastSessionDay = clamp(state.lastSessionDay);
-  if (!changed && lastSessionDay === state.lastSessionDay) return state;
-  return { ...state, skills, lastSessionDay };
+  let lastPlayedDay = state.lastPlayedDay;
+  if (Object.values(lastPlayedDay).some((d) => d > today)) {
+    lastPlayedDay = Object.fromEntries(Object.entries(lastPlayedDay).map(([g, d]) => [g, Math.min(d, today)]));
+  }
+  if (!changed && lastSessionDay === state.lastSessionDay && lastPlayedDay === state.lastPlayedDay) return state;
+  return { ...state, skills, lastSessionDay, lastPlayedDay };
 }

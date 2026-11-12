@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createChildState, createMemoryStorage, deserialize, planSession, seededRng, serialize, suggestedGame } from '../engine';
+import { createChildState, createMemoryStorage, dayNumber, deserialize, planSession, seededRng, serialize, suggestedGame } from '../engine';
 import { click, mountApp, sparkleReadyForMakeTen, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
@@ -52,8 +52,11 @@ describe('Make-ten mover in the hub', () => {
     expect(tiles(root)).not.toContain(GAME);
   });
 
-  it('the planner suggests it when it has the most unfinished stages, and the hub highlights it', () => {
-    const save = sparkleReadyForMakeTen(NOW);
+  it('the planner suggests it when it has gone longest without a session, and the hub highlights it', () => {
+    // Flash frame and Bond builder were played yesterday; Make-ten mover, just opened, never.
+    const raw = JSON.parse(sparkleReadyForMakeTen(NOW));
+    raw.lastPlayedDay = { 'flash-frame': dayNumber(NOW) - 1, 'bond-builder': dayNumber(NOW) - 1 };
+    const save = JSON.stringify(raw);
     expect(suggestedGame(deserialize(save), NOW)).toBe(GAME);
     const { root } = open('sparkle', save);
     expect(tile(root)!.classList.contains('highlighted')).toBe(true);

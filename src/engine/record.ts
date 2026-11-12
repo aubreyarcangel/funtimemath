@@ -312,7 +312,10 @@ export function settleClock(state: ChildState, now: number): ChildState {
   return clampFutureDays(state, dayNumber(now));
 }
 
-/** End a session. Always emits sessionFinished (an egg, whatever the score). */
+/**
+ * End a session. Always emits sessionFinished (an egg, whatever the score),
+ * and records today as the day `game` was last played.
+ */
 export function finishSession(
   state: ChildState,
   game: GameId,
@@ -321,7 +324,12 @@ export function finishSession(
   const day = dayNumber(now);
   const clamped = clampFutureDays(state, day);
   return {
-    state: { ...clamped, sessionsFinished: clamped.sessionsFinished + 1, lastSessionDay: day },
+    state: {
+      ...clamped,
+      sessionsFinished: clamped.sessionsFinished + 1,
+      lastSessionDay: day,
+      lastPlayedDay: { ...clamped.lastPlayedDay, [game]: day },
+    },
     events: [{ type: 'sessionFinished', game, day }],
   };
 }

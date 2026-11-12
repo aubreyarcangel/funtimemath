@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createChildState, planSession, recordAnswer, seededRng, skillsForGrade, unlockedGames, type ChildState, type GameId, type SkillId } from '../engine';
+import { createChildState, finishSession, planSession, recordAnswer, seededRng, skillsForGrade, unlockedGames, type ChildState, type GameId, type SkillId } from '../engine';
 import { hubGames } from './hub';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
@@ -19,28 +19,9 @@ function rexWithBondBuilder(): ChildState {
   return skills.reduce(passCounters, createChildState('rex'));
 }
 
-/** Stages of Rex's skills in a game that are not mastered (what the suggestion counts). */
-function unfinishedIn(s: ChildState, game: GameId): number {
-  return skillsForGrade('K')
-    .filter((d) => d.game === game)
-    .reduce((n, d) => n + d.stages.filter((st) => s.skills[d.id]!.stages[st]!.status !== 'mastered').length, 0);
-}
-
-/**
- * The same, with Flash frame stages mastered (last skill first) until Bond builder has the most
- * unfinished stages, so the test holds whatever the skill list.
- */
+/** The same, after a finished Flash frame session today, so Bond builder (never played) has waited longest. */
 function rexWithBondBuilderSuggested(): ChildState {
-  let s = rexWithBondBuilder();
-  for (const def of [...skillsForGrade('K')].reverse().filter((d) => d.game === 'flash-frame')) {
-    for (const st of [...def.stages].reverse()) {
-      if (unfinishedIn(s, 'flash-frame') < unfinishedIn(s, 'bond-builder')) return s;
-      const sk = s.skills[def.id]!;
-      s = { ...s, skills: { ...s.skills, [def.id]: { ...sk, stages: { ...sk.stages, [st]: { ...sk.stages[st]!, status: 'mastered' } } } } };
-    }
-  }
-  if (unfinishedIn(s, 'flash-frame') >= unfinishedIn(s, 'bond-builder')) throw new Error('cannot give Bond builder the most unfinished stages');
-  return s;
+  return finishSession(rexWithBondBuilder(), 'flash-frame', NOW).state;
 }
 
 describe('the hub', () => {
@@ -54,7 +35,7 @@ describe('the hub', () => {
 
   it('highlights the engine’s suggestion when it is built and unlocked', () => {
     const s = rexWithBondBuilderSuggested();
-    // Bond builder has the most unfinished stages, so the engine suggests it.
+    // Bond builder has gone longest without a session, so the engine suggests it.
     expect(hubGames(s, NOW, ['flash-frame', 'bond-builder']).highlighted).toBe('bond-builder');
   });
 
@@ -95,5 +76,37 @@ describe('a grade 1 child who fails every placement (engine.md, Interpretation 3
     expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
     expect(hubGames(s, NOW, all).games).toEqual(['flash-frame', 'bond-builder']);
     expect(s.skills['k-join-to-5']!.stages.counters!.status).toBe('practice');
+  });
+});
+
+describe('a game open but not shown (still being built) does not pin the highlight (issue #31)', () => {
+  /** A grade 1 child with Flash frame, Bond builder and Make-ten mover open at counters, nothing through a gate, so no check is ever due. */
+  function threeOpen(): ChildState {
+    let s = createChildState('sparkle');
+    for (const def of skillsForGrade('K')) {
+      for (let i = 0; i < 4; i++) {
+        s = recordAnswer(s, { skill: def.id, stage: 'counters', itemKey: 'x', firstTryCorrect: false, kind: 'placement', muted: false, responseMs: 1 }, NOW).state;
+      }
+    }
+    for (const skill of ['k-join-to-5', 'g1-add-across-10'] as const) {
+      const rec = s.skills[skill]!;
+      s = { ...s, skills: { ...s.skills, [skill]: { ...rec, stages: { ...rec.stages, counters: { ...rec.stages.counters!, status: 'practice' } } } } };
+    }
+    return s;
+  }
+
+  it('with Make-ten mover open but not built, the highlight still alternates between the two shown games', () => {
+    let s = threeOpen();
+    expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover']);
+    const shown: GameId[] = ['flash-frame', 'bond-builder'];
+    const seen: (GameId | null)[] = [];
+    for (let day = 0; day < 4; day++) {
+      const now = NOW + day * 86_400_000;
+      const { games, highlighted } = hubGames(s, now, shown);
+      expect(games).toEqual(shown);
+      seen.push(highlighted);
+      s = finishSession(s, highlighted!, now).state;
+    }
+    expect(seen).toEqual(['flash-frame', 'bond-builder', 'flash-frame', 'bond-builder']);
   });
 });

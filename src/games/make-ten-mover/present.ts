@@ -182,20 +182,13 @@ type SubtractFact = Extract<Fact, { kind: 'subtract' }>;
 type ShiftFact = Extract<Fact, { kind: 'shift-ten' }>;
 type SubtractAcrossFact = Extract<Fact, { kind: 'subtract-across' }>;
 type MoverFact = AddFact | NextTenFact | SubtractFact | SubtractAcrossFact | ShiftFact;
-type Shape = 'counters' | 'blank' | 'numerals' | 'missing';
 
-/** Which of the four stages the question is, from how it is shown; null if it is none of them. */
-function shapeOf(q: QuestionSpec): Shape | null {
-  if (q.flashMs !== null) return null;
-  if (q.frame !== null) {
-    if (q.equation !== 'none') return null;
-    return q.showCounters ? 'counters' : 'blank';
-  }
-  if (q.showCounters) return null;
-  return q.equation === 'numerals' ? 'numerals' : q.equation === 'missing-part' ? 'missing' : null;
-}
-
-/** The fact kind each skill asks, and the range of its first number (the total, when subtracting). */
+/**
+ * The fact kind each skill asks, and the range of its first number (the total, when subtracting). The engine's
+ * facts keep to these; they are kept here because the pictures draw more than a skill asks (the make-ten
+ * picture lays out a + b within 20 and within 100 alike, the shift picture any number to 99), so a fact
+ * outside its skill is still refused.
+ */
 const BUILT: Readonly<Record<string, { kind: Fact['kind']; from: number; to: number }>> = {
   'g1-add-across-10': { kind: 'add', from: 2, to: 9 },
   'g1-add-across-10-other-way': { kind: 'add', from: 2, to: 9 },
@@ -229,23 +222,12 @@ const moveWay = (f: AddFact): 'first' | 'second' => (splitOf(f) === 'first' ? 'f
 /** The next ten after n: 70 for 65. */
 const nextTenOf = (n: number) => Math.ceil(n / 10) * 10;
 
-/** The answer parts for each stage. */
-function expectedFor(shape: Shape, f: MoverFact): number[] {
-  if (f.kind === 'next-ten') return [nextTenOf(f.n) - f.n];
-  // The two steps, at every stage, each bond's parts in turn: 40 and 3, then 30 and 13 (issue #49).
-  if (f.kind === 'shift-ten') return shiftParts(f.n).map((p) => p.value);
-  // One answer, the difference; the missing stage asks for the number taken.
-  if (f.kind === 'subtract') return shape === 'missing' ? [f.take] : [f.total - f.take];
-  if (f.kind === 'subtract-across') return shape === 'missing' ? [f.b] : [f.a - f.b];
-  // Five and five: how many are in the two bottom rows, then the total; the missing stage asks b (a + ☐ = sum).
-  if (splitOf(f) === 'fives') return shape === 'counters' ? [f.a - 5 + (f.b - 5), f.a + f.b] : shape === 'missing' ? [f.b] : [f.a + f.b];
-  // How many of the number broken fill the other's ten, then the total; the missing stage asks the number broken.
-  const other = splitOf(f) === 'first';
-  if (shape === 'counters') return [other ? 10 - f.b : 10 - (f.a % 10), f.a + f.b];
-  return shape === 'missing' ? [other ? f.a : f.b] : [f.a + f.b];
-}
-
-/** Whether Make-ten mover can present this question. Anything else is a bug in the plan or the game. */
+/**
+ * Whether Make-ten mover can present this question: its skill's fact, laid out by the game's pictures, at a
+ * stage that does not flash (no Make-ten mover skill has a speed stage). Anything else is a bug in the plan
+ * or the game. The answer parts are the engine's alone (`q.expected`, which the runner marks taps against);
+ * src/games/answers.test.ts holds what the game says and shows to them (one answer rule, issue #69).
+ */
 export function canPresent(q: QuestionSpec): boolean {
   const f = q.fact;
   const built = BUILT[q.skill];
@@ -260,11 +242,9 @@ export function canPresent(q: QuestionSpec): boolean {
   // Subtracting within 100: only a take that crosses a ten, by taking to the ten (owner decisions, issue #12).
   if (f.kind === 'subtract-across' && !isTakeWithin100(f.a, f.b)) return false;
   if (first < built.from || first > built.to || first % 10 === 0) return false;
-  const shape = shapeOf(q);
-  if (shape === null) return false;
+  // Nothing flashes in this game.
+  if (q.stage === 'fast' || q.flashMs !== null) return false;
   if (q.frame !== null && q.frame !== getSkill(q.skill).frame) return false;
-  const expected = expectedFor(shape, f);
-  if (q.expected.length !== expected.length || q.expected.some((v, i) => v !== expected[i])) return false;
   try {
     if (f.kind === 'next-ten') layoutTensAndOnes(f.n, nextTenOf(f.n) - f.n);
     else if (f.kind === 'shift-ten') layoutShiftTen(f.n);
@@ -282,7 +262,6 @@ function assertPlayable(q: QuestionSpec): asserts q is QuestionSpec & { readonly
   if (!canPresent(q)) throw new Error(`Make-ten mover cannot present ${q.skill}/${q.stage} ${q.itemKey}`);
 }
 
-const shape = (q: QuestionSpec): Shape => shapeOf(q)!;
 const SMALL_PAD: Pad = { min: 0, max: 10 };
 const TEEN_PAD: Pad = { min: 0, max: 20 };
 /** The tens pad, 10 to 90: a bond's tens part (shifting a ten), as the tens and ones pad's tens row. */
@@ -294,7 +273,7 @@ export const TENS_PAD: Pad = { min: 10, max: 90, step: 10 };
  * and ones pad for a total above 20.
  */
 export function padFor(q: QuestionSpec, part: number): AnswerPad {
-  const s = shapeOf(q);
+  const s = q.stage;
   const f = q.fact;
   if (f.kind === 'next-ten' || f.kind === 'subtract') return SMALL_PAD;
   // A tens part on the tens pad; the ones on 0 to 10, and after the shift, the ones with a ten (a teen) on 0 to 20.
@@ -318,7 +297,7 @@ const placeOf = (p: AnswerPad): Pad => (p === TENS_ONES ? TEEN_PAD : p);
  * first part after the shift when shifting a ten.
  */
 export const partSteps: PartSteps = (q, part) => {
-  if (shapeOf(q) !== 'counters') return [];
+  if (q.stage !== 'counters') return [];
   const f = q.fact;
   // Shifting a ten: the ten moves before the first part of the second step.
   if (f.kind === 'shift-ten') return part === shiftStepTwo(f.n) ? HOLD_THEN_MOVE : [];
@@ -337,8 +316,8 @@ const shiftStepTwo = (n: number) => shiftParts(n).findIndex((p) => p.step === 1)
 export const presentSteps: PresentSteps = (q) => {
   const f = q.fact;
   // Within 100: the tap, then the ones, the ten coming down and the rest of the take, each moving as one.
-  if (f.kind === 'subtract-across' && shapeOf(q) === 'counters') return [{ kind: 'tap' }, ...layoutTakeWithin100(f.a, f.b).groups.flatMap(() => HOLD_THEN_MOVE)];
-  if (f.kind !== 'subtract' || shapeOf(q) !== 'counters') return [];
+  if (f.kind === 'subtract-across' && q.stage === 'counters') return [{ kind: 'tap' }, ...layoutTakeWithin100(f.a, f.b).groups.flatMap(() => HOLD_THEN_MOVE)];
+  if (f.kind !== 'subtract' || q.stage !== 'counters') return [];
   const moves = layoutTakeAcrossTen(f.total, f.take, f.method).groups.flatMap(() => HOLD_THEN_MOVE);
   return [{ kind: 'tap' }, ...moves];
 };
@@ -399,7 +378,7 @@ function addWork(q: QuestionSpec, f: AddFact, asked: 'sum' | 'broken' | null, ce
   const { toTen, rest, nextTen } = layoutMakeTen(a, b, way);
   const [filled, broken] = way === 'first' ? [b, a] : [a, b];
   return {
-    bond: { total: asked === 'broken' ? BOND_UNKNOWN : bondNum(broken), parts: [bondNum(toTen), bondNum(rest)], labels: !celebrating && shape(q) === 'missing' ? 'parts' : 'none' },
+    bond: { total: asked === 'broken' ? BOND_UNKNOWN : bondNum(broken), parts: [bondNum(toTen), bondNum(rest)], labels: !celebrating && q.stage === 'missing' ? 'parts' : 'none' },
     steps: [
       [num(filled), plus, num(toTen), eq, num(nextTen)],
       [num(nextTen), plus, num(rest), eq, asked === 'sum' ? box : num(a + b)],
@@ -429,7 +408,7 @@ function presentPhase(state: RunnerState): Presentation {
 function fivesWork(q: QuestionSpec, f: AddFact, asked: 'sum' | 'b' | null, celebrating = false): Work {
   const { a, b } = f;
   const left = a - 5 + (b - 5);
-  const labels = !celebrating && shape(q) === 'missing' ? 'parts' : 'none';
+  const labels = !celebrating && q.stage === 'missing' ? 'parts' : 'none';
   return {
     bond: { total: bondNum(a), parts: [bondNum(5), bondNum(a - 5)], labels },
     secondBond: { total: asked === 'b' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(5), bondNum(b - 5)], labels },
@@ -452,7 +431,7 @@ function presentFives(state: RunnerState, q: QuestionSpec, f: AddFact): Presenta
   const layout = layoutFiveAndFive(a, b);
   const { left } = layout;
   const sum = a + b;
-  const s = shape(q);
+  const s = q.stage;
   const picture = (st: FiveAndFiveState): Picture => ({ kind: 'five-and-five', layout, state: st });
   const before = picture({ kind: 'before', bottom: false });
   const made = picture({ kind: 'made' });
@@ -537,7 +516,7 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
   const { toTen, rest, nextTen } = layout;
   const [filled, broken] = way === 'first' ? [b, a] : [a, b];
   const sum = a + b;
-  const s = shape(q);
+  const s = q.stage;
   const picture = (state: MakeTenState): Picture => ({ kind: 'make-ten', layout, state });
   const before = picture({ kind: 'before', more: false });
   const made = picture({ kind: 'made' });
@@ -628,7 +607,7 @@ function presentNextTen(state: RunnerState, q: QuestionSpec, f: NextTenFact): Pr
   const { n } = f;
   const target = nextTenOf(n);
   const more = target - n;
-  const s = shape(q);
+  const s = q.stage;
   const tens = (layout: TensAndOnesLayout, counters: 'shown' | 'hidden' = 'shown'): Picture => ({ kind: 'tens-and-ones', layout, counters });
   /** As asked: 65 as tens and ones, or (blank) the empty working frame alone. */
   const own: Picture | null = s === 'counters' ? tens(layoutTensAndOnes(n)) : s === 'blank' ? tens(layoutTensAndOnes(n), 'hidden') : null;
@@ -681,17 +660,16 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
   const { total, take, method } = f;
   const layout = layoutTakeAcrossTen(total, take, method);
   const left = layout.difference;
-  const s = shape(q);
+  const s = q.stage;
   const picture = (state: TakeAcrossTenState, tap = false): Picture => ({ kind: 'take-across-ten', layout, state, tap });
   const missingPart = method === 'missing-part';
-  const s0 = shape(q);
   /** What the question asks for: the difference, or (the missing stage) the number taken. */
-  const asksTake = s0 === 'missing';
+  const asksTake = s === 'missing';
   /**
    * Whether the equation labels the total (the missing stage, and the missing part's numerals stage):
    * then the bond with it labels only its parts, so "total" is labelled once (owner decision, 2026-11-11).
    */
-  const equationTotal = asksTake || (s0 === 'numerals' && missingPart);
+  const equationTotal = asksTake || (s === 'numerals' && missingPart);
   /**
    * The method's work, drawn in the picture (rules R56 to R59, R76 to R79): take to
    * ten, the bond of the number taken (6 as 4 and 2) and 14 − 4 = 10, 10 − 2 = 8;
@@ -819,7 +797,7 @@ function presentShift(state: RunnerState, q: QuestionSpec, f: ShiftFact): Presen
   const { n } = f;
   const ones = n % 10;
   const tens = n - ones;
-  const s = shape(q);
+  const s = q.stage;
   const parts = shiftParts(n);
   const layout = layoutShiftTen(n);
   const picture = (st: ShiftTenState, counters: 'shown' | 'hidden' = 'shown'): Picture => ({ kind: 'shift-ten', layout, state: st, counters });
@@ -943,7 +921,7 @@ function takeWork(q: QuestionSpec, f: SubtractAcrossFact, asked: 'difference' | 
   const { a, b } = f;
   const { ones, second, ten, difference } = layoutTakeWithin100(a, b);
   return {
-    bond: { total: asked === 'taken' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(ones), bondNum(second)], labels: !celebrating && shape(q) === 'missing' ? 'parts' : 'none' },
+    bond: { total: asked === 'taken' ? BOND_UNKNOWN : bondNum(b), parts: [bondNum(ones), bondNum(second)], labels: !celebrating && q.stage === 'missing' ? 'parts' : 'none' },
     steps: [
       [num(a), minus, num(ones), eq, num(ten)],
       [num(ten), minus, num(second), eq, asked === 'difference' ? box : num(difference)],
@@ -962,7 +940,7 @@ function presentSubtractAcross(state: RunnerState, q: QuestionSpec, f: SubtractA
   const { a, b } = f;
   const layout = layoutTakeWithin100(a, b);
   const { ones, second, ten, difference: left } = layout;
-  const s = shape(q);
+  const s = q.stage;
   const picture = (st: TakeWithin100State, tap = false): Picture => ({ kind: 'take-within-100', layout, state: st, tap });
   const model = picture({ kind: 'uncovered' });
   const asksTake = s === 'missing';

@@ -111,12 +111,10 @@ describe('shifting a ten: what can be presented', () => {
     for (const stage of getSkill(SKILL).stages) for (const f of factsForSkill(SKILL)) expect(canPresent(buildQuestion({ skill: SKILL, stage, fact: f, flashMs: 3000 })), `${stage} ${f.kind}`).toBe(true);
   });
 
-  it('nothing outside 21 to 49, a multiple of ten, or answers that are not the parts', () => {
+  // The answer parts are the engine's alone (one answer rule, issue #69): answers.test.ts holds the game to them.
+  it('nothing outside 21 to 49, a multiple of ten, or another skill', () => {
     expect(canPresent(shift(53))).toBe(false);
     expect(canPresent({ ...shift(43), fact: { kind: 'shift-ten', n: 40 }, itemKey: 'shift-ten:40', expected: values(40) })).toBe(false);
-    // The two-answer form of part A is no longer asked.
-    expect(canPresent({ ...shift(43), expected: [3, 13] })).toBe(false);
-    expect(canPresent({ ...shift(43), expected: values(43).slice(1) })).toBe(false);
     expect(canPresent({ ...shift(43), skill: 'g1-next-ten' })).toBe(false);
   });
 

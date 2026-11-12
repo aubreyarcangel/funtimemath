@@ -303,16 +303,14 @@ describe('Subtracting across 10: the same place for everything, and what it can 
     }
   });
 
-  it('nothing else: a wrong answer key, a fact under another skill, a flash, a frame the skill does not use', () => {
-    expect(canPresent({ ...sub(14, 6, 'take-to-ten'), expected: [6] })).toBe(false);
-    expect(canPresent({ ...sub(14, 6, 'take-to-ten', 'missing'), expected: [8] })).toBe(false);
-    expect(canPresent({ ...sub(14, 6, 'take-to-ten'), expected: [8, 8] })).toBe(false);
+  // The answer key is the engine's alone (one answer rule, issue #69): answers.test.ts holds the game to it.
+  it('nothing else: a fact under another skill, a flash, a frame the skill does not use', () => {
     expect(canPresent({ ...sub(14, 6, 'take-to-ten'), skill: 'g1-add-across-10' })).toBe(false);
     expect(canPresent({ ...sub(14, 6, 'take-to-ten'), flashMs: 1000 })).toBe(false);
     expect(canPresent({ ...sub(14, 6, 'take-to-ten'), frame: 'ten-frame' })).toBe(false);
     // Not across 10: 14 − 4 leaves 10.
     expect(canPresent({ ...sub(14, 6, 'take-to-ten'), fact: { kind: 'subtract', total: 14, take: 4, method: 'take-to-ten' }, expected: [10] })).toBe(false);
-    expect(() => present(runner({ ...sub(14, 6, 'missing-part'), expected: [6] }))).toThrow();
+    expect(() => present(runner({ ...sub(14, 6, 'missing-part'), flashMs: 1000 }))).toThrow();
   });
 });
 

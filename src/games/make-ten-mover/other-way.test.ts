@@ -279,7 +279,8 @@ describe('the other way: what it can present', () => {
     expect(other(9, 5).expected).toEqual([5, 14]);
   });
 
-  it('nothing else: not one way\'s fact under the other\'s name, not a double, not a wrong answer key', () => {
+  // The answer key is the engine's alone (one answer rule, issue #69): answers.test.ts holds the game to it.
+  it('nothing else: not one way\'s fact under the other\'s name, not a double, not a flash', () => {
     expect(canPresent({ ...first(9, 6), skill: SKILL })).toBe(false);
     expect(canPresent({ ...other(9, 6), skill: 'g1-add-across-10' })).toBe(false);
     expect(canPresent({ ...other(9, 6), fact: { kind: 'add', a: 7, b: 7, split: 'first' }, expected: [3, 14] })).toBe(false);
@@ -291,8 +292,6 @@ describe('the other way: what it can present', () => {
         expect(canPresent({ ...q, skill: SKILL, itemKey: `add:${a}+${b}:split-first`, fact: { kind: 'add', a, b, split: 'first' }, expected }), `${a} + ${b} ${stage}`).toBe(false);
       }
     }
-    expect(canPresent({ ...other(9, 6), expected: [1, 15] })).toBe(false);
-    expect(canPresent({ ...other(9, 6, 'missing'), expected: [6] })).toBe(false);
     expect(canPresent({ ...other(9, 6), flashMs: 1000 })).toBe(false);
   });
 });

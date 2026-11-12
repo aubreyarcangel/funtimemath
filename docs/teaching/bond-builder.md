@@ -76,6 +76,7 @@ Deliberate differences, **owner agreed, 2026-11-11**:
 
 Differences not yet agreed (judgement, for the owner):
 
+- **A numerals-only game of part, part, total: parked, not built** (owner decision, 2026-11-12; his Numskill stills, OG `numskill-1-one-set.webp`, `numskill-2-three-sets.png`, `numskill-3-two-sets-filled.png`). No objects: six numeral tiles are placed in sets of three boxes, and in both filled sets the third number is the sum of the first two (2, 5, 7 and 2, 7, 9). Nothing here asks the child to pick which numbers go together. Only the stills exist, so what he asks of the child in it cannot be read (rules Q20).
 - **The joins as their own skills.** His material gives the order (inferred) but no split into skills; we made the total-from-parts form a skill of its own in each range so it gets the whole counters-to-missing path before the split.
 - **A missing-part equation is labelled under its numbers**, not drawn as a bond beside it. R55 says to label the bond; we label the equation's numbers so the missing stage stays an equation.
 - **The blank stage shows the bond with no numbers**, so the numbers stay only spoken (the voice gate).
@@ -100,7 +101,7 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | --- | --- | --- |
 | Number ranges within the grade caps; speed only within 5 (K) and 10 (grade 1) | CCSS K.OA.5, 1.OA.6, 2.OA.2 | **secondary summary** |
 | Stages fade from counters to blank frame to numerals to a missing part | Concreteness fading, Fyfe et al. 2014 | **abstract only** |
-| No decoration or animation on the question | Hirsh-Pasek et al. 2015; Meyer et al. 2021 | **abstract only** / **snippet only** |
+| The question screen shows the child's world behind the picture, still and softened under a wash (owner's decision, 2026-11-12, [app.md](../app.md) Interpretation 56). **His material is silent on backgrounds and decoration** (what it says is about what counters look like: [fidelity record](../fidelity/README.md) section 17). The picture and the maths stay plain and nothing on the question screen moves but the group being carried. The earlier line "No decoration or animation on the question" is kept only for the picture | Owner decision; for the plain picture, Hirsh-Pasek et al. 2015 and Meyer et al. 2021 | **judgement** (the owner's); **abstract only** / **snippet only** |
 | Delayed checks on later days | Spacing meta-analysis (g = 0.28, 27 studies) | **snippet only**; age range not seen |
 | Part-part-total in structured rows; groups, not ones; predict, then check | A practitioner's public teaching (design.md §8), read only to inform sequencing | **judgement** |
 | Predict, then check, at age 5 | No source found. Whether it works for a five-year-old is unproven; it has not been watched in this game | **judgement** |

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// Rule book (docs/teaching/rules.md), held in this file: R45: one colour for every ten, another for every one, the same everywhere.
 import { describe, expect, it } from 'vitest';
 import { layoutFrame } from './layout';
 import { ONES_COLOUR, TENS_COLOUR, renderFrames } from './render';

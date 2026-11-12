@@ -69,7 +69,7 @@ Differences not yet agreed (judgement, for the owner):
 Not built yet (open, not agreed differences):
 
 - **"How many more make 40?" after a quantity past 20.** His demonstration asks it ("how many more do you need to make? 70?", as the captions have it, said of 63). Not decided by the owner; left out of the first slice of quantities to 100 (below).
-- **Comparing two quantities side by side** (R15, R48, R90, R97).
+- **Comparing two quantities side by side** is built, as [Match maker](match-maker.md) (issue #14); Flash frame itself still shows one quantity at a time.
 - **Showing the picture again on request** (R117): a first miss shows the model and lets it stay, but the child cannot ask for the flash again.
 - **A teen's go-to bond as expanded form** (R61), said as a bond.
 - **"Show me" and "How do you know?"** (R17, R18).
@@ -120,7 +120,7 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | --- | --- | --- |
 | Number ranges within the grade caps; speed only within 5 (K) and 10 (grade 1) | CCSS K.OA.5, 1.OA.6, 2.OA.2 | **secondary summary** |
 | Stages fade from counters to blank frame to numerals | Concreteness fading, Fyfe et al. 2014 | **abstract only** |
-| No decoration or animation on the question | Hirsh-Pasek et al. 2015; Meyer et al. 2021 | **abstract only** / **snippet only** |
+| The question screen shows the child's world behind the picture, still and softened under a wash (owner's decision, 2026-11-12, [app.md](../app.md) Interpretation 56). **His material is silent on backgrounds and decoration** (what it says is about what counters look like: [fidelity record](../fidelity/README.md) section 17). The picture and the maths stay plain and nothing on the question screen moves but the group being carried. The earlier line "No decoration or animation on the question" is kept only for the picture | Owner decision; for the plain picture, Hirsh-Pasek et al. 2015 and Meyer et al. 2021 | **judgement** (the owner's); **abstract only** / **snippet only** |
 | Delayed checks on later days | Spacing meta-analysis (g = 0.28, 27 studies) | **snippet only**; age range not seen |
 | Ten frames in rows, anchor at 5 then 10, "how many" tied to "how many more", groups not ones; every line's wording | His teaching, as the rule book records it (rules R1, R2, R5, R38 to R47) | **full text read** (rules.md) |
 | Flash durations from 3 s toward 0.5 s, and how they step | His material gives only 1 s and 0.5 s for teens by the end of kindergarten (R116); the 3 s start and the steps are ours | **judgement** |

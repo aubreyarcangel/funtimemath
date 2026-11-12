@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R36, R70: predict first: "What goes with 8 to make 10?" is asked before anything moves.
 import { describe, expect, it } from 'vitest';
 import { buildQuestion, factsForSkill, type AnswerKind, type Fact, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// Rule book (docs/teaching/rules.md), held in this file: R34, R44: a group moves as one: one lift, one timing.
 import { describe, expect, it } from 'vitest';
 import { factsForSkill, type Fact } from '../engine';
 import { layoutMakeTen } from './make-ten';

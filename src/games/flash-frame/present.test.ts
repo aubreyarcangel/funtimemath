@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R35: visualise (the blank stage), then check against the real picture; R117: after a first miss the picture comes back and stays.
 import { describe, expect, it } from 'vitest';
 import type { AnswerKind, PlanStep, QuestionSpec } from '../../engine';
 import { layoutFrame } from '../../pictures';

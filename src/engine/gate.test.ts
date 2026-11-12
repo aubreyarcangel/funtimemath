@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R24, R134: numerals are not offered until the counters stage has passed ("order rule"); R30: a second miss drops the item one stage, not the skill; R119, R120, R144: response time is recorded but changes nothing else.
 import { describe, expect, it } from 'vitest';
 import { factsForSkill, factKey } from './items';
 import { unlockedGames } from './plan';

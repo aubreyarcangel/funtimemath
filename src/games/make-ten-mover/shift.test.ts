@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// Rule book (docs/teaching/rules.md), held in this file: R20: the celebration says "is the same as".
 /**
  * Shifting a ten in Make-ten mover (issue #11 part A; docs/teaching/make-ten-mover.md):
  * "43 is 40 and ?" (3, on 0 to 10), then "Shift a ten. 43 is 30 and ?" (13, on 0 to 20),

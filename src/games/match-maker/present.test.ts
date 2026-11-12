@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R48: both numbers stay in view; R97: the words more and fewer are asked.
 import { describe, expect, it } from 'vitest';
 import { COMPARE_CHOICE, buildQuestion, factsForSkill, type AnswerKind, type CompareAsk, type PlanStep, type QuestionSpec, type SkillId } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';

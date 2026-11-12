@@ -139,6 +139,9 @@ describe('the comparing picture: each number one strip, a gap after five, one st
     expect(outline('top').top - y1).toBeLessThanOrEqual(12);
     expect(y2).toBeGreaterThan(outline('bottom').bottom);
     expect(y2 - outline('bottom').bottom).toBeLessThanOrEqual(12);
+    // Inside the picture, so it is never clipped.
+    expect(y1).toBeGreaterThanOrEqual(0);
+    expect(y2).toBeLessThanOrEqual(COMPARE_GEOMETRY['two-ten-frames'].height);
     expect(ten.getAttribute('stroke')).toBe(FRAME_LINE);
     expect(ten.getAttribute('stroke-linecap')).toBe('butt');
     expect(ten.getAttribute('stroke-dasharray')).toMatch(/^\d/);

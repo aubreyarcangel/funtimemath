@@ -43,8 +43,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
 /** Left and right of the boards. */
 const PAD_X = 6;
-/** Above and below the boards: room for the line at ten, which runs a little past them. */
-const PAD_Y = 18;
+/** Above and below the boards; a strip of 20 has more, room for its line at ten, which runs a little past them. */
+const PAD_Y: Readonly<Record<number, number>> = { 5: 6, 10: 6, 20: 18 };
 /** Extra space at five, beyond the 16 between two neighbouring wells. */
 const FIVE_EXTRA = 14;
 /** Extra space at ten, in a strip of 20: more than at five, so the tens read as tens. */
@@ -78,9 +78,12 @@ function boxX(i: number): number {
 function geometry(kind: PictureKind) {
   const n = BOXES[kind];
   const gap = STRIP_GAP[n]!;
+  const padY = PAD_Y[n]!;
   return {
     width: boxX(n - 1) + CELL + PAD_X,
-    height: 2 * PAD_Y + 2 * CELL + gap,
+    height: 2 * padY + 2 * CELL + gap,
+    /** The top strip's board's top edge. */
+    padY,
     /** From a box in the top strip to the one straight beneath it. */
     rowStep: CELL + gap,
     /** Board edge to board edge between the two strips. */
@@ -158,8 +161,8 @@ export function renderCompare(doc: Document, layout: CompareLayout, options: Com
   const svg = el(doc, 'svg', { viewBox: `0 0 ${g.width} ${g.height}`, role: 'img', class: 'frames compare' });
   svg.setAttribute('aria-hidden', 'true');
   const rows = [
-    { name: 'top' as const, y: PAD_Y, strip: layout.top },
-    { name: 'bottom' as const, y: PAD_Y + g.rowStep, strip: layout.bottom },
+    { name: 'top' as const, y: g.padY, strip: layout.top },
+    { name: 'bottom' as const, y: g.padY + g.rowStep, strip: layout.bottom },
   ];
   /** A strip of 20 is drawn at about half the scale of a strip of 10, so its marks are drawn heavier to stay as visible. */
   const heavier = layout.boxes === 20 ? 1.6 : 1;

@@ -10,10 +10,13 @@ export type TokenLabel = 'part' | 'total';
 
 /** One piece of written maths. */
 export type Token =
-  /** `was`: the number this one was written over, shown small and crossed out above it (shifting a ten). */
-  | { readonly kind: 'num'; readonly value: number; readonly label?: TokenLabel; readonly was?: number }
+  /**
+   * `was`: the number this one was written over, shown small and crossed out above it (shifting a ten);
+   * null keeps that room, empty, so the panel is the same size before anything is written over.
+   */
+  | { readonly kind: 'num'; readonly value: number; readonly label?: TokenLabel; readonly was?: number | null }
   | { readonly kind: 'op'; readonly text: '+' | '−' | '=' }
-  | { readonly kind: 'box'; readonly label?: TokenLabel; readonly was?: number }
+  | { readonly kind: 'box'; readonly label?: TokenLabel; readonly was?: number | null }
   /** "and how many more make": an arrow to the target. */
   | { readonly kind: 'to' };
 
@@ -74,8 +77,9 @@ export interface Decor {
 }
 
 /** A number written over: small and crossed out above the token, for the eye only. */
-function wasOf(doc: Document, was: number | undefined): HTMLElement | null {
-  return was === undefined ? null : h(doc, 'span', { class: 'was', 'aria-hidden': 'true' }, String(was));
+function wasOf(doc: Document, was: number | null | undefined): HTMLElement | null {
+  if (was === undefined) return null;
+  return was === null ? h(doc, 'span', { class: 'was room', 'aria-hidden': 'true' }) : h(doc, 'span', { class: 'was', 'aria-hidden': 'true' }, String(was));
 }
 
 export function renderToken(doc: Document, t: Token): HTMLElement {

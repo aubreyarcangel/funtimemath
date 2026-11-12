@@ -5,6 +5,9 @@
  * asked as a missing part (rules R8, R19, R85). The ten is written over in place
  * (owner decision, 2026-11-12, option A).
  */
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildQuestion, factsForSkill, getSkill, type AnswerKind, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
@@ -26,7 +29,7 @@ const moved: RunnerEvent = { type: 'presented', now: T0 + 2 };
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
 const pic = (p: Presentation) => (p.picture?.kind === 'shift-ten' ? { state: p.picture.state.kind, counters: p.picture.counters, total: p.picture.layout.total } : p.picture);
 const tokens = (p: Presentation) =>
-  p.numerals?.map((t) => (t.kind === 'num' ? `${t.was !== undefined ? `(${t.was})` : ''}${t.value}` : t.kind === 'op' ? t.text : t.kind === 'box' ? `${t.was !== undefined ? `(${t.was})` : ''}☐` : '→')).join(' ') ?? null;
+  p.numerals?.map((t) => (t.kind === 'num' ? `${t.was != null ? `(${t.was})` : ''}${t.value}` : t.kind === 'op' ? t.text : t.kind === 'box' ? `${t.was != null ? `(${t.was})` : ''}☐` : '→')).join(' ') ?? null;
 const render = (s: RunnerState) => renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
 
 describe('shifting a ten: what can be presented', () => {
@@ -162,6 +165,29 @@ describe('shifting a ten: the missing stage, numerals only', () => {
   });
 });
 
+describe('shifting a ten, missing stage: the panel is the same in both steps', () => {
+  it('both steps\' equations have the same tokens, the written-over room kept (empty) from the first step', () => {
+    const shape = (el: Element) => [...el.querySelectorAll('.numerals > .tok')].map((t) => `${t.className}|${t.querySelector('.was') ? 'was' : ''}`);
+    for (const n of [21, 43, 49]) {
+      const first = render(runner(shift(n, 'missing')));
+      const second = render(drive(runner(shift(n, 'missing')), [tap(n % 10)]));
+      expect(shape(first), String(n)).toEqual(shape(second));
+      expect(first.querySelectorAll('.numerals .tok.has-was'), String(n)).toHaveLength(2);
+      expect([...first.querySelectorAll('.numerals .was')].map((w) => [w.className, w.textContent]), String(n)).toEqual([
+        ['was room', ''],
+        ['was room', ''],
+      ]);
+      expect(second.querySelectorAll('.numerals .was.room'), String(n)).toHaveLength(0);
+    }
+  });
+
+  it('the stylesheet hides the kept room and gives the panel its room above whenever a token has it', () => {
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
+    expect(css).toMatch(/\.numerals:has\(\.tok\.has-was\) \{ padding-top: 0\.5em; font-variant-numeric: tabular-nums; \}/);
+    expect(css).toMatch(/\.tok \.was\.room \{ visibility: hidden; \}/);
+  });
+});
+
 describe('shifting a ten: the page holds no answer before it is given', () => {
   /** Every number written in the page as text or in an aria-label (not drawing coordinates). */
   const written = (el: Element) =>
@@ -186,5 +212,53 @@ describe('shifting a ten: the page holds no answer before it is given', () => {
         expect(written(second), `${n}`).not.toContain(String(ones + 10));
       }
     });
+  }
+});
+
+describe('shifting a ten: with every number written masked, the page is the same for every fact', () => {
+  /**
+   * The whole page as markup, every digit in its text and its labels masked: what is left is everything a
+   * question shows that is not a written number. It must be the same for every fact at the blank, numerals
+   * and missing stages, as first asked, after a right first step, and after an unhelped miss on either step
+   * (a delayed check): a picture, a model, a moved ten or a number's length would differ between facts.
+   */
+  const masked = (el: Element) => {
+    const copy = el.cloneNode(true) as Element;
+    const walk = (n: Node) => {
+      if (n.nodeType === 3) n.textContent = (n.textContent ?? '').replace(/\d+/g, '#');
+      else if (n.nodeType === 1) {
+        const e = n as Element;
+        const label = e.getAttribute('aria-label');
+        if (label !== null) e.setAttribute('aria-label', label.replace(/\d+/g, '#'));
+        e.childNodes.forEach(walk);
+      }
+    };
+    walk(copy);
+    return copy.outerHTML;
+  };
+  const facts = factsForSkill(SKILL).map((f) => (f.kind === 'shift-ten' ? f.n : NaN));
+  type When = 'asked' | 'second step' | 'first step missed' | 'second step missed';
+  const at = (n: number, stage: Stage, when: When): RunnerState => {
+    const ones = n % 10;
+    const off = ones === 9 ? 8 : ones + 1;
+    const kind: AnswerKind = when.endsWith('missed') ? 'check' : 'practice';
+    const events: RunnerEvent[] = when === 'asked' ? [] : when === 'second step' ? [tap(ones)] : when === 'first step missed' ? [tap(off)] : [tap(ones), tap(off + 10)];
+    return drive(runner(shift(n, stage), kind), events);
+  };
+
+  for (const stage of ['blank', 'numerals', 'missing'] as const) {
+    for (const when of ['asked', 'second step', 'first step missed', 'second step missed'] as const) {
+      it(`${stage}, ${when}`, () => {
+        const pages = facts.map((n) => masked(render(at(n, stage, when))));
+        for (const [i, page] of pages.entries()) expect(page, String(facts[i])).toBe(pages[0]);
+        if (when.endsWith('missed')) {
+          // "Next one.", and the page as it was asked at that step: no model, nothing moved.
+          const said = present(at(43, stage, when)).prompt;
+          expect(said ? utteranceText(said) : null).toBe('Next one.');
+          const asked = when === 'first step missed' ? at(43, stage, 'asked') : at(43, stage, 'second step');
+          expect(masked(render(at(43, stage, when))).replace(/<div class="pad[\s\S]*$/, '')).toBe(masked(render(asked)).replace(/<div class="pad[\s\S]*$/, ''));
+        }
+      });
+    }
   }
 });

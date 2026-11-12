@@ -284,9 +284,16 @@ export function padFor(q: QuestionSpec, part: number): AnswerPad {
 /** The place a pad takes: the tens and ones pad takes the 0 to 20 pad's exactly. */
 const placeOf = (p: AnswerPad): Pad => (p === TENS_ONES ? TEEN_PAD : p);
 
-/** Make-ten mover's steps between parts: when adding at the counters stage, the group moves before the total is asked. */
-export const partSteps: PartSteps = (q, part) =>
-  (q.fact.kind === 'add' || q.fact.kind === 'add-across' || q.fact.kind === 'shift-ten') && (q.fact.kind === 'shift-ten' || splitOf(q.fact) !== 'fives') && shapeOf(q) === 'counters' && part === 1 ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : [];
+/**
+ * Make-ten mover's steps between parts, at the counters stage only: a group moves before the second part is
+ * asked when adding by making ten (not five and five, where nothing moves) and when shifting a ten.
+ */
+export const partSteps: PartSteps = (q, part) => {
+  if (shapeOf(q) !== 'counters' || part !== 1) return [];
+  const f = q.fact;
+  const adding = (f.kind === 'add' || f.kind === 'add-across') && splitOf(f) !== 'fives';
+  return adding || f.kind === 'shift-ten' ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : [];
+};
 
 /**
  * Make-ten mover's steps before a question: when subtracting at the counters
@@ -783,7 +790,14 @@ function presentShift(state: RunnerState, q: QuestionSpec, f: ShiftFact): Presen
     ...EMPTY,
     picture: s === 'counters' ? model(part) : s === 'blank' ? picture(part === 0 ? { kind: 'before' } : { kind: 'shifted' }, 'hidden') : null,
     shiftBond: s !== 'numerals' ? null : part === 0 ? { total: n, tens, ones: BOND_UNKNOWN } : { total: n, tens: tens - 10, ones: BOND_UNKNOWN, was: { tens, ones } },
-    numerals: s !== 'missing' ? null : part === 0 ? [num(n), eq, num(tens), plus, box] : [num(n), eq, { kind: 'num', value: tens - 10, was: tens }, plus, { kind: 'box', was: ones }],
+    // The missing stage keeps the room for the written-over numbers from the first step (`was: null`), so the
+    // panel is the same size in both steps.
+    numerals:
+      s !== 'missing'
+        ? null
+        : part === 0
+          ? [num(n), eq, { kind: 'num', value: tens, was: null }, plus, { kind: 'box', was: null }]
+          : [num(n), eq, { kind: 'num', value: tens - 10, was: tens }, plus, { kind: 'box', was: ones }],
   });
   /** The question for step `part`, as first asked. */
   const ask = (part: number): Utterance => {

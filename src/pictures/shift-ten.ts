@@ -17,14 +17,14 @@
  * Nothing here writes a number the question asks for: the crossed-out numbers
  * are the ones the child has already been told or has already answered.
  */
-import { drawBond, bondLabel, type BondCell } from './bond';
+import { UNKNOWN_COLOUR, drawBond, bondLabel, type BondCell } from './bond';
 import { TENS_COLOUR, board, counter, well, type RenderOptions } from './render';
 import { layoutTensAndOnes, type TensAndOnesLayout } from './tens-and-ones';
-import { TENS_AND_ONES_GEOMETRY, renderTensAndOnes } from './tens-and-ones-render';
+import { TENS_AND_ONES_GEOMETRY, renderTensAndOnes, smallTenX } from './tens-and-ones-render';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** The cross-out lines and the shift arrow: the app's pop colour, as a written unknown. */
-export const SHIFT_ARROW_COLOUR = '#e0457b';
+export const SHIFT_ARROW_COLOUR = UNKNOWN_COLOUR;
 /** A crossed-out number: quieter than the ink, still clear. */
 const WAS_COLOUR = '#6b7590';
 
@@ -40,13 +40,18 @@ export interface ShiftTenLayout {
   readonly ones: number;
   /** The picture before the shift. */
   readonly base: TensAndOnesLayout;
+  /** The ten that shifts: the last small ten of the row, where it stands and at what scale. */
+  readonly last: { readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly scale: number };
 }
 
 /** n as tens and ones, for a shift: a ten must be left after the shift, and there must be ones for it to join. */
 export function layoutShiftTen(total: number): ShiftTenLayout {
   if (!Number.isInteger(total) || total < 21 || total > 99 || total % 10 === 0) throw new RangeError(`cannot shift a ten in ${total}`);
   const base = layoutTensAndOnes(total);
-  return { total, tens: base.tens, ones: base.ones, base };
+  const { working, row, smallScale } = TENS_AND_ONES_GEOMETRY;
+  // The row starts at the working frame's left edge and stands its gap above it (tens-and-ones-render.ts).
+  const last = { x: working.x + smallTenX(base.tens - 1), y: working.y - row.gap - row.height, width: working.width * smallScale, height: working.height * smallScale, scale: smallScale };
+  return { total, tens: base.tens, ones: base.ones, base, last };
 }
 
 export type ShiftTenState =
@@ -75,10 +80,7 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
   const group = svg.querySelector('[data-counters]')!;
   const row = group.querySelectorAll('[data-small-ten]');
   const last = row[row.length - 1]!;
-  const m = /translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)/.exec(last.getAttribute('transform') ?? '');
-  const [fx, fy, s] = m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 1];
-  const fw = 5 * CELL * s;
-  const fh = 2 * CELL * s;
+  const { x: fx, y: fy, width: fw, height: fh, scale: s } = layout.last;
 
   // Crossed out where it was, and drawn again in its new place (rules R49).
   last.setAttribute('data-crossed', '');
@@ -113,7 +115,9 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
   if (options.state.kind === 'moving') {
     moved.setAttribute('class', 'moving');
     moved.setAttribute('style', `--move-ms: ${options.state.ms}ms; --lift: ${LIFT}px`);
-    ten.setAttribute('style', `--dx: ${Math.round(fx - MOVED_X)}px; --dy: ${Math.round(fy - working.y)}px`);
+    // It starts as the small ten, where and as small as it stands, and grows to full size as it lands:
+    // scaled from its own top-left corner, as subtracting within 100's ten comes down (take-within-100-render.ts).
+    ten.setAttribute('style', `--dx: ${fx - MOVED_X}px; --dy: ${fy - working.y}px; --s: ${s}; transform-origin: ${MOVED_X}px ${working.y}px`);
   }
   moved.appendChild(ten);
   group.appendChild(moved);

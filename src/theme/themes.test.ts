@@ -36,16 +36,22 @@ describe('the documented skill count', () => {
       expect(Number(perWorld)).toBe(creatures);
       expect(WORDS.indexOf(first!)).toBe(extra);
     } else {
-      // Past twice the roster the deal goes round a third time: the whole roster again, then the first ones once more.
-      const said = /there are (\d+) skills .*?each world has (\d+) mastery creatures, dealt in order, so the 13th to (\d+)(?:st|nd|rd|th) skills mastered bring all (\w+) creatures again, and the (\d+)(?:st|nd|rd|th)(?: to (\d+)(?:st|nd|rd|th))? the first (\w+)? ?(?:one|ones) a third time/.exec(app);
+      // Past twice the roster the deal goes round a third time: the whole roster again, then the first ones once
+      // more, as many as the skills past twice the roster ("the 25th the first one", "the 25th to 26th the first
+      // two ones").
+      const said = /there are (\d+) skills .*?each world has (\d+) mastery creatures, dealt in order, so the 13th to (\d+)(?:st|nd|rd|th) skills mastered bring all (\w+) creatures again, and the (\d+)(?:st|nd|rd|th)(?: to (\d+)(?:st|nd|rd|th))? the first (?:(\w+) ones|one) a third time/.exec(app);
       expect(said, 'the Rewards rule in docs/app.md').not.toBeNull();
-      const [, skills, perWorld, second, all, from, to] = said!;
+      const [, skills, perWorld, second, all, from, to, howMany] = said!;
+      const third = SKILLS.length - 2 * creatures;
       expect(Number(skills)).toBe(SKILLS.length);
       expect(Number(perWorld)).toBe(creatures);
       expect(WORDS.indexOf(all!)).toBe(creatures);
       expect(Number(second)).toBe(2 * creatures);
       expect(Number(from)).toBe(2 * creatures + 1);
       expect(Number(to ?? from)).toBe(SKILLS.length);
+      // How many come a third time, as the deal gives it: one is "the first one", more are "the first <n> ones".
+      expect(howMany === undefined ? 1 : WORDS.indexOf(howMany)).toBe(third);
+      expect(to === undefined).toBe(third === 1);
     }
   });
 

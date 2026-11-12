@@ -51,13 +51,60 @@ describe('shifting a ten: the tens and ones picture', () => {
     expect(texts(svg)).toEqual([]);
   });
 
-  it('moving: the ten travels as one group, for the given time, from the row to its place', () => {
-    const svg = renderShiftTen(document, layoutShiftTen(43), { counters: 'shown', state: { kind: 'moving', ms: 600 } });
-    const moved = svg.querySelector('[data-shifted-ten]')!;
-    expect(moved.getAttribute('class')).toBe('moving');
-    expect(moved.getAttribute('style')).toContain('--move-ms: 600ms');
-    expect(moved.querySelector('g')!.getAttribute('style')).toMatch(/--dx: -?\d+(\.\d+)?px; --dy: -\d+(\.\d+)?px/);
-    expect(svg.querySelectorAll('[data-crossed]')).toHaveLength(1);
+  /** A small ten's box, from its placing in the row (translate and scale). */
+  const placed = (g: Element) => {
+    const m = /translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)/.exec(g.getAttribute('transform') ?? '')!;
+    return { x: Number(m[1]), y: Number(m[2]), scale: Number(m[3]) };
+  };
+
+  it('the layout says where the ten that shifts stands: the last small ten of the row, for every number', () => {
+    for (const n of [21, 27, 43, 47, 49]) {
+      const layout = layoutShiftTen(n);
+      const row = [...renderShiftTen(document, layout, { counters: 'shown', state: { kind: 'before' } }).querySelectorAll('[data-small-ten]')];
+      const at = placed(row.at(-1)!);
+      expect([layout.last.x, layout.last.y, layout.last.scale], String(n)).toEqual([at.x, at.y, at.scale]);
+      expect([layout.last.width, layout.last.height]).toEqual([500 * at.scale, 200 * at.scale]);
+    }
+  });
+
+  it('the cross-out stands on the last small ten, wherever it is in the row (47: the fourth)', () => {
+    const layout = layoutShiftTen(47);
+    const line = renderShiftTen(document, layout, { counters: 'shown', state: { kind: 'shifted' } }).querySelector('[data-cross]')!;
+    const { x, y, width, height } = layout.last;
+    expect(Number(line.getAttribute('x1'))).toBeCloseTo(x - 4);
+    expect(Number(line.getAttribute('x2'))).toBeCloseTo(x + width + 4);
+    expect(Number(line.getAttribute('y1'))).toBeCloseTo(y + height + 4);
+    expect(x).toBeGreaterThan(100);
+  });
+
+  it('moving: the ten starts as the small ten, where and as small as it stands, and lands full size beside the ones', () => {
+    for (const n of [21, 47, 49]) {
+      const layout = layoutShiftTen(n);
+      const svg = renderShiftTen(document, layout, { counters: 'shown', state: { kind: 'moving', ms: 600 } });
+      const moved = svg.querySelector('[data-shifted-ten]')!;
+      expect(moved.getAttribute('class')).toBe('moving');
+      expect(moved.getAttribute('style')).toContain('--move-ms: 600ms');
+      const piece = moved.querySelector(':scope > g')!;
+      const style = piece.getAttribute('style') ?? '';
+      const v = (name: string) => Number(new RegExp(`${name}:\\s*(-?[\\d.]+)`).exec(style)![1]);
+      const origin = /transform-origin:\s*(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(style)!;
+      const [ox, oy] = [Number(origin[1]), Number(origin[2])];
+      const board = piece.querySelector('rect')!;
+      const [bx, by, bw, bh] = ['x', 'y', 'width', 'height'].map((a) => Number(board.getAttribute(a))) as [number, number, number, number];
+      // The first frame: translate(--dx, --dy) scale(--s) about the origin, as the stylesheet's make-ten-move does.
+      const start = (px: number, py: number): [number, number] => [ox + v('--dx') + v('--s') * (px - ox), oy + v('--dy') + v('--s') * (py - oy)];
+      const [x0, y0] = start(bx, by);
+      const [x1, y1] = start(bx + bw, by + bh);
+      const { x, y, width, height } = layout.last;
+      expect(x0, String(n)).toBeCloseTo(x);
+      expect(y0, String(n)).toBeCloseTo(y);
+      expect(x1 - x0, String(n)).toBeCloseTo(width);
+      expect(y1 - y0, String(n)).toBeCloseTo(height);
+      // The last frame (no offset, no scale): the full-size board beside the working frame.
+      expect([bw, bh]).toEqual([TENS_AND_ONES_GEOMETRY.working.width, TENS_AND_ONES_GEOMETRY.working.height]);
+      expect(by).toBe(TENS_AND_ONES_GEOMETRY.working.y);
+      expect(svg.querySelectorAll('[data-crossed]')).toHaveLength(1);
+    }
   });
 
   it('hidden, in any state, it is the empty working frame alone: the same markup for every number', () => {

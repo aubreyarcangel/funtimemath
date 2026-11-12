@@ -22,8 +22,9 @@ function numbersIn(q: QuestionSpec): number[] {
  * K: within 10; teens only as 10 + n up to 19; quantities from 21 to 99 seen as
  * tens and ones (1 to 9 ones, never a multiple of ten; the ADR 0001 amendment).
  * Grade 1: within 20; plus next-ten and single-digit-across-the-next-ten within 100; plus a single
- * digit taken across a ten from 21 to 99 (the ADR 0001 amendment of 2026-11-12); plus shifting a
- * ten within 50 (21 to 49, never a multiple of ten; the same amendment).
+ * digit taken across a ten from 21 to 99 (the ADR 0001 amendment of 2026-11-12 for subtracting within
+ * 100); plus shifting a ten within 50 (21 to 49, never a multiple of ten; the ADR 0001 amendment of
+ * 2026-11-12 for shifting a ten, its own).
  */
 function violatesCap(q: QuestionSpec, grade: Grade): string | null {
   const nums = numbersIn(q);

@@ -113,7 +113,7 @@ export function layoutBond(labels: Bond['labels']): BondGeometry {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** The question mark's colour: the app's pop colour, as on a written unknown. */
-const UNKNOWN_COLOUR = '#e0457b';
+export const UNKNOWN_COLOUR = '#e0457b';
 const LABEL_COLOUR = '#4a5578';
 
 function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {

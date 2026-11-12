@@ -133,3 +133,18 @@ describe('Match maker view: the help model and the celebration', () => {
     for (const el of states) expect(el.querySelector('.mm-row > .picture + .same-key')).not.toBeNull();
   });
 });
+
+describe('Match maker’s stylesheet sizes each strip by its own shape', () => {
+  it('uses the picture’s own width and height for each strip length, so the panel fits the stage', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { dirname, resolve } = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const { COMPARE_GEOMETRY } = await import('../../pictures');
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
+    for (const [kind, boxes] of [['five-frame', 5], ['ten-frame', 10], ['two-ten-frames', 20]] as const) {
+      const g = COMPARE_GEOMETRY[kind];
+      expect(css, kind).toContain(`.picture.compare.strip-${boxes} svg { width: min(`);
+      expect(css, kind).toContain(`* ${g.width} / ${g.height}))`);
+    }
+  });
+});

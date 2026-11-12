@@ -411,11 +411,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   padding-bottom: calc(var(--char-h) + 6px); container-type: size;
 }
 .mm-row { --same: clamp(96px, 13vmin, 150px); --gap: 24px; display: flex; align-items: center; gap: var(--gap); }
-.picture.compare { position: relative; padding: 18px; }
+/* Each number is one strip (5, 10 or 20 boxes), one strip over the other; the picture is wide and low, so
+   the panel keeps a height of its own (the strips centred in it) and each half stays a large target. */
+.picture.compare { position: relative; padding: 18px; align-items: center; min-height: 304px; box-sizing: border-box; }
 .picture.compare svg { max-height: none; --fit-w: calc(100vw - 32px - var(--same) - var(--gap) - 44px); --fit-h: calc(100cqh - 44px); }
-.picture.compare.five-frame svg { width: min(640px, var(--fit-w), calc(var(--fit-h) * 512 / 252)); }
-.picture.compare.ten-frame svg { width: min(680px, var(--fit-w), calc(var(--fit-h) * 512 / 452)); }
-.picture.compare.two-ten-frames svg { width: min(1100px, var(--fit-w), calc(var(--fit-h) * 1052 / 452)); }
+.picture.compare.strip-5 svg { width: min(640px, var(--fit-w), calc(var(--fit-h) * 512 / 252)); }
+.picture.compare.strip-10 svg { width: min(1100px, var(--fit-w), calc(var(--fit-h) * 1042 / 252)); }
+.picture.compare.strip-20 svg { width: min(1100px, var(--fit-w), calc(var(--fit-h) * 2152 / 252)); }
 /* The halves of the panel: the whole of each half is the target, drawn as nothing until pressed. */
 .picture.compare .choice {
   position: absolute; left: 0; right: 0; height: 50%; margin: 0; padding: 0; border: 0; background: transparent;

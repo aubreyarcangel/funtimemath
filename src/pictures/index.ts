@@ -10,4 +10,4 @@ export { TAKE_ACROSS_TEN_GEOMETRY, renderTakeAcrossTen, type TakeAcrossTenState 
 export { BOND_BLANK, BOND_UNKNOWN, bondLabel, bondNum, drawBond, drawStep, layoutBond, renderBond, stepWidth, type Bond, type BondCell, type BondLabels, type MathItem, type PictureWork } from './bond';
 export { layoutFramesTo100, type FramesTo100Layout } from './frames-to-100';
 export { FRAMES_TO_100_GEOMETRY, renderFramesTo100 } from './frames-to-100-render';
-export { COMPARE_GEOMETRY, layoutCompare, renderCompare, type CompareLayout, type CompareOptions } from './compare';
+export { COMPARE_GEOMETRY, layoutCompare, renderCompare, type CompareLayout, type CompareOptions, type StripLayout } from './compare';

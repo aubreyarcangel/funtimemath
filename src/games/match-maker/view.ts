@@ -43,7 +43,7 @@ export function renderMatchMaker(doc: Document, p: Presentation, decor: Decor): 
   const picture = h(
     doc,
     'div',
-    { class: `picture compare ${layout.kind}` },
+    { class: `picture compare strip-${layout.boxes}` },
     renderCompare(doc, layout, { matched }),
     target(doc, 'choice top', 'Top', COMPARE_CHOICE.top, p.choices),
     target(doc, 'choice bottom', 'Bottom', COMPARE_CHOICE.bottom, p.choices),

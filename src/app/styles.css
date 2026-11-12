@@ -221,11 +221,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 
 /* ---------- Session */
 .session .main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-/* The character stands in the scene, low on the left, above the pad and behind the maths panel. */
+/* The character stands in the scene, low on the left, above the pad and behind the maths panel.
+   --char-bottom is measured from the screen's padding, as the pad is: the screen's bottom padding holds the
+   safe-area inset (--pad-b), so the character rises with the pad by the inset and never meets its keys (issue #45). */
 .session { --char-bottom: 114px; --char-h: min(23vh, 200px); }
 .session:has(.pad[data-size="6"]) { --char-bottom: 128px; }
 .session:has(.pad[data-size="21"]) { --char-bottom: 186px; --char-h: min(19vh, 170px); }
-.session .character { left: calc(2px + var(--pad-l)); bottom: var(--char-bottom); height: var(--char-h); }
+.session .character { left: calc(2px + var(--pad-l)); bottom: calc(var(--char-bottom) + var(--pad-b)); height: var(--char-h); }
 /* Small and calm in its corner: drawn smaller inside its place, which keeps the layout's size. */
 .session .character .pose svg { transform: scale(.8); transform-origin: 0 100%; }
 /* A plain top bar: quiet buttons with a soft edge and a plain name tag. */

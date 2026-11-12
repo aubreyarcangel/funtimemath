@@ -452,6 +452,36 @@ describe('the world behind a question (owner’s decisions from the live site, i
     }
   });
 
+  it('stands the character above the pad whatever the safe-area inset (issue #45)', () => {
+    // The pad rises with the inset (the screen's bottom padding holds --pad-b), so the character must too:
+    // its bottom is --char-bottom and the inset, and nothing else. With no inset it is where it always was.
+    // Every rule that can set `bottom` on a question screen's character: any selector naming `.session`
+    // whose last compound is the character itself.
+    const onTheCharacter = (s: string) => /\.session\b/.test(s) && /\.character$/.test(s.trim().split(/\s*[\s>+~]\s*/).at(-1)!);
+    const bottoms = all.flatMap((r) =>
+      selectorsOf(r).filter(onTheCharacter).flatMap((s) =>
+        [...r.body.matchAll(/(?:^|;)\s*bottom\s*:\s*([^;]+?)\s*(?=;|$)/g)].map((m) => [s, m[1]!] as const),
+      ),
+    );
+    expect(bottoms.length, 'the character has a bottom rule').toBeGreaterThan(0);
+    for (const [s, value] of bottoms) {
+      expect(value, s).toMatch(/^calc\(/);
+      expect(value, s).toMatch(/var\(\s*--char-bottom\s*\)/);
+      expect(value, s).toMatch(/var\(\s*--pad-b\s*\)/);
+    }
+    // And --char-bottom, measured from the screen's bottom edge less the inset, is at or above the pad's top
+    // for every pad (the same pad heights as the band's test), so the inset cancels on both sides.
+    const charBottom = (selector: string) => Number(/--char-bottom\s*:\s*(\d+)px/.exec(body(selector))?.[1]);
+    for (const [selector, padHeight] of [
+      ['.session', 10 + 88],
+      ['.session:has(.pad[data-size="6"])', 10 + 104],
+      ['.session:has(.pad[data-size="21"])', 10 + 2 * 76 + 8],
+      ['.session:has(.tens-ones-pad)', 10 + 2 * 76 + 8],
+    ] as const) {
+      expect(charBottom(selector) - (12 + padHeight), selector).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   it('leaves out scenery drawn for the world only (dots that could pass for counters)', () => {
     expect(body(`${ON_A_QUESTION} .scene .play-only`)).toMatch(/display\s*:\s*none/);
   });

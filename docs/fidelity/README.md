@@ -313,7 +313,7 @@ Counts: enforced 96, review 27, not built 14, being closed 2, not applicable 25,
 | R123 | review | fidelity section 10: the reveal is the self-check |  |
 | R124 | review | catalogue.test.ts never says "wrong" or "no" (R22); the rest of the rule is a design aim (teaching README) |  |
 | R125 | not applicable | a process for the authors, needing play data (none yet) |  |
-| R126 | not applicable | about teaching the usual wrong answer for multiple-choice tests in the upper grades; applying it to K-1 screens is our extension, researched first (issue #50, make-ten-mover.md) |  |
+| R126 | not applicable | about teaching the usual wrong answer for multiple-choice tests in the upper grades; applying it to K-1 screens would be our extension; the owner decided on 2026-11-12 not to build it and not to keep what a child tapped on a wrong answer (issue #50, closed; make-ten-mover.md) |  |
 | R127 | review | flash-frame.md, bond-builder.md, make-ten-mover.md: "Were you right?" is not asked (owner agreed) |  |
 | R128 to R129 | not applicable | about a teacher's praise and mood |  |
 | R130 | enforced | `src/pictures/rulebook.test.ts` | yes |
@@ -417,7 +417,7 @@ Each is recorded in full, with its reason, once, in [make-ten-mover.md](../teach
 | Breakapart's wrong pick refused (printed text, `breakapart-1`, `-2`) | Keep ours | The first miss is what mastery tracking runs on; a second try follows help |
 | Doubles, Partial Sums, Make 100 on his menu (`breakapart-2`) | Parked, not built | Partial sums is past the app's range; doubles must be read against his warning about a double as the go-to bond |
 | Numskill (`numskill-1`, `-2`, `-3`) | Parked, not built | Only stills exist; what he asks of the child in it cannot be read (rules Q20) |
-| Help the same whatever the wrong answer (R126) | Research first: issue #50 | R126 is about multiple-choice test preparation in the upper grades (KE); K-1 help that fits the usual wrong answer is our extension |
+| Help the same whatever the wrong answer (R126) | Not built: the app will not keep what a child tapped on a wrong answer, on the device or anywhere (no tally, no new stored data). Issue #50 closed as researched and decided | The owner does not want more data kept about the children; R126 is about multiple-choice test preparation in the upper grades (KE); the current help already goes back to the concrete picture |
 | Choosing the bond to subtract with (issue #11 part B) | Parked | Two-digit takes (DT 73 − 21, 73 − 27, 54 − 17, 92 − 26) go past grade 1 and need ADR 0001 widened; single-digit takes (73 − 5) are taught by take to ten and would add a method too soon |
 
 ## Changes that would bring us closer

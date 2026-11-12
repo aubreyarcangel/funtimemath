@@ -74,10 +74,10 @@ describe('accuracy gate', () => {
     expect(passGate(u, 'k-join-to-10', 'counters', NOW).skills['k-split-to-10']!.stages.counters!.status).toBe('practice');
   });
 
-  it('opens Bond builder for a fresh kindergarten child after k-see-to-5 counters', () => {
+  it('opens Bond builder (and Match maker) for a fresh kindergarten child after k-see-to-5 counters', () => {
     expect(unlockedGames(start)).toEqual(['flash-frame']);
     const t = passGate(start, 'k-see-to-5', 'counters', NOW);
-    expect(unlockedGames(t)).toEqual(['flash-frame', 'bond-builder']);
+    expect(unlockedGames(t)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
   });
 
   it('a newly opened skill still starts at counters; numerals wait for its own counters gate', () => {

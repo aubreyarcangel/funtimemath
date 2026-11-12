@@ -18,7 +18,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 4. **Our missing-part wording is the phrasing he says to avoid.** He prefers "total six, one part five, what's the other part?" to "five plus what equals six". We said "8 and what make 14?" and "How many and 8 make 14?", and never said "part" or "total" aloud. **Fixed in round 1** (commit 89f5814): every missing part is "The total is 14. One part is 8. What's the other part?", with the total and the parts labelled on screen (R55). "Number bond" is still not said aloud.
 5. **Bond builder never asks two parts for the total, and starts with the missing part.** His order puts two parts to the total first (inferred from "result unknown first" and a K worksheet, R105). **Fixed in round 1** (commit b134f83): a join skill in each range comes before the split skill.
 
-**Things he teaches in K-1 that we don't have.** Comparing two quantities side by side (more, fewer, how many more). Counting sequences and one more or less. "Shift a ten" with number bonds (43 as 40 and 3, then 30 and 13), which is regrouping and not his "Shift left" lessons (section 6). Subtraction within 100 (25 − 6, 84 − 9). Equal groups beyond one celebration line. Word problems (already our planned strand). Real cubes before the screen.
+**Things he teaches in K-1 that we don't have.** Counting sequences and one more or less. "Shift a ten" with number bonds (43 as 40 and 3, then 30 and 13), which is regrouping and not his "Shift left" lessons (section 6). Subtraction within 100 (25 − 6, 84 − 9). Equal groups beyond one celebration line. Word problems (already our planned strand). Real cubes before the screen.
 
 **He is silent on:** delayed checks, covers, the voice gate, rewards, the hub, play breaks, tap pads, and our 3-second starting flash (he gives only 1 s and 0.5 s for teens by the end of kindergarten, and says half a second is not for the start of the year).
 
@@ -36,7 +36,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | Wording | "What goes with eight?", "Add how many to make 10?", "how many more makes 10" | "How many more make 10?"; "What goes with 8 to make 10?" (was "8 needs how many to make 10?", changed in round 1) | Matches |
 | Flashing | One of a few tools he'd have every class use daily; teacher sets the display time; 1 s and 0.5 s with teens by end of K; K subitizes to 100 over the year (PD, KE) | Display 3 s down to 0.5 s by accuracy (to 1 s for quantities past 20); answers never timed; K sees quantities to 100 (issue #13, below) | Matches on principle. Partly matches on the range since issue #13 (section 6b). Differs on the 3 s start. Our design doc says durations "rest on his practice", which overstates it |
 | Counting | Fine at the start, then think in groups; counting "10, 11, 12" for 10 and 2 misses the K standard | Structured frames, short flash | Matches |
-| Comparing | "You only build number sense by comparing"; keep 8 and 9 up together (KE, BW) | One quantity at a time | Differs; an omission |
+| Comparing | "You only build number sense by comparing"; keep 8 and 9 up together (KE, BW) | Flash frame shows one quantity at a time; Match maker (issue #14) shows two, box over box (section 11) | Matches in Match maker |
 
 ## 2. Teen numbers
 
@@ -114,7 +114,7 @@ Source: one transcript, PD. Its captions are **auto-generated** and garbled in p
 
 ## 7. Sequence
 
-- **Kindergarten**: within 5 and 10, all ways to make 10, teens by the end of the year, subitizing to 100. We match on those (subitizing to 100 since issue #13). He also compares and counts; we don't.
+- **Kindergarten**: within 5 and 10, all ways to make 10, teens by the end of the year, subitizing to 100. We match on those (subitizing to 100 since issue #13). He also counts; we don't. Comparing is in Match maker (section 11).
 - **Grade 1**: add to 20 with make-ten, subtract across 10, then add and subtract within 100. We match except for subtraction within 100, shift a ten (regrouping) and word problems.
 - **Catching up**: a child behind in kindergarten stays behind. Our grade 1 child starts with a kindergarten placement check, which fits.
 
@@ -148,8 +148,26 @@ Layout cautions, for the originality rule, not as goals:
 | Take away, "how many are left" | "14 take away 6. How many are left?" (round 1) |
 | Shift a ten, break apart, think in groups | None |
 | "Two groups of four" | "Two groups of 3 is 6", for equal parts only (round 1) |
-| More, fewer, how many more | None |
+| More, fewer, how many more | "Are they the same? Or does one have more?" (or fewer), "How many fewer on the top?", "7 is 3 more than 4. 4 is 3 fewer than 7." (Match maker); never "less" |
 | "How do you know?" | No explain prompt; the reveal is the self-check |
+
+## 11. Comparing two quantities (Match maker, issue #14)
+
+Checked by the builder against KE (searched for "are they the same", "Quantify", "fewer", "keywords", "50 50", "how do you know"), BW ("both have a five", "one extra", "put another 10 frame"), K `02ww10.pdf` p.5 and G1 `02ww11.pdf` p.5 (both pages viewed); corrected 2026-11-12 after an independent review (owner-delegated decisions).
+
+| Item | What he says or shows | What we do | Verdict |
+| --- | --- | --- | --- |
+| Both in view | KE "the eight and the nine up there at the same time"; BW "put another 10 frame out" (R48) | Both numbers in one panel all question long | Matches |
+| Order of questions | KE "are they the same? ... How are they different? More fewer ... how many more?" (R90) | "Are they the same? Or does one have more?" (or fewer): one tap, the same key or a row; then how many | Matches the order; his first two questions are asked as one |
+| Fewer | KE asks "are there fewer squares or circles?"; G1 02ww11 p.5 asks which has fewer and how many fewer; R15 says "fewer" on purpose | Half the questions ask which has fewer and how many fewer; the celebration says both | Matches |
+| Matching | K 02ww10 p.5: the child draws a line from each to one below, circles the extras, says how many extra (R51) | The game draws the lines and rings, as help after a wrong first try and in the celebration | Differs: the game draws what his sheet has the child draw. Open decision (a drag-to-match step) |
+| The picture | His sheets draw each amount as one row, the rows aligned one over the other (K 02ww10 p.5, G1 02ww11 p.5); the grade 1 sheet marks five with a dashed line | One strip of boxes per number, a gap after five, one strip over the other, box over box (owner's choice, 2026-11-12) | Matches his sheets' rows; departs on purpose from the two-by-five ten frame of R38 to R40 used in every other game, so one-to-one matching is readable |
+| Each count first | K 02ww10 p.5 asks "How many apples?", "How many oranges?" first (the grade 1 sheet does not) | Not asked; the frames are read at a glance | Differs from the kindergarten sheet; open decision |
+| No 50-50 guess | KE: "I never accept a guess ... how do you know?" (R143) | The row tap is accepted without the child saying how they know; "how many" follows an unequal pair, nothing follows a same pair | Judgement: our answer to it is "how many", not his "how do you know?" |
+| "More" not "add" | KE: "not a matter of more means add, fewer means subtract" (R142) | No line or card puts "more" or "fewer" with adding or taking away (a rule-book test over every game) | Matches; applying it to every spoken line is our extension of what he says about word problems |
+| Words more, fewer | SC: comparison key words in K and one (R97) | Both, in K and grade 1 | Matches; using them in every comparing question is our extension |
+| Stages | Pictures on the sheets; one spoken "what's the difference between eight and seven?" (KE) | Counters only | Open: no clear form for the others |
+| Ranges | Sheets: 3 and 5 (K), 3, 5 and 7 (G1); BW 8 and 7; KE 8 and 9 | K within 5 then within 10; G1 within 20; at most 5 apart | Our judgement (owner: K within 10, G1 within 20) |
 
 ## Changes that would bring us closer
 
@@ -160,7 +178,7 @@ Layout cautions, for the originality rule, not as goals:
 | 3 | Reword missing-part lines in his words ("The total is 14. One part is 8. What's the other part?") | Small | No. **Done** (89f5814) |
 | 4 | Add two-parts-to-total questions in Bond builder before the missing part | Small to medium | No. **Done** (b134f83) |
 | 5 | Add "split the first number" and a 5 + 5 view as the deeper make-ten stage | Large | No. **Split the first number done** (issue #10, `g1-add-across-10-other-way`); five and five is issue #18 |
-| 6 | Add a compare view: which is more, how many more | Large | No |
+| 6 | Add a compare view: which is more, how many more | Large | No. **Done at the counters stage** (Match maker, issue #14); later stages open |
 | 7 | Use equal groups more than one celebration line | Small to medium | No |
 | 8 | Add a real-cubes step in the grown-up routine when a skill first appears | Small | No |
 | 9 | Introduce "part", "total" and "number bond" aloud | Small to medium | No. **Done for "part" and "total"** (89f5814); "number bond" is not said |

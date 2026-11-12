@@ -9,12 +9,11 @@ export interface HubChoice {
 /**
  * Only games the skill model has unlocked and that are built. The highlight is
  * the engine's suggestion among the built games, so a game open but still being
- * built (never played, so always "waiting longest") cannot take it; otherwise
- * the first game shown.
+ * built (never played, so always "waiting longest") cannot take it. The engine
+ * suggests only an open game from that list, so the highlight is always a game
+ * shown, and null only when none is.
  */
 export function hubGames(state: ChildState, now: number, built: readonly GameId[]): HubChoice {
   const games = unlockedGames(state).filter((g) => built.includes(g));
-  const suggestion = suggestedGame(state, now, built);
-  const highlighted = suggestion !== null && games.includes(suggestion) ? suggestion : (games[0] ?? null);
-  return { games, highlighted };
+  return { games, highlighted: suggestedGame(state, now, built) };
 }

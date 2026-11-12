@@ -13,10 +13,10 @@ import { SHORTEST_FLASH_INDEX, shortestFlashIndex, stageFlashes, stepFlash } fro
 import { factKey, factsForSkill, type AnswerKind } from './items';
 import { getSkill, needsHearing, stageAbove, stageBelow, type GameId, type SkillId, type Stage } from './skills';
 import {
-  PLACEMENT_TRACK_STAGE,
   clampFutureDays,
   isStageOffered,
   newStageRecord,
+  placementTrackStage,
   refreshUnlocks,
   stageRecord,
   withSkill,
@@ -239,12 +239,13 @@ export function settlePlacement(
   const passed = results.filter(Boolean).length >= DEFAULTS.placementPassCount;
   const stages: Partial<Record<Stage, StageRecord>> = { ...skillRec.stages };
   if (passed) {
-    // Every support stage counts as through the gate. Only the missing stage
-    // carries delayed checks (one track per placed skill); the others follow it.
+    // Every support stage counts as through the gate. Only the track stage (missing,
+    // or a counters-only skill's counters) carries delayed checks (one track per
+    // placed skill); the others follow it.
     for (const stage of def.stages) {
       if (stage === 'fast') {
         stages.fast = { ...stages.fast!, status: 'practice' };
-      } else if (stage === PLACEMENT_TRACK_STAGE) {
+      } else if (stage === placementTrackStage(def)) {
         stages[stage] = gatePassedRecord(stages[stage]!, today);
       } else {
         stages[stage] = { ...gatePassedRecord(stages[stage]!, today), gatePassedDay: null };
@@ -264,7 +265,7 @@ export function settlePlacement(
 }
 
 function onPlacementTrack(state: ChildState, skill: SkillId, stage: Stage): boolean {
-  return stage === PLACEMENT_TRACK_STAGE && state.skills[skill]?.placement?.track === 'checks';
+  return stage === placementTrackStage(getSkill(skill)) && state.skills[skill]?.placement?.track === 'checks';
 }
 
 /** The placement track's three checks passed: every support stage is mastered. */

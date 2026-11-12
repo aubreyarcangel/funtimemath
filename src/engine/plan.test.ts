@@ -278,7 +278,7 @@ describe('games', () => {
   it('Make-ten mover never opens for kindergarten', () => {
     let s = createChildState('rex');
     for (const def of skillsForGrade('K')) s = passAllGates(s, def.id, def.stages, DAY0);
-    expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
+    expect(unlockedGames(s)).not.toContain('make-ten-mover');
   });
 
   it('suggests a game with a pending placement first, even when another game has waited longer', () => {

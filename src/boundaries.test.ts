@@ -10,6 +10,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { GAMES } from './engine';
+
+/** Every game has a folder of its own under src/games. */
+const GAME_FOLDERS: readonly string[] = GAMES;
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SRC, '..');
@@ -55,7 +59,7 @@ describe('import scanning', () => {
 describe('module boundaries', () => {
   it('scans every game folder', () => {
     const scanned = ALL.map(rel);
-    for (const game of ['flash-frame', 'bond-builder', 'make-ten-mover', 'shared']) {
+    for (const game of [...GAME_FOLDERS, 'shared']) {
       expect(scanned.filter((f) => f.startsWith(`games/${game}/`)).length, game).toBeGreaterThan(0);
     }
   });

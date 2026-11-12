@@ -46,7 +46,12 @@ export type Fact =
   /** How many more from n to the next ten. */
   | { readonly kind: 'next-ten'; readonly n: number }
   /** a + single digit b across the next ten. */
-  | { readonly kind: 'add-across'; readonly a: number; readonly b: number };
+  | { readonly kind: 'add-across'; readonly a: number; readonly b: number }
+  /**
+   * a − single digit b across a ten within 100, by taking to the ten first (rules R81): 25 − 6, the
+   * 5 ones to reach 20, then 1 from the ten.
+   */
+  | { readonly kind: 'subtract-across'; readonly a: number; readonly b: number };
 
 export interface MakeTenSplit {
   /**
@@ -186,6 +191,16 @@ function enumerateFacts(skill: SkillId): Fact[] {
             .filter((b) => (a % 10) + b > 10)
             .map((b) => ({ kind: 'add-across', a, b }) as const),
         );
+    // 21 to 99, take 2 to 9 more than the ones, so the take crosses a ten (owner decisions, issue #12).
+    // Never a multiple of ten: there would be no ones to take first, so it would not be this method.
+    case 'g1-subtract-within-100':
+      return range(21, 99)
+        .filter((a) => a % 10 !== 0)
+        .flatMap((a) =>
+          range(2, 9)
+            .filter((b) => b > a % 10)
+            .map((b) => ({ kind: 'subtract-across', a, b }) as const),
+        );
   }
 }
 
@@ -224,6 +239,8 @@ export function factKey(f: Fact): string {
       return `next-ten:${f.n}`;
     case 'add-across':
       return `add-across:${f.a}+${f.b}`;
+    case 'subtract-across':
+      return `subtract-across:${f.a}-${f.b}`;
   }
 }
 
@@ -257,6 +274,8 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       return stage === 'missing' ? [f.take] : [f.total - f.take];
     case 'next-ten':
       return [Math.ceil(f.n / 10) * 10 - f.n];
+    case 'subtract-across':
+      return stage === 'missing' ? [f.b] : [f.a - f.b];
   }
 }
 

@@ -199,7 +199,8 @@ describe('Make-ten mover in the running app', () => {
     // The equation's own tokens (the work's hidden place stands beside them).
     expect([...root.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('')).toBe('9+4=');
     click(padButton(root, 13));
-    await until(() => keys(root).length === 11);
+    // The celebration of the work stays for its line, then its hold (issue #33): about 6 s.
+    await until(() => keys(root).length === 11, 10_000);
     expect([...root.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('')).toBe('9+=13');
     click(padButton(root, 2));
     expect(root.querySelector('.picture.make-ten:not(.room)')).not.toBeNull();

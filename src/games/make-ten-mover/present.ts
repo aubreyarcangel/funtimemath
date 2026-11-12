@@ -241,6 +241,18 @@ export const presentSteps: PresentSteps = (q) => {
 
 const EMPTY: Presentation = { picture: null, numerals: null, work: null, workPlace: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, celebration: null };
 
+/**
+ * How many pieces of maths a presentation shows: the equation, and each bond and written step of
+ * the work, on the card, beside the equation or in the picture. A celebration's hold grows with it.
+ */
+export function mathsShown(p: Presentation): number {
+  const work = (w: { readonly steps: readonly unknown[] }) => 1 + w.steps.length;
+  const c = p.celebration;
+  const inPicture = p.picture?.kind === 'take-across-ten' && (p.picture.state.kind === 'uncovered' || p.picture.state.kind === 'covered') ? p.picture.state.work : undefined;
+  const n = (c === null ? 0 : 'bond' in c ? work(c) : 1) + (p.numerals ? 1 : 0) + (p.work ? work(p.work) : 0) + (inPicture ? work(inPicture) : 0);
+  return Math.max(1, n);
+}
+
 export function present(state: RunnerState): Presentation {
   const shown = presentPhase(state);
   const st = state.step;

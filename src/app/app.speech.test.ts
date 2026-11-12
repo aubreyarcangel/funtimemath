@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, deserialize, serialize } from '../engine';
-import { blankQuestion, click, countersVisible, mountApp, padButton, passCounters, planOf, qstep, seeQuestion, setHidden } from './test-support';
+import { blankQuestion, click, countersVisible, mountApp, padButton, passCounters, planOf, qstep, quietSpeech, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
@@ -77,6 +77,28 @@ describe('speech and the voice gate in the app', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(blankScored(storage)).toBe(1);
   });
+
+  // Deliberate change, 2026-11-12 (issue #33; docs/app.md Interpretation 52): a voice that is speaking
+  // but sends no events was called unheard, so its prompt was muted and a blank-stage answer was not
+  // scored. Now the engine's own `speaking` counts as heard, and the answer is scored.
+  for (const [voice, speaks, scored] of [
+    ['speaks with no events (as iPad Safari may)', true, 1],
+    ['never speaks (blocked, or never unlocked)', false, 0],
+  ] as const) {
+    it(`a blank-stage prompt said by a voice that ${voice}: the answer is ${scored ? '' : 'not '}scored`, async () => {
+      const storage = rexWithBlank();
+      const quiet = quietSpeech(1500, speaks);
+      const { root } = mountApp({ storage, speaker: quiet.speaker, plan: () => planOf(qstep(blankQuestion(2))) });
+      click(root.querySelector('.card.rex'));
+      await vi.advanceTimersByTimeAsync(2000);
+      click(root.querySelector('.tile'));
+      await vi.advanceTimersByTimeAsync(6000); // past the 4 s start timeout and the prompt's estimated length
+      expect(quiet.texts()).toContain('Picture 2 counters. How many more make 5?');
+      click(padButton(root, 3));
+      await vi.advanceTimersByTimeAsync(100);
+      expect(blankScored(storage)).toBe(scored);
+    });
+  }
 
   it('a prompt that genuinely fails is muted: the blank-stage answer is not scored', async () => {
     const storage = rexWithBlank();

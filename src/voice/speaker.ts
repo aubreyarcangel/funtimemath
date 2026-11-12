@@ -55,6 +55,19 @@ export interface DeviceSpeakerDeps {
 
 /** No sign of speech starting by then: treat it as not heard. */
 const START_TIMEOUT_MS = 4000;
+/** How often the engine's own speaking state is looked at, for a device that sends no events. */
+const WATCH_MS = 250;
+
+/** How long the device voice takes to say one character, roughly (rate 0.9): an estimate, not a measure. */
+const MS_PER_CHARACTER = 90;
+
+/**
+ * About how long a line takes to say, from its text. The one estimate of spoken length in the app:
+ * the speaker's own end fallback uses it, and so does how long a screen with a line stays.
+ */
+export function spokenMsEstimate(text: string): number {
+  return text.length * MS_PER_CHARACTER;
+}
 
 /** The browser's own speech, if there is one. */
 export function browserSpeechDeps(): DeviceSpeakerDeps {
@@ -93,15 +106,27 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
         if (voice === null) pickVoice();
         const text = utteranceText(utterance);
         let started = false;
+        let startedAt = 0;
         let settled = false;
+        let watch: ReturnType<typeof setInterval> | undefined;
+        const timeouts: ReturnType<typeof setTimeout>[] = [];
         const settle = (outcome: SpeakResult['outcome']) => {
           if (settled) return;
           settled = true;
+          clearInterval(watch);
+          timeouts.forEach(clearTimeout);
           if (cancelActive === cancelThis) cancelActive = null;
           resolve({ outcome });
         };
         const finish = (heard: boolean) => settle(heard ? 'heard' : 'unheard');
         const cancelThis = () => settle('cancelled');
+        const begin = () => {
+          if (!started) startedAt = Date.now();
+          started = true;
+          everStarted = true;
+        };
+        /** The engine still reports the line before this one (cut off by stop()) as speaking. */
+        let lingering = false;
         try {
           stop();
           cancelActive = cancelThis;
@@ -110,22 +135,38 @@ export function createDeviceSpeaker(deps: DeviceSpeakerDeps = browserSpeechDeps(
           u.lang = (voice as { lang?: string } | null)?.lang ?? 'en-US';
           u.rate = 0.9;
           u.pitch = 1.05;
-          u.onstart = () => {
-            started = true;
-            everStarted = true;
-          };
+          u.onstart = begin;
           u.onend = () => finish(true);
           u.onerror = () => finish(false);
+          lingering = synth.speaking;
           synth.speak(u);
           if (synth.paused) synth.resume();
         } catch {
           return finish(false);
         }
+        // Settled already inside speak() (an engine that refuses at once): no timer is left behind.
+        if (settled) return;
+        // iPad Safari may fire neither onstart nor onend while the line is plainly being said, so the
+        // engine's own state is watched too, conservatively. Speaking means this line started, but only
+        // once any speaking left over from the line before has cleared (seen quiet once since speak()).
+        // Quiet again ends the line only once its estimated length has passed since it started, so a
+        // pause between sentences, or a flag that drops early, never ends a line sooner than its words
+        // could be said; a real onend still ends it at once. Queued (pending) alone proves nothing.
+        watch = setInterval(() => {
+          if (lingering) {
+            if (!synth.speaking) lingering = false;
+            return;
+          }
+          if (synth.speaking) begin();
+          else if (started && !synth.pending && Date.now() - startedAt >= spokenMsEstimate(text)) finish(true);
+        }, WATCH_MS);
         // iOS sometimes never fires onend; a line that started counts as heard.
-        setTimeout(() => {
-          if (!started) finish(false);
-        }, START_TIMEOUT_MS);
-        setTimeout(() => finish(started), START_TIMEOUT_MS + 1500 + text.length * 90);
+        timeouts.push(
+          setTimeout(() => {
+            if (!started) finish(false);
+          }, START_TIMEOUT_MS),
+          setTimeout(() => finish(started), START_TIMEOUT_MS + 1500 + spokenMsEstimate(text)),
+        );
       });
     },
     stop,

@@ -241,7 +241,8 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       await until(() => root.querySelector('.tens-ones-pad:not(.off)') !== null);
       click(tensKey(root, 'tens', 90));
       click(tensKey(root, 'ones', 4));
-      await until(() => [...root.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('') === '65+8=');
+      // The celebration of the work stays for its line, then its hold (issue #33): about 7 s.
+      await until(() => [...root.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('') === '65+8=', 10_000);
       await until(() => root.querySelector('.tens-ones-pad:not(.off)') !== null);
       expect(picked(root)).toEqual([]);
       click(tensKey(root, 'ones', 3));

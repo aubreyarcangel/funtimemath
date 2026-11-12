@@ -7,7 +7,7 @@
 import type { RunnerState } from '../../session';
 import { LINES } from '../../voice';
 import type { GameModule } from '../registry';
-import { canPresent, partSteps, present, presentSteps } from './present';
+import { canPresent, mathsShown, partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
 
 export const makeTenMover: GameModule = {
@@ -18,7 +18,8 @@ export const makeTenMover: GameModule = {
   presentSteps,
   partSteps,
   prompt: (runner: RunnerState) => present(runner).prompt,
+  mathsShown: (runner: RunnerState) => mathsShown(present(runner)),
   render: (doc, runner, decor) => renderMakeTenMover(doc, present(runner), decor),
 };
 
-export { GROUP_MOVE_MS, canPresent, padFor, partSteps, present, presentSteps, type Presentation } from './present';
+export { GROUP_MOVE_MS, canPresent, mathsShown, padFor, partSteps, present, presentSteps, type Presentation } from './present';

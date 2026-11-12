@@ -47,6 +47,11 @@ export interface GameModule {
   readonly partSteps?: PartSteps;
   /** What to say on entering the runner's current state; also what the repeat button says. */
   prompt(runner: RunnerState): Utterance | null;
+  /**
+   * How many pieces of maths the screen shows (each equation, bond or written step is one), for
+   * how long a celebration or a shown answer holds after its line (src/app/rest.ts). One if omitted.
+   */
+  mathsShown?(runner: RunnerState): number;
   render(doc: Document, runner: RunnerState, decor: Decor): HTMLElement;
 }
 

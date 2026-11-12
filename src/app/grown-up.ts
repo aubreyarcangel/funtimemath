@@ -49,6 +49,8 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'k-teens': { name: 'Teen numbers as 10 and more', example: '14 is 10 and 4' },
   'k-see-21-to-50': { name: 'See 21 to 50 as tens and ones', example: '37 is 30 and 7' },
   'k-see-51-to-100': { name: 'See 51 to 100 as tens and ones', example: '84 is 80 and 4' },
+  'k-compare-to-5': { name: 'Comparing two amounts up to 5', example: '3 and 5: 5 is 2 more' },
+  'k-compare-to-10': { name: 'Comparing two amounts up to 10', example: '4 and 7: 7 is 3 more, 4 is 3 fewer' },
   'g1-pairs-to-10': { name: 'All pairs that make each number to 10', example: '8 is 5 and ?' },
   'g1-see-to-20': { name: 'See numbers to 20 on two frames', example: '17, and 3 more make 20' },
   'g1-add-across-10': { name: 'Add past 10 by making a ten', example: '8 + 6 = 10 + 4' },
@@ -58,6 +60,7 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'g1-next-ten': { name: 'How many more to the next ten', example: '65 needs 5 to make 70' },
   'g1-add-across-next-ten': { name: 'Add past the next ten, to 100', example: '87 + 7 = 90 + 4' },
   'g1-add-across-10-other-way': { name: 'Add past 10: make the second number a ten', example: '9 + 6 = 5 + 10' },
+  'g1-compare-to-20': { name: 'Comparing two amounts up to 20', example: '12 and 15: 15 is 3 more' },
 };
 
 const GRADE_WORDS: Readonly<Record<Grade, string>> = { K: 'kindergarten', '1': 'grade 1' };

@@ -223,7 +223,7 @@ describe('the grade setting', () => {
     go(root, 'grade');
     expect(root.querySelector('.gu-panel[role="dialog"]')).not.toBeNull();
     expect(shown(root)).toEqual(expected(state, 'Rex'));
-    expect(shown(root).changes[1]).toContain('(Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones)');
+    expect(shown(root).changes[1]).toContain('(Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10)');
     expect(text(root.querySelector('.gu-hold-cap'))).toBe('Press and hold for 2 seconds');
 
     holdButton(root).click();
@@ -262,7 +262,7 @@ describe('the grade setting', () => {
   it('moving Rex up: saved, every answered record kept, only the untried skills placed, rewards untouched, the hub shows the right games', async () => {
     const state = rexMidway(NOW);
     const { root, data, saved } = open('rex', serialize(state), COLLECTION('rex'));
-    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder']);
+    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
     await openMenu(root);
     go(root, 'grade');
     pointer(holdButton(root), 'pointerdown');
@@ -271,8 +271,8 @@ describe('the grade setting', () => {
     expect(root.querySelector('.hub')).not.toBeNull();
     const up = saved();
     expect(up.grade).toBe('1');
-    // Untried: Split 6 to 10, and the two quantities-to-100 skills after the teens (issue #13).
-    const untried = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100'] as const;
+    // Untried: Split 6 to 10, the two quantities-to-100 skills after the teens (issue #13), and the two comparing skills (issue #14).
+    const untried = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10'] as const;
     for (const def of skillsForGrade('K')) {
       if ((untried as readonly string[]).includes(def.id)) continue;
       expect(up.skills[def.id], def.id).toEqual(state.skills[def.id]);
@@ -326,7 +326,7 @@ describe('the grade setting', () => {
     expect(down.itemDrops).toEqual(state.itemDrops);
     expect(data.get(colKey('sparkle'))).toBe(COLLECTION('sparkle'));
     expect(root.querySelector('.hub')).not.toBeNull();
-    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder']);
+    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
   });
 });
 

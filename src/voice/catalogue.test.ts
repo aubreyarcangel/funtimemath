@@ -55,6 +55,30 @@ describe('spoken line catalogue', () => {
     expect(utteranceText([LINES.plusIs(8, 2, 10), LINES.plusIs(10, 4, 14, true)])).toBe('8 plus 2 is 10. Then 10 plus 4 is 14.');
   });
 
+  it('says comparing in fresh words, in his order (same first), with "more" and "fewer" and never "less", "add" or "plus" (rules R15, R90, R142)', () => {
+    expect(utteranceText([LINES.gameName('match-maker')])).toBe('Match maker!');
+    expect(utteranceText(LINES.compareAsk('more'))).toBe('Are they the same? Or does one have more?');
+    expect(utteranceText(LINES.compareAsk('fewer'))).toBe('Are they the same? Or does one have fewer?');
+    expect(utteranceText([LINES.howManyOn('more', 'top')])).toBe('How many more on the top?');
+    expect(utteranceText([LINES.howManyOn('fewer', 'bottom')])).toBe('How many fewer on the bottom?');
+    expect(utteranceText([LINES.matchThemUp()])).toBe('Match them up.');
+    expect(utteranceText([LINES.rowHas('more', 'top')])).toBe('The top has more.');
+    expect(utteranceText([LINES.rowHas('fewer', 'bottom')])).toBe('The bottom has fewer.');
+    expect(utteranceText([LINES.theyAreTheSame()])).toBe(`They're the same.`);
+    expect(utteranceText([LINES.bothTheSame(6)])).toBe('6 and 6 are the same.');
+    expect(utteranceText([LINES.moreThan(7, 3, 4), LINES.fewerThan(4, 3, 7)])).toBe('7 is 3 more than 4. 4 is 3 fewer than 7.');
+    const comparing = allSampleUtterances()
+      .map(utteranceText)
+      .filter((t) => /\b(more than|fewer than|same|more on the|fewer on the|has more|has fewer)\b/i.test(t));
+    expect(comparing.length).toBeGreaterThan(20);
+    for (const t of comparing) expect(t).not.toMatch(/\b(less|add|adding|adds|plus|minus|take away)\b/i);
+    // Each "more than" and "fewer than" line is right: 7 is 3 more than 4, 4 is 3 fewer than 7.
+    for (const t of comparing) {
+      for (const m of t.matchAll(/(\d+) is (\d+) more than (\d+)/g)) expect(Number(m[1]) - Number(m[3])).toBe(Number(m[2]));
+      for (const m of t.matchAll(/(\d+) is (\d+) fewer than (\d+)/g)) expect(Number(m[3]) - Number(m[1])).toBe(Number(m[2]));
+    }
+  });
+
   it('says subtracting across 10 in the teaching page’s words, and in no other "take away" phrasing than the question and its celebration', () => {
     // Was "14 take away 6 is how many?" (R11); the missing part's "6 and how many make 14?" and "How many and 8 make 14?" are now bonds (R8, R13).
     expect(utteranceText(LINES.takeAwayHowMany(14, 6))).toBe('14 take away 6. How many are left?');

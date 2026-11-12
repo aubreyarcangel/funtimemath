@@ -3,7 +3,7 @@
  * builds spoken text. Words that come from a theme (names, flavour words) are
  * passed in as pieces made with `themed`.
  */
-import type { Fact } from '../engine';
+import { COMPARE_MOST_APART, type CompareAsk, type Fact } from '../engine';
 import type { Line, Piece, Utterance } from './line';
 
 const w = (key: string, text: string): Piece => ({ key: `w:${key}`, text });
@@ -33,7 +33,7 @@ export function offScreenKinds(fact: Fact): readonly OffScreenKind[] {
   return fact.kind === 'quantity' ? NO_FINGERS : ALL_OFF_SCREEN;
 }
 
-const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover' } as const;
+const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover', 'match-maker': 'Match maker' } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
 /** "counter" for one, "counters" otherwise. */
@@ -166,6 +166,28 @@ export const LINES = {
   pictureTwo: (a: number, b: number) => line('.', w('picture', 'Picture'), n(a), w('and', 'and'), n(b)),
   /** Make-ten mover's next ten, blank stage: "Picture 65." */
   pictureNumber: (value: number) => line('.', w('picture', 'Picture'), n(value)),
+
+  /**
+   * Comparing (Match maker): his order, are they the same, then which has more
+   * or fewer, then how many more or fewer (R90), in fresh words. "more" and "fewer", never "less" (R15), and
+   * nothing that ties "more" to adding or "fewer" to taking away (R142). Rows are
+   * "the top" and "the bottom", never left or right (R16).
+   */
+  compareAsk: (ask: CompareAsk): Utterance => [
+    line('?', w('are-they-the-same', 'Are they the same')),
+    line('?', w(`or-does-one-have-${ask}`, `Or does one have ${ask}`)),
+  ],
+  howManyOn: (ask: CompareAsk, row: 'top' | 'bottom') => line('?', w(`how-many-${ask}-on-the-${row}`, `How many ${ask} on the ${row}`)),
+  /** Said with the help model: lines join the counters one to one, rings go round the extras (R51). */
+  matchThemUp: () => line('.', w('match-them-up', 'Match them up')),
+  rowHas: (ask: CompareAsk, row: 'top' | 'bottom') => line('.', w(`the-${row}-has-${ask}`, `The ${row} has ${ask}`)),
+  theyAreTheSame: () => line('.', w('theyre-the-same', "They're the same")),
+  /** "6 and 6 are the same." */
+  bothTheSame: (value: number) => line('.', n(value), w('and', 'and'), n(value), w('are-the-same', 'are the same')),
+  /** "7 is 3 more than 4." */
+  moreThan: (big: number, extra: number, small: number) => line('.', n(big), w('is', 'is'), n(extra), w('more-than', 'more than'), n(small)),
+  /** "4 is 3 fewer than 7." (R15: "fewer", said on purpose.) */
+  fewerThan: (small: number, extra: number, big: number) => line('.', n(small), w('is', 'is'), n(extra), w('fewer-than', 'fewer than'), n(big)),
 
   letsLookTogether: () => line('.', w('lets-look-together', "Let's look together")),
   lookAtEmptyBoxes: () => line('.', w('look-at-empty-boxes', 'Look at the empty boxes')),
@@ -308,6 +330,23 @@ export function allSampleUtterances(): Utterance[] {
     out.push(LINES.blankQuantity(value), LINES.numeralsQuantity(value), LINES.missingQuantity(value), [LINES.letsLookTogether(), ...LINES.missingQuantity(value)]);
     out.push([LINES.makes(tens, ones, value)], [LINES.itIs(value), LINES.makes(tens, ones, value)], [LINES.itIs(ones), LINES.makes(tens, ones, value)]);
     for (const kind of offScreenKinds({ kind: 'quantity', n: value })) out.push(LINES.offScreen(kind, { kind: 'quantity', n: value }));
+  }
+  // Comparing: every pair to 20 the games ask (at most COMPARE_MOST_APART apart), asked with "more"
+  // and with "fewer", and the same pairs.
+  out.push([LINES.gameName('match-maker')], [LINES.theyAreTheSame()]);
+  for (const ask of ['more', 'fewer'] as const) {
+    out.push(LINES.compareAsk(ask), [LINES.letsLookTogether(), LINES.matchThemUp(), ...LINES.compareAsk(ask)]);
+    for (const row of ['top', 'bottom'] as const) {
+      out.push([LINES.howManyOn(ask, row)], [LINES.letsLookTogether(), LINES.matchThemUp(), LINES.howManyOn(ask, row)], [LINES.rowHas(ask, row)]);
+    }
+  }
+  for (let big = 1; big <= 20; big++) {
+    out.push([LINES.theyAreTheSame(), LINES.bothTheSame(big)]);
+    for (let small = Math.max(1, big - COMPARE_MOST_APART); small < big; small++) {
+      const d = big - small;
+      out.push([LINES.itIs(d), LINES.moreThan(big, d, small)], [LINES.itIs(d), LINES.fewerThan(small, d, big)]);
+      out.push([LINES.moreThan(big, d, small), LINES.fewerThan(small, d, big)], [LINES.fewerThan(small, d, big), LINES.moreThan(big, d, small)]);
+    }
   }
   for (let ones = 1; ones <= 9; ones++) {
     out.push(LINES.blankTeen(ones), LINES.numeralsTeen(ones), LINES.missingTeen(ones), [LINES.tenIsCalled(ones)], [LINES.itIs(10 + ones), LINES.tenIsCalled(ones)]);

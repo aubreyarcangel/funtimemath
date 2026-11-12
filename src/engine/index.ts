@@ -21,9 +21,13 @@ export {
 } from './skills';
 export {
   OTHER_WAY_MOST_MOVED,
+  COMPARE_CHOICE,
+  COMPARE_MOST_APART,
   buildQuestion,
   factsForSkill,
   type AnswerKind,
+  type CompareAsk,
+  type CompareChoice,
   type Fact,
   type MakeTenSplit,
   type QuestionSpec,

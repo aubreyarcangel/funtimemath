@@ -2,7 +2,9 @@
  * Rex's places: where each game happens in his valley, drawn on its hub tile
  * under the game's own sky. Flash frame is a cave with two eyes peeking out;
  * Bond builder is a log bridge across a river; Make-ten mover is a nest with
- * eggs rolling in to fill it. Three silhouettes: a dome, a long log and a bowl.
+ * eggs rolling in to fill it; Match maker is a sandy flat with two rows of
+ * footprints, one under the other, the bottom row one print longer. Four
+ * silhouettes: a dome, a long log, a bowl and two rows.
  * Original art in the world's bold-sticker style: flat fills, ink outlines.
  */
 import { placeSvg, tones } from './places';
@@ -85,4 +87,27 @@ const nest: Place = (sky) => {
   );
 };
 
-export const dinosaurPlaces = { 'flash-frame': cave, 'bond-builder': logBridge, 'make-ten-mover': nest } as const;
+/** One three-toed footprint pressed into the sand at (x, y), toes up. */
+const print = (x: number, y: number) =>
+  `<g transform="translate(${x} ${y})">
+     <ellipse cx="0" cy="6" rx="10" ry="11" ${inked('#8a5a36', 2.5)}/>
+     <ellipse cx="-11" cy="-10" rx="4.6" ry="8.5" transform="rotate(-24 -11 -10)" ${inked('#8a5a36', 2.5)}/>
+     <ellipse cx="0" cy="-14" rx="4.6" ry="9" ${inked('#8a5a36', 2.5)}/>
+     <ellipse cx="11" cy="-10" rx="4.6" ry="8.5" transform="rotate(24 11 -10)" ${inked('#8a5a36', 2.5)}/>
+   </g>`;
+
+/** Match maker: a sandy flat where two dinosaurs walked side by side, a row of prints over a row of prints, one extra at the end. */
+const footprints: Place = (sky) => {
+  const t = tones(sky);
+  const row = (y: number, count: number) => Array.from({ length: count }, (_, i) => print(62 + i * 44, y)).join('');
+  return placeSvg(
+    'footprint-flat',
+    `<rect width="300" height="250" fill="${sky}"/>
+     <circle cx="56" cy="44" r="24" ${line(t.pale)}/>
+     <path d="M-10 92C60 80 240 78 310 90V260H-10Z" ${line('#f6d79a')}/>
+     ${row(124, 4)}${row(170, 5)}
+     ${tuft(24, 96, 0.8)}${tuft(278, 94, 0.8, true)}`,
+  );
+};
+
+export const dinosaurPlaces = { 'flash-frame': cave, 'bond-builder': logBridge, 'make-ten-mover': nest, 'match-maker': footprints } as const;

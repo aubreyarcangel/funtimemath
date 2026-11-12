@@ -67,6 +67,32 @@ function withoutCounters(el: Element): string {
 
 describe('Match maker view: the page holds no answer, only the counters differ', () => {
   const PAIRS = [[4, 7], [7, 4], [6, 6], [2, 6]] as const;
+  /** Pairs for each skill: either row larger, a same pair, a full ten on one side within 20. */
+  const SKILLS = [
+    ['k-compare-to-5', [[2, 5], [5, 2], [3, 3], [1, 4]]],
+    ['k-compare-to-10', PAIRS],
+    ['g1-compare-to-20', [[13, 9], [9, 13], [12, 12], [10, 14], [20, 15]]],
+  ] as const;
+
+  it('every skill, both parts, either word, and after a wrong first part: the whole question, counters taken out, is the same for every pair (the line at ten and the lanes too)', () => {
+    for (const [skill, pairs] of SKILLS) {
+      for (const ask of ['more', 'fewer'] as const) {
+        const first = pairs.map(([t, b]) => withoutCounters(render(runner(q(skill, t, b, ask)))));
+        expect(new Set(first).size, `${skill} ${ask} first part`).toBe(1);
+        const unequal = pairs.filter(([t, b]) => t !== b);
+        const right = (t: number, b: number) => ((t > b) === (ask === 'more') ? TOP : BOTTOM);
+        const second = unequal.map(([t, b]) => withoutCounters(render(at(q(skill, t, b, ask), [right(t, b)]))));
+        expect(new Set(second).size, `${skill} ${ask} second part`).toBe(1);
+        // After a wrong first part the help is drawn: lines and rings differ by pair, the rest does not.
+        const helped = pairs.map(([t, b]) => {
+          const el = render(at(q(skill, t, b, ask), [t === b ? TOP : SAME]));
+          for (const g of el.querySelectorAll('[data-lines], [data-rings]')) g.replaceChildren();
+          return withoutCounters(el);
+        });
+        expect(new Set(helped).size, `${skill} ${ask} helped`).toBe(1);
+      }
+    }
+  });
 
   it('first part: the whole question, counters taken out, is the same for every pair, asked with either word', () => {
     for (const ask of ['more', 'fewer'] as const) {
@@ -134,17 +160,62 @@ describe('Match maker view: the help model and the celebration', () => {
   });
 });
 
+/** Every rule of a stylesheet, flattened out of its @media blocks: selector list, body, and the media it is in. */
+function cssRules(text: string): { selectors: string[]; body: string; media: string }[] {
+  const out: { selectors: string[]; body: string; media: string }[] = [];
+  const clean = text.replace(/\/\*[\s\S]*?\*\//g, '');
+  const walk = (chunk: string, media: string) => {
+    let i = 0;
+    while (i < chunk.length) {
+      const open = chunk.indexOf('{', i);
+      if (open < 0) break;
+      const head = chunk.slice(i, open).trim();
+      let depth = 1;
+      let j = open + 1;
+      while (depth > 0 && j < chunk.length) {
+        if (chunk[j] === '{') depth++;
+        else if (chunk[j] === '}') depth--;
+        j++;
+      }
+      const body = chunk.slice(open + 1, j - 1);
+      if (head.startsWith('@')) walk(body, head);
+      else out.push({ selectors: head.split(',').map((x) => x.trim()), body, media });
+      i = j;
+    }
+  };
+  walk(clean, '');
+  return out;
+}
+
+const stylesheet = async () => {
+  const { readFileSync } = await import('node:fs');
+  const { dirname, resolve } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  return readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
+};
+
 describe('Match maker’s stylesheet sizes each strip by its own shape', () => {
-  it('uses the picture’s own width and height for each strip length, so the panel fits the stage', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { dirname, resolve } = await import('node:path');
-    const { fileURLToPath } = await import('node:url');
+  it('uses the picture’s own width and height for each strip length, so the panel fits the stage, and its own gap for the band between the lanes', async () => {
+    const css = await stylesheet();
     const { COMPARE_GEOMETRY } = await import('../../pictures');
-    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
     for (const [kind, boxes] of [['five-frame', 5], ['ten-frame', 10], ['two-ten-frames', 20]] as const) {
       const g = COMPARE_GEOMETRY[kind];
-      expect(css, kind).toContain(`.picture.compare.strip-${boxes} svg { width: min(`);
-      expect(css, kind).toContain(`* ${g.width} / ${g.height}))`);
+      const rule = cssRules(css).find((r) => r.selectors.includes(`.picture.compare.strip-${boxes}`));
+      expect(rule, kind).toBeDefined();
+      expect(rule!.body, kind).toMatch(new RegExp(`--strip-w:\\s*min\\([^;]*\\* ${g.width} / ${g.height}\\)\\)`));
+      expect(rule!.body, kind).toMatch(new RegExp(`--lane-band:[^;]*var\\(--strip-w\\) \\* 0\\.45 \\* ${g.gap} / ${g.width}\\)`));
     }
+    expect(cssRules(css).some((r) => r.selectors.includes('.picture.compare svg') && /width:\s*var\(--strip-w\)/.test(r.body))).toBe(true);
+  });
+});
+
+describe('Match maker’s strips stand in front of the lanes', () => {
+  it('the drawing is in front of the lanes and lets a tap through to the half beneath', async () => {
+    const rule = cssRules(await stylesheet()).find((r) => r.selectors.includes('.picture.compare svg') && /z-index/.test(r.body));
+    expect(rule).toBeDefined();
+    expect(rule!.media).toBe('');
+    expect(rule!.body).toMatch(/position:\s*relative/);
+    expect(rule!.body).toMatch(/z-index:\s*1/);
+    expect(rule!.body).toMatch(/pointer-events:\s*none/);
   });
 });

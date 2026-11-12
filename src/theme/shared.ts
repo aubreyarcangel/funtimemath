@@ -49,7 +49,7 @@ const bar = (x: number, y: number, w: number, h: number, turn = 0): Shape => (a)
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h) / 2}"${turn ? ` transform="rotate(${turn} ${x + w / 2} ${y})"` : ''} ${a}/>`;
 
 /**
- * The ask-a-grown-up card's picture: a grown-up and a child holding hands, and
+ * The ask-a-grown-up card's picture: a grown-up with a hand on a child's shoulder, and
  * a speech bubble with a question mark. Original; no words in it.
  */
 export const grownUpArt = svg(
@@ -57,7 +57,7 @@ export const grownUpArt = svg(
   'xMidYMid meet',
   `<ellipse cx="160" cy="270" rx="110" ry="8" fill="${INK}" opacity=".14"/>
    ${sticker([
-     // The grown-up: legs, an arm reaching down to the child, a shirt, a head and hair.
+     // The grown-up: legs, an arm down to the child's shoulder, a shirt, a head and hair.
      [bar(92, 196, 22, 70), '#3d4466'],
      [bar(120, 196, 22, 70), '#3d4466'],
      [bar(72, 112, 20, 80, 14), '#5b8def'],
@@ -66,7 +66,7 @@ export const grownUpArt = svg(
      [circle(188, 178, 11), SKIN],
      [circle(117, 66, 32), SKIN],
      [path('M85 64Q85 30 117 30Q149 30 149 64Q139 48 117 48Q95 48 85 64Z'), '#7a4b32'],
-     // The child: legs, an arm up to the grown-up's hand, a shirt, a head and hair.
+     // The child: legs, an arm raised by the grown-up's hand, a shirt, a head and hair.
      [bar(198, 226, 14, 42), '#3d4466'],
      [bar(216, 226, 14, 42), '#3d4466'],
      [bar(192, 168, 14, 40, 52), '#ff8a3d'],

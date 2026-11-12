@@ -64,7 +64,7 @@ Rules checked by [src/boundaries.test.ts](../src/boundaries.test.ts): outside th
 
 Where the design was silent, these choices were made. The owner may overrule any of them.
 
-Each is in its own file in [app/](app/), named by its number, which never changes. To add one, create `docs/app/NN-slug.md` starting `# Interpretation NN: Title`, with NN the next number, then add its row to this table; [src/app-notes.test.ts](../src/app-notes.test.ts) checks both. What was measured in a browser for a note goes in [app/measurements/](app/measurements/README.md), in a file of the same name linked from the note, not in the note itself; the test checks that too.
+Each is in its own file in [app/](app/), named by its number, which never changes. To add one, create `docs/app/NN-slug.md` starting `# Interpretation NN: Title`, with NN the next number, then add its row to this table; [src/app-notes.test.ts](../src/app-notes.test.ts) checks both. What was measured in a browser for a note goes in [app/measurements/](app/measurements/README.md), in a file of the same name linked from the note, not in the note itself; the test checks that each file there belongs to a note and is linked both ways, and that no note carries a log under the old "Measured in Chromium" heading.
 
 | No. | Interpretation | Concerns |
 | --- | --- | --- |

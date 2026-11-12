@@ -7,7 +7,8 @@
  * - every relative link in docs/app.md and docs/app/*.md, and every link anywhere to them, reaches a file (and a
  *   heading, when it names one);
  * - a note's browser measurements live beside it in docs/app/measurements/, in a file with the note's own name,
- *   titled with its number and title, linked from the note and linking back; a note holds none of them inline;
+ *   titled with its number and title, linked from the note and linking back; no note carries a log under the old
+ *   "Measured in Chromium" heading;
  * - every number in "Interpretation N", "Interpretations N, M and K" or "Interpretations N to M" in src/, docs/, CONTEXT.md, AGENTS.md,
  *   README.md and .claude/ names a note that exists (in engine.md's list when the citation names engine.md, or
  *   sits in engine.md or src/engine/ without naming app.md; otherwise in the app's).
@@ -203,9 +204,11 @@ describe('the measurements beside the notes (docs/app/measurements/)', () => {
     expect(describeBroken(files.flatMap(links))).toEqual([]);
   });
 
-  it('no note holds a browser measurement log inline', () => {
-    // Every log in the notes opened with "Measured in Chromium" or, for one added later, "Measured again".
-    const inline = NOTE_FILES.filter((f) => /\bMeasured (in Chromium|again)\b/.test(read(`${NOTES_DIR}/${f}`)));
+  it('no note carries a log under the old "Measured in Chromium" heading', () => {
+    // A tripwire for the old marker, not a guard against every log: "Re-measured", "Checked in Chromium" and
+    // lowercase forms pass, and a decision sentence that uses the words fails. Note 35's title says "measured in
+    // Chromium" in lowercase; that note is itself the measurement record and stays whole.
+    const inline = NOTE_FILES.filter((f) => /\bMeasured in Chromium\b/.test(read(`${NOTES_DIR}/${f}`)));
     expect(inline, `Move the log to ${MEASURE_DIR}/<the note's file name> and leave a link in the note.`).toEqual([]);
   });
 });

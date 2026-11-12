@@ -13,7 +13,7 @@ Owner's standing instruction:
 ## How work goes
 
 - Write the test first for logic.
-- Before writing a test that draws thousands of pages in happy-dom, read [docs/agents/testing.md](docs/agents/testing.md).
+- Before writing or changing a test that draws many pages in happy-dom (the shift and highlight tests are examples), read [docs/agents/testing.md](docs/agents/testing.md).
 - Give every game a page in [docs/teaching/](docs/teaching/README.md), with sources labelled by how they were checked.
 - Get an independent review before anything merges to `main`. `main` deploys to Vercel.
 - Work on a feature branch and open a pull request.

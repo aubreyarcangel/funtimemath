@@ -40,6 +40,7 @@ import { h } from '../ui/dom';
 import {
   LINES,
   nickname,
+  spokenMsEstimate,
   themed,
   utteranceText,
   type Line,
@@ -56,7 +57,7 @@ import { createPadGuard } from './pad-guard';
 import { createPresenting } from './presenting';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
 import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles';
-import { CELEBRATION_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, pickOffScreen } from './rest';
+import { CELEBRATION_HOLD_MS, CELEBRATION_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, holdMs, pickOffScreen } from './rest';
 import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
 import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
@@ -511,8 +512,34 @@ export function createApp(deps: AppDeps): void {
         return r;
       });
       latestPrompt = p;
+      latestLine = { said: p, at: now(), text: spokenFor.text };
       return p;
     };
+    // A screen that shows worked maths stays until its line has been said (rest.ts): the later of its
+    // real end and its estimated length, from when it was started, so the screen never rests on the
+    // device's speech events alone. A repeat tapped meanwhile replaces the line it cut off.
+    interface SaidLine {
+      readonly said: Promise<SpeakResult>;
+      readonly at: number;
+      readonly text: string;
+    }
+    let latestLine: SaidLine | null = null;
+    const sayLine = (u: Utterance): SaidLine => {
+      latestLine = { said: say(u), at: now(), text: utteranceText(u) };
+      return latestLine;
+    };
+    const lineSaid = async (first: SaidLine): Promise<void> => {
+      let line = first;
+      let r = await line.said;
+      while (r.outcome === 'cancelled' && latestLine !== null && latestLine !== line) {
+        line = latestLine;
+        r = await line.said;
+      }
+      const left = line.at + spokenMsEstimate(line.text) - now();
+      if (left > 0) await wait(left);
+    };
+    /** The hold after a line on this screen: it grows with the maths shown (rest.ts). */
+    const hold = (base: number) => holdMs(base, mod.mathsShown?.(play.runner) ?? 1);
     /** Wait until the latest prompt line has finished (a repeat replaces the one it cut off). */
     const promptFinished = async (first: Promise<SpeakResult>): Promise<SpeakResult> => {
       let p = first;
@@ -648,13 +675,17 @@ export function createApp(deps: AppDeps): void {
           if (prompt) void sayPrompt(prompt);
           return;
         }
-        case 'showAnswer':
-          if (prompt) await say(prompt);
-          await wait(SHOW_ANSWER_MS);
+        case 'showAnswer': {
+          const after = hold(SHOW_ANSWER_MS);
+          if (prompt) await lineSaid(sayLine(prompt));
+          await wait(after);
           return next();
-        case 'celebrate':
-          await Promise.all([prompt ? say(prompt) : null, wait(CELEBRATION_MS)]);
+        }
+        case 'celebrate': {
+          const after = hold(CELEBRATION_HOLD_MS);
+          await Promise.all([prompt ? lineSaid(sayLine(prompt)).then(() => wait(after)) : null, wait(CELEBRATION_MS)]);
           return next();
+        }
         case 'moveOn':
           if (prompt) await say(prompt);
           await wait(MOVE_ON_MS);

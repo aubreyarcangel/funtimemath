@@ -1,45 +1,268 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMemoryStorage, deserialize } from '../engine';
-import { click, mountApp, padButton, planOf, qstep, seeQuestion } from './test-support';
+import { buildQuestion, createMemoryStorage, deserialize, type QuestionSpec, type Stage, type SubtractMethod } from '../engine';
+import { createSilentSpeaker, spokenMsEstimate, utteranceText, type Speaker } from '../voice';
+import { CELEBRATION_HOLD_MS, CELEBRATION_MS, HOLD_PER_PIECE_MS, SHOW_ANSWER_MS } from './rest';
+import { addQuestion, click, countersVisible, fakeSpeech, mountApp, padButton, planOf, qstep, quietSpeech, seeQuestion, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
-/** Answer one flashed question right, then measure how long its celebration stays on screen. */
-async function celebrationMs(lineMs: number): Promise<number> {
-  const { root } = mountApp({ lineMs, plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 })), qstep(seeQuestion({ count: 1, flashMs: 500 }))) });
+type Said = { readonly text: string; readonly at: number };
+
+/** Wraps a speaker so the test sees every line the app asks for, and when. */
+function recording(inner: Speaker) {
+  const said: Said[] = [];
+  const speaker: Speaker = {
+    get available() {
+      return inner.available;
+    },
+    say(u) {
+      said.push({ text: utteranceText(u), at: Date.now() });
+      return inner.say(u);
+    },
+    stop: () => inner.stop(),
+    unlock: () => inner.unlock(),
+    hasStarted: () => inner.hasStarted(),
+    resume: () => inner.resume(),
+  };
+  return { speaker, said };
+}
+
+/** Each way the voice can behave on a device. */
+const VOICES = {
+  /** Heard: starts at once and ends after `ms`, with both events. */
+  heard: (ms: number) => fakeSpeech(ms).speaker,
+  /** No speech engine at all (headless Chromium, or no voice). */
+  none: () => createSilentSpeaker(),
+  /** An engine that never starts a line (blocked, or never unlocked): the speaker gives up at its start timeout. */
+  neverStarts: () => quietSpeech(0, false).speaker,
+} as const;
+
+const until = async (cond: () => boolean, limit = 20_000) => {
+  for (let t = 0; t < limit; t += 10) {
+    if (cond()) return;
+    await vi.advanceTimersByTimeAsync(10);
+  }
+  throw new Error('never happened');
+};
+
+const twoFlashes = () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 })), qstep(seeQuestion({ count: 1, flashMs: 500 })));
+
+/** Flash frame, 3 on a five frame: answer both parts right; returns when the celebration has begun. */
+async function flashCelebration(speaker: Speaker, reducedMotion = false) {
+  const rec = recording(speaker);
+  const { root } = mountApp({ speaker: rec.speaker, reducedMotion, plan: twoFlashes });
   click(root.querySelector('.card.rex'));
   await vi.advanceTimersByTimeAsync(5000);
   click(root.querySelector('.tile'));
   for (const value of [3, 2]) {
-    for (let i = 0; i < 400 && !padButton(root, value); i++) await vi.advanceTimersByTimeAsync(10);
+    await until(() => padButton(root, value) !== null);
     click(padButton(root, value));
   }
   expect(root.querySelector('.celebrate')).not.toBeNull();
-  for (let t = 0; t < 10_000; t += 10) {
-    if (!root.querySelector('.celebrate')) return t;
-    await vi.advanceTimersByTimeAsync(10);
-  }
-  throw new Error('the celebration never ended');
+  await vi.advanceTimersByTimeAsync(0);
+  return { root, ...rec };
 }
 
-describe('celebration timing (an open owner question: see docs/app.md)', () => {
+/** Make-ten mover at the numerals stage (nothing to tap first): answer right; returns when the celebration has begun. */
+async function makeTenCelebration(speaker: Speaker, question: QuestionSpec, answer: number) {
+  const rec = recording(speaker);
+  const storage = createMemoryStorage();
+  storage.setItem('funtimemath:profile:sparkle', sparkleWithMakeTen());
+  const { root } = mountApp({ storage, speaker: rec.speaker, plan: () => ({ game: 'make-ten-mover', steps: [qstep(question), qstep(question)] }) });
+  click(root.querySelector('.card.sparkle'));
+  await vi.advanceTimersByTimeAsync(3000);
+  click(root.querySelector('.tile[data-game="make-ten-mover"]'));
+  await until(() => padButton(root, answer) !== null);
+  click(padButton(root, answer));
+  expect(root.querySelector('.celebrate')).not.toBeNull();
+  await vi.advanceTimersByTimeAsync(0);
+  return { root, ...rec };
+}
+
+/** How long the line said at `from` stays before the next screen's first line (a different text) is said. */
+async function stays(said: Said[], from: number): Promise<{ line: string; ms: number }> {
+  const line = said[from]!;
+  await until(() => said.slice(from + 1).some((s) => s.text !== line.text), 30_000);
+  return { line: line.text, ms: said.slice(from + 1).find((s) => s.text !== line.text)!.at - line.at };
+}
+
+const celebrated = async (c: { said: Said[] }) => stays(c.said, c.said.length - 1);
+
+/** The rule: the line's real end or its estimated length, whichever is later, then the hold; never under CELEBRATION_MS. */
+const expected = (line: string, spokenMs: number, hold: number) => Math.max(CELEBRATION_MS, Math.max(spokenMs, spokenMsEstimate(line)) + hold);
+
+const sub = (total: number, take: number, method: SubtractMethod, stage: Stage): QuestionSpec =>
+  buildQuestion({ skill: (({ 'take-to-ten': 'g1-subtract-across-10', 'take-from-ten': 'g1-subtract-from-ten', 'missing-part': 'g1-subtract-missing-part' }) as const)[method], stage, fact: { kind: 'subtract', total, take, method }, flashMs: 3000 });
+
+describe('how long a celebration stays (issue #33)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('with a short spoken line, the celebration stays 1.8 seconds, under 2', async () => {
-    const ms = await celebrationMs(300);
-    expect(ms).toBeGreaterThanOrEqual(1800);
-    expect(ms).toBeLessThan(2000);
+  it('a one-fact celebration heard: its line, then the hold (Flash frame)', async () => {
+    const { ms, line } = await celebrated(await flashCelebration(VOICES.heard(300)));
+    expect(line).toBe('3 and 2 make 5.');
+    // 15 characters: estimated 1350 ms; the voice took 300 ms; then the 600 ms hold.
+    expect(ms).toBe(expected(line, 300, CELEBRATION_HOLD_MS));
+    expect(ms).toBe(1950);
   });
 
-  it('with a long spoken line, the next question waits for the line to end, past 2 seconds', async () => {
-    const ms = await celebrationMs(2600);
-    expect(ms).toBeGreaterThanOrEqual(2600);
-    expect(ms).toBeLessThan(2700);
+  it('a long line heard: to its end, then the hold', async () => {
+    const { ms, line } = await celebrated(await flashCelebration(VOICES.heard(2600)));
+    expect(ms).toBe(expected(line, 2600, CELEBRATION_HOLD_MS));
+    expect(ms).toBe(3200);
+  });
+
+  it('a line not heard (no speech at all) stays as long as it would take to say, then the hold', async () => {
+    const { ms, line } = await celebrated(await flashCelebration(VOICES.none()));
+    expect(ms).toBe(spokenMsEstimate(line) + CELEBRATION_HOLD_MS);
+  });
+
+  it('speech that never starts: the speaker gives up at its 4 s start timeout, then the hold', async () => {
+    const { ms } = await celebrated(await flashCelebration(VOICES.neverStarts()));
+    expect(ms).toBe(4000 + CELEBRATION_HOLD_MS);
+  });
+
+  it('Make-ten mover adding: sound off stays as long as sound on, and both keep the work up for the hold after the line', async () => {
+    const q = addQuestion(8, 6, 'numerals');
+    const on = await celebrated(await makeTenCelebration(VOICES.heard(4400), q, 14));
+    expect(on.line).toBe('8 plus 2 is 10. Then 10 plus 4 is 14. 8 plus 6 is 14.');
+    // The bond and two steps: three pieces of maths, so the hold is 600 + 2 × 700 ms.
+    const hold = CELEBRATION_HOLD_MS + 2 * HOLD_PER_PIECE_MS;
+    expect(on.ms).toBe(expected(on.line, 4400, hold));
+    const off = await celebrated(await makeTenCelebration(VOICES.none(), q, 14));
+    expect(off.ms).toBe(spokenMsEstimate(off.line) + hold);
+    expect(Math.abs(off.ms - on.ms)).toBeLessThan(100);
+  });
+
+  it('Make-ten mover subtracting (12 − 6 by taking to ten): a short line, but the bond, two steps and the fact on screen get the longest hold', async () => {
+    const q = sub(12, 6, 'take-to-ten', 'numerals');
+    const on = await celebrated(await makeTenCelebration(VOICES.heard(1600), q, 6));
+    expect(on.line).toBe('12 take away 6 is 6.');
+    const hold = CELEBRATION_HOLD_MS + 3 * HOLD_PER_PIECE_MS;
+    expect(on.ms).toBe(expected(on.line, 1600, hold));
+    expect(on.ms).toBe(4500);
+    const off = await celebrated(await makeTenCelebration(VOICES.none(), q, 6));
+    expect(off.ms).toBe(4500);
+  });
+
+  it('a voice that speaks but never reports starting or ending (iPad Safari): the line is not cut, and the card stays until it has finished, then the hold', async () => {
+    const quiet = quietSpeech(5000);
+    const c = await makeTenCelebration(quiet.speaker, addQuestion(8, 6, 'numerals'), 14);
+    const { ms, line } = await celebrated(c);
+    const hold = CELEBRATION_HOLD_MS + 2 * HOLD_PER_PIECE_MS;
+    expect(ms).toBeGreaterThanOrEqual(5000 + hold);
+    expect(ms).toBeLessThan(5000 + hold + 300); // the engine is looked at every 250 ms
+    expect(quiet.log.find((l) => l.text === line)!.outcome).toBe('ended');
+  });
+
+  it('a tap on the speaker button during the celebration says the line again and neither cuts the screen short nor doubles the wait', async () => {
+    const c = await flashCelebration(VOICES.heard(2000));
+    const from = c.said.length - 1;
+    await vi.advanceTimersByTimeAsync(1000);
+    click(c.root.querySelector('.repeat'));
+    const { ms, line } = await stays(c.said, from);
+    expect(c.said[from + 1]!.text).toBe(line); // the repeat
+    // The repeat starts at 1000 ms and is heard for 2000 ms; then the one hold.
+    expect(ms).toBe(1000 + 2000 + CELEBRATION_HOLD_MS);
+  });
+
+  it('leaving the session mid-celebration leaves nothing behind: no late next(), so no next question and no finished session', async () => {
+    // The celebration of the session's last question: a late next() would finish the session (an egg).
+    const rec = recording(VOICES.heard(300));
+    const storage = createMemoryStorage();
+    const { root } = mountApp({ storage, speaker: rec.speaker, plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 }))) });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(5000);
+    click(root.querySelector('.tile'));
+    for (const value of [3, 2]) {
+      await until(() => padButton(root, value) !== null);
+      click(padButton(root, value));
+    }
+    expect(root.querySelector('.celebrate')).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(500);
+    click(root.querySelector('[aria-label="Back to the games"]'));
+    const after = rec.said.length;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(root.querySelector('.session')).toBeNull();
+    expect(root.querySelector('.rest')).toBeNull();
+    expect(rec.said.slice(after).map((s) => s.text)).not.toContain('Look!');
+    expect(deserialize(storage.getItem('funtimemath:profile:rex')!).sessionsFinished).toBe(0);
+    expect(JSON.parse(storage.getItem('funtimemath:collection:rex') ?? '{"hatchlings":[]}').hatchlings).toHaveLength(0);
+  });
+
+  it('with reduced motion the celebration stays just as long: a still card still needs reading', async () => {
+    expect((await celebrated(await flashCelebration(VOICES.heard(300), true))).ms).toBe(1950);
+  });
+});
+
+describe('unchanged by issue #33: the flash and the untimed answer', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it('a 500 ms flash still shows its counters for 500 ms, and the answer still waits as long as the child takes', async () => {
+    const { root } = mountApp({ lineMs: 300, plan: twoFlashes });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(5000);
+    click(root.querySelector('.tile'));
+    for (let t = 0; t < 10_000 && !countersVisible(root); t++) await vi.advanceTimersByTimeAsync(1);
+    let shown = 0;
+    while (countersVisible(root)) {
+      await vi.advanceTimersByTimeAsync(1);
+      shown++;
+    }
+    // Timed from the paint (two animation frames), so within a frame or two of 500 ms.
+    expect(shown).toBeGreaterThanOrEqual(500);
+    expect(shown).toBeLessThan(560);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(padButton(root, 3)).not.toBeNull();
+    expect(root.querySelector('.celebrate')).toBeNull();
+    click(padButton(root, 3));
+    await until(() => padButton(root, 2) !== null);
+    await vi.advanceTimersByTimeAsync(120_000);
+    click(padButton(root, 2));
+    expect(root.querySelector('.celebrate')).not.toBeNull();
+  });
+});
+
+describe('how long a shown answer stays after a second miss (issue #33)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  /** 3 on a five frame, wrong then wrong again on "how many": the answer is shown, then the question goes on. */
+  async function shownAnswer(speaker: Speaker) {
+    const rec = recording(speaker);
+    const { root } = mountApp({ speaker: rec.speaker, plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 }))) });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(5000);
+    click(root.querySelector('.tile'));
+    for (const value of [1, 2]) {
+      await until(() => padButton(root, value) !== null);
+      await vi.advanceTimersByTimeAsync(1000); // past the pad guard
+      click(padButton(root, value));
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    return stays(rec.said, rec.said.length - 1);
+  }
+
+  it('heard: its line, then SHOW_ANSWER_MS, as before', async () => {
+    const { ms, line } = await shownAnswer(VOICES.heard(2000));
+    expect(line).toBe("It's 3.");
+    expect(ms).toBe(Math.max(2000, spokenMsEstimate(line)) + SHOW_ANSWER_MS);
+  });
+
+  it('not heard: as long as the line would take to say, then SHOW_ANSWER_MS', async () => {
+    const { ms, line } = await shownAnswer(VOICES.none());
+    expect(ms).toBe(spokenMsEstimate(line) + SHOW_ANSWER_MS);
   });
 });
 

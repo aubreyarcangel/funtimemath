@@ -2,10 +2,27 @@
 import type { Fact, Rng, SessionPlan } from '../engine';
 import { offScreenKinds, type OffScreenKind } from '../voice';
 
-/** A right answer's celebration stays on screen this long: under 2 seconds. */
+/*
+ * A screen that shows worked maths (a celebration, or the answer shown after a second miss) stays
+ * until its line has been said, then holds (owner decision, 2026-11-12, issue #33). "Said" is the
+ * later of the line's real end and its estimated spoken length (`spokenMsEstimate`), heard or not,
+ * so the time never rests on the device's speech events alone and the sound off is about as long
+ * as the sound on. The hold grows with how much maths is on screen (`holdMs`).
+ */
+
+/** A celebration stays at least this long, whatever its line: its burst and bounces play within it. */
 export const CELEBRATION_MS = 1800;
-/** After a second miss, the answer stays in view this long after it is said. */
+/** A celebration showing one piece of maths stays this long after its line has been said. */
+export const CELEBRATION_HOLD_MS = 600;
+/** After a second miss, the answer showing one piece of maths stays this long after it is said. */
 export const SHOW_ANSWER_MS = 1200;
+/** Each further piece of maths on screen (a bond, a written step) adds this to the hold. */
+export const HOLD_PER_PIECE_MS = 700;
+
+/** The hold after a line: `base` for one piece of maths, and HOLD_PER_PIECE_MS for each further piece. */
+export function holdMs(base: number, pieces: number): number {
+  return base + HOLD_PER_PIECE_MS * Math.max(0, pieces - 1);
+}
 /** A neutral pause before the next question. */
 export const MOVE_ON_MS = 400;
 /** The egg wobbles this long before it hatches. */

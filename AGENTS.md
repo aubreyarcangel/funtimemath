@@ -14,6 +14,7 @@ Owner's standing instruction:
 
 - Write the test first for logic.
 - Measure every visual change with `npm run measure`, against `main` with `--base` ([docs/agents/measuring.md](docs/agents/measuring.md)).
+- Before writing or changing a test that draws many pages in happy-dom (the shift and highlight tests are examples), read [docs/agents/testing.md](docs/agents/testing.md).
 - Give every game a page in [docs/teaching/](docs/teaching/README.md), with sources labelled by how they were checked.
 - Get an independent review before anything merges to `main`. `main` deploys to Vercel.
 - Work on a feature branch and open a pull request.
@@ -42,7 +43,7 @@ Each is a recorded decision in [docs/adr/](docs/adr/). If the owner asks to chan
 
 ## Agent skills
 
-The skills in [.claude/skills/](.claude/skills/) (`pr`, `handoff`, `triage`, `to-tickets`, `retro`) are copied from mattpocock/skills so every session has them. Use `pr` for every pull request body.
+The skills in [.claude/skills/](.claude/skills/) are copied from mattpocock/skills so every session has them. Use `pr` for every pull request body.
 
 ### Issue tracker
 

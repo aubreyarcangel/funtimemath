@@ -282,3 +282,55 @@ describe('Make-ten mover view: the equation never moves when the work joins it (
     expect(css).toMatch(/\.work\.place, \.work\.place \* \{ visibility: hidden; \}/);
   });
 });
+
+describe('five and five in the view (issue #18): only two-bond work is marked, and the stage is laid out as for 8 + 6', () => {
+  const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
+  const fives = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10-five-and-five', stage, fact: { kind: 'add', a, b, split: 'fives' }, flashMs: 3000 });
+  const other = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10-other-way', stage, fact: { kind: 'add', a, b, split: 'first' }, flashMs: 3000 });
+
+  it('work with one bond carries no data-bonds, so the stylesheet\'s two-bond rules never reach the other ways\' work', () => {
+    // A wrong total (help with the work), then the celebration, for the first way, the other way and across the next ten.
+    const across = buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'numerals', fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 });
+    const cases = [
+      [add(8, 6, 'numerals'), 13, 14],
+      [other(9, 6, 'numerals'), 14, 15],
+      [across, 93, 94],
+    ] as const;
+    for (const [q, wrong, right] of cases) {
+      for (const events of [[tap(wrong)], [tap(right)]]) {
+        const el = render(drive(runner(q), events));
+        const works = [...el.querySelectorAll('.work')];
+        expect(works.length, q.itemKey).toBeGreaterThan(0);
+        for (const w of works) {
+          expect(w.hasAttribute('data-bonds'), q.itemKey).toBe(false);
+          expect(w.querySelectorAll('.work-bond svg.bond'), q.itemKey).toHaveLength(1);
+        }
+      }
+    }
+    // Five and five's work has the attribute, with both bonds in the one bond box.
+    for (const events of [[tap(14)], [tap(15)]]) {
+      const el = render(drive(runner(fives(9, 6, 'numerals')), events));
+      for (const w of el.querySelectorAll('.work')) {
+        expect(w.getAttribute('data-bonds')).toBe('side-by-side');
+        expect(w.querySelectorAll('.work-bond svg.bond')).toHaveLength(2);
+      }
+    }
+    // Every two-bond rule in the stylesheet is scoped by the attribute.
+    for (const rule of css.match(/^[^\n{]*work-bond[^\n{]*\{/gm) ?? []) if (/display: flex; gap: 0\.12em|flex-direction: column/.test(css.slice(css.indexOf(rule), css.indexOf('}', css.indexOf(rule))))) expect(rule).toContain('[data-bonds');
+  });
+
+  it('is never `tall`, at any stage or state, so its panel and card stand where 8 + 6\'s do and its landscape gap rule applies', () => {
+    for (const stage of ['counters', 'blank', 'numerals', 'missing'] as const) {
+      const q = fives(9, 6, stage);
+      const runs = stage === 'counters' ? [[], [tap(5)], [tap(5), tap(14)], [tap(5), tap(15)]] : [[], [tap(0)], [tap(q.expected[0]!)]];
+      for (const e of runs) {
+        const el = render(drive(runner(q), e));
+        const st = el.querySelector('.mtm-stage')!;
+        expect(st.classList.contains('tall'), `${stage} ${e.length}`).toBe(false);
+        expect(el.querySelector('.picture.five-and-five'), `${stage} ${e.length}`).not.toBeNull();
+      }
+    }
+    // The stylesheet rule that depends on it: a stage that is not written and holds this picture.
+    expect(css).toMatch(/\.mtm-stage:not\(\.written\):has\(\.picture\.five-and-five\) \{ gap: 12px; \}/);
+  });
+});

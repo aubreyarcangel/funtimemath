@@ -36,15 +36,27 @@ export function labelled(t: Token, label: TokenLabel): Token {
  */
 export interface Work {
   readonly bond: Bond;
+  /**
+   * Five and five (rules R73) breaks both numbers: the second number's bond, beside the first's
+   * (9 as 5 and 4, 6 as 5 and 1), and three steps (5 + 5 = 10, 4 + 1 = 5, 10 + 5 = 15).
+   */
+  readonly secondBond?: Bond;
   readonly steps: readonly (readonly Token[])[];
 }
+
+/**
+ * How two bonds stand in the work, beside its steps (issue #18, picture options A to C): 'side-by-side'
+ * (option B, the owner's choice, 2026-11-12) puts them in a row, then the steps; 'stacked' (option C) puts one over the
+ * other. Only the stylesheet reads it (`.work[data-bonds]`), so trying the other option is this one word.
+ */
+export const TWO_BONDS: 'side-by-side' | 'stacked' = 'side-by-side';
 
 export function renderWork(doc: Document, work: Work, cls = 'work'): HTMLElement {
   return h(
     doc,
     'div',
-    { class: cls },
-    h(doc, 'div', { class: 'work-bond' }, renderBond(doc, work.bond)),
+    { class: cls, 'data-bonds': work.secondBond ? TWO_BONDS : undefined },
+    h(doc, 'div', { class: 'work-bond' }, renderBond(doc, work.bond), work.secondBond ? renderBond(doc, work.secondBond) : null),
     h(doc, 'div', { class: 'work-steps' }, ...work.steps.map((s) => renderTokens(doc, s, 'step'))),
   );
 }

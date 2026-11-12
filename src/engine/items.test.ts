@@ -180,7 +180,7 @@ describe('item generators', () => {
   it('no skill whose facts add across a ten has a speed stage, so the two-part answer with the picture is only ever at counters', () => {
     // expectedFor asks two parts whenever the picture is shown (counters or fast); these skills never reach fast.
     const adding = SKILLS.filter((s) => factsForSkill(s.id).some((f) => f.kind === 'add' || f.kind === 'add-across'));
-    expect(adding.map((s) => s.id)).toEqual(['g1-add-across-10', 'g1-add-across-next-ten', 'g1-add-across-10-other-way']);
+    expect(adding.map((s) => s.id)).toEqual(['g1-add-across-10', 'g1-add-across-next-ten', 'g1-add-across-10-other-way', 'g1-add-across-10-five-and-five']);
     for (const s of adding) {
       expect(s.speed, s.id).toBe(false);
       expect(s.stages, s.id).not.toContain('fast');

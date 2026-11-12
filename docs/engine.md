@@ -17,7 +17,7 @@ Import from `src/engine` (the `index.ts` barrel).
 | `settleClock(state, now)` | Call when a profile is opened: re-dates any day stored under a wrong, future clock to today. |
 | `planSession(state, game, now, rng)` | The ordered steps of one session: questions with their meta, and one play break. |
 | `unlockedGames(state)` | Games the hub may show. |
-| `suggestedGame(state, now)` | Today's highlighted game, or null. |
+| `suggestedGame(state, now, playable?)` | Today's highlighted game among the unlocked games in `playable` (default: every game), or null. |
 | `dueChecks(state, now)` | **Delayed checks** due now, most overdue first. |
 | `flashDurationMs(state, skill, stage)` | The current **flash** duration for a skill stage. |
 | `isStageOffered(state, skill, stage)` | Whether a skill stage can be played now. |
@@ -261,6 +261,7 @@ Every plan for every unlocked game has 12 to 15 questions. This is tested for bo
   3. otherwise, of the open games that still have a stage not mastered, the one that has gone longest without a session (`lastPlayedDay`; a game never played has waited longest). Ties go to game order. When every open game is finished, all of them take turns the same way, so there is always a suggestion while a game is open. So every game with work left gets a turn, and a finished game takes none from it.
      - "A stage not mastered" counts every stage of the grade's skills in that game, locked ones included, so a game waiting on another game's skill keeps its turn for review and its checks. Counting only open stages was measured too (17 and 19 skills): every number in the tables below was the same.
 - It only chooses which tile the hub highlights. The child can pick any open game on the hub, whatever is highlighted.
+- `playable` is the games the caller can show; every step chooses only among them. The hub passes its built games ([hub.ts](../src/app/hub.ts)), so a game open but still being built, which is never played and so would always have waited longest, cannot pin the highlight to a tile the child cannot see. The engine knows nothing of which games are built: the app tells it.
 - **The day each game was last played** (`ChildState.lastPlayedDay`): per game, the calendar day its last session finished. Only `finishSession` writes it, so a session left part-way does not count, and nor do answers alone (Interpretation 40). A try-out never touches it: it plays on a throwaway skill model that is never saved (Interpretation 36). `setGrade` keeps it in both directions. A game with no entry has never been played; a new profile, and a save from before #31, have none.
 
 ### Adult summary

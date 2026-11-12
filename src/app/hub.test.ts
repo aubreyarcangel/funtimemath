@@ -78,3 +78,35 @@ describe('a grade 1 child who fails every placement (engine.md, Interpretation 3
     expect(s.skills['k-join-to-5']!.stages.counters!.status).toBe('practice');
   });
 });
+
+describe('a game open but not shown (still being built) does not pin the highlight (issue #31)', () => {
+  /** A grade 1 child with Flash frame, Bond builder and Make-ten mover open at counters, nothing through a gate, so no check is ever due. */
+  function threeOpen(): ChildState {
+    let s = createChildState('sparkle');
+    for (const def of skillsForGrade('K')) {
+      for (let i = 0; i < 4; i++) {
+        s = recordAnswer(s, { skill: def.id, stage: 'counters', itemKey: 'x', firstTryCorrect: false, kind: 'placement', muted: false, responseMs: 1 }, NOW).state;
+      }
+    }
+    for (const skill of ['k-join-to-5', 'g1-add-across-10'] as const) {
+      const rec = s.skills[skill]!;
+      s = { ...s, skills: { ...s.skills, [skill]: { ...rec, stages: { ...rec.stages, counters: { ...rec.stages.counters!, status: 'practice' } } } } };
+    }
+    return s;
+  }
+
+  it('with Make-ten mover open but not built, the highlight still alternates between the two shown games', () => {
+    let s = threeOpen();
+    expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover']);
+    const shown: GameId[] = ['flash-frame', 'bond-builder'];
+    const seen: (GameId | null)[] = [];
+    for (let day = 0; day < 4; day++) {
+      const now = NOW + day * 86_400_000;
+      const { games, highlighted } = hubGames(s, now, shown);
+      expect(games).toEqual(shown);
+      seen.push(highlighted);
+      s = finishSession(s, highlighted!, now).state;
+    }
+    expect(seen).toEqual(['flash-frame', 'bond-builder', 'flash-frame', 'bond-builder']);
+  });
+});

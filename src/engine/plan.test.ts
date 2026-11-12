@@ -418,6 +418,32 @@ describe('games', () => {
       expect(suggestedGame(lastPlayed(s, { 'flash-frame': later(-1), 'bond-builder': DAY0 }), DAY0)).toBe('flash-frame');
     });
 
+    it('only a game the caller can show takes a turn: a hidden game, never played, does not pin the suggestion', () => {
+      const s = playedOn(bothOpen(), 'flash-frame', DAY0);
+      expect(suggestedGame(s, DAY0)).toBe('bond-builder');
+      // Bond builder open but not shown (a game still being built): Flash frame, whatever waited longest.
+      expect(suggestedGame(s, DAY0, ['flash-frame'])).toBe('flash-frame');
+      // Every game shown: the same as no list.
+      expect(suggestedGame(s, DAY0, unlockedGames(s))).toBe('bond-builder');
+      // No open game shown: nothing to suggest.
+      expect(suggestedGame(s, DAY0, ['make-ten-mover'])).toBeNull();
+    });
+
+    it('a hidden game\'s placement or due check does not take the suggestion either', () => {
+      // Grade 1: Bond builder's placement is pending, Flash frame's is settled.
+      let s = createChildState('sparkle');
+      for (const def of skillsForGrade('K').filter((d) => d.game !== 'bond-builder')) s = play(s, def.id, 'counters', miss(4), DAY0, 'placement').state;
+      expect(suggestedGame(s, DAY0)).toBe('bond-builder');
+      expect(suggestedGame(s, DAY0, ['flash-frame'])).toBe('flash-frame');
+      // Kindergarten: a Bond builder check is due and Flash frame has none.
+      let k = passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
+      k = passGate(k, 'k-join-to-5', 'counters', DAY0);
+      k = play(k, 'k-see-to-5', 'counters', ok(DEFAULTS.checkLength), at(2026, 11, 3), 'check').state;
+      expect(dueChecks(k, at(2026, 11, 3, 18)).map((d) => d.skill)).toEqual(['k-join-to-5']);
+      expect(suggestedGame(k, at(2026, 11, 3, 18))).toBe('bond-builder');
+      expect(suggestedGame(k, at(2026, 11, 3, 18), ['flash-frame'])).toBe('flash-frame');
+    });
+
     it('a game whose only stages left are locked still takes its turn: its locked stages count as not mastered', () => {
       // Bond builder: every stage of its open skills mastered; the skills waiting on Flash frame (k-join-to-10, k-split-to-10) still locked.
       let s = bothOpen();
@@ -503,6 +529,28 @@ describe('a first question redrawn because it was a double (R68, R137)', () => {
       expect(first, name).toBeDefined();
       expect(isDouble(first!), name).toBe(false);
       expect(first!.flashMs, name).toBe(ms);
+    }
+  });
+});
+
+describe('an open game never plans an empty session (so a finished session always followed questions)', () => {
+  // finishSession records the game as played (issue #31); the app finishes a session at once
+  // only when its plan has no questions. For an open game that cannot happen: placement, warm-ups,
+  // practice or review always fill it. The 60-session test above covers ordinary play; these are the edges.
+  it('a game with every stage mastered still plans a full session of review', () => {
+    let s = createChildState('rex');
+    for (const def of skillsForGrade('K')) s = passAllGates(s, def.id, def.stages, DAY0);
+    for (const game of unlockedGames(s)) s = finishGame(s, game);
+    for (const game of unlockedGames(s)) {
+      const n = qsteps(planSession(s, game, DAY0, seededRng(5))).length;
+      expect(n, game).toBeGreaterThanOrEqual(DEFAULTS.sessionLength.min);
+    }
+  });
+
+  it('a game with only placement pending plans a full session of placement and warm-ups', () => {
+    const s = createChildState('sparkle');
+    for (const game of unlockedGames(s)) {
+      expect(qsteps(planSession(s, game, DAY0, seededRng(6))).length, game).toBeGreaterThanOrEqual(DEFAULTS.sessionLength.min);
     }
   });
 });

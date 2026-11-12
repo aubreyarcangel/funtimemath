@@ -279,9 +279,14 @@ export function unlockedGames(state: ChildState): GameId[] {
  *    left gets a turn, and a finished game takes none while another has work.
  *    When every unlocked game is finished, all of them take turns.
  * Only the hub's highlight follows this; the child can pick any open game.
+ *
+ * `playable` is the games the caller can show (the app's built games); every
+ * step chooses only among unlocked games in it. Without it, every game counts.
+ * A game open but not shown is never played, so it would always have waited
+ * longest and pin the suggestion to a game the child cannot open.
  */
-export function suggestedGame(state: ChildState, now: number): GameId | null {
-  const games = unlockedGames(state);
+export function suggestedGame(state: ChildState, now: number, playable: readonly GameId[] = GAMES): GameId | null {
+  const games = unlockedGames(state).filter((g) => playable.includes(g));
   if (games.length === 0) return null;
   const placing = games.find((g) => gameSkills(state, g).some((def) => placementPending(state, def.id)));
   if (placing) return placing;

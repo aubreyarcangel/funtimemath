@@ -87,11 +87,15 @@ describe('spoken line catalogue', () => {
       .map(utteranceText)
       .filter((t) => /take away/i.test(t));
     expect(takeAway.length).toBeGreaterThan(0);
-    for (const t of takeAway) expect(t).toMatch(/^(?:(?:Let's look together\. |Picture \d+\. )?\d+ take away \d+\. How many are left\?|\d+ take away \d+ is \d+\.)$/);
-    // The celebration's line is the card's equation completed, and right.
-    const said = takeAway.map((t) => /^(\d+) take away (\d+) is (\d+)\.$/.exec(t)).filter((m) => m !== null);
+    // Within 100 the celebration says the two steps first (R10): "25 take away 5 is 20. Then 20 take away 1 is 19. 25 take away 6 is 19."
+    const IS = String.raw`\d+ take away \d+ is \d+\.`;
+    const shape = new RegExp(String.raw`^(?:(?:Let's look together\. |Picture \d+\. )?\d+ take away \d+\. How many are left\?|${IS}|${IS} Then ${IS} ${IS})$`);
+    for (const t of takeAway) expect(t).toMatch(shape);
+    // The celebration's lines are the card's equations completed, and right.
+    const said = takeAway.flatMap((t) => [...t.matchAll(/(\d+) take away (\d+) is (\d+)\./g)]);
     expect(said.length).toBeGreaterThan(0);
     for (const m of said) expect(Number(m[1]) - Number(m[2])).toBe(Number(m[3]));
+    expect(utteranceText([LINES.takeAwayIs(25, 5, 20), LINES.takeAwayIs(20, 1, 19, true), LINES.takeAwayIs(25, 6, 19)])).toBe('25 take away 5 is 20. Then 20 take away 1 is 19. 25 take away 6 is 19.');
   });
 
   it('uses the same text for the same piece key everywhere, so one clip per piece can stand in', () => {

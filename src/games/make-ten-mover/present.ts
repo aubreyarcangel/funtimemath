@@ -28,11 +28,13 @@
  *   frame. "How many more make 70?", one answer on the 0 to 10 pad, as Flash
  *   frame asks how many more make 10.
  * - Shifting a ten (`g1-shift-a-ten`), 43: four small tens and 3 on the
- *   working frame. "Here are 43. One part is 40. What's the other part?" (3,
- *   on 0 to 10); then the last ten is crossed out and moves, as one group, to
- *   beside the ones, and "Shift a ten. One part is 30. What's the other part?"
- *   (13, on 0 to 20). The numerals stage shows the bond, written over in place
- *   (owner decision, 2026-11-12); the missing stage only the numerals.
+ *   working frame. "Here are 43. What are the two parts?" (40, on the tens
+ *   pad), "One part is 40. What's the other part?" (3, on 0 to 10); then the
+ *   last ten is crossed out and moves, as one group, to beside the ones, and
+ *   "Shift a ten. What are the two parts now?" (30, on the tens pad), "One part
+ *   is 30. What's the other part?" (13, on 0 to 20) (issue #49). The numerals
+ *   stage shows the bond, written over in place (owner decision, 2026-11-12);
+ *   the missing stage only the numerals.
  *
  * - Subtracting across 10 (`g1-subtract-across-10`), 14 − 6, three ways (take
  *   to ten, take from ten, missing part): predict, then check, in Bond
@@ -58,7 +60,7 @@
  * question (`QuestionSpec`), never the plan step's meta, so a delayed check
  * looks and sounds exactly like practice until the child answers (tested).
  */
-import { OTHER_WAY_MOST_MOVED, getSkill, type Fact, type QuestionSpec } from '../../engine';
+import { OTHER_WAY_MOST_MOVED, getSkill, shiftParts, type Fact, type QuestionSpec } from '../../engine';
 import {
   BOND_BLANK,
   BOND_UNKNOWN,
@@ -88,7 +90,7 @@ import {
 } from '../../pictures';
 import { currentPresentStep, type PartSteps, type PresentStep, type PresentSteps, type RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
-import { box, eq, labelled, minus, num, plus, type Pad, type Token, type Work } from '../shared/view';
+import { box, eq, labelled, minus, num, padSize, plus, type Pad, type Token, type Work } from '../shared/view';
 
 /**
  * How long a group takes to move: filling the ten before the total is asked, or
@@ -209,8 +211,8 @@ const nextTenOf = (n: number) => Math.ceil(n / 10) * 10;
 /** The answer parts for each stage. */
 function expectedFor(shape: Shape, f: MoverFact): number[] {
   if (f.kind === 'next-ten') return [nextTenOf(f.n) - f.n];
-  // The two steps, at every stage: the ones, then the ones with the ten shifted.
-  if (f.kind === 'shift-ten') return [f.n % 10, (f.n % 10) + 10];
+  // The two steps, at every stage, each bond's parts in turn: 40 and 3, then 30 and 13 (issue #49).
+  if (f.kind === 'shift-ten') return shiftParts(f.n).map((p) => p.value);
   // One answer, the difference; the missing stage asks for the number taken.
   if (f.kind === 'subtract') return shape === 'missing' ? [f.take] : [f.total - f.take];
   if (f.kind === 'subtract-across') return shape === 'missing' ? [f.b] : [f.a - f.b];
@@ -262,6 +264,8 @@ function assertPlayable(q: QuestionSpec): asserts q is QuestionSpec & { readonly
 const shape = (q: QuestionSpec): Shape => shapeOf(q)!;
 const SMALL_PAD: Pad = { min: 0, max: 10 };
 const TEEN_PAD: Pad = { min: 0, max: 20 };
+/** The tens pad, 10 to 90: a bond's tens part (shifting a ten), as the tens and ones pad's tens row. */
+export const TENS_PAD: Pad = { min: 10, max: 90, step: 10 };
 
 /**
  * The pad for an answer part: 0 to 10 for how many fill the ten, how many more
@@ -272,8 +276,11 @@ export function padFor(q: QuestionSpec, part: number): AnswerPad {
   const s = shapeOf(q);
   const f = q.fact;
   if (f.kind === 'next-ten' || f.kind === 'subtract') return SMALL_PAD;
-  // The ones, then the ones with a ten: a teen.
-  if (f.kind === 'shift-ten') return part === 0 ? SMALL_PAD : TEEN_PAD;
+  // A tens part on the tens pad; the ones on 0 to 10, and after the shift, the ones with a ten (a teen) on 0 to 20.
+  if (f.kind === 'shift-ten') {
+    const p = shiftParts(f.n)[part]!;
+    return p.role === 'tens' ? TENS_PAD : p.step === 0 ? SMALL_PAD : TEEN_PAD;
+  }
   // Within 100 every difference is tapped as tens and ones, a teen too (21 − 6), so the pad never hints at the answer.
   if (f.kind === 'subtract-across') return s === 'missing' ? SMALL_PAD : TENS_ONES;
   const small = (s === 'counters' && part === 0) || s === 'missing';
@@ -289,11 +296,16 @@ const placeOf = (p: AnswerPad): Pad => (p === TENS_ONES ? TEEN_PAD : p);
  * asked when adding by making ten (not five and five, where nothing moves) and when shifting a ten.
  */
 export const partSteps: PartSteps = (q, part) => {
-  if (shapeOf(q) !== 'counters' || part !== 1) return [];
+  if (shapeOf(q) !== 'counters') return [];
   const f = q.fact;
+  // Shifting a ten: the ten moves before the first part of the second step.
+  if (f.kind === 'shift-ten') return part === shiftStepTwo(f.n) ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : [];
   const adding = (f.kind === 'add' || f.kind === 'add-across') && splitOf(f) !== 'fives';
-  return adding || f.kind === 'shift-ten' ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : [];
+  return adding && part === 1 ? [{ kind: 'wait', ms: GROUP_MOVE_MS }] : [];
 };
+
+/** Shifting a ten: the index of the first part asked after the shift. */
+const shiftStepTwo = (n: number) => shiftParts(n).findIndex((p) => p.step === 1);
 
 /**
  * Make-ten mover's steps before a question: when subtracting at the counters
@@ -330,7 +342,7 @@ export function present(state: RunnerState): Presentation {
   const q = st.question;
   assertPlayable(q);
   const written = q.frame === null;
-  const room = q.expected.map((_, part) => placeOf(padFor(q, part))).reduce((a, b) => (b.max > a.max ? b : a));
+  const room = q.expected.map((_, part) => placeOf(padFor(q, part))).reduce((a, b) => (padSize(b) > padSize(a) ? b : a));
   const f = q.fact;
   const modelPlace: Picture | null = !written
     ? null
@@ -767,64 +779,106 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
 }
 
 /**
- * Shifting a ten (43): two answers at every stage. First 43 as tens and ones, the
- * ones asked as a missing part ("One part is 40. What's the other part?", R8, R85);
- * then a ten shifted ("Shift a ten.", R19) and the new ones part asked (13). The
- * counters stage shows the picture, and the ten moves between the steps; the blank
- * stage the empty working frame; the numerals stage the bond, written over in place;
- * the missing stage 43 = 40 + ☐, then 43 = 30 + ☐ with the 40 and 3 crossed out above.
+ * Shifting a ten (43): two steps at every stage, and the child gives both parts of each bond (issue #49;
+ * owner decision, 2026-11-12, for the second step): "Here are 43. What are the two parts?" (40 on the tens
+ * pad), "One part is 40. What's the other part?" (3 on 0 to 10); then a ten shifted, "Shift a ten. What are
+ * the two parts now?" (30 on the tens pad), "One part is 30. What's the other part?" (13 on 0 to 20). Rules
+ * R6, R8, R19, R85. The parts come from `shiftParts`: with `SHIFT_FIRST_STEP_BOTH_PARTS` false the first
+ * step asks the ones only, as a missing part ("Here are 43. One part is 40. What's the other part?").
+ *
+ * The counters stage shows the picture, and the ten moves between the steps; the blank stage the empty
+ * working frame; the numerals stage the bond, written over in place after the shift; the missing stage
+ * 43 = ☐ + ☐, then 43 = ☐ + ☐ with the 40 and 3 crossed out above. A part not yet given is a question
+ * mark (a box at the missing stage); the one asked now is ringed (picture option C, issue #49).
  */
 function presentShift(state: RunnerState, q: QuestionSpec, f: ShiftFact): Presentation {
   const { n } = f;
   const ones = n % 10;
   const tens = n - ones;
   const s = shape(q);
+  const parts = shiftParts(n);
   const layout = layoutShiftTen(n);
   const picture = (st: ShiftTenState, counters: 'shown' | 'hidden' = 'shown'): Picture => ({ kind: 'shift-ten', layout, state: st, counters });
   const before = picture({ kind: 'before' });
   const shifted = picture({ kind: 'shifted' });
+  const stepOf = (part: number) => parts[part]!.step;
   /** The step's model, shown with help and with the answer: the picture as it is at that step. */
-  const model = (part: number) => (part === 0 ? before : shifted);
-  /** What step `part` shows as it is asked, before any help. */
-  const asked = (part: number): Presentation => ({
-    ...EMPTY,
-    picture: s === 'counters' ? model(part) : s === 'blank' ? picture(part === 0 ? { kind: 'before' } : { kind: 'shifted' }, 'hidden') : null,
-    shiftBond: s !== 'numerals' ? null : part === 0 ? { total: n, tens, ones: BOND_UNKNOWN } : { total: n, tens: tens - 10, ones: BOND_UNKNOWN, was: { tens, ones } },
+  const model = (part: number) => (stepOf(part) === 0 ? before : shifted);
+  /** Each step's bond: its tens part and its ones part. */
+  const values = [
+    { tens, ones },
+    { tens: tens - 10, ones: ones + 10 },
+  ] as const;
+  /**
+   * What part `part` shows as it is asked: its step's bond with the parts given so far (`given` of them, in
+   * order; a part the question does not ask is always written) and the rest a question mark or a box.
+   * `asking`: the part being asked now, ringed (not once its answer is shown).
+   */
+  const asked = (part: number, given: number, asking: boolean): Presentation => {
+    const step = stepOf(part);
+    const known = (role: 'tens' | 'ones') => {
+      const i = parts.findIndex((p) => p.step === step && p.role === role);
+      return i === -1 || i < given;
+    };
+    const ring = (role: 'tens' | 'ones') => asking && parts[part]!.role === role;
+    const v = values[step];
+    const was = step === 0 ? null : { tens, ones };
+    const cell = (role: 'tens' | 'ones') => (known(role) ? bondNum(v[role]) : BOND_UNKNOWN);
     // The missing stage keeps the room for the written-over numbers from the first step (`was: null`), so the
     // panel is the same size in both steps.
-    numerals:
-      s !== 'missing'
-        ? null
-        : part === 0
-          ? [num(n), eq, { kind: 'num', value: tens, was: null }, plus, { kind: 'box', was: null }]
-          : [num(n), eq, { kind: 'num', value: tens - 10, was: tens }, plus, { kind: 'box', was: ones }],
-  });
-  /** The question for step `part`, as first asked. */
+    const token = (role: 'tens' | 'ones'): Token => {
+      const w = was === null ? null : was[role];
+      return known(role) ? { kind: 'num', value: v[role], was: w } : { kind: 'box', was: w, ...(ring(role) ? { asking: true } : {}) };
+    };
+    const asks = parts[part]!.role;
+    return {
+      ...EMPTY,
+      picture: s === 'counters' ? model(part) : s === 'blank' ? picture(step === 0 ? { kind: 'before' } : { kind: 'shifted' }, 'hidden') : null,
+      shiftBond: s !== 'numerals' ? null : { total: n, tens: cell('tens'), ones: cell('ones'), ...(was ? { was } : {}), ...(asking ? { asking: asks } : {}) },
+      numerals: s !== 'missing' ? null : [num(n), eq, token('tens'), plus, token('ones')],
+    };
+  };
+  /** How the step is opened: "Here are 43.", "Picture 43.", or with the bond or equation in view, "The total is 43." */
+  const opening = s === 'counters' ? LINES.hereAre(n) : s === 'blank' ? LINES.pictureNumber(n) : LINES.theTotalIs(n);
+  /** The question for part `part`, as first asked. */
   const ask = (part: number): Utterance => {
-    if (part === 1) return [LINES.shiftATen(), ...LINES.otherPartAsk(tens - 10)];
-    if (s === 'counters') return [LINES.hereAre(n), ...LINES.otherPartAsk(tens)];
-    if (s === 'blank') return [LINES.pictureNumber(n), ...LINES.otherPartAsk(tens)];
-    // The bond, or the equation, shows the total: said as a bond (R8, R55).
-    return LINES.bondAsk(n, tens);
+    const p = parts[part]!;
+    const first = parts.findIndex((x) => x.step === p.step) === part;
+    if (p.step === 1) return first ? [LINES.shiftATen(), LINES.whatAreTheTwoPartsNow()] : LINES.otherPartAsk(tens - 10);
+    if (!first) return LINES.otherPartAsk(tens);
+    // The first step: both parts (R6, R19), or, with the switch off, the ones as a missing part (R8).
+    if (p.role === 'tens') return [opening, LINES.whatAreTheTwoParts()];
+    return s === 'counters' || s === 'blank' ? [opening, ...LINES.otherPartAsk(tens)] : LINES.bondAsk(n, tens);
+  };
+  /** Help after a wrong first try: "Let's look together.", the move itself on the second step (R49), and the question. */
+  const again = (part: number): Utterance => {
+    const p = parts[part]!;
+    if (p.step === 0) return [LINES.letsLookTogether(), ...ask(part)];
+    return [LINES.letsLookTogether(), LINES.crossOutATen(), ...(p.role === 'tens' ? [LINES.whatAreTheTwoPartsNow()] : LINES.otherPartAsk(tens - 10))];
+  };
+  /** A wrong fix: the answer; for a ones part, the bond it completes ("It's 13. 43 is 30 and 13."). A tens part says only itself, so the ones part still to come is not given away. */
+  const shown = (part: number): Utterance => {
+    const p = parts[part]!;
+    const v = values[p.step];
+    return p.role === 'tens' ? [LINES.itIs(v.tens)] : [LINES.itIs(v.ones), LINES.isAnd(n, v.tens, v.ones)];
   };
   const phase = state.phase;
   switch (phase.kind) {
-    case 'present':
-      // Between the steps at the counters stage: the ten crosses over, as one group.
-      return { ...asked(0), picture: picture({ kind: 'moving', ms: GROUP_MOVE_MS }) };
+    case 'present': {
+      // Between the steps at the counters stage: the ten crosses over, as one group, the first bond complete.
+      const last = shiftStepTwo(n) - 1;
+      return { ...asked(last, last + 1, false), picture: picture({ kind: 'moving', ms: GROUP_MOVE_MS }) };
+    }
     case 'ready':
     case 'flash':
-      return asked(0);
+      return asked(0, 0, true);
     case 'answer': {
       const pad = padFor(q, phase.part);
-      if (!phase.helped) return { ...asked(phase.part), prompt: ask(phase.part), pad };
-      const again: Utterance = phase.part === 0 ? [LINES.letsLookTogether(), ...ask(0)] : [LINES.letsLookTogether(), LINES.crossOutATen(), ...LINES.otherPartAsk(tens - 10)];
-      return { ...asked(phase.part), picture: model(phase.part), prompt: again, pad };
+      if (!phase.helped) return { ...asked(phase.part, phase.part, true), prompt: ask(phase.part), pad };
+      return { ...asked(phase.part, phase.part, true), picture: model(phase.part), prompt: again(phase.part), pad };
     }
-    case 'showAnswer': {
-      const prompt: Utterance = phase.part === 0 ? [LINES.itIs(ones), LINES.isAnd(n, tens, ones)] : [LINES.itIs(ones + 10), LINES.isAnd(n, tens - 10, ones + 10)];
-      return { ...asked(phase.part), picture: model(phase.part), prompt };
-    }
+    case 'showAnswer':
+      return { ...asked(phase.part, phase.part + 1, false), picture: model(phase.part), prompt: shown(phase.part) };
     case 'celebrate':
       // The two bonds are the same number (R20): the card shows the bond after the shift and 43 written both ways.
       return {
@@ -840,16 +894,18 @@ function presentShift(state: RunnerState, q: QuestionSpec, f: ShiftFact): Presen
         },
       };
     case 'moveOn': {
-      // An unhelped miss reveals nothing and moves nothing.
+      // An unhelped miss reveals nothing and moves nothing: the page as that part was asked.
       const part = state.progress.reached;
       const fixed = state.progress.secondTryCorrect !== null;
-      return { ...asked(part), picture: fixed ? model(part) : asked(part).picture, prompt: [LINES.nextOne()] };
+      const page = asked(part, part, true);
+      return { ...page, picture: fixed ? model(part) : page.picture, prompt: [LINES.nextOne()] };
     }
     case 'playBreak':
     case 'finished':
       return EMPTY;
   }
 }
+
 
 /**
  * The work of taking to the ten within 100 (rules R56 to R58, R76, R77, R81): the number taken broken

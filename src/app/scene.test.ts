@@ -9,8 +9,8 @@ import { INK } from '../theme/sticker';
 import { dinosaurs, unicorns } from '../theme/themes';
 import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
 import { CONFETTI, poseFor } from './scene';
-import { buildQuestion } from '../engine';
-import { click, mountApp, padButton, pageMarkup, planOf, qstep, seeQuestion } from './test-support';
+import { buildQuestion, createMemoryStorage, type QuestionSpec } from '../engine';
+import { click, mountApp, padButton, pageMarkup, planOf, qstep, seeQuestion, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
@@ -155,38 +155,71 @@ describe('the scene on screen', () => {
     expect(section(root).dataset.scene).toBe('calm');
   });
 
-  it('the world behind a question depends only on the screen, never on the question (issue #37)', async () => {
-    // Questions as different as they come: a five frame, two ten frames, ten ten frames with the tens and
-    // ones pad, and an equation with no picture. Each is followed from the hub until it waits for an answer.
-    const questions = [
-      seeQuestion({ count: 3, flashMs: 500 }),
-      buildQuestion({ skill: 'k-teens', stage: 'counters', fact: { kind: 'teen', ones: 4 }, flashMs: 500 }),
-      buildQuestion({ skill: 'k-see-21-to-50', stage: 'counters', fact: { kind: 'quantity', n: 34 }, flashMs: 500 }),
-      buildQuestion({ skill: 'k-see-to-5', stage: 'missing', fact: { kind: 'see', count: 2, target: 5 }, flashMs: 500 }),
+  it('the world behind a question depends only on the screen, never on the question or its state (issue #37)', async () => {
+    // Every part of a question has data-scene "calm": while it is presented, flashed and asked, after a wrong
+    // answer (the help, Make-ten mover's work card), in the celebration and while it moves on. Only the play
+    // break is "world". The screen's style and the scene's drawing never change with the question either.
+    // Questions as different as they come, each followed from the hub to the end of its session (the rest
+    // card), through a wrong answer where it has one: a five frame, two ten frames (a teen), an equation with
+    // no picture, ten ten frames with the tens and ones pad (followed until it is asked), and Make-ten
+    // mover's 8 + 5 with its work card.
+    const seen = new Map<string, Set<string>>();
+    const scenes = new Map<string, Set<string>>();
+    const states = new Set<string>();
+    const follow = async (root: HTMLElement, world: string, answers: readonly number[] | null) => {
+      const sample = () => {
+        const s = root.querySelector<HTMLElement>('.screen.session');
+        if (!s) return false;
+        // Everything that decides the world on screen: the flag, the screen's own style (the calm colour and
+        // the profile's), and the scene's drawing (the copy numbers of its ids aside).
+        if (!seen.has(world)) [seen, scenes].forEach((m) => m.set(world, new Set()));
+        seen.get(world)!.add(`${s.dataset.scene}|${s.getAttribute('style')}`);
+        scenes.get(world)!.add(pageMarkup(s.querySelector<HTMLElement>(':scope > .scene')!));
+        if (s.querySelector('.celebrate')) states.add(`${world}: celebration`);
+        if (s.querySelector('.numerals.with-work .work:not(.place)')) states.add(`${world}: work card`);
+        return true;
+      };
+      const left = answers ? [...answers] : null;
+      const key = (v: number) => root.querySelector<HTMLElement>(`.pad:not(.off) .num-btn[data-value="${v}"]`);
+      for (let i = 0; i < 3000 && sample(); i++) {
+        if (left === null && root.querySelector('.pad:not(.off) .num-btn')) return;
+        if (left && left.length > 0 && !root.querySelector('.celebrate') && key(left[0]!)) {
+          states.add(`${world}: asked`);
+          click(key(left.shift()!));
+        }
+        await vi.advanceTimersByTimeAsync(10);
+      }
+      expect(left, `${world}: every answer given`).toEqual([]);
+      expect(root.querySelector('.screen.session'), `${world}: the session ended`).toBeNull();
+    };
+    const teen = buildQuestion({ skill: 'k-teens', stage: 'counters', fact: { kind: 'teen', ones: 4 }, flashMs: 500 });
+    const flash: [QuestionSpec, readonly number[] | null][] = [
+      [seeQuestion({ count: 3, flashMs: 500 }), [4, 3, 2]],
+      [teen, [teen.expected[0]! - 1, ...teen.expected]],
+      [buildQuestion({ skill: 'k-see-to-5', stage: 'missing', fact: { kind: 'see', count: 2, target: 5 }, flashMs: 500 }), [2, 3]],
+      [buildQuestion({ skill: 'k-see-21-to-50', stage: 'counters', fact: { kind: 'quantity', n: 34 }, flashMs: 500 }), null],
     ];
-    const seen = new Set<string>();
-    const scenes = new Set<string>();
-    for (const q of questions) {
+    for (const [q, answers] of flash) {
       const { root } = mountApp({ plan: () => planOf(qstep(q)) });
       click(root.querySelector('.card.rex'));
       click(root.querySelector('.tile'));
-      const sample = () => {
-        const s = section(root);
-        // Everything that decides the world on screen: the flag, the screen's own style (the calm colour and
-        // the profile's), and the scene's drawing (the copy numbers of its ids aside).
-        seen.add(`${s.dataset.scene}|${s.getAttribute('style')}`);
-        scenes.add(pageMarkup(s.querySelector<HTMLElement>(':scope > .scene')!));
-      };
-      for (let i = 0; i < 400 && !root.querySelector('.pad:not(.off) .num-btn'); i++) {
-        sample();
-        await vi.advanceTimersByTimeAsync(10);
-      }
-      expect(root.querySelector('.pad:not(.off) .num-btn'), q.skill).not.toBeNull();
-      sample();
+      await follow(root, 'rex', answers);
     }
-    expect(seen.size).toBe(1);
-    expect([...seen][0]).toMatch(/^calm\|/);
-    expect(scenes.size).toBe(1);
+    // Make-ten mover: 2 fills the ten; 12 is a wrong total, so the work card joins; then 13.
+    const storage = createMemoryStorage();
+    storage.setItem('funtimemath:profile:sparkle', sparkleWithMakeTen());
+    const add = buildQuestion({ skill: 'g1-add-across-10', stage: 'counters', fact: { kind: 'add', a: 8, b: 5 }, flashMs: 500 });
+    const { root } = mountApp({ storage, games: ['flash-frame', 'bond-builder', 'make-ten-mover'], plan: () => ({ game: 'make-ten-mover', steps: [qstep(add)] }) });
+    click(root.querySelector('.card.sparkle'));
+    click(root.querySelector('.tile[data-game="make-ten-mover"]'));
+    await follow(root, 'sparkle', [2, 12, 13]);
+
+    expect([...states].sort()).toEqual(['rex: asked', 'rex: celebration', 'sparkle: asked', 'sparkle: celebration', 'sparkle: work card']);
+    for (const world of ['rex', 'sparkle']) {
+      expect(seen.get(world)!.size, world).toBe(1);
+      expect([...seen.get(world)!][0], world).toMatch(/^calm\|/);
+      expect(scenes.get(world)!.size, world).toBe(1);
+    }
   });
 
   it('marks every screen when motion is reduced, so nothing animates', async () => {
@@ -319,6 +352,18 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+/**
+ * Throws on any colour in theme markup that is not written as #rrggbb (a 3- or 8-digit hex, rgb(), hsl(), a
+ * named colour), so a colour check can never skip one silently. `none` and a gradient's url() are not colours.
+ */
+function assertReadableColours(markup: string): void {
+  if (/^#[0-9a-f]{6}$/i.test(markup.trim())) return;
+  const values = [...markup.matchAll(/\b(?:fill|stroke|stop-color|flood-color|lighting-color|color)\s*(?:=\s*"([^"]*)"|:\s*([^;"]+))/g)].map((m) => (m[1] ?? m[2]!).trim());
+  for (const v of values) if (!/^(#[0-9a-f]{6}|none|url\(#[^)]+\))$/i.test(v)) throw new Error(`a colour the checks cannot read: ${v}`);
+  if (/rgba?\(|hsla?\(|#[0-9a-f]{3,4}(?![0-9a-f])|#[0-9a-f]{8}(?![0-9a-f])/i.test(markup)) throw new Error(`a colour the checks cannot read in: ${markup.slice(0, 80)}`);
+  if (!/[<"=]/.test(markup) && markup.trim() !== '') throw new Error(`not a colour: ${markup}`);
+}
+
 // The flat colour is still what a question's world is washed with, and what the pad stands on (issue #37).
 describe('contrast on the flat question screens (issue #19)', () => {
   const cssInk = /--ink:\s*(#[0-9a-f]{6})/i.exec(css)![1]!;
@@ -344,7 +389,7 @@ describe('contrast on the flat question screens (issue #19)', () => {
   });
 });
 
-describe('the world behind a question (owner’s decision from the live site, issue #37)', () => {
+describe('the world behind a question (owner’s decisions from the live site, issue #37; app.md Interpretation 54)', () => {
   const all = rules(css);
   const selectorsOf = (r: { selector: string }) => r.selector.split(',').map((s) => s.trim());
   const body = (selector: string) => all.filter((r) => selectorsOf(r).includes(selector)).map((r) => r.body).join(';');
@@ -366,9 +411,8 @@ describe('the world behind a question (owner’s decision from the live site, is
     expect(body(WASH)).toMatch(/inset\s*:\s*0/);
     expect(body(WASH)).toMatch(/background\s*:\s*var\(--calm\b/);
     expect(body(WASH)).toMatch(/opacity\s*:\s*var\(--world-wash\)/);
-    // Soft: the world is there, and paler than on the hub.
-    expect(wash()).toBeGreaterThan(0);
-    expect(wash()).toBeLessThan(1);
+    // "Soft", the owner's pick from pictures (2026-11-12): the world is there, and paler than on the hub.
+    expect(wash()).toBe(0.6);
     // Nothing else changes how strong the world is: no other opacity or filter on the scene or anything in it.
     for (const r of all.filter((r) => /\.scene\b/.test(r.selector) && !selectorsOf(r).includes(WASH))) {
       expect(r.body, r.selector).not.toMatch(/opacity|filter|--world-wash/);
@@ -383,9 +427,17 @@ describe('the world behind a question (owner’s decision from the live site, is
     const band = body(BAND);
     expect(band).toMatch(/bottom\s*:\s*0/);
     expect(band).toMatch(/z-index\s*:\s*1/);
-    expect(band).toMatch(/background\s*:\s*linear-gradient\(to top,\s*var\(--calm[^)]*\)\s*var\(--char-bottom\),\s*transparent\)/);
-    // --char-bottom is at or above the pad's top for every pad: the pad's height (pad-layout.test.ts: 10 px
-    // above one row of 88 px keys, one of 104 px, two of 76 px with an 8 px gap) and the screen's 12 px under it.
+    expect(band).toMatch(/background\s*:\s*linear-gradient\(to top,\s*var\(--calm[^)]*\)\s*var\(--band\),\s*transparent\)/);
+    expect(band).toMatch(/height\s*:\s*calc\(var\(--band\) \+ \d+px\)/);
+    // The band's flat part reaches above the pad's top, the safe-area inset included, with room to spare.
+    // The pad's top, from the screen's bottom edge: the screen's bottom padding (12 px and the inset,
+    // --pad-b) and the pad's height (pad-layout.test.ts: 10 px above one row of 88 px keys, one of 104 px,
+    // two of 76 px with an 8 px gap).
+    // padding: top right bottom left; the third is the bottom.
+    const side = String.raw`calc\(\d+px \+ var\(--pad-\w\)\)`;
+    expect(new RegExp(String.raw`padding\s*:\s*${side}\s+${side}\s+(${side})`).exec(body('.screen'))?.[1]).toBe('calc(12px + var(--pad-b))');
+    const flat = /--band\s*:\s*calc\(var\(--char-bottom\) \+ var\(--pad-b\) \+ (\d+)px\)/.exec(band);
+    expect(flat, 'the band is --char-bottom and the inset, and a margin').not.toBeNull();
     const charBottom = (selector: string) => Number(/--char-bottom\s*:\s*(\d+)px/.exec(body(selector))?.[1]);
     for (const [selector, padHeight] of [
       ['.session', 10 + 88],
@@ -393,7 +445,10 @@ describe('the world behind a question (owner’s decision from the live site, is
       ['.session:has(.pad[data-size="21"])', 10 + 2 * 76 + 8],
       ['.session:has(.tens-ones-pad)', 10 + 2 * 76 + 8],
     ] as const) {
-      expect(charBottom(selector), selector).toBeGreaterThanOrEqual(padHeight + 12);
+      // Both sides hold the same inset, so it cancels: what is left is the margin above the pad's top.
+      const bandTop = charBottom(selector) + Number(flat![1]);
+      const padTop = 12 + padHeight;
+      expect(bandTop - padTop, selector).toBeGreaterThanOrEqual(12);
     }
   });
 
@@ -409,10 +464,29 @@ describe('the world behind a question (owner’s decision from the live site, is
     // Its box: the same padding and border width as before the restyle and through it.
     expect(panel).toMatch(/padding\s*:\s*18px/);
     expect(panel).toMatch(/border\s*:\s*4px solid/);
-    // No rule anywhere makes a picture's panel see-through or takes its edge away, on any screen or game.
-    const pictureRules = all.filter((r) => /\.picture(?![\w-])/.test(r.selector));
-    expect(pictureRules.length).toBeGreaterThan(5);
-    for (const r of pictureRules) expect(r.body, r.selector).not.toMatch(/transparent|background\s*:\s*none|box-shadow\s*:\s*none|opacity|border-color/);
+    // No rule anywhere makes the panel itself see-through or takes its edge away, on any screen or in any game:
+    // every rule whose selector lands on the panel (`.picture`, `.session .picture`, a game's `.picture.x`, or a
+    // pseudo-element of it). Pieces inside the panel (a game's tap halves, its drawing) are not the panel.
+    const onThePanel = all.flatMap((r) => selectorsOf(r).filter(targetsThePanel).map((s) => [s, r.body] as const));
+    expect(onThePanel.map(([s]) => s)).toEqual(expect.arrayContaining(['.picture', '.picture.compare']));
+    for (const [s, b] of onThePanel) expect(b, s).not.toMatch(/transparent|background(-color)?\s*:(?!\s*var\(--panel\))|box-shadow\s*:\s*none|opacity|border-color|visibility\s*:\s*hidden|display\s*:\s*none/);
+  });
+
+  /** Whether a selector lands on a picture's panel itself: its last compound (outside :has() and :not()) is a `.picture`. */
+  const targetsThePanel = (selector: string) => {
+    let s = selector;
+    while (/\([^()]*\)/.test(s)) s = s.replace(/\([^()]*\)/g, '');
+    const last = s.trim().split(/\s*[\s>+~]\s*/).at(-1)!;
+    return /\.picture(?![\w-])/.test(last) && !/\.picture\.room\b/.test(last);
+  };
+
+  it('the panel check itself tells the panel from what is inside it or next to it', () => {
+    for (const s of ['.picture', '.session .picture', '.picture.compare', '.mtm-stage .picture', '.bb-stage.written-bond .picture', '.session:not([data-scene="world"]) .picture::after']) {
+      expect(targetsThePanel(s), s).toBe(true);
+    }
+    for (const s of ['.picture.compare .choice', '.picture svg', '.picture.ten-frame svg', '.ff-stage:not(.written):has(.picture.two-ten-frames)', '.picture.room *', '.split-tap', '.picturebook']) {
+      expect(targetsThePanel(s), s).toBe(false);
+    }
   });
 
   describe('contrast over the softened world', () => {
@@ -421,7 +495,10 @@ describe('the world behind a question (owner’s decision from the live site, is
       const [c, w] = [channels(colour), channels(calm)];
       return `#${c.map((v, i) => Math.round((w[i]! * wash() + v * (1 - wash())) * 255).toString(16).padStart(2, '0')).join('')}`;
     };
-    const coloursOf = (...markup: string[]) => [...new Set([...markup.join(' ').matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];
+    const coloursOf = (...markup: string[]) => {
+      for (const m of markup) assertReadableColours(m);
+      return [...new Set([...markup.join(' ').matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];
+    };
     /** Every colour the world shows on a question: the sky and every layer, less what is drawn for the world only. */
     const worldOnAQuestion = (t: typeof dinosaurs) => {
       const w = t.world;
@@ -433,6 +510,32 @@ describe('the world behind a question (owner’s decision from the live site, is
     const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
     const apart = (a: string, b: string) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]!));
     const themes = [dinosaurs, unicorns].map((t) => [t.id, t] as const);
+
+    it('the colour reader fails loudly on a colour it cannot read, rather than skip it', () => {
+      for (const bad of ['<circle fill="#a3c"/>', '<path stroke="rgb(1, 2, 3)"/>', '<rect fill="purple"/>', '<g style="fill: hsl(10 50% 50%)"/>', '<stop stop-color="#7a3fc2cc"/>', 'teal']) {
+        expect(() => coloursOf(bad), bad).toThrow();
+      }
+      expect(coloursOf('#7fd3ff', '<path fill="none" stroke="#2b2340"/><g fill="url(#x-1)"/>')).toEqual(['#7fd3ff', '#2b2340']);
+    });
+
+    it.each(themes)('%s: no round shape shown on a question is near the tens or ones colours, at any strength of the world', (_id, t) => {
+      // Unwashed: the guard holds even at full strength. A circle, or an ellipse no more than a third longer
+      // than it is wide, could be read as a counter; its fill keeps the same distance as every scene colour.
+      const w = t.world;
+      const layers = [w.heavens, w.far, w.ground.replace(/<g class="play-only">[\s\S]*?<\/g>/g, ''), w.left, w.right];
+      const round = layers.flatMap((m) => [...m.matchAll(/<(circle|ellipse)\b[^>]*>/g)].map((x) => x[0]));
+      const near = round.filter((shape) => {
+        const rx = Number(/\b(?:r|rx)="([\d.]+)"/.exec(shape)?.[1]);
+        const ry = Number(/\b(?:r|ry)="([\d.]+)"/.exec(shape)?.[1]);
+        return Math.max(rx, ry) / Math.min(rx, ry) <= 4 / 3;
+      });
+      expect(near.length, 'there are round shapes to check (the sun, the blossom puffs)').toBeGreaterThan(0);
+      for (const shape of near) {
+        const [fill] = coloursOf(/\bfill="([^"]+)"/.exec(shape)?.[1] ?? 'no fill');
+        expect(apart(fill!, TENS_COLOUR), shape).toBeGreaterThanOrEqual(70);
+        expect(apart(fill!, ONES_COLOUR), shape).toBeGreaterThanOrEqual(70);
+      }
+    });
 
     it.each(themes)('%s: no colour of the softened world comes near the tens or ones colours', (_id, t) => {
       const colours = worldOnAQuestion(t);
@@ -449,6 +552,22 @@ describe('the world behind a question (owner’s decision from the live site, is
       const areas = topOnAQuestion(t).filter((c) => c !== washed(INK, t.world.calm));
       expect(areas.length).toBeGreaterThan(2);
       for (const c of areas) expect(contrast(t.profileColour, c), c).toBeGreaterThanOrEqual(3);
+    });
+
+    // The plain controls on the world (the top bar's buttons, Match maker's "=" key) are a white face with a
+    // #c3c9dd edge and drop, left as they are (issue #37). The app sets no limit for a control's edge; this
+    // records the floor the soft world gives, so it cannot get worse unnoticed: the boundary is whichever of the
+    // face or the edge stands out more from the world behind it. On the flat colour it was 1.54 (Rex) and 1.49.
+    const QUIET_EDGE = /--quiet-edge\s*:\s*(#[0-9a-f]{6})/i.exec(css)![1]!;
+    const boundary = (c: string) => Math.max(contrast('#ffffff', c), contrast(QUIET_EDGE, c));
+    const FLOOR: Record<string, { top: number; world: number }> = { dinosaurs: { top: 1.28, world: 1.28 }, unicorns: { top: 1.38, world: 1.29 } };
+    it.each(themes)('%s: a plain control’s edge over the sky holds its recorded floor', (_id, t) => {
+      const lowest = Math.min(...topOnAQuestion(t).map(boundary));
+      expect(lowest).toBeGreaterThanOrEqual(FLOOR[t.id]!.top);
+    });
+    it.each(themes)('%s: the "=" key’s edge over any part of the world holds its recorded floor', (_id, t) => {
+      const lowest = Math.min(...worldOnAQuestion(t).map(boundary));
+      expect(lowest).toBeGreaterThanOrEqual(FLOOR[t.id]!.world);
     });
 
     it('the tens and ones colours stand out from the white panel they sit on (at least 3:1)', () => {

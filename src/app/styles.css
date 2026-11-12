@@ -69,18 +69,22 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .scene .edge.right { right: 0; left: auto; }
 /* A question stands in the child's world, softened (owner's decision from the live site, 2026-11-12, issue #37):
    the world as on the hub, under a wash of the world's calm colour. --world-wash is the one setting for how
-   strong the world is: 1 is the flat calm colour (as after issue #19), 0 the world at the hub's strength.
+   strong the world is: 1 is the flat calm colour (as after issue #19), 0 the world at the hub's strength,
+   0.6 "soft", the owner's pick from pictures (2026-11-12).
    The wash depends only on the screen (a question, not the play break), never on the question. Still. */
 .session { --world-wash: 0.6; }
 .session:not([data-scene="world"]) .scene::after {
   content: ""; position: absolute; inset: 0; background: var(--calm, #fff6e4); opacity: var(--world-wash);
 }
-/* The pad stands on the calm colour: nothing of the world shows between or behind its keys. From the pad's
-   top (--char-bottom, where the character stands) down it is the flat colour; above, it fades into the world. */
+/* The pad stands on the calm colour: nothing of the world shows between or behind its keys. The band is flat
+   up to 12 px above the pad's top (--char-bottom, where the character stands, is at or above the pad's top
+   measured from the screen's padding; the screen's bottom padding also holds the safe-area inset, --pad-b),
+   and fades into the world over 40 px above that. */
 .session:not([data-scene="world"]) .scene::before {
+  --band: calc(var(--char-bottom) + var(--pad-b) + 12px);
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
-  height: calc(var(--char-bottom) + 40px);
-  background: linear-gradient(to top, var(--calm, #fff6e4) var(--char-bottom), transparent);
+  height: calc(var(--band) + 40px);
+  background: linear-gradient(to top, var(--calm, #fff6e4) var(--band), transparent);
 }
 /* Scenery drawn for the world only (round dots that could pass for counters, behind the pad): not on a question. */
 .session:not([data-scene="world"]) .scene .play-only { display: none; }

@@ -90,7 +90,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | Item | What he says or shows | What we do | Verdict |
 | --- | --- | --- | --- |
 | Next ten | "56 plus... what do you hope I put up? Four"; 37 + 8; 97 + 7 | Next ten; add across the next ten | Matches |
-| Subtraction within 100 | 25 − 6, 52 − 5, 84 − 9, 103 − 8 | None | Differs; our grade cap |
+| Subtraction within 100 | 25 − 6, 52 − 5, 84 − 9, 103 − 8 | Take to ten within 100, 21 to 99 (issue #12, branch `feat/12-subtract-within-100`): the ones first, then the rest from a ten. Take from ten and the missing part within 100 are later tickets; 103 − 8 is past the cap (owner decision) | Matches for take to ten, to 99; differs for the rest |
 | Shift a ten | Regrouping: break a number into tens and ones, then move one ten to the ones, 43 as 40 and 3, then 30 and 13 (R19, R85; his lessons "Shift within 50" and "Shift 10 pro"). To subtract when the ones are too few, 73 is 70 and 3 or 60 and 13 (R86). A grade 1 skill (R101), his "second most important tool" after subitizing (R87). Source: DT, PD (**full text read**); the rules are **plain** | None; not built | Differs; an omission |
 | Tens | One colour for tens, another for ones | Small purple ten frames and a working frame | Matches on colour; small frames are ours |
 | Answering | Expanded form first (30 and 1) | Tens row and ones row; "90 and 4" | Matches in thinking |
@@ -115,7 +115,7 @@ Source: one transcript, PD. Its captions are **auto-generated** and garbled in p
 ## 7. Sequence
 
 - **Kindergarten**: within 5 and 10, all ways to make 10, teens by the end of the year, subitizing to 100. We match on those (subitizing to 100 since issue #13). He also compares and counts; we don't.
-- **Grade 1**: add to 20 with make-ten, subtract across 10, then add and subtract within 100. We match except for subtraction within 100, shift a ten (regrouping) and word problems.
+- **Grade 1**: add to 20 with make-ten, subtract across 10, then add and subtract within 100. We match except for subtraction within 100 other than take to ten (built in issue #12), shift a ten (regrouping) and word problems.
 - **Catching up**: a child behind in kindergarten stays behind. Our grade 1 child starts with a kindergarten placement check, which fits.
 
 ## 8. What he warns against
@@ -165,7 +165,7 @@ Layout cautions, for the originality rule, not as goals:
 | 8 | Add a real-cubes step in the grown-up routine when a skill first appears | Small | No |
 | 9 | Introduce "part", "total" and "number bond" aloud | Small to medium | No. **Done for "part" and "total"** (89f5814); "number bond" is not said |
 | 10 | Add total-first equations (14 = 8 + 6) | Small | No |
-| 11 | Subtraction within 100 (R81) and shift a ten, the regrouping of section 6 (R85, R86) | Large | Yes: ADR 0001 caps grade 1 at adding within 100 |
+| 11 | Subtraction within 100 (R81) and shift a ten, the regrouping of section 6 (R85, R86) | Large | Was yes. **Take to ten within 100 done** (issue #12, branch `feat/12-subtract-within-100`; the ADR 0001 amendment of 2026-11-12 widened the grade 1 cap that far only); the other methods within 100 and shift a ten are not |
 | 12 | Subitize past 20 in kindergarten | Medium | Was yes; the ADR 0001 amendment widened the kindergarten cap. **Done** (issue #13, branch `feat/13-quantities-to-100`) |
 | 13 | Correct the design doc's claim that flash durations "rest on his practice" | Small | No. **Done** (c67c87b) |
 | 14 | If screens of his "Shift left" lessons are supplied (none are, rules Q24), the owner looks at them to settle the two-frame orientation. The lessons themselves need no change: adding across 10 builds their make-ten (section 4) | Small | No |

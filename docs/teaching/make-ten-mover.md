@@ -2,11 +2,11 @@
 
 Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (all its skills built; in the hub for a grade 1 profile once the skill model has unlocked it, [app.md](../app.md) Interpretations 30 and 39). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
 
-Status: all seven skills are built, as described below (the three subtracting methods were one skill until fidelity round 1): adding across 10 is settled, and the other way, the next ten, adding across the next ten and subtracting across 10 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39 and 48. Every choice not marked **owner decision** is judgement the owner may overrule.
+Status: all eight skills are built, as described below (the three subtracting methods were one skill until fidelity round 1): adding across 10 is settled, and the other way, the next ten, adding across the next ten, subtracting across 10 and subtracting within 100 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39 and 48. Every choice not marked **owner decision** is judgement the owner may overrule.
 
 ## Skills and stages it views
 
-Make-ten mover is a view onto these skills of the shared **skill model** ([engine.md](../engine.md)). It keeps no progress of its own. All seven are grade 1; the game never opens for a kindergarten profile. The two adding ways within 20 and the three subtracting skills are one way or method each, met one at a time (below).
+Make-ten mover is a view onto these skills of the shared **skill model** ([engine.md](../engine.md)). It keeps no progress of its own. All eight are grade 1; the game never opens for a kindergarten profile. The two adding ways within 20 and the three subtracting skills are one way or method each, met one at a time (below).
 
 | Skill | Picture | Facts | Stages |
 | --- | --- | --- | --- |
@@ -17,6 +17,7 @@ Make-ten mover is a view onto these skills of the shared **skill model** ([engin
 | `g1-next-ten`: how many more to the next ten | tens and ones | 21 to 99, not a multiple of 10 | counters, blank, numerals, missing |
 | `g1-add-across-next-ten`: add a single digit across the next ten | tens and ones, and the second number beside it | a from 21 to 89, b from 2 to 9, crossing the ten, sum at most 98 | counters, blank, numerals, missing |
 | `g1-add-across-10-other-way`: add across 10 by make-ten the other way, the first number broken to fill the second's ten | the first number in its place, and the second on a ten frame beside it | a and b from 2 to 9, a + b over 10, not a double, the part moved at most 5 (26 facts) | counters, blank, numerals, missing |
+| `g1-subtract-within-100`: subtract a single digit across a ten within 100 by the make 10 strategy (take to ten) | tens and ones, and the taken counters' place beside the working frame | a from 21 to 99, not a multiple of 10, take 2 to 9 more than a's ones (288 facts; the largest start is 98) | counters, blank, numerals, missing |
 
 None has a speed stage: sums past 10 are mastered at the strategy stage, never by speed.
 
@@ -111,6 +112,48 @@ Throughout:
 - **How the picture is drawn**: the small tens sit in one row along the top, left to right, with a wider gap after the fifth so that nine read as five and four, as counters do in a frame; the working frame sits under the row at its left, leaving room on its right for the second number's place (87 + 7). The picture is as wide as two ten frames, so the working frame is drawn the size of their frames. Code: `src/pictures/tens-and-ones-render.ts`.
 - **How a child taps a two-digit total** (94) (**owner decision**, 2026-11-11): on a tens row (10, 20 … 90) and a ones row (0 … 9). Both rows are always complete, so the pad never narrows to hint at the answer. The child picks one key in each row, in either order; a picked key stays picked, and until both rows have a pick another key in the same row changes that pick. The pick that completes the pair is the answer, tens + ones; there is no "done" key and no "undo" key. A readout at the end of the tens row says what is picked as tens and ones ("90 and 4", then "make 94"). Only for totals above 20; teen totals keep the 0 to 20 pad. Answers are never timed. Why: it matches the picture and the words "90 and 4", and a reversal (49) cannot happen by tapping in the wrong order. Code: `src/games/shared/tens-ones-pad.ts`.
 
+## Subtracting within 100 (issue #12)
+
+Take to ten, the make 10 strategy, with a start number past 20: 25 − 6, 52 − 5, 84 − 9 (rules R81). The number taken is broken so the first piece is the start's ones and reaches the ten (R77); the second piece comes off a ten. No counting down (R113). One way at a time (R83): this skill asks only take to ten.
+
+**Owner decisions, recorded on issue #12:**
+
+- **Grade 1.** The grade 1 cap widens for it, only as far as it needs ([ADR 0001](../adr/0001-grade-caps-and-depth-stages.md), amendment of 2026-11-12).
+- **Start numbers 21 to 99, take 2 to 9, take to ten only**, so only questions that cross a ten are asked.
+- **"Within 100" means at most 100**: his 103 − 8 stays out.
+- **The other two methods within 100** (take from ten, missing part) are later tickets and are not built.
+
+**Choices made here (judgement, for the owner):**
+
+- **Never a multiple of ten** (30 − 6): there are no ones to take first, so the question would not be this method. A start ending in 9 has no take of 2 to 9 that crosses its ten, so the largest start asked is 98. That leaves **288 facts**: for each tens digit 2 to 9, every start ending in 1 to 8 with every take larger than its ones.
+- **Prerequisites: take to ten within 20 (`g1-subtract-across-10`) and the next ten (`g1-next-ten`)**, each met once its counters stage has passed the accuracy gate (the usual rule, as adding across the next ten waits for the next ten). Take to ten within 20 is the same method on smaller numbers; the next ten is the child's first meeting with the tens and ones picture and its working frame. Waiting for every support stage of take to ten (`prerequisiteStage: 'missing'`, as the later subtracting methods wait) was not chosen: this is the same method on bigger numbers, not a new method, and adding across the next ten does not wait that way either.
+- **Its place in the skill list**: after adding across the next ten and before adding across 10 the other way, so the other way stays last and stays the session's focus once it opens (owner decision, 2026-11-11). While the other way is not open, this skill is the focus once it opens.
+- **One answer, as within 20**: the difference (the missing stage asks the number taken). His questioning ("What would you do to the six? A five and a one", "What are you gonna take away first? Four. Then how much more? Five.", BW) asks the first piece before the answer; ours does not ask it (listed below as not yet agreed).
+
+As built, for 25 − 6:
+
+| Stage | What the child sees and hears | Answer |
+| --- | --- | --- |
+| **counters** | 25 as two small tens and 5 on the working frame, and the taken counters' empty dashed place to the right of the working frame, where 87 + 7's second number stands. "Here are 25." Nothing is asked and no pad is shown. An untimed tap on the picture (once "Here are 25." has finished) starts three moves, one after another, each lifted, carried and set down as one group in 600 ms with nothing said: the 5 ones leave for the place; the last small ten comes down onto the empty working frame, growing to its size, as ten ones; the cover goes on the working frame and the 1 comes out from under it to the place, after the 5. When everything has landed: "25 take away 6. How many are left?" | The difference (19), on the tens and ones pad. |
+| **blank** | The empty working frame and the empty place, no small tens: the same picture for every fact. "Picture 25. 25 take away 6. How many are left?" | The difference. |
+| **numerals** | 25 − 6 = ☐. "25 take away 6. How many are left?" | The difference. |
+| **missing** | 25 − ☐ = 19, labelled total, part, part. "The total is 25. One part is 19. What's the other part?" | The number taken (6), on the 0 to 10 pad. |
+
+Throughout:
+
+- **Pads**: every difference is tapped on the tens and ones pad, a teen difference too (21 − 6 = 15, as "10 and 5"), so the pad never hints at the answer by its size; the number taken (2 to 9) on 0 to 10. Answers are never timed; the tap is not timed either.
+- **The work** (R56 to R58): the bond of the number taken as its two pieces (6 as 5 and 1), and the two steps in order, horizontal: 25 − 5 = 20, then 20 − 1 = 19. On the celebration card, with the model after a helped wrong first try (the number asked a box, or a question mark in the bond at the missing stage, where the bond's parts are labelled "part"), and with the answer after a wrong fix. Never while a question is first asked. On a written question its place is kept, hidden, beside the equation, as adding keeps it, so the equation never moves. It stands on the card and beside the equation, not in the picture: the picture has no free room (the row of small tens is above the working frame, the place beside it).
+- **The celebration**: the cover lifts (where it was stays marked, as within 20), the card shows the work, and the two steps are said in order, then the fact: "25 take away 5 is 20. Then 20 take away 1 is 19. 25 take away 6 is 19." (R10; BW "25 going five is 20. What's 20 minus one? 19"). Subtracting within 20 says only the fact ("14 take away 6 is 8."); within 100 follows adding, which says its steps. The card shows three pieces of maths, so the celebration uses the hold that grows with the maths on screen (`mathsShown`: 3 pieces, 600 + 2 × 700 ms after the line; [app.md](../app.md), "How long worked maths stays").
+- **Help** after a wrong first try on a helped question: no buzzer and no "wrong". The cover lifts (at the blank and written stages the picture appears, uncovered), with the work, and the question is asked again: "Let's look together. 25 take away 6. How many are left?" A wrong fix: "It's 19. 6 and 19 make 25." with the picture and the work. As within 20; his make-ten moves are not said over it.
+- **Delayed checks** look and sound exactly like practice up to the answer, the tap and the moves included. After a wrong first try: "Next one."; nothing is revealed and nothing moves.
+- **A hidden picture holds no answer**: the blank stage's picture and the written stages' kept place are the working frame and the place with nothing in them, the same markup for every fact; under the cover nothing is drawn (tested).
+- **Colours**: small tens are always the tens colour. Everything on the working frame and in the place is ones: the ten that comes down lands beside no ones (they have gone), as the next ten's filled working frame is ones, and it leaves the row as ones, as a group leaving the ten does within 20.
+- **Nothing moves while a question is asked**: the moves are before it, after the tap. With reduced motion nothing slides: after the tap the covered picture appears and the question is asked at once.
+
+**The picture (owner to choose).** Three picture options were made as mock-ups at iPad sizes before this was built (owner's rule: picture options before anything visual is built): **A**, the ten comes down to the working frame (built); **B**, the within-20 picture (place above a full ten frame, the ones on a second frame) with the other tens in a row on top and the work in the picture; **C**, the ten opens where it stands in the row and the 1 leaves the small ten. A was built as the recommendation: it keeps the tens and ones picture the child already knows from the next ten, every move happens on the working frame (glossary), and the ten coming down is the reverse of adding's "the working frame becomes one more small ten". B would show the within-20 moves exactly but gives 25 a different picture from the next ten's; C leaves the child to read 9 on a small ten. The picture is its own module (`src/pictures/take-within-100.ts` and its renderer), so another option is a change to those two files and the presenter's picture. Measured in Chromium (below).
+
+**Measured in Chromium** (headless, Playwright, the dev server, the try-out of this skill at the counters stage, a random fact each time; 2026-11-12): the working frame's boxes are 68.8 px at 820×1180 (portrait), 102.2 px at 1180×820 (landscape), 61.7 px at 744×1133 and 87.7 px at 1024×768, as 87 + 7's picture is the same size. At every size the picture is on screen, under the top bar and above the tens and ones pad, and the celebration card is clear of the picture and of the top bar (in portrait above the picture, in landscape under it). With the sound-off case of headless Chromium (no voices) the celebration stayed about 8.3 s, measured roughly (to within the time a screenshot takes) from the card appearing to its leaving: its line's estimate, 6.3 s for the 70 characters of "35 take away 5 is 30. Then 30 take away 4 is 26. 35 take away 9 is 26.", plus the 2.0 s hold. Not checked on a real iPad or with a real voice.
+
 ## Following his teaching (ADR 0010)
 
 Rule numbers are from [rules.md](rules.md); the source codes are its.
@@ -132,6 +175,8 @@ Rule numbers are from [rules.md](rules.md); the source codes are its.
 | "take away", "How many are left?" | R11 | DT "how many is left" | "14 take away 6. How many are left?" |
 | Missing part as a bond, labelled | R8, R13, R55 | KE, DT "what's the other part" | "The total is 14. One part is 8. What's the other part?", the numbers or the bond labelled |
 | Within 100 the same make-ten idea | R75, R99 | BW 56 + 6 "what do you hope I put up? Four", 97 + 7 | The next ten and adding across it, on the working frame |
+| Within 100 the same take to ten: the ones first to reach the ten, then the rest | R77, R81, R100 | BW "25 minus six ... A five and a one ... 25 going five is 20 ... 20 minus one? 19"; BW "52 minus five", "84 minus ... nine" | Subtracting within 100: 25 − 5 = 20, then 20 − 1 = 19, the 5 ones leaving first and the 1 from a ten; 103 − 8 is past the cap (owner decision) |
+| No counting down | R113 | BW "Kids shouldn't be counting down to do this kind of problem" | Groups move as one; the ten comes down whole; nothing is taken one at a time |
 | Never rush | R119, R120 | KE | Answers untimed |
 
 Deliberate differences, **owner agreed, 2026-11-11**:
@@ -140,7 +185,7 @@ Deliberate differences, **owner agreed, 2026-11-11**:
 - **Both numbers are on screen before "What goes with 8 to make 10?"**, and **"What do you hope I add?" is not asked** (R3, R70, R71): his order asks what goes with the first number, and what the child hopes to add, before the second number shows; ours shows 8 and 6 together, then asks.
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts and then sees the group move or the cover lift; nothing asks them to say whether they were right.
 - **"total" is labelled once, on the equation** (R55 labels "part", "part", "total" on the bond): when adding, at the missing stage the work's bond beside 8 + ☐ = 14 labels only its parts, since its top circle holds the 6 broken apart while the equation's "total" is 14. When subtracting (owner, 2026-11-11, the same change), wherever the equation labels the total (each method's missing stage, the missing part's numerals stage) the bond in the picture labels only its parts, in help and with the answer; a bond with no labelled equation beside it keeps its "total".
-- **19 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 19th skills mastered bring the first seven creatures again ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+- **20 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 20th skills mastered bring the first eight creatures again ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
 
 Deliberate differences **accepted by default, 2026-11-11**: the owner was told these would be treated as agreed unless they said otherwise, and has not objected. They are open to change.
 
@@ -152,13 +197,17 @@ Deliberate differences **accepted by default, 2026-11-11**: the owner was told t
 Differences not yet agreed (judgement, for the owner):
 
 - **The taken counters move to a place** rather than being crossed off (R49).
+- **Subtracting within 100 does not ask the first piece** ("What are you gonna take away first?", BW): one answer, the difference, as subtracting within 20 asks. Asking it first, as adding asks how many fill the ten, would follow him more closely.
+- **Within 100 a teen difference is tapped on the tens and ones pad** (21 − 6 = 15), where adding keeps the 0 to 20 pad for teen totals (owner decision, 2026-11-11, for adding): so the pad never hints that the answer is a teen.
+- **Within 100 the celebration says the two steps** ("25 take away 5 is 20. Then 20 take away 1 is 19.") and within 20 it does not ("14 take away 6 is 8."): within 100 follows him (R10) and adding; within 20 is unchanged, as an owner question already open ([app.md](../app.md), "How long worked maths stays").
+- **The picture within 100** (option A of three, above): the owner has not chosen yet.
 
 Not built yet (open, not agreed differences):
 
 - **The third make-ten way, five and five** (R73; issue #18). The other direction (R72) is built (above).
 - **The child moving the group themselves** (R33, R34): the child says how many fill the ten and the app moves the group.
 - **"Show me" and "How do you know?"** (R17, R18).
-- **Shift a ten** (R19, R85 to R87, R101) and **subtraction within 100** (R81, R100).
+- **Shift a ten** (R19, R85 to R87, R101), and **subtraction within 100 by take from ten or as a missing part** (later tickets, owner decision on issue #12). Take to ten within 100 is built (above); 103 − 8 is past the cap.
 - **"Expanded form first, easy bonds before odd ones"** (R68), beyond the guard that a double is never the first question of a stage.
 
 ## Sources
@@ -192,6 +241,10 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | Subtracting: the model after a helped wrong first try is the method's picture with the covers lifted, on every stage | Bond builder's model is its split with the cover lifted | **judgement** |
 | Subtracting: where a cover was stays marked once it lifts (its shape and colour, see-through, under the counters), the same for all three methods | None; without it the missing part's revealed 8 is told from the 6 only by position | **judgement** |
 | Subtracting in landscape: the picture beside the character's corner, the equation and the card under it | None; the picture is twice as tall as Bond builder's | **judgement** |
+| Subtracting within 100: 25 − 6 by taking the ones, then the rest from the ten (25 − 5 = 20, 20 − 1 = 19); his examples 25 − 6, 52 − 5, 84 − 9 | His BW workshop ("25 minus six", "52 minus five", "84 minus ... nine", "103 minus"), as the rule book records it (R77, R81, R100, R113) | **full text read** (the transcript and rules.md); its grade placement is **inferred** in the rule book (R81, R100) |
+| Subtracting within 100: grade 1, starts 21 to 99, take 2 to 9, take to ten only, at most 100 (103 − 8 out) | Owner decisions on issue #12 | **judgement** (the owner's) |
+| Subtracting within 100: never a multiple of ten; prerequisites take to ten within 20 and the next ten at counters; its place in the skill list; one answer; every difference on the tens and ones pad; the steps said in the celebration; help as within 20 | None; kept parallel to subtracting within 20 and to adding across the next ten | **judgement** |
+| Subtracting within 100: the picture (option A: the ten comes down to the working frame; the place beside it; the cover on for the last move; the work on the card) | None; three options made as mock-ups, A recommended, not yet chosen by the owner | **judgement** |
 | The wording of every line not listed above, the 600 ms move, pad sizes | None | **judgement** |
 
 No play has been watched with Make-ten mover, so nothing about this game is **observed** yet.

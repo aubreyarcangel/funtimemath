@@ -26,7 +26,7 @@
  * What stays on the working frame is laid out again fives first, under the
  * cover, so it is fives first when the cover lifts.
  *
- * Colour (Interpretation 8, the glossary): small tens are always tens. The ten
+ * Colour (the glossary, "Tens colour / ones colour"): small tens are always tens. The ten
  * that comes down lands beside no ones (they have gone), so it lands as ones,
  * as the next ten's filled working frame does ("65 and 5 make 70"), and it
  * leaves the row as ones, as a group leaving the ten does within 20.

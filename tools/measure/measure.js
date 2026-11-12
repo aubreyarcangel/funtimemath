@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 import { CONTROLS, GAME_BOXES, KEYS, SKILL_GAMES } from './games.js';
 import {
   USAGE,
+  checkShotsDir,
+  classifyProblems,
   derived,
   diffRuns,
   fmtBox,
@@ -27,6 +29,7 @@ import {
   planJobs,
   screenProblems,
   selectorsFor,
+  sheetRows,
   sizeKey,
   stateName,
   textTable,
@@ -36,6 +39,20 @@ import {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const HARNESS = ['harness.html', 'harness.ts'];
+/** Longest wait on the Node side for the page's next state; the page gives up on its own after 20 s. */
+const NEXT_MS = 45000;
+
+/** A mistake in how the script was called, or a setup it cannot run on: one sentence, exit code 2. */
+class UsageError extends Error {}
+
+/** Resolves as `p` does, or rejects after `ms` with `what` in the message. */
+function within(p, ms, what) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} took longer than ${ms / 1000} s`)), ms);
+  });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
 
 function loadPlaywright() {
   const attempts = [
@@ -67,46 +84,68 @@ const freePort = () =>
     });
   });
 
-/** Vite, serving one checkout on a port of its own, with its own cache. */
-async function serve(root) {
+/** Vite, serving one checkout on a port of its own, with its own cache (removed by `cleanups`). */
+async function serve(root, cleanups) {
   const { createServer } = await import('vite');
   const port = await freePort();
   const config = path.join(root, 'vite.config.ts');
+  const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'measure-vite-'));
+  cleanups.push(() => fs.rmSync(cacheDir, { recursive: true, force: true }));
   const server = await createServer({
     root,
     configFile: fs.existsSync(config) ? config : false,
-    cacheDir: fs.mkdtempSync(path.join(os.tmpdir(), 'measure-vite-')),
-    logLevel: 'error',
+    cacheDir,
+    logLevel: 'silent', // what goes wrong in the page is collected from the page itself
     clearScreen: false,
     server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null },
   });
+  cleanups.push(() => server.close());
   await server.listen();
-  return { url: `http://127.0.0.1:${port}`, close: () => server.close() };
+  return { url: `http://127.0.0.1:${port}` };
 }
 
-/** A temporary git worktree of `ref`, with this checkout's node_modules and harness. */
-function baseTree(ref) {
-  const sha = git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).trim();
+/**
+ * A temporary git worktree of `ref`, with this checkout's node_modules and harness.
+ * Its removal is registered in `cleanups` before anything is put in it.
+ */
+function baseTree(ref, cleanups) {
+  let sha;
+  try {
+    sha = git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).trim();
+  } catch {
+    throw new UsageError(`--base ${ref} is not a commit in this repository.`);
+  }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'measure-base-'));
+  cleanups.push(() => {
+    try {
+      git(['worktree', 'remove', '--force', dir]);
+    } catch {
+      // not added, or already gone: remove what is left and forget it
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+    try {
+      git(['worktree', 'prune']);
+    } catch {
+      // nothing to prune
+    }
+  });
   git(['worktree', 'add', '--detach', '--quiet', dir, sha]);
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
   fs.mkdirSync(path.join(dir, 'tools/measure'), { recursive: true });
   for (const f of HARNESS) fs.copyFileSync(path.join(HERE, f), path.join(dir, 'tools/measure', f));
-  let removed = false;
-  return {
-    dir,
-    sha,
-    remove() {
-      if (removed) return;
-      removed = true;
-      try {
-        git(['worktree', 'remove', '--force', dir]);
-      } catch {
-        fs.rmSync(dir, { recursive: true, force: true });
-        git(['worktree', 'prune']);
-      }
-    },
-  };
+  return { dir, sha };
+}
+
+/** What this checkout is, for the report: its branch (or commit), and whether it has changes not committed. */
+function describeCheckout() {
+  try {
+    const branch = git(['rev-parse', '--abbrev-ref', 'HEAD']).trim();
+    const name = branch === 'HEAD' ? git(['rev-parse', '--short', 'HEAD']).trim() : branch;
+    const dirty = git(['status', '--porcelain']).trim() !== '';
+    return `this checkout (${name}${dirty ? ', with changes not committed' : ''})`;
+  } catch {
+    return 'this checkout';
+  }
 }
 
 /** Runs in the page: the boxes, keys and counter of the screen as it is now. Self-contained (it is serialised). */
@@ -171,9 +210,12 @@ const shotName = (j, state) => `${j.skill}/${j.scenario.name}-${sizeKey(j.size)}
 async function measureJob(browser, server, label, j, shots) {
   const ctx = await browser.newContext({ viewport: { width: j.size.w, height: j.size.h }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   const errors = [];
+  const screens = [];
+  const problems = [];
   try {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     const params = new URLSearchParams({
       world: j.world,
       skill: j.skill,
@@ -183,13 +225,18 @@ async function measureJob(browser, server, label, j, shots) {
       inset: String(j.inset),
     });
     await page.goto(`${server.url}/tools/measure/harness.html?${params}`);
-    await page.waitForFunction(() => window.__measure && (window.__measure.ready || window.__measure.error), null, { timeout: 60000 });
+    await page.waitForFunction(() => window.__measure && (window.__measure.ready || window.__measure.error), null, { timeout: 20000 }).catch(() => {
+      throw new Error(`the harness did not start within 20 s${errors.length ? `: ${errors[0]}` : ''}`);
+    });
     const failed = await page.evaluate(() => window.__measure.error);
     if (failed) throw new Error(failed);
     const sel = { ...selectorsFor(j.game), keys: KEYS, controls: CONTROLS };
-    const screens = [];
     for (;;) {
-      const reached = await page.evaluate(() => window.__measure.next());
+      const reached = await within(
+        page.evaluate(() => window.__measure.next()),
+        NEXT_MS,
+        `the state after ${screens.at(-1)?.state ?? 'the start'}`,
+      );
       if (reached.kind === 'done') break;
       const state = stateName(reached, GAME_BOXES[j.game].parts);
       const m = await page.evaluate(measurePage, sel);
@@ -200,14 +247,16 @@ async function measureJob(browser, server, label, j, shots) {
       screens.push(screen);
       if (reached.kind === 'celebration') break;
     }
-    const problems = unsteady(screens, GAME_BOXES[j.game].steady).map((p) => ({ ...p, id: jobId(j) }));
-    for (const e of errors) problems.push({ id: jobId(j), rule: 'page error', what: 'page', detail: e });
-    return { screens, problems };
   } catch (e) {
-    return { screens: [], problems: [{ id: jobId(j), rule: 'not measured', what: 'page', detail: String(e.message ?? e).split('\n')[0] }] };
+    // Keep what was measured; the state that was not reached is a problem of its own.
+    const after = screens.at(-1)?.state ?? 'the start';
+    problems.push({ id: jobId(j), rule: 'state not reached', what: `after ${after}`, detail: String(e.message ?? e).split('\n')[0] });
   } finally {
-    await ctx.close();
+    await ctx.close().catch(() => {});
   }
+  problems.push(...unsteady(screens, GAME_BOXES[j.game].steady).map((p) => ({ ...p, id: jobId(j) })));
+  for (const e of errors) problems.push({ id: jobId(j), rule: 'page error', what: 'page', detail: e });
+  return { screens, problems };
 }
 
 async function pool(items, n, fn) {
@@ -285,11 +334,15 @@ function printDiffs(diffs) {
   );
 }
 
-/** One contact sheet per skill: each screen of the first world, base on the left and the branch on the right. */
-async function contactSheets(browser, shots, labels, screens) {
-  for (const skill of [...new Set(screens.map((s) => s.skill))]) {
-    const mine = screens.filter((s) => s.skill === skill && s.world === screens.find((x) => x.skill === skill).world);
-    const rows = mine.map((s) => {
+/**
+ * One contact sheet per skill: each screen of the first world reached on either side,
+ * base on the left and the branch on the right; an empty cell where one side did not reach it.
+ */
+async function contactSheets(browser, shots, labels, runs) {
+  const all = runs.flat();
+  for (const skill of [...new Set(all.map((s) => s.skill))]) {
+    const world = all.find((x) => x.skill === skill).world;
+    const rows = sheetRows(runs.map((r) => r.filter((s) => s.skill === skill && s.world === world))).map((s) => {
       const file = `${skill}/${s.scenario}-${s.size}-i${s.inset}-${s.world}-${s.state}.png`;
       const cells = labels.map((l) => {
         const p = path.join(shots, l, file);
@@ -315,17 +368,14 @@ async function contactSheets(browser, shots, labels, screens) {
   }
 }
 
-function checkShotsDir(dir) {
-  const abs = path.resolve(dir);
-  const rel = path.relative(ROOT, abs);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) return abs;
+const gitIgnores = (file) => {
   try {
-    git(['check-ignore', '-q', '--no-index', path.join(abs, 'x.png')]);
+    git(['check-ignore', '-q', '--no-index', file]);
+    return true;
   } catch {
-    throw new Error(`${dir} is not git-ignored; put screenshots under shots/ (ignored) or outside the repository`);
+    return false;
   }
-  return abs;
-}
+};
 
 async function main() {
   let opts;
@@ -344,47 +394,91 @@ async function main() {
     console.error('Playwright was not found: this script needs the globally installed playwright package and its Chromium (npm root -g), which the app itself does not depend on.');
     return 2;
   }
+  for (const w of opts.warnings) console.error(w);
   const started = Date.now();
-  const shots = opts.shots ? checkShotsDir(opts.shots) : null;
-  const jobs = planJobs(opts);
-  const cleanups = [];
-  const cleanup = async () => {
-    while (cleanups.length) await cleanups.pop()();
-  };
-  process.once('SIGINT', () => void cleanup().then(() => process.exit(130)));
+  let shots;
   try {
-    const trees = [{ label: 'branch', root: ROOT, ref: 'working tree' }];
+    shots = opts.shots ? checkShotsDir(opts.shots, ROOT, gitIgnores, process.cwd()) : null;
+  } catch (e) {
+    console.error(e.message);
+    return 2;
+  }
+  const jobs = planJobs(opts);
+  // Undone in reverse order on every way out: a normal end, an error, SIGINT or SIGTERM.
+  const cleanups = [];
+  let cleaning = null;
+  const cleanup = () =>
+    (cleaning ??= (async () => {
+      while (cleanups.length) {
+        try {
+          await cleanups.pop()();
+        } catch {
+          // carry on with the rest
+        }
+      }
+    })());
+  const SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
+  const onSignal = (signal) => void cleanup().then(() => process.exit(SIGNALS[signal]));
+  // Vite's dev server adds handlers that exit at once, before the temporary worktree is removed:
+  // after each thing that may add one, only this script's handler is kept.
+  const ownSignals = () => {
+    for (const signal of Object.keys(SIGNALS)) {
+      for (const l of process.listeners(signal)) if (l !== onSignal) process.removeListener(signal, l);
+      if (!process.listeners(signal).includes(onSignal)) process.on(signal, onSignal);
+    }
+  };
+  ownSignals();
+  try {
+    const trees = [{ label: 'branch', root: ROOT, ref: describeCheckout() }];
     if (opts.base) {
-      const base = baseTree(opts.base);
-      cleanups.push(() => base.remove());
+      const base = baseTree(opts.base, cleanups);
       trees.unshift({ label: 'base', root: base.dir, ref: `${opts.base} (${base.sha.slice(0, 7)})` });
     }
     for (const t of trees) {
-      t.server = await serve(t.root);
-      cleanups.push(() => t.server.close());
+      t.server = await serve(t.root, cleanups);
+      ownSignals();
       t.run = { screens: [], problems: [] };
       if (shots) for (const skill of opts.skills) fs.mkdirSync(path.join(shots, t.label, skill), { recursive: true });
     }
-    const browser = await playwright.chromium.launch();
-    cleanups.push(() => browser.close());
-    const work = trees.flatMap((t) => jobs.map((j) => ({ t, j })));
+    // Playwright's own signal handlers would end the process before the cleanup above has run.
+    const browser = await playwright.chromium.launch({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
+    cleanups.push(() => within(browser.close(), 10000, 'closing the browser'));
+    ownSignals();
     const concurrency = opts.jobs ?? Math.max(1, Math.min(4, os.cpus().length));
-    let done = 0;
-    await pool(work, concurrency, async ({ t, j }) => {
-      const r = await measureJob(browser, t.server, t.label, j, shots);
+    const record = (t, r) => {
       t.run.screens.push(...r.screens);
       t.run.problems.push(...r.problems);
+    };
+    // The first question on each side first: if the branch reaches a state there and base reaches none,
+    // the harness cannot run on base (its seams differ), and nothing else is worth measuring.
+    const [first, ...rest] = jobs;
+    const firsts = [];
+    for (const t of trees) {
+      const r = await measureJob(browser, t.server, t.label, first, shots);
+      record(t, r);
+      firsts.push(r);
+    }
+    if (opts.base && firsts[0].screens.length === 0 && firsts[1].screens.length > 0) {
+      const why = firsts[0].problems[0]?.detail ?? 'no state reached';
+      throw new UsageError(`The measuring harness cannot run on ${trees[0].ref} (${why}); choose a later --base.`);
+    }
+    const work = trees.flatMap((t) => rest.map((j) => ({ t, j })));
+    let done = trees.length;
+    const total = trees.length * jobs.length;
+    await pool(work, concurrency, async ({ t, j }) => {
+      record(t, await measureJob(browser, t.server, t.label, j, shots));
       done++;
-      if (process.stderr.isTTY) process.stderr.write(`\r${done}/${work.length} questions measured`);
+      if (process.stderr.isTTY) process.stderr.write(`\r${done}/${total} questions measured`);
     });
     if (process.stderr.isTTY) process.stderr.write('\n');
     // By question; within one, the states stay in the order they were reached (the sort is stable).
     const order = (a, b) => (a.job < b.job ? -1 : a.job > b.job ? 1 : 0);
     for (const t of trees) t.run.screens.sort(order);
-    if (shots) await contactSheets(browser, shots, trees.map((t) => t.label), trees.at(-1).run.screens);
+    if (shots) await contactSheets(browser, shots, trees.map((t) => t.label), trees.map((t) => t.run.screens));
 
     const branch = trees.at(-1);
     const branchProblems = problemsOf(branch.run);
+    let failing = branchProblems;
     const out = { options: { ...opts, sizes: opts.sizes.map(sizeKey) }, trees: trees.map((t) => ({ label: t.label, ref: t.ref })), runs: {} };
     for (const t of trees) out.runs[t.label] = { screens: t.run.screens, problems: problemsOf(t.run) };
     let diffs = [];
@@ -392,20 +486,25 @@ async function main() {
       const base = trees[0];
       diffs = diffRuns(base.run.screens, branch.run.screens, opts.tolerance);
       out.diffs = diffs;
-      console.log(`Base ${base.ref} against the working tree, tolerance ${opts.tolerance} px.`);
+      const { fresh, already } = classifyProblems(problemsOf(base.run), branchProblems);
+      failing = fresh;
+      out.newProblems = fresh;
+      console.log(`Base ${base.ref} against ${branch.ref}, tolerance ${opts.tolerance} px.`);
       printDiffs(diffs);
-      printProblems('Problems on base', problemsOf(base.run));
+      printProblems('Problems already on base (they do not fail the run)', already);
+      printProblems('New problems on the branch', fresh);
     } else {
+      console.log(`Measured ${branch.ref}.`);
       if (opts.table) printTable(branch.run);
       else printSummary(branch.run, opts.skills);
+      printProblems('Problems', branchProblems);
     }
-    printProblems(opts.base ? 'Problems on the working tree' : 'Problems', branchProblems);
     const wall = (Date.now() - started) / 1000;
     out.wallSeconds = wall;
     if (opts.json) fs.writeFileSync(opts.json, JSON.stringify(out, null, 1));
     const screens = trees.reduce((n, t) => n + t.run.screens.length, 0);
-    console.log(`\n${screens} screens from ${work.length} questions in ${wall.toFixed(1)} s${shots ? `; screenshots in ${shots}` : ''}${opts.json ? `; JSON in ${opts.json}` : ''}.`);
-    return branchProblems.length > 0 || (opts.failOnDiff && diffs.length > 0) ? 1 : 0;
+    console.log(`\n${screens} screens from ${total} questions in ${wall.toFixed(1)} s${shots ? `; screenshots in ${shots}` : ''}${opts.json ? `; JSON in ${opts.json}` : ''}.`);
+    return failing.length > 0 || (opts.failOnDiff && diffs.length > 0) ? 1 : 0;
   } finally {
     await cleanup();
   }
@@ -415,6 +514,6 @@ main().then(
   (code) => process.exit(code),
   (e) => {
     console.error(e.message ?? e);
-    process.exit(1);
+    process.exit(e instanceof UsageError ? 2 : 1);
   },
 );

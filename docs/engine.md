@@ -131,6 +131,7 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `g1-subtract-missing-part` | 1 | make-ten-mover | g1-subtract-from-ten, all four support stages (`prerequisiteStage: 'missing'`) | no |
 | `g1-next-ten` | 1 | make-ten-mover | g1-add-across-10 | no |
 | `g1-add-across-next-ten` | 1 | make-ten-mover | g1-next-ten | no |
+| `g1-shift-a-ten` | 1 | make-ten-mover | g1-next-ten, k-see-21-to-50 | no |
 | `g1-add-across-10-other-way` | 1 | make-ten-mover | g1-add-across-10, all four support stages (`prerequisiteStage: 'missing'`) | no |
 
 A kindergarten profile has the K skills. A grade 1 profile has all of them; the K skills are placed first.
@@ -158,7 +159,7 @@ A comparison (`compare`: `top` over `bottom`, asked with `ask` "more" or "fewer"
 Each skill's items are a finite list of facts (`factsForSkill`). Tests check every fact at every stage, and 300 seeds per skill stage, against the caps:
 
 - K: every number within 10. Teens appear only as 10 and n (11 to 19). Quantities past 20 appear only as tens and 1 to 9 ones (21 to 99, never a multiple of ten), in `k-see-21-to-50` and `k-see-51-to-100`; their missing stage asks the ones (the ADR 0001 amendment).
-- Grade 1: every number within 20. The exceptions are next-ten items (21–99 to the next ten, at most 100) and single-digit additions across the next ten (sum at most 100).
+- Grade 1: every number within 20. The exceptions are next-ten items (21–99 to the next ten, at most 100), single-digit additions across the next ten (sum at most 100), and shifting a ten (21 to 49, never a multiple of ten; no number over the item's own).
 
 Make-ten items split the second addend first: 8 + 6 shows `toTen: 2, rest: 4`. At the counters stage `toTen` is also the first answer part, so `expected[0] + rest = b` (tested). `toTen` is 1 to 8, so the caps hold.
 
@@ -497,6 +498,13 @@ Where docs/design.md was silent or ambiguous, these choices were made.
     - **Same-pair weighting**: each same pair is listed often enough that about one question in five is a same pair (judgement): his first question is "are they the same?", so the same key must be a real answer. The planner draws facts evenly, so the rate holds through it (tested: 12% to 30% over 60 plans; "fewer" 35% to 65%).
     - **Prerequisites** (judgement; his material places comparing only in "K and one", R97): within 5 after `k-see-to-5` counters; within 10 after within 5 and `k-see-6-to-10`; within 20 after within 10 and `g1-see-to-20`, and listed right after it. Within 5 before within 10 is R92.
     - **What three more skills do** (tested in [compare.test.ts](../src/engine/compare.test.ts)): grade complete needs them; a grade 1 child places the two kindergarten ones (a failed placement opens nothing until its prerequisites are met, Interpretation 39); old saves load with them locked, or open where their prerequisites are met; Match maker's placement is suggested after Flash frame's and Bond builder's, in game order.
+
+42. **Shifting a ten (Make-ten mover, issue #11 part A).** `g1-shift-a-ten`, grade 1, frame `tens-and-ones`, the four support stages, no speed stage; [teaching page](teaching/make-ten-mover.md#shifting-a-ten-issue-11-part-a).
+    - **Facts** (`kind: 'shift-ten'`, key `shift-ten:43`): 21 to 49, never a multiple of ten (27). `expected` is `[ones, ones + 10]` at every stage, the two steps (43: `[3, 13]`); the only skill whose two parts are asked at every stage, not only with the picture.
+    - **Prerequisites**: `g1-next-ten` and `k-see-21-to-50`, each met at counters (the default), as the next ten and adding across it open: a new skill, not a later way of the same sum (those name `missing`). For a grade 1 child `k-see-21-to-50` is met by placement.
+    - **Order**: listed after `g1-add-across-next-ten` and before `g1-add-across-10-other-way`, which stays the last Make-ten mover skill (owner decision, 2026-11-11), so the planner's focus rule is unchanged for it.
+    - **Grade cap**: grade 1 widens to shifting within 50 (the ADR 0001 amendment; [design.md §2](design.md#grade-caps)); tested with every fact at every stage and 300 seeds per stage.
+    - **What one more skill does**: 23 skills; grade complete needs it; old saves load with it locked, or open where its prerequisites are met; it earns a mastery creature like every skill (repeats, [app.md](app.md), Rules, "Rewards").
 
 ## Known limits
 

@@ -59,6 +59,7 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'g1-subtract-missing-part': { name: 'Take away past 10: find the missing part', example: '6 + ? = 14' },
   'g1-next-ten': { name: 'How many more to the next ten', example: '65 needs 5 to make 70' },
   'g1-add-across-next-ten': { name: 'Add past the next ten, to 100', example: '87 + 7 = 90 + 4' },
+  'g1-shift-a-ten': { name: 'Shift a ten, within 50', example: '43 is 40 and 3, and 30 and 13 ("Numbers only" shows a number bond)' },
   'g1-add-across-10-other-way': { name: 'Add past 10: make the second number a ten', example: '9 + 6 = 5 + 10' },
   'g1-compare-to-20': { name: 'Comparing two amounts up to 20', example: '12 and 15: 15 is 3 more' },
 };

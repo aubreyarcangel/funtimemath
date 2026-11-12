@@ -1,0 +1,169 @@
+/**
+ * Shifting a ten (docs/teaching/make-ten-mover.md): 43 is 40 and 3, then a ten
+ * is shifted to the ones, and 43 is 30 and 13. Two pictures, both thin
+ * additions to pictures the game already draws:
+ *
+ * - The tens and ones picture (tens-and-ones-render.ts), with the ten shifted:
+ *   the last small ten stays where it was, faded and crossed out, and the ten
+ *   is drawn again at full size in the picture's second place, beside the
+ *   ones, as a full ten frame in the tens colour (a 10 and 3). It can travel
+ *   there as one group, as the make-ten group does. Hidden, it is the empty
+ *   working frame alone, the same for every number and either step.
+ * - The number bond (bond.ts), written over in place (owner decision,
+ *   2026-11-12): the tens part holds 30, with the 40 it held crossed out beside
+ *   it; the ones part holds the question mark, with the 3 crossed out beside
+ *   it; an arrow marked 10 runs from the tens part to the ones part.
+ *
+ * Nothing here writes a number the question asks for: the crossed-out numbers
+ * are the ones the child has already been told or has already answered.
+ */
+import { drawBond, bondLabel, type BondCell } from './bond';
+import { TENS_COLOUR, board, counter, well, type RenderOptions } from './render';
+import { layoutTensAndOnes, type TensAndOnesLayout } from './tens-and-ones';
+import { TENS_AND_ONES_GEOMETRY, renderTensAndOnes } from './tens-and-ones-render';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** The cross-out lines and the shift arrow: the app's pop colour, as a written unknown. */
+export const SHIFT_ARROW_COLOUR = '#e0457b';
+/** A crossed-out number: quieter than the ink, still clear. */
+const WAS_COLOUR = '#6b7590';
+
+function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
+  const node = doc.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+export interface ShiftTenLayout {
+  readonly total: number;
+  readonly tens: number;
+  readonly ones: number;
+  /** The picture before the shift. */
+  readonly base: TensAndOnesLayout;
+}
+
+/** n as tens and ones, for a shift: a ten must be left after the shift, and there must be ones for it to join. */
+export function layoutShiftTen(total: number): ShiftTenLayout {
+  if (!Number.isInteger(total) || total < 21 || total > 99 || total % 10 === 0) throw new RangeError(`cannot shift a ten in ${total}`);
+  const base = layoutTensAndOnes(total);
+  return { total, tens: base.tens, ones: base.ones, base };
+}
+
+export type ShiftTenState =
+  /** As the number is: its tens in the row and its ones on the working frame. */
+  | { readonly kind: 'before' }
+  /** The last ten crossed out in the row and travelling, as one group, to the place beside the ones, for `ms`. */
+  | { readonly kind: 'moving'; readonly ms: number }
+  /** The last ten crossed out in the row and drawn beside the ones. */
+  | { readonly kind: 'shifted' };
+
+export interface ShiftTenOptions extends RenderOptions {
+  readonly state: ShiftTenState;
+}
+
+const CELL = TENS_AND_ONES_GEOMETRY.cell;
+const { working } = TENS_AND_ONES_GEOMETRY;
+/** The second place, right of the working frame: where 87 + 7 puts its 7. */
+const MOVED_X = working.x + working.width + 40;
+/** How far the moving ten rises before it travels, as the make-ten group does. */
+const LIFT = 14;
+
+/** The tens and ones picture of a shift. One size for every number and state. */
+export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: ShiftTenOptions): SVGSVGElement {
+  const svg = renderTensAndOnes(doc, layout.base, { counters: options.counters });
+  if (options.counters !== 'shown' || options.state.kind === 'before') return svg;
+  const group = svg.querySelector('[data-counters]')!;
+  const row = group.querySelectorAll('[data-small-ten]');
+  const last = row[row.length - 1]!;
+  const m = /translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)/.exec(last.getAttribute('transform') ?? '');
+  const [fx, fy, s] = m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 1];
+  const fw = 5 * CELL * s;
+  const fh = 2 * CELL * s;
+
+  // Crossed out where it was (on paper: cross it off, draw it in the new place; rules R49).
+  last.setAttribute('data-crossed', '');
+  last.setAttribute('opacity', '0.35');
+  group.appendChild(el(doc, 'line', { 'data-cross': '', x1: fx - 4, y1: fy + fh + 4, x2: fx + fw + 4, y2: fy - 4, stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 8, 'stroke-linecap': 'round' }));
+
+  // The way it went: from the crossed-out ten to the top of its new place.
+  const endX = MOVED_X + 250;
+  const endY = working.y - 12;
+  group.appendChild(
+    el(doc, 'path', {
+      'data-shift-path': '',
+      d: `M${fx + fw + 12} ${fy + fh / 2} C ${endX - 130} ${fy + 4}, ${endX - 30} ${fy + 4}, ${endX} ${endY - 14}`,
+      fill: 'none',
+      stroke: SHIFT_ARROW_COLOUR,
+      'stroke-width': 7,
+      'stroke-linecap': 'round',
+    }),
+  );
+  group.appendChild(el(doc, 'path', { d: `M${endX - 14} ${endY - 20}L${endX} ${endY + 4}L${endX + 14} ${endY - 20}Z`, fill: SHIFT_ARROW_COLOUR }));
+
+  // The ten, full size, beside the ones.
+  const moved = el(doc, 'g', { 'data-shifted-ten': '' });
+  const ten = el(doc, 'g', {});
+  ten.appendChild(board(doc, MOVED_X, working.y, working.width, working.height));
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < 5; c++) {
+      ten.appendChild(well(doc, MOVED_X + c * CELL, working.y + r * CELL, CELL));
+      counter(doc, ten, 'ten', MOVED_X + c * CELL + CELL / 2, working.y + r * CELL + CELL / 2, CELL * 0.36, TENS_COLOUR);
+    }
+  }
+  if (options.state.kind === 'moving') {
+    moved.setAttribute('class', 'moving');
+    moved.setAttribute('style', `--move-ms: ${options.state.ms}ms; --lift: ${LIFT}px`);
+    ten.setAttribute('style', `--dx: ${Math.round(fx - MOVED_X)}px; --dy: ${Math.round(fy - working.y)}px`);
+  }
+  moved.appendChild(ten);
+  group.appendChild(moved);
+  return svg;
+}
+
+/** A shift's bond: the total, the tens part and the ones part, and (after the shift) what the parts were. */
+export interface ShiftBond {
+  readonly total: number;
+  readonly tens: number;
+  readonly ones: BondCell;
+  /** After the shift: the parts as they were, crossed out beside the new ones. */
+  readonly was?: { readonly tens: number; readonly ones: number };
+}
+
+/** Where the bond itself is drawn in the shift bond's picture, with room for what is crossed out and the arrow. */
+const BOND_X = 110;
+const BOND_Y = 10;
+const WIDTH = 520;
+const HEIGHT = 290;
+
+/** The shift's bond, written over in place (owner decision, 2026-11-12). One size before and after the shift. */
+export function renderShiftBond(doc: Document, b: ShiftBond): SVGSVGElement {
+  const bond = { total: { kind: 'num', value: b.total } as const, parts: [{ kind: 'num', value: b.tens } as const, b.ones] as const, labels: 'none' as const };
+  const svg = el(doc, 'svg', { class: 'bond shift-bond', viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', 'aria-label': bondLabel(bond) });
+  drawBond(doc, svg, bond, BOND_X, BOND_Y);
+  if (!b.was) return svg;
+  // The parts' centres, as bond.ts lays them out: (70, 154) and (230, 154), radius 38.
+  const partY = BOND_Y + 154;
+  const was = (value: number, cx: number) => {
+    const g = el(doc, 'g', { 'data-was': '' });
+    const t = el(doc, 'text', { x: cx, y: partY + 16, 'text-anchor': 'middle', 'font-size': 44, 'font-weight': 900, fill: WAS_COLOUR });
+    t.textContent = String(value);
+    g.appendChild(t);
+    const w = String(value).length * 26 + 6;
+    g.appendChild(el(doc, 'line', { 'data-cross': '', x1: cx - w / 2, y1: partY + 18, x2: cx + w / 2, y2: partY - 18, stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 6, 'stroke-linecap': 'round' }));
+    svg.appendChild(g);
+  };
+  was(b.was.tens, BOND_X - 22);
+  was(b.was.ones, BOND_X + 300);
+  // The ten shifted: an arrow from the tens part to the ones part, under them, marked 10.
+  const arrow = el(doc, 'g', { 'data-shift-arrow': '' });
+  const x1 = BOND_X + 80;
+  const x2 = BOND_X + 220;
+  const y = BOND_Y + 198;
+  arrow.appendChild(el(doc, 'path', { d: `M${x1} ${y} Q ${BOND_X + 150} ${y + 64} ${x2} ${y}`, fill: 'none', stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 6, 'stroke-linecap': 'round' }));
+  arrow.appendChild(el(doc, 'path', { d: `M${x2 - 20} ${y + 4}L${x2 + 4} ${y - 6}L${x2 - 6} ${y + 18}Z`, fill: SHIFT_ARROW_COLOUR }));
+  const ten = el(doc, 'text', { x: BOND_X + 150, y: y + 70, 'text-anchor': 'middle', 'font-size': 36, 'font-weight': 900, fill: SHIFT_ARROW_COLOUR });
+  ten.textContent = '10';
+  arrow.appendChild(ten);
+  svg.appendChild(arrow);
+  return svg;
+}

@@ -189,6 +189,19 @@ export const LINES = {
   /** "4 is 3 fewer than 7." (R15: "fewer", said on purpose.) */
   fewerThan: (small: number, extra: number, big: number) => line('.', n(small), w('is', 'is'), n(extra), w('fewer-than', 'fewer than'), n(big)),
 
+  /**
+   * Shifting a ten (rules R8, R19, R20, R85): the second part of a bond asked as a missing part, "One part
+   * is 30. What's the other part?", after "Here are 43.", "Picture 43." or "Shift a ten.".
+   */
+  otherPartAsk: (part: number): Line[] => [line('.', w('one-part-is', 'One part is'), n(part)), line('?', w('whats-the-other-part', "What's the other part"))],
+  shiftATen: () => line('.', w('shift-a-ten', 'Shift a ten')),
+  /** The help after a wrong second step, in his words for the move (R49): cross it off, move it over. */
+  crossOutATen: () => line('.', w('cross-out-a-ten-and-move-it-over', 'Cross out a ten and move it over')),
+  /** "43 is 40 and 3." (R19, R85). */
+  isAnd: (total: number, a: number, b: number) => line('.', n(total), w('is', 'is'), n(a), w('and', 'and'), n(b)),
+  /** "40 and 3 is the same as 30 and 13." (R20). */
+  sameAs: (a: number, b: number, c: number, d: number) => line('.', n(a), w('and', 'and'), n(b), w('is-the-same-as', 'is the same as'), n(c), w('and', 'and'), n(d)),
+
   letsLookTogether: () => line('.', w('lets-look-together', "Let's look together")),
   lookAtEmptyBoxes: () => line('.', w('look-at-empty-boxes', 'Look at the empty boxes')),
   itIs: (value: number) => line('.', w('its', "It's"), n(value)),
@@ -312,6 +325,18 @@ export function allSampleUtterances(): Utterance[] {
       const moves = [LINES.breakApart(b, more, b - more), LINES.goesWithIt(more, value), LINES.thatMakes(ten)];
       out.push([LINES.letsLookTogether(), ...moves, LINES.whatsPlus(ten, b - more)], [LINES.letsLookTogether(), ...moves, LINES.whatsPlus(value, b)]);
     }
+  }
+  // Shifting a ten within 50: 21 to 49, never a multiple of ten (43 is 40 and 3, then 30 and 13).
+  for (let value = 21; value <= 49; value++) {
+    if (value % 10 === 0) continue;
+    const tens = value - (value % 10);
+    const ones = value % 10;
+    const first = LINES.otherPartAsk(tens);
+    const second = [LINES.shiftATen(), ...LINES.otherPartAsk(tens - 10)];
+    out.push([LINES.hereAre(value), ...first], [LINES.pictureNumber(value), ...first], LINES.bondAsk(value, tens), second);
+    out.push([LINES.letsLookTogether(), LINES.hereAre(value), ...first], [LINES.letsLookTogether(), LINES.pictureNumber(value), ...first], [LINES.letsLookTogether(), ...LINES.bondAsk(value, tens)]);
+    out.push([LINES.letsLookTogether(), LINES.crossOutATen(), ...LINES.otherPartAsk(tens - 10)]);
+    out.push([LINES.itIs(ones), LINES.isAnd(value, tens, ones)], [LINES.itIs(ones + 10), LINES.isAnd(value, tens - 10, ones + 10)], [LINES.sameAs(tens, ones, tens - 10, ones + 10)]);
   }
   // Subtracting across 10: totals 11 to 18, take 2 to 9, the difference under 10.
   for (let total = 11; total <= 18; total++) {

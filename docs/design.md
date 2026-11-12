@@ -33,7 +33,7 @@ The owner's central goal: children gain more mastery without levelling up too fa
 ### Grade caps
 
 - Kindergarten: within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 at a glance on ten frames, as tens and ones, never a multiple of ten (widened 2026-11-11 by the [ADR 0001](adr/0001-grade-caps-and-depth-stages.md) amendment, when that skill was built: he subitizes to 100 in kindergarten, rules R95). Kindergarten adds and subtracts only within 10.
-- Grade 1: within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
+- Grade 1: within 20, plus make-the-next-ten and adding a single digit across the next ten within 100, plus shifting a ten within 50 (21 to 49, never a multiple of ten; widened 2026-11-12 by the [ADR 0001](adr/0001-grade-caps-and-depth-stages.md) amendment when that skill was built: he places shifting a ten in grade 1, "within 50" first, rules R85, R101).
 - An adult sets each profile's grade. Promotion to the next grade is an adult action, never automatic.
 - A grade 1 child starts with a short check of the kindergarten skills.
 
@@ -79,6 +79,7 @@ There is one **skill model** per child across all games; games are views onto th
 5. Subtract across 10 three ways: take to ten, take from ten, find the missing part.
 6. How many more to the next ten within 100 (65 needs 5).
 7. Add a single digit across the next ten within 100 (87 + 7, 65 + 8).
+8. Shift a ten within 50: 43 is 40 and 3, and also 30 and 13 (issue #11 part A).
 8. Compare two numbers within 20 on two ten frames each: are they the same, which has more or fewer, and how many (Match maker).
 
 ## 3. What the child experiences

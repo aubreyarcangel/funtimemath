@@ -193,7 +193,8 @@ describe('what two more kindergarten skills do to placement and grade complete',
   });
 
   it('a grade 1 child complete before these skills is not complete after them: the two are placed first', () => {
-    const before = completeGrade(createChildState('sparkle'), (id) => !NEW.includes(id));
+    // Shifting a ten came later and builds on seeing 21 to 50, so it was not there before them either.
+    const before = completeGrade(createChildState('sparkle'), (id) => !NEW.includes(id) && !getSkill(id).prerequisites.some((p) => NEW.includes(p)));
     const old = deserialize(oldSave(before));
     expect(adultSummary(old, at(2026, 11, 20)).gradeComplete).toBe(false);
     for (const id of NEW) expect(old.skills[id]!.placement?.status).toBe('pending');

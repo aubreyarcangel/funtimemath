@@ -21,7 +21,8 @@ function numbersIn(q: QuestionSpec): number[] {
  * The grade caps from docs/design.md §2, written out independently of the engine.
  * K: within 10; teens only as 10 + n up to 19; quantities from 21 to 99 seen as
  * tens and ones (1 to 9 ones, never a multiple of ten; the ADR 0001 amendment).
- * Grade 1: within 20; plus next-ten and single-digit-across-the-next-ten within 100.
+ * Grade 1: within 20; plus next-ten and single-digit-across-the-next-ten within 100; plus shifting a
+ * ten within 50 (21 to 49, never a multiple of ten; the ADR 0001 amendment).
  */
 function violatesCap(q: QuestionSpec, grade: Grade): string | null {
   const nums = numbersIn(q);
@@ -50,6 +51,10 @@ function violatesCap(q: QuestionSpec, grade: Grade): string | null {
     if ((f.a % 10) + f.b <= 10) return 'does not cross the next ten';
     if (f.a + f.b > 100) return 'sum past 100';
     return max <= 100 ? null : 'over 100';
+  }
+  if (f.kind === 'shift-ten') {
+    if (f.n < 21 || f.n > 49 || f.n % 10 === 0) return 'shift a ten outside 21-49 or a multiple of ten';
+    return max <= f.n ? null : 'shift a ten item over its own number';
   }
   return max <= 20 ? null : `grade 1 item over 20 (${max})`;
 }

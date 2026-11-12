@@ -2,11 +2,11 @@
 
 Part of one number moves, as one group, to fill a ten; the child names the total. 8 + 6 becomes 10 + 4. Code: `src/games/make-ten-mover/` (all its skills built; in the hub for a grade 1 profile once the skill model has unlocked it, [app.md](../app.md) Interpretations 30 and 39). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md).
 
-Status: all seven skills are built, as described below (the three subtracting methods were one skill until fidelity round 1): adding across 10 is settled, and the other way, the next ten, adding across the next ten and subtracting across 10 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39 and 48. Every choice not marked **owner decision** is judgement the owner may overrule.
+Status: all eight skills are built, as described below (the three subtracting methods were one skill until fidelity round 1): adding across 10 is settled, and the other way, the next ten, adding across the next ten and subtracting across 10 are built and not yet owner-approved; how the app carries them out is in [app.md](../app.md), Interpretations 30 to 39 and 48. Every choice not marked **owner decision** is judgement the owner may overrule.
 
 ## Skills and stages it views
 
-Make-ten mover is a view onto these skills of the shared **skill model** ([engine.md](../engine.md)). It keeps no progress of its own. All seven are grade 1; the game never opens for a kindergarten profile. The two adding ways within 20 and the three subtracting skills are one way or method each, met one at a time (below).
+Make-ten mover is a view onto these skills of the shared **skill model** ([engine.md](../engine.md)). It keeps no progress of its own. All eight are grade 1; the game never opens for a kindergarten profile. The two adding ways within 20 and the three subtracting skills are one way or method each, met one at a time (below).
 
 | Skill | Picture | Facts | Stages |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Make-ten mover is a view onto these skills of the shared **skill model** ([engin
 | `g1-subtract-missing-part`: subtract across 10 as a missing part | two ten frames | the same facts | counters, blank, numerals, missing |
 | `g1-next-ten`: how many more to the next ten | tens and ones | 21 to 99, not a multiple of 10 | counters, blank, numerals, missing |
 | `g1-add-across-next-ten`: add a single digit across the next ten | tens and ones, and the second number beside it | a from 21 to 89, b from 2 to 9, crossing the ten, sum at most 98 | counters, blank, numerals, missing |
+| `g1-shift-a-ten`: shift a ten within 50 (43 is 40 and 3, and 30 and 13) | tens and ones; with the ten shifted, the last small ten crossed out and the ten drawn full size beside the ones | 21 to 49, not a multiple of 10 (27 facts) | counters, blank, numerals (the bond), missing |
 | `g1-add-across-10-other-way`: add across 10 by make-ten the other way, the first number broken to fill the second's ten | the first number in its place, and the second on a ten frame beside it | a and b from 2 to 9, a + b over 10, not a double, the part moved at most 5 (26 facts) | counters, blank, numerals, missing |
 
 None has a speed stage: sums past 10 are mastered at the strategy stage, never by speed.
@@ -111,6 +112,49 @@ Throughout:
 - **How the picture is drawn**: the small tens sit in one row along the top, left to right, with a wider gap after the fifth so that nine read as five and four, as counters do in a frame; the working frame sits under the row at its left, leaving room on its right for the second number's place (87 + 7). The picture is as wide as two ten frames, so the working frame is drawn the size of their frames. Code: `src/pictures/tens-and-ones-render.ts`.
 - **How a child taps a two-digit total** (94) (**owner decision**, 2026-11-11): on a tens row (10, 20 … 90) and a ones row (0 … 9). Both rows are always complete, so the pad never narrows to hint at the answer. The child picks one key in each row, in either order; a picked key stays picked, and until both rows have a pick another key in the same row changes that pick. The pick that completes the pair is the answer, tens + ones; there is no "done" key and no "undo" key. A readout at the end of the tens row says what is picked as tens and ones ("90 and 4", then "make 94"). Only for totals above 20; teen totals keep the 0 to 20 pad. Answers are never timed. Why: it matches the picture and the words "90 and 4", and a reversal (49) cannot happen by tapping in the wrong order. Code: `src/games/shared/tens-ones-pad.ts`.
 
+## Shifting a ten (issue #11 part A)
+
+Part A is shifting a ten within 50, in this game, on its tens and ones picture (**owner decision**). Part B, choosing the bond to subtract with (73 − 5), is a later ticket. How the crossed-out ten is written is the owner's choice of option A, "write over in place", from three picture options (**owner decision, 2026-11-12**); with it the owner accepted the plan below, including the bond shown at the stage the engine calls `numerals`.
+
+**What the child does.** Every question has two answers, at every stage. First 43 as tens and ones: "Here are 43. One part is 40. What's the other part?", 3 on the 0 to 10 pad. Then a ten is shifted: "Shift a ten. One part is 30. What's the other part?", 13 on the 0 to 20 pad. The celebration says "40 and 3 is the same as 30 and 13." over a card with the bond 43 as 30 and 13 and the two ways of writing it, 43 = 40 + 3 and 43 = 30 + 13.
+
+| Stage | First step (43 is 40 and ?) | Second step (shift a ten: 43 is 30 and ?) |
+| --- | --- | --- |
+| counters | Four small tens and 3 on the working frame. | Between the steps the last small ten is crossed out where it was and the ten moves, as one group, to beside the ones, drawn full size as a ten frame in the tens colour; a pink arrow shows the way it went. |
+| blank | The empty working frame; "Picture 43." | The same empty frame; nothing moves. |
+| numerals (parents: "Numbers only") | The bond: 43 on top, 40 and a question mark. | The bond written over in place: 30 in the tens part with the 40 crossed out beside it, the question mark with the 3 crossed out beside it, and an arrow from part to part marked 10. |
+| missing | 43 = 40 + ☐ | 43 = 30 + ☐, with the 40 small and crossed out above the 30 and the 3 above the box. |
+
+Help after a wrong first try: the step's picture as the model (at the blank, numerals and missing stages too), and "Let's look together." with the question again; on the second step "Let's look together. Cross out a ten and move it over." and the question. A wrong fix: "It's 3. 43 is 40 and 3." or "It's 13. 43 is 30 and 13." An unhelped miss: "Next one.", nothing shown or moved. Nothing written in the page holds the number asked before it is answered (tested): the crossed-out numbers are the ones already given or answered, and the picture shows the shifted ten as quantities, never as 13.
+
+**Opening.** It needs the next ten (`g1-next-ten`) and seeing 21 to 50 (`k-see-21-to-50`), each through its counters gate, as the next ten and adding across it open from their prerequisites' counters stage: a new skill, not another way of the same sum (those wait for `missing`). It is listed after adding across the next ten and before the other way, which stays the game's last skill (owner decision, 2026-11-11). No speed stage.
+
+What each choice rests on. "In his material" names the file under `reference/greg-tang/transcripts/` (codes as in [rules.md](rules.md): DT Downingtown parent workshop, PD the K-2 intervention and enrichment session, KE the K-1 essentials session).
+
+| Choice | Based on |
+| --- | --- |
+| Shifting a ten is grade 1, and his second most important tool after seeing quantities | **in his material**: PD "grade one skill", "second most important tool"; DT "your kids are going to see this this year" (R87, R101) |
+| The two steps in order: 43 is 40 and 3, then shift a ten, 30 and 13 | **in his material**: DT "43 is really a 40 and a three ... Can we still shift the 10? ... 30 and 13" (R19, R85) |
+| Within 50 first | **in his material**: DT, his lesson "shift within 50" (R85; the range is shown once) |
+| Breaking into tens and ones (expanded form) comes before shifting, so seeing 21 to 50 is a prerequisite | **in his material**: PD "We start with breaking numbers into parts ... expanded form", then "shift a 10" (R61, R68); which skill ids carry it is **our judgement** |
+| The next ten as the other prerequisite (the child knows the game's tens and ones picture and pad first) | **our judgement** |
+| Facts 21 to 49, never a multiple of ten | Every example of his has ones: DT 32, 43, 31, 44, and "pro" answers 20 and 15, 30 and 18, 10 and 12 (**in his material**); starting at 21 so a ten is left, and leaving out 30 and 40, is **our judgement** |
+| Concrete, then the bond, then numerals: the picture at counters, the bond at the numerals stage, numerals only at the missing stage | **in his material**: DT "blocks is concrete ... number bond is kind of a pictorial ... 32 is pretty abstract ... all three ways", and "Shift 10 pro", where only the bond after the shift is said; mapping them onto the engine's stages, and the bond at the stage called `numerals`, is **our judgement**, accepted by the owner |
+| The blank stage ("Picture 43.") | **our judgement**; "picture it" is his for quantities (R23, KE, BW), not shown for shifting |
+| In the bond, cross out and move the ten ("Cross that out and move it over here") | **in his material**: DT; R49 "cross off, draw it in the new place" |
+| How the crossed-out ten is written (option A: the old parts crossed out beside the new ones, an arrow marked 10) | **our judgement**, the owner's choice (2026-11-12); no screen or sheet of it is in the material (rules Q24) |
+| The picture: the ten crossed out in the row and drawn full size beside the ones, moving as one group | **our judgement** (R49 for crossing off; R44, R131 for moving as one group) |
+| The questions said as a missing part: "One part is 40. What's the other part?" | **in his material**: R8 (KE) for a missing part; his own shift question is "What's 30 and 1 the same as?" (DT), and "43 is 40 and what?" would be the "5 and what make 6" form R8 avoids; the choice is **our judgement** |
+| "Shift a ten." | **in his material**: DT "I need you to shift a 10" (R19) |
+| "Cross out a ten and move it over." (help) | **in his material**: DT "Cross that out and move it over here"; the sentence is **our judgement** |
+| "It's 13. 43 is 30 and 13." (a wrong fix) | **in his material**: DT "43 is really a 40 and a three" (R19); the sentence is **our judgement** |
+| "40 and 3 is the same as 30 and 13." (celebration) | **in his material**: DT "What's 30 and 1 the same as? ... 20 and 11", R20 "is the same as"; **our judgement** to say it at the celebration |
+| 43 = 40 + ☐ with the total first at the missing stage | **our judgement**; total-first forms come after the usual order is solid (R60, PD), and here the total is the number broken |
+| The 0 to 10 pad, then the 0 to 20 pad | **our judgement** |
+| No speed stage | **our judgement**: shifting is a strategy, and no skill of this game has one |
+
+Not found in the material: any screen or worksheet of a crossed-out ten (rules Q24); whether he crosses out the 40 in the bond or a ten block; whether multiples of ten belong; how a child answers on a screen; a "picture it" step for shifting; any wording for help or a wrong fix.
+
 ## Following his teaching (ADR 0010)
 
 Rule numbers are from [rules.md](rules.md); the source codes are its.
@@ -132,6 +176,7 @@ Rule numbers are from [rules.md](rules.md); the source codes are its.
 | "take away", "How many are left?" | R11 | DT "how many is left" | "14 take away 6. How many are left?" |
 | Missing part as a bond, labelled | R8, R13, R55 | KE, DT "what's the other part" | "The total is 14. One part is 8. What's the other part?", the numbers or the bond labelled |
 | Within 100 the same make-ten idea | R75, R99 | BW 56 + 6 "what do you hope I put up? Four", 97 + 7 | The next ten and adding across it, on the working frame |
+| Shift a ten within 50: 43 is 40 and 3, then 30 and 13; cross the ten out and move it over | R19, R49, R85, R87, R101 | DT "43 is really a 40 and a three", "shift within 50", "Cross that out and move it over here"; PD "grade one skill" | Shifting a ten, above |
 | Never rush | R119, R120 | KE | Answers untimed |
 
 Deliberate differences, **owner agreed, 2026-11-11**:
@@ -140,7 +185,7 @@ Deliberate differences, **owner agreed, 2026-11-11**:
 - **Both numbers are on screen before "What goes with 8 to make 10?"**, and **"What do you hope I add?" is not asked** (R3, R70, R71): his order asks what goes with the first number, and what the child hopes to add, before the second number shows; ours shows 8 and 6 together, then asks.
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts and then sees the group move or the cover lift; nothing asks them to say whether they were right.
 - **"total" is labelled once, on the equation** (R55 labels "part", "part", "total" on the bond): when adding, at the missing stage the work's bond beside 8 + ☐ = 14 labels only its parts, since its top circle holds the 6 broken apart while the equation's "total" is 14. When subtracting (owner, 2026-11-11, the same change), wherever the equation labels the total (each method's missing stage, the missing part's numerals stage) the bond in the picture labels only its parts, in help and with the answer; a bond with no labelled equation beside it keeps its "total".
-- **19 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 19th skills mastered bring the first seven creatures again ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+- **23 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 23rd skills mastered bring the first eleven creatures again ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
 
 Deliberate differences **accepted by default, 2026-11-11**: the owner was told these would be treated as agreed unless they said otherwise, and has not objected. They are open to change.
 
@@ -158,7 +203,7 @@ Not built yet (open, not agreed differences):
 - **The third make-ten way, five and five** (R73; issue #18). The other direction (R72) is built (above).
 - **The child moving the group themselves** (R33, R34): the child says how many fill the ten and the app moves the group.
 - **"Show me" and "How do you know?"** (R17, R18).
-- **Shift a ten** (R19, R85 to R87, R101) and **subtraction within 100** (R81, R100).
+- **Subtraction within 100** (R81, R100), and choosing the bond to subtract with (R86, issue #11 part B). Shifting a ten within 50 is built (below).
 - **"Expanded form first, easy bonds before odd ones"** (R68), beyond the guard that a double is never the first question of a stage.
 
 ## Sources

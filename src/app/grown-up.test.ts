@@ -67,6 +67,8 @@ describe('the words for parents', () => {
       expect(PARENT_SKILLS[id].name, id).toMatch(/^Comparing two amounts up to (5|10|20)$/);
       expect(PARENT_SKILLS[id].example, id).not.toMatch(/[+−-]|\bless\b|\badd\b|\bplus\b/);
     }
+    // Shifting a ten: its "Numbers only" step shows the numbers as a number bond, and the example says so.
+    expect(PARENT_SKILLS['g1-shift-a-ten']).toEqual({ name: 'Shift a ten, within 50', example: '43 is 40 and 3, and 30 and 13 ("Numbers only" shows a number bond)' });
     expect(PARENT_STAGE_NAMES).toEqual({ counters: 'With counters', blank: 'Picture it', numerals: 'Numbers only', missing: 'Missing number', fast: 'By heart' });
     expect(RATING_WORDS).toEqual({ solid: 'Solid', shaky: 'Shaky', untouched: 'Untouched' });
     expect(GRADE_CONFIRM_HOLD_MS).toBe(2000);

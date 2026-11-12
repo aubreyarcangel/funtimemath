@@ -95,7 +95,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | Tens | One colour for tens, another for ones | Small purple ten frames and a working frame | Matches on colour; small frames are ours |
 | Answering | Expanded form first (30 and 1) | Tens row and ones row; "90 and 4" | Matches in thinking |
 
-**Two things called "shift".** He uses the word for two skills. "Shift left" (section 4) is the make-ten within 20, which adding across 10 builds. Shift a ten (above) is regrouping within 100, which nothing builds. That these are two separate skills, linked only by his use of the word "shift", is an inference: he uses the word broadly (PD: "Shifting. So shifting is everything"), and the rule book gives no statement of his that separates them. Reading "Shift left" as the make-ten is also an inference, from what he says while demonstrating. No screens of those lessons have been supplied (rules Q24).
+**Two things called "shift".** He uses the word for two skills. "Shift left" (section 4) is the make-ten within 20, which adding across 10 builds. Shift a ten (above) is regrouping within 100, which nothing built at this check (since 2026-11-12, issue #11 part A builds it within 50 in Make-ten mover; choosing the bond to subtract with, R86, is still to come). That these are two separate skills, linked only by his use of the word "shift", is an inference: he uses the word broadly (PD: "Shifting. So shifting is everything"), and the rule book gives no statement of his that separates them. Reading "Shift left" as the make-ten is also an inference, from what he says while demonstrating. No screens of those lessons have been supplied (rules Q24).
 
 ## 6b. Quantities to 100 in kindergarten (issue #13)
 

@@ -1,10 +1,11 @@
 /**
- * Simulated grade 1 children playing the suggested game once a day, to compare
- * rules for `suggestedGame` (issue #25). Method and numbers: docs/engine.md,
+ * Simulated children playing the suggested game once a day, to compare rules
+ * for `suggestedGame` (issues #25 and #31). Method and numbers: docs/engine.md,
  * "Simulated children: the suggested game".
  *
- * The fast runs below are asserted in the normal suite. The full 40-seed,
- * 600-day table is opt-in:
+ * The fast runs below are asserted in the normal suite. The games come from
+ * the game list, so a game added there needs no change here. The full tables
+ * (40 seeds) are opt-in:
  * SUGGESTION_SIM=1 npx vitest run src/engine/suggestion.sim.test.ts --silent=false
  */
 import { describe, expect, it } from 'vitest';
@@ -19,6 +20,7 @@ import {
   unlockedGames,
   type ChildState,
   type GameId,
+  type ProfileId,
 } from './index';
 import { getSkill, skillsForGrade } from './skills';
 import { simulateChild } from './test-helpers';
@@ -118,16 +120,24 @@ const overdueFirst =
 /** Extra thresholds to try, e.g. SUGGESTION_SIM_N=1,2,5,7. */
 const EXTRA_N: number[] = import.meta.env.SUGGESTION_SIM_N ? String(import.meta.env.SUGGESTION_SIM_N).split(',').map(Number) : [];
 
-const NOW = 'the rule now: placement, then most overdue check, then most unfinished';
+/** The rule of #25, before #31: placement, then the most overdue check, then most unfinished stages. */
+const rule25: Rule = overdueFirst(0);
+
+const NOW = 'the rule now (#31): placement, then most overdue check, then the game longest without a session';
+const RULE_25 = '#25: placement, then most overdue check, then most unfinished';
 const RULES: Record<string, Rule> = {
   'before #25': before25,
   'most unfinished stages': mostUnfinished,
   'most unfinished, due check breaks ties': dueBreaksTies,
   'next check due soonest': soonestCheck,
   'a check 3+ days overdue first, else most unfinished': overdueFirst(3),
+  [RULE_25]: rule25,
   [NOW]: (s, now) => suggestedGame(s, now)!,
   ...Object.fromEntries(EXTRA_N.map((n) => [`a check ${n}+ days overdue first, else most unfinished`, overdueFirst(n)])),
 };
+
+/** Per game, an empty list: the games come from the game list, so a new game needs no change here. */
+const perGame = <T,>(): Record<GameId, T[]> => Object.fromEntries(GAMES.map((g) => [g, [] as T[]])) as Record<GameId, T[]>;
 
 interface Run {
   /** Day grade complete was reached, or null if not by the last day. */
@@ -139,14 +149,14 @@ interface Run {
 }
 
 /**
- * One child, one session a day of the rule's game, at 4 pm local time (see
- * simulateChild). Each delayed check (a stage's check number, per gate pass)
- * is counted once, on the first day any of its questions is planned.
+ * One grade 1 child, one session a day of the rule's game, at 4 pm local time
+ * (see simulateChild). Each delayed check (a stage's check number, per gate
+ * pass) is counted once, on the first day any of its questions is planned.
  */
 function run(rule: Rule, p: number, seed: number, maxDays: number): Run {
   let makeTenSessions = 0;
   let complete: number | null = null;
-  const late: Record<GameId, number[]> = { 'flash-frame': [], 'bond-builder': [], 'make-ten-mover': [] };
+  const late = perGame<number>();
   const seen = new Set<string>();
   const { days } = simulateChild({
     choose: rule,
@@ -192,20 +202,72 @@ const lateness = (runs: readonly Run[], g: GameId | null) => {
 /** Worst lateness of a set of runs, in days. */
 const worstLate = (runs: readonly Run[]) => Math.max(...runs.flatMap((r) => GAMES.flatMap((g) => r.late[g])));
 
+/** How one game fared in a child's first days: when it opened, when it was first suggested, and how often. */
+interface GameTurns {
+  /** First day the game was open at the start of the day, or null. */
+  readonly opened: number | null;
+  /** First day it was suggested (and so played), or null. */
+  readonly firstSuggested: number | null;
+  /** Sessions of it in the days run. */
+  readonly sessions: number;
+  /**
+   * Longest run of days on which it was open, still had a stage not mastered,
+   * and another game was suggested.
+   */
+  readonly longestWait: number;
+}
+
+/** One child (kindergarten, or grade 1 failing every placement) for `days` days, watching `game`. */
+function turns(rule: Rule, game: GameId, child: { profile: ProfileId; p: number; seed: number; days: number; failPlacement?: boolean }): GameTurns {
+  let opened: number | null = null;
+  let firstSuggested: number | null = null;
+  let sessions = 0;
+  let wait = 0;
+  let longestWait = 0;
+  let day = 0;
+  simulateChild({
+    ...child,
+    choose: rule,
+    beforeSession: (s, _now, chosen) => {
+      day++;
+      if (!unlockedGames(s).includes(game)) return;
+      opened ??= day;
+      if (chosen === game) {
+        firstSuggested ??= day;
+        sessions++;
+        wait = 0;
+        return;
+      }
+      const unfinishedStage = skillsOf(s, game).some((d) => d.stages.some((st) => s.skills[d.id]?.stages[st]?.status !== 'mastered'));
+      if (unfinishedStage) longestWait = Math.max(longestWait, ++wait);
+    },
+  });
+  return { opened, firstSuggested, sessions, longestWait };
+}
+
 /**
- * These compare the rule now with the rule before #25 in the same runs, so
- * they hold whatever the skill list: adding a skill moves every day, not the
- * comparison. Lateness may be up to LATE_SLACK days worse than before #25.
+ * These compare the rule now with earlier rules in the same runs, so they hold
+ * whatever the skill list: adding a skill moves every day, not the comparison.
+ * Lateness may be up to LATE_SLACK days worse than the rule compared with.
  */
 const LATE_SLACK = 2;
+/**
+ * The always-right child may reach grade complete up to FINISH_SLACK days later
+ * than under the rule before #25 or the rule of #25. Giving every open game a
+ * turn (#31) costs it a little: measured with 17 skills, day 146 against 145
+ * under both (docs/engine.md). Issue #31 accepted one to three days.
+ */
+const FINISH_SLACK = 3;
 
-describe('the suggested game, simulated against the rule before #25', () => {
-  it('a child who answers everything right finishes no later, and no check comes much later', () => {
+describe('the suggested game, simulated against earlier rules', () => {
+  it('a child who answers everything right finishes at most a few days later, and no check comes much later', () => {
     const now = run(RULES[NOW]!, 1, 1, 1000);
-    const before = run(before25, 1, 1, 1000);
     expect(now.complete).not.toBeNull();
-    expect(now.complete!).toBeLessThanOrEqual(before.complete!);
-    expect(worstLate([now])).toBeLessThanOrEqual(worstLate([before]) + LATE_SLACK);
+    for (const earlier of [before25, rule25]) {
+      const then = run(earlier, 1, 1, 1000);
+      expect(now.complete!).toBeLessThanOrEqual(then.complete! + FINISH_SLACK);
+      expect(worstLate([now])).toBeLessThanOrEqual(worstLate([then]) + LATE_SLACK);
+    }
   });
 
   it('children right 85% of the time all finish where the old rule leaves some unfinished, with more Make-ten mover and no check much later (3 seeds)', () => {
@@ -214,11 +276,39 @@ describe('the suggested game, simulated against the rule before #25', () => {
     const seeds = [1, 2, 3].map((i) => i * 7919);
     const now = seeds.map((seed) => run(RULES[NOW]!, 0.85, seed, cap));
     const before = seeds.map((seed) => run(before25, 0.85, seed, cap));
+    const of25 = seeds.map((seed) => run(rule25, 0.85, seed, cap));
     for (const r of now) expect(r.complete).not.toBeNull();
     expect(before.some((r) => r.complete === null)).toBe(true);
     expect(share(now)).toBeGreaterThan(share(before));
     expect(worstLate(now)).toBeLessThanOrEqual(worstLate(before) + LATE_SLACK);
-  }, 30_000);
+    expect(worstLate(now)).toBeLessThanOrEqual(worstLate(of25) + LATE_SLACK);
+  }, 60_000);
+});
+
+/** Days within which a newly opened Bond builder must first be suggested (issue #31). */
+const FIRST_TURN_WITHIN = 3;
+
+describe('every open game gets a turn (issue #31)', () => {
+  it('a new kindergarten profile is suggested Bond builder within 3 days of it opening (always right, and 85% for 3 seeds)', () => {
+    const children = [
+      { p: 1, seed: 1 },
+      ...[1, 2, 3].map((i) => ({ p: 0.85, seed: i * 7919 })),
+    ];
+    for (const c of children) {
+      const t = turns(RULES[NOW]!, 'bond-builder', { profile: 'rex', days: 60, ...c });
+      expect(t.opened, `p ${c.p} seed ${c.seed}`).not.toBeNull();
+      expect(t.firstSuggested, `p ${c.p} seed ${c.seed}`).not.toBeNull();
+      expect(t.firstSuggested! - t.opened!, `p ${c.p} seed ${c.seed}`).toBeLessThanOrEqual(FIRST_TURN_WITHIN);
+    }
+  });
+
+  it('a grade 1 child who fails every placement, then answers everything right, gets Bond builder at least 30 sessions in the first 90 days', () => {
+    // Only the always-right child: a child right 85% of the time has a Flash frame
+    // check due on most days, and step 2 (the most overdue check) comes before
+    // the turns of step 3. See "Known limits" in docs/engine.md.
+    const t = turns(RULES[NOW]!, 'bond-builder', { profile: 'sparkle', p: 1, seed: 1, days: 90, failPlacement: true });
+    expect(t.sessions).toBeGreaterThanOrEqual(30);
+  });
 });
 
 describe.skipIf(!import.meta.env.SUGGESTION_SIM)('the suggested game, full table (opt-in)', () => {
@@ -249,6 +339,34 @@ describe.skipIf(!import.meta.env.SUGGESTION_SIM)('the suggested game, full table
         lateness(runs, null),
         ...GAMES.map((g) => lateness([right], g)),
         lateness([right], null),
+      ];
+      return `| ${cells.join(' | ')} |`;
+    });
+    console.log([`| ${head.join(' | ')} |`, `|${' --- |'.repeat(head.length)}`, ...rows].join('\n'));
+    expect(rows).toHaveLength(Object.keys(RULES).length);
+  }, 1_200_000);
+
+  it('Bond builder turns: kindergarten, and grade 1 failing every placement (40 seeds at 85%)', () => {
+    const head = [
+      'Rule',
+      'K always right: opens / first suggested / longest wait (200 days)',
+      'K 85%: worst days from opening to first suggested, worst longest wait (200 days)',
+      'G1 fails every placement, always right: Bond builder sessions in 90 days',
+      'G1 fails every placement, 85%: fewest / mean Bond builder sessions in 90 days',
+    ];
+    const seeds = Array.from({ length: 40 }, (_, i) => (i + 1) * 7919);
+    const rows = Object.entries(RULES).map(([name, rule]) => {
+      const k = turns(rule, 'bond-builder', { profile: 'rex', p: 1, seed: 1, days: 200 });
+      const k85 = seeds.map((seed) => turns(rule, 'bond-builder', { profile: 'rex', p: 0.85, seed, days: 200 }));
+      const g = turns(rule, 'bond-builder', { profile: 'sparkle', p: 1, seed: 1, days: 90, failPlacement: true });
+      const g85 = seeds.map((seed) => turns(rule, 'bond-builder', { profile: 'sparkle', p: 0.85, seed, days: 90, failPlacement: true }).sessions);
+      const firstWait = (t: GameTurns) => (t.firstSuggested === null || t.opened === null ? Infinity : t.firstSuggested - t.opened);
+      const cells = [
+        name,
+        `${k.opened} / ${k.firstSuggested ?? '-'} / ${k.longestWait}`,
+        `${Math.max(...k85.map(firstWait))}, ${Math.max(...k85.map((t) => t.longestWait))}`,
+        g.sessions,
+        `${Math.min(...g85)} / ${(g85.reduce((a, b) => a + b, 0) / g85.length).toFixed(1)}`,
       ];
       return `| ${cells.join(' | ')} |`;
     });

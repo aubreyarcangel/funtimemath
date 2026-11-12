@@ -1,0 +1,206 @@
+/**
+ * The app's Interpretations (docs/app.md, and once split, one file each in docs/app/; issue #57) and everything
+ * that cites them stay in step:
+ * - the notes are numbered 1 to N with no gap or repeat; once split, each file's heading carries its filename's
+ *   number and the index in docs/app.md lists every file once, in order;
+ * - every relative link in docs/app.md and docs/app/*.md, and every link anywhere to them, reaches a file (and a
+ *   heading, when it names one);
+ * - every "Interpretation N" or "Interpretations N and M" in src/, docs/, scripts/, CONTEXT.md, AGENTS.md,
+ *   README.md and .claude/ names a note that exists (in engine.md's list when the citation names engine.md, or
+ *   sits in engine.md or src/engine/ without naming app.md; otherwise in the app's).
+ * Plain file reading; no DOM.
+ */
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
+const APP = 'docs/app.md';
+const NOTES_DIR = 'docs/app';
+const SPLIT = existsSync(join(ROOT, NOTES_DIR));
+
+/** The lines of a `## ` section, heading excluded, up to the next `#` or `##` heading. */
+function section(text: string, heading: string): string[] {
+  const lines = text.split('\n');
+  const at = lines.indexOf(heading);
+  if (at < 0) return [];
+  const end = lines.findIndex((l, i) => i > at && /^#{1,2} /.test(l));
+  return lines.slice(at + 1, end < 0 ? undefined : end);
+}
+
+const numbered = (lines: string[]) => lines.flatMap((l) => /^(\d+)\. /.exec(l)?.[1] ?? []).map(Number);
+
+const NOTE_FILES = SPLIT ? readdirSync(join(ROOT, NOTES_DIR)).filter((f) => f.endsWith('.md')).sort() : [];
+const fileNumber = (f: string) => Number(/^(\d+)-/.exec(f)?.[1]);
+
+const APP_NUMBERS: number[] = SPLIT ? NOTE_FILES.map(fileNumber) : numbered(section(read(APP), '## Interpretations'));
+const ENGINE_NUMBERS: number[] = numbered(section(read('docs/engine.md'), '## Interpretations'));
+
+/** GitHub's heading anchors of a Markdown text. */
+function anchors(text: string): Set<string> {
+  const seen = new Map<string, number>();
+  const out = new Set<string>();
+  let fence = false;
+  for (const line of text.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    const m = fence ? null : /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
+    if (!m) continue;
+    const base = m[1]!
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .replace(/\s/g, '-');
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    out.add(n === 0 ? base : `${base}-${n}`);
+  }
+  return out;
+}
+
+interface Link {
+  readonly from: string;
+  readonly line: number;
+  readonly target: string;
+  readonly path: string;
+  readonly frag: string;
+}
+
+/** Every relative inline link of a Markdown file, its target resolved to a repo path. */
+function links(file: string): Link[] {
+  const out: Link[] = [];
+  read(file)
+    .split('\n')
+    .forEach((text, i) => {
+      for (const m of text.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+        const target = m[1]!;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+        const hash = target.indexOf('#');
+        const p = hash < 0 ? target : target.slice(0, hash);
+        const frag = hash < 0 ? '' : target.slice(hash + 1);
+        const path = p ? posix.normalize(posix.join(posix.dirname(file), p)).replace(/\/$/, '') : file;
+        out.push({ from: file, line: i + 1, target, path, frag });
+      }
+    });
+  return out;
+}
+
+/** Why a link does not resolve, or null. */
+function broken(l: Link): string | null {
+  if (l.path.startsWith('..')) return 'leaves the repo';
+  const abs = join(ROOT, l.path);
+  if (!existsSync(abs)) return `${l.path} does not exist`;
+  if (l.frag && l.path.endsWith('.md') && !anchors(readFileSync(abs, 'utf8')).has(l.frag)) return `${l.path} has no heading #${l.frag}`;
+  return null;
+}
+
+const describeBroken = (ls: Link[]) =>
+  ls.flatMap((l) => {
+    const why = broken(l);
+    return why ? [`${l.from}:${l.line} (${l.target}): ${why}`] : [];
+  });
+
+/** The repo's own text files where citations and links live (not node_modules, not other worktrees). */
+function scanned(): string[] {
+  const out: string[] = [];
+  const walk = (rel: string) => {
+    const abs = join(ROOT, rel);
+    if (!existsSync(abs)) return;
+    if (statSync(abs).isFile()) {
+      if (/\.(md|ts|tsx|mjs|js|css|html|json)$/.test(rel)) out.push(rel);
+      return;
+    }
+    for (const name of readdirSync(abs).sort()) {
+      if (name === 'node_modules' || name === 'worktrees' || name === '.git') continue;
+      walk(rel ? `${rel}/${name}` : name);
+    }
+  };
+  for (const p of ['src', 'docs', 'scripts', 'CONTEXT.md', 'AGENTS.md', 'README.md', '.claude']) walk(p);
+  return out;
+}
+
+const SCANNED = scanned();
+
+describe('the Interpretations of docs/app.md', () => {
+  it('are numbered 1 to N, with no gap and no repeat', () => {
+    expect(APP_NUMBERS.length).toBeGreaterThan(0);
+    expect(APP_NUMBERS).toEqual(APP_NUMBERS.map((_, i) => i + 1));
+  });
+
+  it.skipIf(!SPLIT)('each file in docs/app/ is named by its number, and its heading carries that number', () => {
+    const width = Math.max(2, String(NOTE_FILES.length).length);
+    for (const f of NOTE_FILES) {
+      expect(f, f).toMatch(new RegExp(`^\\d{${width}}-[a-z0-9]+(-[a-z0-9]+)*\\.md$`));
+      const head = read(`${NOTES_DIR}/${f}`).split('\n')[0];
+      expect(head, f).toMatch(/^# Interpretation \d+: \S/);
+      expect(Number(/^# Interpretation (\d+):/.exec(head!)?.[1]), f).toBe(fileNumber(f));
+    }
+  });
+
+  it.skipIf(!SPLIT)('the index in docs/app.md lists every file in docs/app/ once, in order, with its heading’s title', () => {
+    const lines = section(read(APP), '## Interpretations');
+    expect(numbered(lines), 'a numbered note left in docs/app.md').toEqual([]);
+    const rows = lines.flatMap((l) => {
+      const m = /^\| (\d+) \| \[(.+)\]\(app\/([^)]+)\) \| (.+) \|$/.exec(l);
+      return m ? [{ n: Number(m[1]), title: m[2]!, file: m[3]!, area: m[4]! }] : [];
+    });
+    expect(rows.map((r) => r.n)).toEqual(rows.map((_, i) => i + 1));
+    expect(rows.map((r) => r.file)).toEqual(NOTE_FILES);
+    for (const r of rows) {
+      expect(fileNumber(r.file), r.file).toBe(r.n);
+      expect(read(`${NOTES_DIR}/${r.file}`).split('\n')[0], r.file).toBe(`# Interpretation ${r.n}: ${r.title}`);
+      expect(r.area.trim(), r.file).not.toBe('');
+    }
+  });
+
+  it('every relative link in docs/app.md and docs/app/*.md reaches a file (and its heading, when it names one)', () => {
+    const files = [APP, ...NOTE_FILES.map((f) => `${NOTES_DIR}/${f}`)];
+    expect(describeBroken(files.flatMap(links))).toEqual([]);
+  });
+});
+
+describe('what cites the Interpretations', () => {
+  it('every link anywhere to docs/app.md or docs/app/ resolves, anchors included', () => {
+    const toNotes = SCANNED.filter((f) => f.endsWith('.md'))
+      .flatMap(links)
+      .filter((l) => l.path === APP || l.path === NOTES_DIR || l.path.startsWith(`${NOTES_DIR}/`));
+    expect(toNotes.length).toBeGreaterThan(0);
+    expect(describeBroken(toNotes)).toEqual([]);
+  });
+
+  it('every "Interpretation N" names a note that exists, in the app’s list or, where it says so, engine.md’s', () => {
+    const app = new Set(APP_NUMBERS);
+    const engine = new Set(ENGINE_NUMBERS);
+    const bad: string[] = [];
+    let count = 0;
+    for (const file of SCANNED) {
+      const ownEngine = file === 'docs/engine.md' || file.startsWith('src/engine/');
+      read(file)
+        .split('\n')
+        .forEach((text, i) => {
+          for (const m of text.matchAll(/Interpretations? (\d+)((?:, \d+)*(?:,? and \d+)?)/g)) {
+            const before = text.slice(Math.max(0, m.index - 40), m.index);
+            const e = before.lastIndexOf('engine.md');
+            const a = Math.max(before.lastIndexOf('app.md'), before.lastIndexOf('docs/app/'));
+            const inEngine = e >= 0 || a >= 0 ? e > a : ownEngine;
+            const nums = [m[1]!, ...[...m[2]!.matchAll(/\d+/g)].map((x) => x[0])].map(Number);
+            for (const n of nums) {
+              count++;
+              if (!(inEngine ? engine : app).has(n)) {
+                bad.push(`${file}:${i + 1}: Interpretation ${n} (${inEngine ? 'engine.md' : 'app'}) does not exist`);
+              }
+            }
+          }
+        });
+    }
+    expect(count).toBeGreaterThan(0);
+    expect(bad).toEqual([]);
+  });
+
+  it('scans this repo only (no other worktree, no node_modules)', () => {
+    expect(SCANNED.some((f) => f.includes('node_modules') || f.includes('/worktrees/'))).toBe(false);
+    expect(SCANNED).toContain(APP);
+  });
+});

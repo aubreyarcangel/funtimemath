@@ -130,11 +130,11 @@ The pad for a two-digit total: a row of tens keys (10 to 90) and a row of ones k
 _Avoid_: Keypad, digit keys
 
 **Compare**:
-Two numbers, each as one strip of boxes with a gap after five, one strip over the other, box over box (Match maker). In his order: are they the same; if not, which has more (or fewer); then how many more (or fewer). Said with "more" and "fewer", never "less"; never tied to adding or taking away.
+Two numbers, each as one strip of boxes in one unbroken board, five marked inside it, one strip over the other, box over box, each on its own tinted lane (Match maker). In his order: are they the same; if not, which has more (or fewer); then how many more (or fewer). Said with "more" and "fewer", never "less"; never tied to adding or taking away.
 _Avoid_: Less, bigger/smaller (for counts), difference (to the child)
 
 **Strip**:
-One number in Match maker drawn as one row of boxes (5, 10 or 20), a gap after every five and a wider one after ten, so its partner's boxes line up straight beneath it. Used only for comparing; every other game draws the two-by-five ten frame.
+One number in Match maker drawn as one row of boxes (5, 10 or 20) in one unbroken board, so its partner's boxes line up straight beneath it. Five is marked inside the board by a little space and a light dashed divider; in a strip of 20, ten by more space and one dashed line down through both strips. The gap between the two strips is at least twice the widest gap inside one. Used only for comparing; every other game draws the two-by-five ten frame.
 _Avoid_: Number line, track
 
 **Same key**:

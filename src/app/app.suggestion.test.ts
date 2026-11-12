@@ -69,8 +69,11 @@ describe('the hub highlight through real sessions', () => {
     const { root, storage } = open();
     expect(highlighted(root)).toEqual(['flash-frame']);
     click(tile(root, 'flash-frame'));
-    await playOn(root, 6);
+    // Far enough that answers are recorded (and saved), not far enough to finish: so a played day
+    // wrongly recorded on an answer, not on a finished session, would show here.
+    await playOn(root, 40);
     expect(root.querySelector('.session')).not.toBeNull();
+    expect(deserialize(storage.getItem(KEY)!).skills['k-see-to-5']!.stages.counters!.scoredAnswers).toBeGreaterThan(0);
     click(root.querySelector('.session .topbar .icon-btn'));
     expect(root.querySelector('.hub')).not.toBeNull();
     expect(deserialize(storage.getItem(KEY)!).lastPlayedDay).toEqual({});

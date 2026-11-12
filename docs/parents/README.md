@@ -4,7 +4,7 @@ A short guide for the grown-ups of the two children who use this app. It is not 
 
 ## What the app is for
 
-Three small maths games for number sense: knowing how numbers fit together, so sums and take-aways do not need counting on fingers.
+Four small maths games for number sense: knowing how numbers fit together, so sums and take-aways do not need counting on fingers.
 
 ## Whose way of teaching it follows
 
@@ -18,15 +18,16 @@ The games follow Greg Tang's way of teaching number sense, as we read it in reco
 
 The app is not made, checked or endorsed by Greg Tang, and his name is not in it. The games have their own names, pictures and look; his names, artwork, worksheet pages and screens are not copied. His recordings are talks for adults, not a children's lesson plan, so each page says what ours follows of his teaching and where it differs.
 
-## The three games
+## The four games
 
 | Game | What it is | Who plays |
 | --- | --- | --- |
 | [Flash frame](flash-frame.md) | A frame of counters flashes. How many, and how many more make 5, 10 or 20? In kindergarten, also amounts from 21 to 99 on ten ten frames. | Kindergarten and grade 1 |
 | [Bond builder](bond-builder.md) | Two parts and a total. Find the total, or the missing part. | Kindergarten and grade 1 |
 | [Make-ten mover](make-ten-mover.md) | Add and take away across ten by moving part of a number to fill the ten. | Grade 1 only |
+| [Match maker](match-maker.md) | Two amounts, one above the other. Are they the same? Which has more, or fewer? How many? | Kindergarten and grade 1 |
 
-Rex (kindergarten) plays the first two. Sparkle (grade 1) plays all three. Each profile starts in its own grade; a grown-up can change it (see "The grown-up screens" below). The first sessions include four quick questions on each kindergarten skill not yet answered, to see whether it is already known. That includes kindergarten skills added by an update: after the update that brought amounts past 20, a grade 1 child gets four quick questions on each of the two new skills in Flash frame. A skill that is not known yet is practised in its turn, after the skills that come before it. A child who already had such skills open before this update keeps them open. A game appears on the hub only when its skills are open. The numbers stay inside the grade, and the work gets deeper, not bigger.
+Rex (kindergarten) plays Flash frame, Bond builder and Match maker. Sparkle (grade 1) plays all four. Each profile starts in its own grade; a grown-up can change it (see "The grown-up screens" below). The first sessions include four quick questions on each kindergarten skill not yet answered, to see whether it is already known. That includes kindergarten skills added by an update: after the update that brought amounts past 20, a grade 1 child gets four quick questions on each of the two new skills in Flash frame. A skill that is not known yet is practised in its turn, after the skills that come before it. A child who already had such skills open before this update keeps them open. A game appears on the hub only when its skills are open. The numbers stay inside the grade, and the work gets deeper, not bigger.
 
 ## How a session goes
 

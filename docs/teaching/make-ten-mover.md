@@ -175,7 +175,7 @@ Deliberate differences, **owner agreed, 2026-11-11**:
 - **Both numbers are on screen before "What goes with 8 to make 10?"**, and **"What do you hope I add?" is not asked** (R3, R70, R71): his order asks what goes with the first number, and what the child hopes to add, before the second number shows; ours shows 8 and 6 together, then asks.
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts and then sees the group move or the cover lift; nothing asks them to say whether they were right.
 - **"total" is labelled once, on the equation** (R55 labels "part", "part", "total" on the bond): when adding, at the missing stage the work's bond beside 8 + ☐ = 14 labels only its parts, since its top circle holds the 6 broken apart while the equation's "total" is 14. When subtracting (owner, 2026-11-11, the same change), wherever the equation labels the total (each method's missing stage, the missing part's numerals stage) the bond in the picture labels only its parts, in help and with the answer; a bond with no labelled equation beside it keeps its "total".
-- **20 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 20th skills mastered bring the first eight creatures again ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+- **23 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 23rd skills mastered bring the first eleven creatures again ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
 
 Deliberate differences **accepted by default, 2026-11-11**: the owner was told these would be treated as agreed unless they said otherwise, and has not objected. They are open to change.
 

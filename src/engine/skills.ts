@@ -7,8 +7,8 @@
 
 export type Grade = 'K' | '1';
 
-export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover';
-export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover'];
+export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker';
+export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker'];
 
 /**
  * Stages in order of fading support. `fast` is the speed stage and exists only
@@ -41,7 +41,10 @@ export type SkillId =
   | 'g1-subtract-from-ten'
   | 'g1-subtract-missing-part'
   | 'g1-next-ten'
-  | 'g1-add-across-next-ten';
+  | 'g1-add-across-next-ten'
+  | 'k-compare-to-5'
+  | 'k-compare-to-10'
+  | 'g1-compare-to-20';
 
 export interface SkillDef {
   readonly id: SkillId;
@@ -71,8 +74,15 @@ export interface SkillDef {
   readonly shortestFlashMs?: number;
 }
 
-function skill(def: Omit<SkillDef, 'stages'>): SkillDef {
-  return { ...def, stages: def.speed ? [...SUPPORT_STAGES, 'fast'] : SUPPORT_STAGES };
+/**
+ * A skill with every support stage, plus `fast` where the speed stage applies.
+ * `onlyStages` limits a skill to the stages its teaching supports (comparing:
+ * counters only, docs/teaching/match-maker.md); it is never used to skip a stage
+ * a skill's teaching has.
+ */
+function skill(def: Omit<SkillDef, 'stages'> & { readonly onlyStages?: readonly Stage[] }): SkillDef {
+  const { onlyStages, ...rest } = def;
+  return { ...rest, stages: onlyStages ?? (def.speed ? [...SUPPORT_STAGES, 'fast'] : SUPPORT_STAGES) };
 }
 
 /** Every skill, in teaching order. Kindergarten first. */
@@ -184,6 +194,32 @@ export const SKILLS: readonly SkillDef[] = [
     flashCounters: true,
     shortestFlashMs: 1000,
   }),
+  // Comparing two quantities, both in view, box over box (Match maker; docs/teaching/match-maker.md):
+  // which has more or the same, then how many more (rules R48, R51, R90). Within 5 on five frames,
+  // as seeing 1 to 5 is (R41), then within 10 on ten frames (R92). Counters only: no other stage
+  // has support yet. Each needs the quantities it compares seen first.
+  skill({
+    id: 'k-compare-to-5',
+    grade: 'K',
+    title: 'Compare two numbers within 5 on five frames: are they the same, which has more or fewer, and how many',
+    game: 'match-maker',
+    prerequisites: ['k-see-to-5'],
+    speed: false,
+    frame: 'five-frame',
+    flashCounters: false,
+    onlyStages: ['counters'],
+  }),
+  skill({
+    id: 'k-compare-to-10',
+    grade: 'K',
+    title: 'Compare two numbers within 10 on ten frames: are they the same, which has more or fewer, and how many',
+    game: 'match-maker',
+    prerequisites: ['k-compare-to-5', 'k-see-6-to-10'],
+    speed: false,
+    frame: 'ten-frame',
+    flashCounters: false,
+    onlyStages: ['counters'],
+  }),
   // Grade 1 (Sparkle). The kindergarten skills above are placed first.
   skill({
     id: 'g1-pairs-to-10',
@@ -204,6 +240,19 @@ export const SKILLS: readonly SkillDef[] = [
     speed: false,
     frame: 'two-ten-frames',
     flashCounters: true,
+  }),
+  // Comparing within 20, after seeing to 20 (its prerequisite). Each number on two ten frames,
+  // so the tens match frame for frame.
+  skill({
+    id: 'g1-compare-to-20',
+    grade: '1',
+    title: 'Compare two numbers within 20 on two ten frames each: are they the same, which has more or fewer, and how many',
+    game: 'match-maker',
+    prerequisites: ['k-compare-to-10', 'g1-see-to-20'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+    onlyStages: ['counters'],
   }),
   skill({
     id: 'g1-add-across-10',

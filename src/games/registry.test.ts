@@ -12,7 +12,7 @@ function questions(game: GameId) {
 
 describe('game registry', () => {
   it('a built game can present every question of every one of its skills, so a child only reaches games that are whole', () => {
-    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover']);
+    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker']);
     for (const id of BUILT_GAMES) {
       const mod = gameModule(id)!;
       const all = questions(id);
@@ -40,6 +40,13 @@ describe('game registry', () => {
 
   it('Make-ten mover’s skills are all grade 1, so it never opens for a kindergarten profile', () => {
     for (const s of SKILLS.filter((s) => s.game === 'make-ten-mover')) expect(s.grade, s.id).toBe('1');
+  });
+
+  it('Match maker presents all three comparing skills; two are kindergarten, so it opens for Rex too', () => {
+    const skills = SKILLS.filter((s) => s.game === 'match-maker');
+    expect(skills.map((s) => [s.id, s.grade])).toEqual([['k-compare-to-5', 'K'], ['k-compare-to-10', 'K'], ['g1-compare-to-20', '1']]);
+    const mod = gameModule('match-maker')!;
+    expect(questions('match-maker').every((q) => mod.canPresent(q))).toBe(true);
   });
 
   it('every module has its own id', () => {
@@ -77,7 +84,7 @@ describe('each game’s own colour', () => {
     }
     const skies = GAME_MODULES.map((g) => g.colour.sky);
     expect(new Set(skies).size).toBe(skies.length);
-    // Three games: three hues well apart (orange, pink, blue), so colour alone already tells them apart.
+    // Four games: four hues well apart (orange, pink, blue, green), so colour alone already tells them apart.
     for (const [i, a] of GAME_MODULES.entries()) {
       for (const b of GAME_MODULES.slice(i + 1)) expect(hueGap(a.colour.sky, b.colour.sky), `${a.id} / ${b.id}`).toBeGreaterThanOrEqual(45);
     }

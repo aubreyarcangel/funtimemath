@@ -27,7 +27,7 @@ describe('Make-ten mover in the hub', () => {
 
   it('a grade 1 profile with it unlocked sees its tile: its name, and its place in her world in the hub’s look', () => {
     const { root } = open('sparkle', sparkleWithMakeTen());
-    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', GAME]);
+    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', GAME, 'match-maker']);
     const t = tile(root)!;
     expect(t.getAttribute('aria-label')).toBe('Make-ten mover');
     expect(t.querySelectorAll('.tile-place > svg[data-place="balloon-ride"]')).toHaveLength(1);
@@ -97,7 +97,7 @@ describe('Make-ten mover in the hub', () => {
     const { root, storage } = open('sparkle', old);
     expect(root.querySelector('.hub')).not.toBeNull();
     expect(root.querySelector('.grown-up')).toBeNull();
-    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder']);
+    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
     expect(storage.getItem('funtimemath:profile:sparkle.corrupt.1')).toBeNull();
     const loaded = deserialize(old);
     for (const id of MAKE_TEN_SKILLS) expect(loaded.skills[id as keyof typeof loaded.skills]?.stages.counters?.status, id).toBe('locked');

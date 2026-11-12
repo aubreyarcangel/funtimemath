@@ -11,3 +11,4 @@ export { BOND_BLANK, BOND_UNKNOWN, bondLabel, bondNum, drawBond, drawStep, layou
 export { FIVE_AND_FIVE_GEOMETRY, layoutFiveAndFive, renderFiveAndFive, type FiveAndFiveLayout, type FiveAndFiveState } from './five-and-five';
 export { layoutFramesTo100, type FramesTo100Layout } from './frames-to-100';
 export { FRAMES_TO_100_GEOMETRY, renderFramesTo100 } from './frames-to-100-render';
+export { COMPARE_GEOMETRY, layoutCompare, renderCompare, type CompareLayout, type CompareOptions, type StripLayout } from './compare';

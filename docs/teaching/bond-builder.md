@@ -72,7 +72,7 @@ Rule numbers are from [rules.md](rules.md); the source codes (KE, PD, SC, BW, DT
 Deliberate differences, **owner agreed, 2026-11-11**:
 
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts, the cover lifts, and nothing asks them to say whether they were right.
-- **20 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+- **23 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
 
 Differences not yet agreed (judgement, for the owner):
 

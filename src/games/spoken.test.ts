@@ -29,6 +29,7 @@ export const AVOID: readonly (readonly [rule: string, pattern: RegExp])[] = [
   ['R11: not "14 take away 6 is how many"', /\btake away \d+ is how many\b/i],
   ['R14: not "times"; equal groups are not "make"', /\btimes\b|\bgroups of \d+ make\b/i],
   ['R15: "fewer", not "less"', /\bless\b/i],
+  ['R142: "more" and "fewer" are never tied to adding or taking away in one sentence', /\b(more|fewer)\b[^.?!]*\b(add|adding|plus|minus|take away)\b|\b(add|adding|plus|minus|take away)\b[^.?!]*\b(more|fewer)\b/i],
   ['R16, R139: no "left" or "right" for rows or frames ("How many are left?" is R11)', /(?<!are )\b(left|right)\b/i],
   ['R21: no rushing', /\b(hurry|race|beat the clock|too slow)\b/i],
   ['R22: no "wrong"', /\b(wrong|incorrect|oops)\b/i],

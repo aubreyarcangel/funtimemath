@@ -7,11 +7,13 @@
  * stores and sends nothing.
  *
  * URL parameters: world (rex | sparkle), skill, stage, fact (JSON), wrong
- * (all | first | none: which parts get one wrong try first), flash (ms), inset
- * (the bottom safe-area inset in px, forced through --pad-b).
+ * (all | first | none: which parts get one wrong try first), inset (the bottom
+ * safe-area inset in px, forced through --pad-b). A flashed picture shows for
+ * FLASH_MS.
  *
  * `window.__measure.next()` walks to the next state of the question and
- * resolves, once the screen has settled, with what was reached.
+ * resolves, once the screen has settled, with what was reached; it rejects when
+ * no new state comes within STATE_MS, saying what the page shows.
  */
 import '../../src/app/styles.css';
 import '../../src/app/grown-up.css';
@@ -37,8 +39,10 @@ export interface MeasureHarness {
 const QUIET_MS = 200;
 /** How long the silent speaker takes over each line. */
 const LINE_MS = 30;
-/** Longest wait for any one state. */
-const STATE_MS = 30000;
+/** Longest wait for any one state; then the walk fails and says what the page shows. */
+const STATE_MS = 20000;
+/** How long the picture is flashed: long enough to measure it while it shows. */
+const FLASH_MS = 2000;
 
 const q = new URLSearchParams(location.search);
 const world = (q.get('world') ?? 'rex') as ProfileId;
@@ -46,7 +50,6 @@ const skill = q.get('skill') as SkillId;
 const stage = (q.get('stage') ?? 'counters') as Stage;
 const fact = JSON.parse(q.get('fact') ?? 'null') as Fact;
 const wrong = q.get('wrong') ?? 'all';
-const flashMs = Number(q.get('flash') ?? 2000);
 const inset = q.get('inset');
 
 if (inset !== null && Number(inset) > 0) {
@@ -115,25 +118,42 @@ const wrongFirst = (part: number) => wrong === 'all' || (wrong === 'first' && pa
 
 let question: QuestionSpec | null = null;
 
+/** What the question screen shows now, for a state that is not reached. */
+const showing = () =>
+  [
+    root.querySelector('.screen.session') ? 'a question screen' : 'no question screen',
+    `${answerKeys().length} keys that answer`,
+    root.querySelector(`${inMain} [data-present]`) ? 'a picture to tap' : 'nothing to tap',
+  ].join(', ');
+
 async function* walk(): AsyncGenerator<Reached> {
   const q = question!;
   let part = 0;
   let helped = false;
   let flashed = false;
   let tapShown = -1;
+  // Each state must be reached within STATE_MS of the one before (counted while the walk runs, not while it is measured).
+  let last = 'the start';
+  let since = performance.now();
+  const reached = (r: Reached) => {
+    last = r.kind === 'answer' ? `part ${r.part + 1}${r.helped ? ', helped' : ''}` : r.kind;
+    return r;
+  };
   for (;;) {
+    if (performance.now() - since > STATE_MS) throw new Error(`no new state within ${STATE_MS / 1000} s after ${last}; the page shows ${showing()}`);
     await settled();
     if (root.querySelector(`${inMain} .celebrate`)) {
-      yield { kind: 'celebration' };
+      yield reached({ kind: 'celebration' });
       return;
     }
     if (answerKeys().length > 0) {
-      yield { kind: 'answer', part, helped };
+      yield reached({ kind: 'answer', part, helped });
+      since = performance.now();
       const right = q.expected[part]!;
       const value = !helped && wrongFirst(part) ? wrongFor(right) : right;
-      const since = changes;
+      const before = changes;
       press(value);
-      await until(`the answer ${value} to land`, () => changes > since);
+      await until(`the answer ${value} to land`, () => changes > before);
       if (value === right) {
         part++;
         helped = false;
@@ -144,7 +164,8 @@ async function* walk(): AsyncGenerator<Reached> {
     if (tap) {
       if (tapShown !== part) {
         tapShown = part;
-        yield { kind: 'tap', part };
+        yield reached({ kind: 'tap', part });
+        since = performance.now();
       }
       tap.click(); // does nothing until the step's line has been said
       await sleep(100);
@@ -152,7 +173,8 @@ async function* walk(): AsyncGenerator<Reached> {
     }
     if (q.flashMs !== null && part === 0 && !flashed && root.querySelector(`${inMain} [data-counters][visibility="visible"]`)) {
       flashed = true;
-      yield { kind: 'flash' };
+      yield reached({ kind: 'flash' });
+      since = performance.now();
       continue;
     }
     await sleep(40);
@@ -176,7 +198,7 @@ async function start() {
   const now = Date.now();
   const storage = createMemoryStorage();
   storage.setItem(`funtimemath:profile:${world}`, serialize(tryOutState(world, skill, stage, now)));
-  question = buildQuestion({ skill, stage, fact, flashMs });
+  question = buildQuestion({ skill, stage, fact, flashMs: FLASH_MS });
   harness.question = question;
   const game = getSkill(skill).game;
   const asked = question;

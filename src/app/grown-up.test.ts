@@ -30,7 +30,7 @@ import { passCounters, rexMidway as rexMidwayAt, sparkleReadyForMakeTen } from '
 
 const NOW = new Date(2026, 10, 11, 10).getTime(); // Wednesday 11 November 2026
 const DAY = 24 * 60 * 60 * 1000;
-const NAMES: Record<GameId, string> = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover' };
+const NAMES: Record<GameId, string> = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover', 'match-maker': 'Match maker' };
 const gameName = (g: GameId) => NAMES[g];
 const built = BUILT_GAMES;
 const rexMidway = () => rexMidwayAt(NOW);
@@ -61,6 +61,12 @@ describe('the words for parents', () => {
     expect(PARENT_SKILLS['g1-add-across-next-ten']).toEqual({ name: 'Add past the next ten, to 100', example: '87 + 7 = 90 + 4' });
     expect(PARENT_SKILLS['k-see-21-to-50']).toEqual({ name: 'See 21 to 50 as tens and ones', example: '37 is 30 and 7' });
     expect(PARENT_SKILLS['k-see-51-to-100']).toEqual({ name: 'See 51 to 100 as tens and ones', example: '84 is 80 and 4' });
+    // Comparing: "more" and "fewer", never tied to + or − (rules R142), never "less" (R15).
+    expect(PARENT_SKILLS['k-compare-to-10']).toEqual({ name: 'Comparing two amounts up to 10', example: '4 and 7: 7 is 3 more, 4 is 3 fewer' });
+    for (const id of ['k-compare-to-5', 'k-compare-to-10', 'g1-compare-to-20'] as const) {
+      expect(PARENT_SKILLS[id].name, id).toMatch(/^Comparing two amounts up to (5|10|20)$/);
+      expect(PARENT_SKILLS[id].example, id).not.toMatch(/[+−-]|\bless\b|\badd\b|\bplus\b/);
+    }
     expect(PARENT_STAGE_NAMES).toEqual({ counters: 'With counters', blank: 'Picture it', numerals: 'Numbers only', missing: 'Missing number', fast: 'By heart' });
     expect(RATING_WORDS).toEqual({ solid: 'Solid', shaky: 'Shaky', untouched: 'Untouched' });
     expect(GRADE_CONFIRM_HOLD_MS).toBe(2000);
@@ -155,8 +161,9 @@ describe('the grade panel’s lines are worked out from the real state, and are 
     expect(c.stays).toEqual(['Everything Rex has done so far.', 'Kindergarten skills Rex has tried carry on as they are.', 'Eggs and creatures Rex has earned.']);
     expect(c.changes).toEqual([
       `${G1_COUNT} grade 1 skills are added. 1 can be played now (See numbers to 20 on two frames); the others follow one by one, as the skills they build on are going well.`,
-      // Part-way Rex has not tried Split 6 to 10, nor the two quantities-to-100 skills after the teens (issue #13).
-      `3 kindergarten skills Rex has not tried yet start with ${DEFAULTS.placementLength} quick questions, to see if Rex knows them already (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones).`,
+      // Part-way Rex has not tried Split 6 to 10, nor the two quantities-to-100 skills after the teens (issue #13),
+      // nor the two comparing skills (issue #14).
+      `5 kindergarten skills Rex has not tried yet start with ${DEFAULTS.placementLength} quick questions, to see if Rex knows them already (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10).`,
       'Make-ten mover joins the games once its first skill can be played.',
       'Numbers go up to 20, and to 100 in the next-ten skills.',
     ]);
@@ -183,15 +190,16 @@ describe('the grade panel’s lines are worked out from the real state, and are 
     expect(c.changes).toEqual([
       `${G1_COUNT} grade 1 skills are added. They follow one by one, as the skills they build on are going well.`,
       `Rex has not tried any kindergarten skill yet: each starts with ${DEFAULTS.placementLength} quick questions, to see what Rex knows already.`,
-      // A new Rex has only Flash frame; Bond builder's quick questions open it at once.
+      // A new Rex has only Flash frame; Bond builder's and Match maker's quick questions open them at once.
       'Bond builder joins the games now.',
+      'Match maker joins the games now.',
       'Make-ten mover joins the games once its first skill can be played.',
       'Numbers go up to 20, and to 100 in the next-ten skills.',
     ]);
     const after = setGrade(createChildState('rex'), '1');
     expect(skillsForGrade('K').every((d) => after.skills[d.id]!.placement?.status === 'pending')).toBe(true);
     expect(unlockedGames(createChildState('rex'))).toEqual(['flash-frame']);
-    expect(unlockedGames(after)).toEqual(['flash-frame', 'bond-builder']);
+    expect(unlockedGames(after)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
   });
 
   it('moving Sparkle back part-way through grade 1', () => {

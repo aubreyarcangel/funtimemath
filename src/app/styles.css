@@ -400,6 +400,60 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   80% { filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); animation-timing-function: ease-in; }
   100% { filter: drop-shadow(0 0 0 rgba(35, 52, 92, 0)); }
 }
+/* Match maker: two numbers box over box, in one panel, with the same key (=) beside it. The stage fills
+   from the bottom and stands above the character's corner, as Make-ten mover's does. The panel is as large
+   as the stage allows (a container query on its height) and keeps one size and place in every state: the
+   help model's lines and rings are drawn into it, and the pad's place is kept below. The top and bottom
+   halves of the panel are the first part's two tap targets. */
+.match-maker { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.mm-stage {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2vh; min-height: 0; position: relative;
+  padding-bottom: calc(var(--char-h) + 6px); container-type: size;
+}
+.mm-row { --same: clamp(96px, 13vmin, 150px); --gap: 24px; display: flex; align-items: center; gap: var(--gap); }
+.picture.compare { position: relative; padding: 18px; }
+.picture.compare svg { max-height: none; --fit-w: calc(100vw - 32px - var(--same) - var(--gap) - 44px); --fit-h: calc(100cqh - 44px); }
+.picture.compare.five-frame svg { width: min(640px, var(--fit-w), calc(var(--fit-h) * 512 / 252)); }
+.picture.compare.ten-frame svg { width: min(680px, var(--fit-w), calc(var(--fit-h) * 512 / 452)); }
+.picture.compare.two-ten-frames svg { width: min(1100px, var(--fit-w), calc(var(--fit-h) * 1052 / 452)); }
+/* The halves of the panel: the whole of each half is the target, drawn as nothing until pressed. */
+.picture.compare .choice {
+  position: absolute; left: 0; right: 0; height: 50%; margin: 0; padding: 0; border: 0; background: transparent;
+  box-shadow: none; max-width: none; border-radius: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.picture.compare .choice.top { top: 0; border-radius: 32px 32px 0 0; }
+.picture.compare .choice.bottom { bottom: 0; border-radius: 0 0 32px 32px; }
+/* A half never moves when pressed (a pad key presses down; the picture does not): it only shades. */
+.picture.compare .choice { transform: none !important; }
+.picture.compare .num-btn.choice:active { background: rgba(35, 52, 92, 0.08); box-shadow: none; }
+.picture.compare .choice.off { pointer-events: none; }
+/* As specific as a pad key's rules, which come later, so the key keeps its own size and face. */
+.mm-row .same-key {
+  flex: none; width: var(--same); height: var(--same); max-width: none; border-radius: 36px; padding: 0 0 8px;
+  border: 3px solid var(--quiet-edge); background: #fff;
+  font-size: calc(var(--same) * 0.62); font-weight: 900; line-height: 1; color: var(--sticker-ink);
+  box-shadow: 0 6px 0 var(--quiet-edge);
+}
+/* In the second part the key keeps its place, quiet: only the pad answers. */
+.mm-row .same-key.off { opacity: 0.35; }
+/* The celebration's maths: the two numbers top over bottom, the extras' count ringed beside them. */
+.celebrate .maths.compare:not(.same) { display: grid; grid-template-columns: auto auto; grid-auto-flow: column; grid-template-rows: auto auto; column-gap: 0.4em; row-gap: 0; line-height: 1.05; }
+.celebrate .maths.compare .tok.extra { grid-row: 1 / span 2; align-self: center; border: 0.09em solid var(--ink); border-radius: 50%; width: 1.3em; height: 1.3em; display: grid; place-items: center; }
+.celebrate .maths.compare .tok.extra[data-row="top"] { grid-row: 1; }
+.celebrate .maths.compare .tok.extra[data-row="bottom"] { grid-row: 2; }
+.mm-stage .celebrate { position: static; order: -1; transform: none; animation: pop-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@media (orientation: landscape) {
+  /* The card stands in the band beside the character's corner, under the panel, as Make-ten mover's does. */
+  .mm-stage .celebrate { position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; margin: 0; }
+}
+@media (orientation: portrait) {
+  /* Portrait: the key under the panel, so the panel has the screen's width; the card above it, in room
+     kept for it (156 px: the card with the two numbers one over the other), so nothing moves when it comes. */
+  .mm-stage { padding-bottom: calc(var(--char-h) + 4vh); }
+  .mm-row { flex-direction: column; --gap: 2vh; }
+  .picture.compare svg { --fit-w: calc(100vw - 32px - 44px); --fit-h: calc(100cqh - 44px - var(--same) - var(--gap) - 2vh - 156px); }
+}
+
 /* A pad smaller than its question's largest (0 to 10 before 0 to 20) stands at the foot of the larger
    pad's kept place, so nothing above it moves between the parts. */
 .pad-slot { position: relative; }

@@ -118,8 +118,8 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
   // The ten, full size, beside the ones.
   const moved = el(doc, 'g', { 'data-shifted-ten': '' });
   const ten = el(doc, 'g', {});
-  // Its gold tile, under it, grows with it from the held tile's size around the small ten.
-  ten.appendChild(highlightBoard(doc, MOVED_X, working.y, working.width, working.height, SMALL_TEN_TILE.pad / s, SMALL_TEN_TILE.edge / s));
+  // On the move, its gold tile under it grows with it from the held tile's size around the small ten.
+  if (options.state.kind === 'moving') ten.appendChild(highlightBoard(doc, MOVED_X, working.y, working.width, working.height, SMALL_TEN_TILE.pad / s, SMALL_TEN_TILE.edge / s));
   ten.appendChild(board(doc, MOVED_X, working.y, working.width, working.height));
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < 5; c++) {
@@ -142,10 +142,12 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
 /** A shift's bond: the total, the tens part and the ones part, and (after the shift) what the parts were. */
 export interface ShiftBond {
   readonly total: number;
-  readonly tens: number;
+  readonly tens: BondCell;
   readonly ones: BondCell;
   /** After the shift: the parts as they were, crossed out beside the new ones. */
   readonly was?: { readonly tens: number; readonly ones: number };
+  /** Of two question marks, the part asked now: ringed in the pop colour (issue #49). */
+  readonly asking?: 'tens' | 'ones';
 }
 
 /** Where the bond itself is drawn in the shift bond's picture, with room for what is crossed out and the arrow. */
@@ -153,15 +155,29 @@ const BOND_X = 110;
 const BOND_Y = 10;
 const WIDTH = 520;
 const HEIGHT = 290;
+/** The ring round the part asked now (a part's circle is radius 38). */
+export const ASKING_R = 46;
+/** Where the shift arrow's ends stand from their part's centre: below it, and towards the other part. */
+const ARROW_END = { dx: 25, dy: 52 } as const;
+/** The arrow's head: its length along the curve and its half width. */
+const HEAD = { length: 22, half: 10 } as const;
 
 /** The shift's bond, written over in place (owner decision, 2026-11-12). One size before and after the shift. */
 export function renderShiftBond(doc: Document, b: ShiftBond): SVGSVGElement {
-  const bond = { total: { kind: 'num', value: b.total } as const, parts: [{ kind: 'num', value: b.tens } as const, b.ones] as const, labels: 'none' as const };
+  const bond = { total: { kind: 'num', value: b.total } as const, parts: [b.tens, b.ones] as const, labels: 'none' as const };
   const svg = el(doc, 'svg', { class: 'bond shift-bond', viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', 'aria-label': bondLabel(bond) });
   drawBond(doc, svg, bond, BOND_X, BOND_Y);
-  if (!b.was) return svg;
   // The parts' centres, as bond.ts lays them out: (70, 154) and (230, 154), radius 38.
   const partY = BOND_Y + 154;
+  // The part asked now, of two: a dashed ring round its circle, clear of the crossed-out numbers beside it.
+  // The same markup for either part but its centre, so it says which part is asked and nothing about the answer.
+  if (b.asking) {
+    const cx = BOND_X + (b.asking === 'tens' ? 70 : 230);
+    svg.appendChild(el(doc, 'circle', { 'data-asking': '', cx, cy: partY, r: ASKING_R, fill: 'none', stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 6, 'stroke-dasharray': '13 9' }));
+    // For a screen reader: which part is asked now, never its value.
+    svg.setAttribute('aria-label', `${bondLabel(bond)}; the ${b.asking === 'tens' ? 'first' : 'second'} part is asked now`);
+  }
+  if (!b.was) return svg;
   const was = (value: number, cx: number) => {
     const g = el(doc, 'g', { 'data-was': '' });
     const t = el(doc, 'text', { x: cx, y: partY + 16, 'text-anchor': 'middle', 'font-size': 44, 'font-weight': 900, fill: WAS_COLOUR });
@@ -173,14 +189,22 @@ export function renderShiftBond(doc: Document, b: ShiftBond): SVGSVGElement {
   };
   was(b.was.tens, BOND_X - 22);
   was(b.was.ones, BOND_X + 300);
-  // The ten shifted: an arrow from the tens part to the ones part, under them, marked 10.
+  // The ten shifted: an arrow from the tens part to the ones part, under them, marked 10. Its ends stand
+  // below and inside the parts, ARROW_CLEAR from each part's centre, so a ring round either part
+  // (ASKING_R) never meets the arrow or its head.
   const arrow = el(doc, 'g', { 'data-shift-arrow': '' });
-  const x1 = BOND_X + 80;
-  const x2 = BOND_X + 220;
-  const y = BOND_Y + 198;
-  arrow.appendChild(el(doc, 'path', { d: `M${x1} ${y} Q ${BOND_X + 150} ${y + 64} ${x2} ${y}`, fill: 'none', stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 6, 'stroke-linecap': 'round' }));
-  arrow.appendChild(el(doc, 'path', { d: `M${x2 - 20} ${y + 4}L${x2 + 4} ${y - 6}L${x2 - 6} ${y + 18}Z`, fill: SHIFT_ARROW_COLOUR }));
-  const ten = el(doc, 'text', { x: BOND_X + 150, y: y + 70, 'text-anchor': 'middle', 'font-size': 36, 'font-weight': 900, fill: SHIFT_ARROW_COLOUR });
+  const [sx, sy] = [BOND_X + 70 + ARROW_END.dx, partY + ARROW_END.dy];
+  const [tx, ty] = [BOND_X + 230 - ARROW_END.dx, partY + ARROW_END.dy];
+  const [cx, cy] = [BOND_X + 150, partY + 112];
+  // The head points along the curve's end: from the control point to the tip.
+  const len = Math.hypot(tx - cx, ty - cy);
+  const [ux, uy] = [(tx - cx) / len, (ty - cy) / len];
+  const [bx, by] = [tx - ux * HEAD.length, ty - uy * HEAD.length];
+  const r = (v: number) => Math.round(v * 10) / 10;
+  arrow.appendChild(el(doc, 'path', { d: `M${sx} ${sy} Q ${cx} ${cy} ${r(bx)} ${r(by)}`, fill: 'none', stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 6, 'stroke-linecap': 'round' }));
+  const head = `M${tx} ${ty}L${r(bx - uy * HEAD.half)} ${r(by + ux * HEAD.half)}L${r(bx + uy * HEAD.half)} ${r(by - ux * HEAD.half)}Z`;
+  arrow.appendChild(el(doc, 'path', { 'data-head': '', d: head, fill: SHIFT_ARROW_COLOUR }));
+  const ten = el(doc, 'text', { x: BOND_X + 150, y: partY + 118, 'text-anchor': 'middle', 'font-size': 36, 'font-weight': 900, fill: SHIFT_ARROW_COLOUR });
   ten.textContent = '10';
   arrow.appendChild(ten);
   svg.appendChild(arrow);

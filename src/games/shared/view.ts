@@ -16,7 +16,8 @@ export type Token =
    */
   | { readonly kind: 'num'; readonly value: number; readonly label?: TokenLabel; readonly was?: number | null }
   | { readonly kind: 'op'; readonly text: '+' | '−' | '=' }
-  | { readonly kind: 'box'; readonly label?: TokenLabel; readonly was?: number | null }
+  /** `asking`: of two boxes, the one being asked now, edged in the pop colour (shifting a ten, issue #49). */
+  | { readonly kind: 'box'; readonly label?: TokenLabel; readonly was?: number | null; readonly asking?: boolean }
   /** "and how many more make": an arrow to the target. */
   | { readonly kind: 'to' };
 
@@ -65,10 +66,20 @@ export function renderWork(doc: Document, work: Work, cls = 'work'): HTMLElement
   );
 }
 
-/** The number pad: every whole number from `min` to `max`. */
+/** The number pad: every whole number from `min` to `max`, or every `step`-th (the tens pad: 10, 20 … 90). */
 export interface Pad {
   readonly min: number;
   readonly max: number;
+  readonly step?: number;
+}
+
+/** The keys of a pad, in order. */
+export function padValues(p: Pad): number[] {
+  const step = p.step ?? 1;
+  if (!(step > 0) || !Number.isFinite(step)) throw new RangeError(`a pad's step must be a positive number, not ${p.step}`);
+  const values: number[] = [];
+  for (let v = p.min; v <= p.max; v += step) values.push(v);
+  return values;
 }
 
 export interface Decor {
@@ -89,7 +100,7 @@ export function renderToken(doc: Document, t: Token): HTMLElement {
     case 'op':
       return h(doc, 'span', { class: 'tok op' }, t.text);
     case 'box':
-      return h(doc, 'span', { class: t.was === undefined ? 'tok box' : 'tok box has-was', 'aria-label': 'missing number', 'data-label': t.label }, wasOf(doc, t.was));
+      return h(doc, 'span', { class: `tok box${t.was === undefined ? '' : ' has-was'}${t.asking ? ' asking' : ''}`, 'aria-label': t.asking ? 'missing number, asked now' : 'missing number', 'data-label': t.label }, wasOf(doc, t.was));
     case 'to':
       return h(doc, 'span', { class: 'tok to', 'aria-hidden': 'true' }, '→');
   }
@@ -127,7 +138,8 @@ export function padRows(values: readonly number[]): number[][] {
   return rows;
 }
 
-const padSize = (p: Pad) => p.max - p.min + 1;
+/** How many keys a pad has. */
+export const padSize = (p: Pad) => padValues(p).length;
 
 /**
  * The pad, or its empty place while nothing is asked. The place carries the
@@ -147,13 +159,13 @@ export function renderPad(doc: Document, p: Pad | null, room: Pad | null = null)
 }
 
 function keys(doc: Document, p: Pad): HTMLElement {
-  const values: number[] = [];
-  for (let v = p.min; v <= p.max; v++) values.push(v);
+  const values = padValues(p);
   const rows = padRows(values);
   return h(
     doc,
     'div',
-    { class: 'pad', 'data-size': values.length },
+    // The tens pad's keys are written in the tens colour, as the tens and ones pad's tens row is.
+    { class: p.step === 10 ? 'pad tens-pad' : 'pad', 'data-size': values.length },
     ...rows.map((row) =>
       h(doc, 'div', { class: 'pad-row' }, ...row.map((v) => h(doc, 'button', { class: 'num-btn', type: 'button', 'data-value': v }, String(v)))),
     ),

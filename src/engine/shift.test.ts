@@ -1,12 +1,15 @@
-// Rule book (docs/teaching/rules.md), held in this file: R101: shifting a ten is a grade 1 skill.
+// Rule book (docs/teaching/rules.md), held in this file: R101: shifting a ten is a grade 1 skill; R85: the steps,
+// 43 is 40 and 3, then 30 and 13, within 50, the bond after the shift asked in both its parts.
 /**
  * Shifting a ten (issue #11 part A): 43 is 40 and 3; shift a ten, and 43 is 30
  * and 13. Within 50 (docs/teaching/make-ten-mover.md). A grade 1 Make-ten
- * mover skill on the tens and ones picture, with two answers at every stage:
- * the ones (on 0 to 10), then the ones and the ten shifted (on 0 to 20).
+ * mover skill on the tens and ones picture. At every stage the child gives the
+ * first step's ones, then both parts of the bond after the shift (issue #49), or,
+ * with `SHIFT_FIRST_STEP_BOTH_PARTS`, both parts of each bond. The tests read the
+ * parts from `shiftParts`, so they hold either way; one test per setting pins them.
  */
 import { describe, expect, it } from 'vitest';
-import { SKILLS, buildQuestion, createChildState, deserialize, factsForSkill, getSkill, planSession, seededRng, serialize, type ChildState, type SkillId } from './index';
+import { SHIFT_FIRST_STEP_BOTH_PARTS, SKILLS, buildQuestion, createChildState, deserialize, factsForSkill, getSkill, planSession, seededRng, serialize, shiftParts, type ChildState, type SkillId } from './index';
 import { at, passGate } from './test-helpers';
 
 const NOW = at(2026, 11, 12);
@@ -54,22 +57,91 @@ describe('shifting a ten: the skill', () => {
     expect(ns).toEqual([...Array(29).keys()].map((i) => 21 + i).filter((n) => n % 10 !== 0));
   });
 
-  it('asks two parts at every stage: the ones, then the ones with the ten shifted (43: 3, then 13)', () => {
+  it('asks the parts of shiftParts at every stage: the ones, then, a ten shifted, both parts of the new bond (issue #49)', () => {
     for (const stage of getSkill(SHIFT).stages) {
       for (const f of factsForSkill(SHIFT)) {
         if (f.kind !== 'shift-ten') throw new Error('wrong fact kind');
         const q = buildQuestion({ skill: SHIFT, stage, fact: f, flashMs: 3000 });
-        expect(q.expected, `${stage} ${f.n}`).toEqual([f.n % 10, (f.n % 10) + 10]);
+        expect(q.expected, `${stage} ${f.n}`).toEqual(shiftParts(f.n).map((p) => p.value));
+        // After the shift, always both parts: the tens less a ten, then the ones and a ten.
+        expect(q.expected.slice(-2), `${stage} ${f.n}`).toEqual([f.n - (f.n % 10) - 10, (f.n % 10) + 10]);
         expect(q.itemKey).toBe(`shift-ten:${f.n}`);
         expect(q.makeTen).toBeNull();
       }
     }
     const q = buildQuestion({ skill: SHIFT, stage: 'counters', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 });
-    expect(q.expected).toEqual([3, 13]);
     expect(q).toMatchObject({ frame: 'tens-and-ones', showCounters: true, flashMs: null, equation: 'none' });
     expect(buildQuestion({ skill: SHIFT, stage: 'blank', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 })).toMatchObject({ frame: 'tens-and-ones', showCounters: false, needsHearing: true });
     expect(buildQuestion({ skill: SHIFT, stage: 'numerals', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 })).toMatchObject({ frame: null, equation: 'numerals' });
     expect(buildQuestion({ skill: SHIFT, stage: 'missing', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 })).toMatchObject({ frame: null, equation: 'missing-part' });
+  });
+
+  it('the parts in order, each with its step and its place in the bond, for either setting of the switch', () => {
+    // As built: the first step's ones as a missing part, then both parts of the new bond.
+    expect(shiftParts(27, false)).toEqual([
+      { step: 0, role: 'ones', value: 7 },
+      { step: 1, role: 'tens', value: 10 },
+      { step: 1, role: 'ones', value: 17 },
+    ]);
+    // The other choice, his first example: both parts of each bond.
+    expect(shiftParts(43, true)).toEqual([
+      { step: 0, role: 'tens', value: 40 },
+      { step: 0, role: 'ones', value: 3 },
+      { step: 1, role: 'tens', value: 30 },
+      { step: 1, role: 'ones', value: 13 },
+    ]);
+    expect(shiftParts(43)).toEqual(shiftParts(43, SHIFT_FIRST_STEP_BOTH_PARTS));
+  });
+
+  it.runIf(!SHIFT_FIRST_STEP_BOTH_PARTS)('as set (three parts): 43 asks 3, then 30 and 13', () => {
+    expect(buildQuestion({ skill: SHIFT, stage: 'counters', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 }).expected).toEqual([3, 30, 13]);
+  });
+
+  it.runIf(SHIFT_FIRST_STEP_BOTH_PARTS)('as set (four parts): 43 asks 40 and 3, then 30 and 13', () => {
+    expect(buildQuestion({ skill: SHIFT, stage: 'counters', fact: { kind: 'shift-ten', n: 43 }, flashMs: 3000 }).expected).toEqual([40, 3, 30, 13]);
+  });
+});
+
+describe('shifting a ten: progress saved under the two-answer form (before issue #49)', () => {
+  /**
+   * Written by the code before #49 (2026-11-12): Sparkle's shifting a ten through its counters gate and
+   * part-way through the blank stage, answered through the runner with two answers a question (3, then
+   * 13), two items dropped to counters after a second miss. Only the skill's record and the item drops
+   * are kept here; the rest is a fresh save.
+   */
+  const OLD_RECORD = {"stages":{"counters":{"status":"awaitingChecks","window":[true,true,true,true,true,true,true,true,true,true],"gatePassedEver":true,"gatePassedDay":20758,"checksPassed":0,"lastCheckDay":null,"checkProgress":null,"masteredDay":null,"slips":0,"lastSlipDay":null,"flashIndex":0,"flashRecent":[],"scoredAnswers":10,"recentResponseMs":[1500,1500,1500,1500,1500,1500,1500,1500,1500,1500]},"blank":{"status":"practice","window":[true,false,false,false,true,true],"gatePassedEver":false,"gatePassedDay":null,"checksPassed":0,"lastCheckDay":null,"checkProgress":null,"masteredDay":null,"slips":0,"lastSlipDay":null,"flashIndex":0,"flashRecent":[],"scoredAnswers":6,"recentResponseMs":[1,1,1,1,1,1]},"numerals":{"status":"locked","window":[],"gatePassedEver":false,"gatePassedDay":null,"checksPassed":0,"lastCheckDay":null,"checkProgress":null,"masteredDay":null,"slips":0,"lastSlipDay":null,"flashIndex":0,"flashRecent":[],"scoredAnswers":0,"recentResponseMs":[]},"missing":{"status":"locked","window":[],"gatePassedEver":false,"gatePassedDay":null,"checksPassed":0,"lastCheckDay":null,"checkProgress":null,"masteredDay":null,"slips":0,"lastSlipDay":null,"flashIndex":0,"flashRecent":[],"scoredAnswers":0,"recentResponseMs":[]}},"placement":null,"masteryAwarded":false};
+  const OLD_DROPS = [{"skill":"g1-shift-a-ten","itemKey":"shift-ten:35","fact":{"kind":"shift-ten","n":35},"homeStage":"blank","shownAt":"counters"},{"skill":"g1-shift-a-ten","itemKey":"shift-ten:46","fact":{"kind":"shift-ten","n":46},"homeStage":"blank","shownAt":"counters"}];
+  const oldSave = () => {
+    const raw = JSON.parse(serialize(createChildState('sparkle')));
+    raw.skills[SHIFT] = OLD_RECORD;
+    raw.itemDrops = OLD_DROPS;
+    return JSON.stringify(raw);
+  };
+
+  it('loads with nothing lost: the record and the drops are the same, and saving it again writes the same', () => {
+    const s = deserialize(oldSave());
+    expect(JSON.parse(serialize(s)).skills[SHIFT]).toEqual(OLD_RECORD);
+    expect(JSON.parse(serialize(s)).itemDrops).toEqual(OLD_DROPS);
+    expect(serialize(deserialize(serialize(s)))).toBe(serialize(s));
+  });
+
+  it('the fact keys are the ones saved, so a dropped item comes back, asked in the new form', () => {
+    expect(factsForSkill(SHIFT).map((f) => (f.kind === 'shift-ten' ? `shift-ten:${f.n}` : ''))).toEqual(
+      [...Array(29).keys()].map((i) => 21 + i).filter((n) => n % 10 !== 0).map((n) => `shift-ten:${n}`),
+    );
+    const s = deserialize(oldSave());
+    const back: string[] = [];
+    for (let seed = 1; seed <= 40; seed++) {
+      for (const st of planSession(s, 'make-ten-mover', at(2026, 11, 12), seededRng(seed)).steps) {
+        if (st.type !== 'question' || st.question.skill !== SHIFT || st.meta.droppedFrom === null) continue;
+        back.push(st.question.itemKey);
+        expect(st.question.stage).toBe('counters');
+        const n = st.question.fact.kind === 'shift-ten' ? st.question.fact.n : NaN;
+        expect(st.question.expected).toEqual(shiftParts(n).map((p) => p.value));
+        expect(st.question.expected.slice(-2)).toEqual([n - (n % 10) - 10, (n % 10) + 10]);
+      }
+    }
+    expect(new Set(back)).toEqual(new Set(['shift-ten:35', 'shift-ten:46']));
   });
 });
 

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-// Shifting a ten in the running app (issue #11 part A): both steps, the move between them, help, the
-// celebration, and a hidden picture that gives nothing away.
+// Shifting a ten in the running app (issue #11 part A, issue #49): the parts in turn, the move between the
+// steps, help on each part, the celebration, and a page that gives no part away before it is given.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildQuestion, createMemoryStorage, deserialize, type AnswerKind, type QuestionSpec } from '../engine';
+import { buildQuestion, createMemoryStorage, deserialize, shiftParts, type AnswerKind, type QuestionSpec, type ShiftPart } from '../engine';
 import { GROUP_MOVE_MS } from '../games/make-ten-mover';
 import { click, mountApp, padButton, qstep, sparkleWithMakeTen } from './test-support';
 
@@ -48,6 +48,24 @@ const written = (root: HTMLElement) =>
     .flatMap((e) => [...[...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? ''), e.getAttribute('aria-label') ?? ''])
     .flatMap((t) => t.match(/\d+/g) ?? []);
 
+/** The parts asked of n (the engine's, so these tests hold with `SHIFT_FIRST_STEP_BOTH_PARTS` either way). */
+const partsOf = (n: number) => shiftParts(n);
+const STEP_TWO = partsOf(43).findIndex((p) => p.step === 1);
+const padKeys = (p: ShiftPart) => (p.role === 'tens' ? [10, 20, 30, 40, 50, 60, 70, 80, 90] : [...Array(p.step === 0 ? 11 : 21).keys()]);
+const padIs = (root: HTMLElement, p: ShiftPart) => JSON.stringify(keys(root)) === JSON.stringify(padKeys(p));
+/** What the counters stage says for part `i` of n. */
+function askAt(n: number, i: number): string {
+  const p = partsOf(n)[i]!;
+  const first = partsOf(n).findIndex((x) => x.step === p.step) === i;
+  const tens = n - (n % 10) - (p.step === 1 ? 10 : 0);
+  if (p.step === 1) return first ? 'Shift a ten. What are the two parts now?' : `One part is ${tens}. What's the other part?`;
+  if (p.role === 'tens') return `Here are ${n}. What are the two parts?`;
+  return first ? `Here are ${n}. One part is ${tens}. What's the other part?` : `One part is ${tens}. What's the other part?`;
+}
+const wrongFor = (p: ShiftPart) => (p.role === 'tens' ? p.value + 10 : p.value === 0 ? 1 : p.value - 1);
+/** Where part (step, role) is in the order asked, or -1 when it is not asked. */
+const indexOf = (n: number, step: 0 | 1, role: 'tens' | 'ones') => partsOf(n).findIndex((p) => p.step === step && p.role === role);
+
 describe('shifting a ten in the running app', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -55,60 +73,73 @@ describe('shifting a ten in the running app', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('counters, right first time: 43 on 0 to 10, the ten crosses over, 13 on 0 to 20, the celebration', async () => {
+  it('counters, right first time: each part on its pad and said in turn, the ten crossing over between the steps, then the celebration', async () => {
     const { root, said, storage } = await open([shift(43)]);
-    await until(() => padButton(root, 0) !== null);
-    expect(keys(root)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(root.querySelectorAll('.picture.shift-ten [data-small-ten]')).toHaveLength(4);
-    await vi.advanceTimersByTimeAsync(3000);
-    expect(said()).toEqual(["Here are 43. One part is 40. What's the other part?"]);
-    expect(written(root)).toEqual([]);
-    click(padButton(root, 3));
-    // The ten moves, as one group, with nothing to answer.
-    expect(root.querySelector('.picture.shift-ten [data-shifted-ten].moving')).not.toBeNull();
-    expect(padButton(root, 0)).toBeNull();
-    await vi.advanceTimersByTimeAsync(GROUP_MOVE_MS + 10);
-    await until(() => padButton(root, 20) !== null);
-    expect(root.querySelector('[data-shifted-ten].moving')).toBeNull();
-    expect(root.querySelectorAll('[data-crossed]')).toHaveLength(1);
-    expect(written(root)).toEqual([]);
-    await vi.advanceTimersByTimeAsync(3000);
-    expect(said().at(-1)).toBe("Shift a ten. One part is 30. What's the other part?");
-    click(padButton(root, 13));
+    for (const [i, p] of partsOf(43).entries()) {
+      await until(() => padIs(root, p));
+      expect(root.querySelector('.pad.tens-pad') !== null, `part ${i}`).toBe(p.role === 'tens');
+      expect(root.querySelectorAll('.picture.shift-ten [data-small-ten]')).toHaveLength(4);
+      expect(root.querySelectorAll('[data-crossed]')).toHaveLength(p.step === 0 ? 0 : 1);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(said().at(-1), `part ${i}`).toBe(askAt(43, i));
+      expect(written(root)).toEqual([]);
+      click(padButton(root, p.value));
+      if (i === STEP_TWO - 1) {
+        // The ten moves, as one group, with nothing to answer.
+        expect(root.querySelector('.picture.shift-ten [data-shifted-ten].moving')).not.toBeNull();
+        expect(root.querySelector('.num-btn')).toBeNull();
+        await vi.advanceTimersByTimeAsync(GROUP_MOVE_MS + 10);
+      }
+    }
     expect(root.querySelector('.celebrate')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(10);
     expect(said().at(-1)).toBe('40 and 3 is the same as 30 and 13.');
     expect(saved(storage).skills[SKILL]!.stages.counters!.window).toEqual([true]);
   });
 
-  it('a helped wrong second step: the move said as help, then a right fix is celebrated, not right first time', async () => {
+  it('help on each part, then right fixes: celebrated, not right first time', async () => {
     const { root, said, storage } = await open([shift(27)]);
-    await until(() => padButton(root, 0) !== null);
-    click(padButton(root, 7));
-    await vi.advanceTimersByTimeAsync(GROUP_MOVE_MS + 10);
-    await until(() => padButton(root, 20) !== null);
-    click(padButton(root, 7));
-    await vi.advanceTimersByTimeAsync(10);
-    expect(said().at(-1)).toBe("Let's look together. Cross out a ten and move it over. One part is 10. What's the other part?");
-    await until(() => padButton(root, 17) !== null);
-    click(padButton(root, 17));
+    for (const [i, p] of partsOf(27).entries()) {
+      await until(() => padIs(root, p));
+      await vi.advanceTimersByTimeAsync(3000);
+      click(padButton(root, wrongFor(p)));
+      await vi.advanceTimersByTimeAsync(10);
+      const again = p.step === 0 ? askAt(27, i) : `Cross out a ten and move it over. ${p.role === 'tens' ? 'What are the two parts now?' : "One part is 10. What's the other part?"}`;
+      expect(said().at(-1), `part ${i}`).toBe(`Let's look together. ${again}`);
+      await until(() => padButton(root, p.value) !== null);
+      click(padButton(root, p.value));
+      if (i === STEP_TWO - 1) await vi.advanceTimersByTimeAsync(GROUP_MOVE_MS + 10);
+    }
     expect(root.querySelector('.celebrate')).not.toBeNull();
     expect(saved(storage).skills[SKILL]!.stages.counters!.window).toEqual([false]);
   });
 
-  it('blank stage: the stage area is the same for 43 and 47, and for 23 and 43, through both steps; no counter in it', async () => {
+  it('one wrong part is enough: every other part right and the last one helped is not right first time', async () => {
+    const { root, storage } = await open([shift(43)]);
+    const parts = partsOf(43);
+    for (const [i, p] of parts.entries()) {
+      await until(() => padIs(root, p));
+      if (i === parts.length - 1) {
+        click(padButton(root, 12));
+        await vi.advanceTimersByTimeAsync(10);
+      }
+      click(padButton(root, p.value));
+      if (i === STEP_TWO - 1) await vi.advanceTimersByTimeAsync(GROUP_MOVE_MS + 10);
+    }
+    expect(root.querySelector('.celebrate')).not.toBeNull();
+    expect(saved(storage).skills[SKILL]!.stages.counters!.window).toEqual([false]);
+  });
+
+  it('blank stage: the stage area is the same for 43 and 47, and for 23 and 43, through every part; no counter in it', async () => {
     async function pages(n: number) {
       const { root } = await open([shift(n, 'blank')]);
       const seen: string[] = [];
-      const look = () => {
+      for (const p of partsOf(n)) {
+        await until(() => padIs(root, p));
         const html = stageOf(root);
         if (seen.at(-1) !== html) seen.push(html);
-      };
-      await until(() => padButton(root, 0) !== null);
-      look();
-      click(padButton(root, n % 10));
-      await until(() => padButton(root, 20) !== null);
-      look();
+        click(padButton(root, p.value));
+      }
       for (const html of seen) expect(html).not.toMatch(/data-cell|data-small-ten|data-shifted|data-cross/);
       return seen;
     }
@@ -117,32 +148,45 @@ describe('shifting a ten in the running app', () => {
     expect(a).toEqual(await pages(23));
   });
 
-  it('numerals stage: the bond, 40 and a question mark; then 30 with the 40 and 3 crossed out and the arrow marked 10; never 13 before it is given', async () => {
+  it('numerals stage: the bond as each part is asked; after the shift two question marks, the 40 and 3 crossed out and the arrow marked 10', async () => {
     const { root } = await open([shift(43, 'numerals')]);
-    await until(() => padButton(root, 0) !== null);
     const bond = () => [...root.querySelectorAll('.shift-bond-panel svg.shift-bond text')].map((t) => t.textContent);
-    expect(bond()).toEqual(['43', '40', '?']);
-    expect(written(root)).not.toContain('3');
-    click(padButton(root, 3));
-    await until(() => padButton(root, 20) !== null);
-    expect(bond()).toEqual(['43', '30', '?', '40', '3', '10']);
-    expect(written(root)).not.toContain('13');
-    // The model's place is kept, empty and hidden.
-    expect(root.querySelector('.picture.shift-ten.room [data-small-ten]')).toBeNull();
+    const ring = () => root.querySelector('.shift-bond-panel svg.shift-bond [data-asking]')?.getAttribute('cx');
+    const seen: (string | null)[][] = [];
+    const rings: (string | null | undefined)[] = [];
+    for (const p of partsOf(43)) {
+      await until(() => padIs(root, p));
+      seen.push(bond());
+      rings.push(ring());
+      click(padButton(root, p.value));
+    }
+    if (indexOf(43, 0, 'tens') !== -1) expect(seen[indexOf(43, 0, 'tens')]).toEqual(['43', '?', '?']);
+    expect(seen[indexOf(43, 0, 'ones')]).toEqual(['43', '40', '?']);
+    expect(seen[indexOf(43, 1, 'tens')]).toEqual(['43', '?', '?', '40', '3', '10']);
+    expect(seen[indexOf(43, 1, 'ones')]).toEqual(['43', '30', '?', '40', '3', '10']);
+    expect(rings[indexOf(43, 1, 'tens')]).not.toBe(rings[indexOf(43, 1, 'ones')]);
+    expect(rings[indexOf(43, 0, 'ones')]).toBe(rings[indexOf(43, 1, 'ones')]);
   });
 
-  it('missing stage: 43 = 40 + ☐, then 43 = 30 + ☐ with the 40 and the 3 small above', async () => {
+  it('missing stage: 43 = ? + ? as each part is asked, the box asked marked; after the shift the 40 and the 3 small above', async () => {
     const { root } = await open([shift(43, 'missing')]);
-    await until(() => padButton(root, 0) !== null);
-    const eq = () => [...root.querySelectorAll('.numerals .tok')].map((t) => (t.classList.contains('box') ? `☐${t.textContent}` : t.textContent)).join(' ');
-    expect(eq()).toBe('43 = 40 + ☐');
-    click(padButton(root, 3));
-    await until(() => padButton(root, 20) !== null);
-    expect(eq()).toBe('43 = 3040 + ☐3');
-    expect([...root.querySelectorAll('.numerals .was')].map((w) => [w.textContent, w.getAttribute('aria-hidden')])).toEqual([
-      ['40', 'true'],
-      ['3', 'true'],
-    ]);
-    expect(written(root)).not.toContain('13');
+    const eq = () => [...root.querySelectorAll('.numerals > .tok')].map((t) => (t.classList.contains('box') ? `${t.classList.contains('asking') ? '[☐]' : '☐'}${t.textContent}` : t.textContent)).join(' ');
+    const seen: string[] = [];
+    for (const p of partsOf(43)) {
+      await until(() => padIs(root, p));
+      seen.push(eq());
+      if (p.step === 1) {
+        expect([...root.querySelectorAll('.numerals .was')].map((w) => [w.textContent, w.getAttribute('aria-hidden')])).toEqual([
+          ['40', 'true'],
+          ['3', 'true'],
+        ]);
+      }
+      expect(written(root)).not.toContain(String(p.value));
+      click(padButton(root, p.value));
+    }
+    if (indexOf(43, 0, 'tens') !== -1) expect(seen[indexOf(43, 0, 'tens')]).toBe('43 = [☐] + ☐');
+    expect(seen[indexOf(43, 0, 'ones')]).toBe('43 = 40 + [☐]');
+    expect(seen[indexOf(43, 1, 'tens')]).toBe('43 = [☐]40 + ☐3');
+    expect(seen[indexOf(43, 1, 'ones')]).toBe('43 = 3040 + [☐]3');
   });
 });

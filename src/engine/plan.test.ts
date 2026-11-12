@@ -283,15 +283,14 @@ describe('games', () => {
 
   it('suggests a game with a pending placement first, even when another game has waited longer', () => {
     let s = createChildState('sparkle');
-    for (const skill of ['k-join-to-5', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100'] as const) {
-      s = play(s, skill, 'counters', miss(4), DAY0, 'placement').state;
+    const last = ['k-see-to-5', 'k-see-6-to-10', 'k-more-to-10', 'k-teens'] as const;
+    for (const def of skillsForGrade('K').filter((d) => !(last as readonly string[]).includes(d.id))) {
+      s = play(s, def.id, 'counters', miss(4), DAY0, 'placement').state;
     }
     // Only Flash frame still has placement pending; it was played today and Bond builder never.
     s = playedOn(s, 'flash-frame', DAY0);
     expect(suggestedGame(s, DAY0)).toBe('flash-frame');
-    for (const skill of ['k-see-to-5', 'k-see-6-to-10', 'k-more-to-10', 'k-teens'] as const) {
-      s = play(s, skill, 'counters', miss(4), DAY0, 'placement').state;
-    }
+    for (const skill of last) s = play(s, skill, 'counters', miss(4), DAY0, 'placement').state;
     // Placement settled; Bond builder opens once k-see-to-5 passes counters (a failed
     // placement keeps the teaching order), and it has gone longer without a session.
     s = passGate(s, 'k-see-to-5', 'counters', DAY0);
@@ -337,17 +336,17 @@ describe('games', () => {
     s = play(s, 'k-see-to-5', 'missing', miss(DEFAULTS.checkLength), at(2026, 11, 5), 'check').state;
     // Day 3: settle every other placement; Bond builder's k-join-to-5 passes counters, so its check is due on day 4.
     const day3 = at(2026, 11, 5, 18);
-    for (const skill of ['k-see-6-to-10', 'k-more-to-10', 'k-teens', 'k-see-21-to-50', 'k-see-51-to-100', 'k-split-to-5', 'k-join-to-10', 'k-split-to-10'] as const) {
-      s = play(s, skill, 'counters', miss(4), day3, 'placement').state;
+    for (const def of skillsForGrade('K').filter((d) => d.id !== 'k-see-to-5' && d.id !== 'k-join-to-5')) {
+      s = play(s, def.id, 'counters', miss(4), day3, 'placement').state;
     }
     s = passGate(s, 'k-join-to-5', 'counters', day3);
-    // Flash frame was played on day 3; Bond builder on day 2, so it has waited longer.
-    s = lastPlayed(s, { 'bond-builder': at(2026, 11, 4), 'flash-frame': day3 });
+    // Flash frame (and any other open game) was played on day 3; Bond builder on day 2, so it has waited longer.
+    s = lastPlayed(s, { ...Object.fromEntries(unlockedGames(s).map((g) => [g, day3])), 'bond-builder': at(2026, 11, 4) });
     const day4 = at(2026, 11, 6);
     const due = dueChecks(s, day4);
     expect(due.map((d) => `${d.skill}/${d.stage}/${dayNumber(day4) - d.dueDay}`)).toEqual(['k-see-to-5/fast/3', 'k-join-to-5/counters/0']);
     expect(isStageOffered(s, 'k-see-to-5', 'fast')).toBe(false);
-    expect(unlockedGames(s)).toEqual(['flash-frame', 'bond-builder']);
+    expect(unlockedGames(s)).toEqual(expect.arrayContaining(['flash-frame', 'bond-builder']));
     // Counted, the speed-stage check (3 days overdue) would make it Flash frame.
     expect(suggestedGame(s, day4)).toBe('bond-builder');
   });

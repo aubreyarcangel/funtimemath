@@ -223,10 +223,47 @@ const moveWay = (f: AddFact): 'first' | 'second' => (splitOf(f) === 'first' ? 'f
 const nextTenOf = (n: number) => Math.ceil(n / 10) * 10;
 
 /**
+ * What the game says is the answer to each part after a second miss ("It's 2."), read off its pictures: the
+ * part of the number broken that fills the ten, the bottom rows, the difference, the boxes to the next ten,
+ * each bond's parts. Which number a part asks is where the game puts its box. It is the only place the game
+ * names an answer; the presenters say it, and `canPresent` refuses a question whose answer key (the engine's
+ * `expected`, which the runner marks taps against) is not this, part by part (issue #69). Throws if a picture
+ * cannot lay the fact out.
+ */
+function answersSaid(q: QuestionSpec, f: MoverFact): number[] {
+  const missing = q.stage === 'missing';
+  if (f.kind === 'next-ten') return [layoutTensAndOnes(f.n, nextTenOf(f.n) - f.n).more];
+  if (f.kind === 'shift-ten') {
+    const values = shiftValues(layoutShiftTen(f.n).total);
+    return shiftParts(f.n).map((p) => values[p.step][p.role]);
+  }
+  if (f.kind === 'subtract') return [missing ? f.take : layoutTakeAcrossTen(f.total, f.take, f.method).difference];
+  if (f.kind === 'subtract-across') return [missing ? f.b : layoutTakeWithin100(f.a, f.b).difference];
+  const sum = f.a + f.b;
+  if (splitOf(f) === 'fives') {
+    const { left } = layoutFiveAndFive(f.a, f.b);
+    return q.stage === 'counters' ? [left, sum] : missing ? [f.b] : [sum];
+  }
+  const way = moveWay(f);
+  const { toTen } = layoutMakeTen(f.a, f.b, way);
+  return q.stage === 'counters' ? [toTen, sum] : missing ? [way === 'first' ? f.a : f.b] : [sum];
+}
+
+/** Shifting a ten: each step's bond, its tens part and its ones part (43: 40 and 3, then 30 and 13). */
+function shiftValues(n: number) {
+  const ones = n % 10;
+  const tens = n - ones;
+  return [
+    { tens, ones },
+    { tens: tens - 10, ones: ones + 10 },
+  ] as const;
+}
+
+/**
  * Whether Make-ten mover can present this question: its skill's fact, laid out by the game's pictures, at a
- * stage that does not flash (no Make-ten mover skill has a speed stage). Anything else is a bug in the plan
- * or the game. The answer parts are the engine's alone (`q.expected`, which the runner marks taps against);
- * src/games/answers.test.ts holds what the game says and shows to them (one answer rule, issue #69).
+ * stage that does not flash (no Make-ten mover skill has a speed stage), with the answer key the game says
+ * (`answersSaid`). Anything else is a bug in the plan, the engine or the game, and is refused rather than
+ * taught. src/games/answers.test.ts holds every game to the engine's answer parts (one answer rule, issue #69).
  */
 export function canPresent(q: QuestionSpec): boolean {
   const f = q.fact;
@@ -246,13 +283,8 @@ export function canPresent(q: QuestionSpec): boolean {
   if (q.stage === 'fast' || q.flashMs !== null) return false;
   if (q.frame !== null && q.frame !== getSkill(q.skill).frame) return false;
   try {
-    if (f.kind === 'next-ten') layoutTensAndOnes(f.n, nextTenOf(f.n) - f.n);
-    else if (f.kind === 'shift-ten') layoutShiftTen(f.n);
-    else if (f.kind === 'subtract') layoutTakeAcrossTen(f.total, f.take, f.method);
-    else if (f.kind === 'subtract-across') layoutTakeWithin100(f.a, f.b);
-    else if (splitOf(f) === 'fives') layoutFiveAndFive(f.a, f.b);
-    else layoutMakeTen(f.a, f.b, moveWay(f));
-    return true;
+    const said = answersSaid(q, f);
+    return said.length === q.expected.length && said.every((v, i) => v === q.expected[i]);
   } catch {
     return false;
   }
@@ -478,10 +510,10 @@ function presentFives(state: RunnerState, q: QuestionSpec, f: AddFact): Presenta
     }
     case 'showAnswer': {
       const prompt: Utterance = bottomRows(phase.part)
-        ? [LINES.itIs(left), LINES.makes(a - 5, b - 5, left)]
+        ? [LINES.itIs(answersSaid(q, f)[phase.part]!), LINES.makes(a - 5, b - 5, left)]
         : s === 'missing'
-          ? [LINES.itIs(b), LINES.makes(a, b, sum)]
-          : [LINES.itIs(sum), LINES.tenIsCalled(left)];
+          ? [LINES.itIs(answersSaid(q, f)[phase.part]!), LINES.makes(a, b, sum)]
+          : [LINES.itIs(answersSaid(q, f)[phase.part]!), LINES.tenIsCalled(left)];
       return { ...asked(phase.part), picture: model(phase.part), work: bottomRows(phase.part) ? null : work(null), prompt };
     }
     case 'celebrate':
@@ -575,10 +607,10 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
     }
     case 'showAnswer': {
       const prompt: Utterance = fillsTen(phase.part)
-        ? [LINES.itIs(toTen), LINES.makes(filled, toTen, nextTen)]
+        ? [LINES.itIs(answersSaid(q, f)[phase.part]!), LINES.makes(filled, toTen, nextTen)]
         : s === 'missing'
-          ? [LINES.itIs(broken), LINES.makes(a, b, sum)]
-          : [LINES.itIs(sum), teen ? LINES.tenIsCalled(rest) : LINES.makes(nextTen, rest, sum)];
+          ? [LINES.itIs(answersSaid(q, f)[phase.part]!), LINES.makes(a, b, sum)]
+          : [LINES.itIs(answersSaid(q, f)[phase.part]!), teen ? LINES.tenIsCalled(rest) : LINES.makes(nextTen, rest, sum)];
       return { ...asked(phase.part), picture: model(phase.part), work: fillsTen(phase.part) ? null : work(null), prompt };
     }
     case 'celebrate':
@@ -635,7 +667,7 @@ function presentNextTen(state: RunnerState, q: QuestionSpec, f: NextTenFact): Pr
       if (!phase.helped) return { ...asked, prompt: ask, pad: SMALL_PAD };
       return { ...asked, picture: model, prompt: [LINES.lookAtEmptyBoxes(), LINES.howManyMore(target)], pad: SMALL_PAD };
     case 'showAnswer':
-      return { ...asked, picture: model, prompt: [LINES.itIs(more), LINES.makes(n, more, target)] };
+      return { ...asked, picture: model, prompt: [LINES.itIs(answersSaid(q, f)[0]!), LINES.makes(n, more, target)] };
     case 'celebrate':
       // The working frame filled: 65 and 5 make 70.
       return { ...EMPTY, picture: tens(layoutTensAndOnes(n, more, true)), prompt: [LINES.makes(n, more, target)], celebration: [num(n), plus, num(more), eq, num(target)] };
@@ -744,7 +776,7 @@ function presentSubtract(state: RunnerState, q: QuestionSpec, f: SubtractFact): 
   /** The question: "14 take away 6. How many are left?" (R11), or as a bond, "The total is 14. One part is 6. What's the other part?" (R8, R13). */
   const question: Utterance = s === 'missing' ? LINES.bondAsk(total, left) : missingPart ? LINES.bondAsk(total, take) : LINES.takeAwayHowMany(total, take);
   const ask: Utterance = s === 'blank' ? [LINES.pictureNumber(total), ...question] : question;
-  const answer = s === 'missing' ? take : left;
+  const answer = answersSaid(q, f)[0]!;
 
   const phase = state.phase;
   switch (phase.kind) {
@@ -807,10 +839,7 @@ function presentShift(state: RunnerState, q: QuestionSpec, f: ShiftFact): Presen
   /** The step's model, shown with help and with the answer: the picture as it is at that step. */
   const model = (part: number) => (stepOf(part) === 0 ? before : shifted);
   /** Each step's bond: its tens part and its ones part. */
-  const values = [
-    { tens, ones },
-    { tens: tens - 10, ones: ones + 10 },
-  ] as const;
+  const values = shiftValues(n);
   /**
    * What part `part` shows as it is asked: its step's bond with the parts given so far (`given` of them, in
    * order; a part the question does not ask is always written) and the rest a question mark or a box.
@@ -862,7 +891,8 @@ function presentShift(state: RunnerState, q: QuestionSpec, f: ShiftFact): Presen
   const shown = (part: number): Utterance => {
     const p = parts[part]!;
     const v = values[p.step];
-    return p.role === 'tens' ? [LINES.itIs(v.tens)] : [LINES.itIs(v.ones), LINES.isAnd(n, v.tens, v.ones)];
+    const it = LINES.itIs(answersSaid(q, f)[part]!);
+    return p.role === 'tens' ? [it] : [it, LINES.isAnd(n, v.tens, v.ones)];
   };
   const phase = state.phase;
   switch (phase.kind) {
@@ -951,7 +981,7 @@ function presentSubtractAcross(state: RunnerState, q: QuestionSpec, f: SubtractA
   /** "25 take away 6. How many are left?" (R11), or at the missing stage the bond, "The total is 25. One part is 19. What's the other part?" (R8). */
   const question: Utterance = asksTake ? LINES.bondAsk(a, left) : LINES.takeAwayHowMany(a, b);
   const ask: Utterance = s === 'blank' ? [LINES.pictureNumber(a), ...question] : question;
-  const answer = asksTake ? b : left;
+  const answer = answersSaid(q, f)[0]!;
   const pad = padFor(q, 0);
 
   const phase = state.phase;

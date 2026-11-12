@@ -278,18 +278,22 @@ describe('Make-ten mover: what it can present', () => {
     }
   });
 
-  // The answer key is the engine's alone, so a question with another key is not refused here: answers.test.ts
-  // holds the game to the engine's answer parts (one answer rule, issue #69).
-  it('nothing else: not another game’s question, not a flash, not a fact outside its skill (subtracting across 10: subtract.test.ts)', () => {
+  it('nothing else: not another game’s question, not a wrong answer key (subtracting across 10: subtract.test.ts)', () => {
     expect(canPresent(buildQuestion({ skill: 'k-split-to-10', stage: 'counters', fact: { kind: 'bond', total: 7, part: 2 }, flashMs: 3000 }))).toBe(false);
+    expect(canPresent({ ...add(8, 6), expected: [14] })).toBe(false);
+    expect(canPresent({ ...add(8, 6, 'missing'), expected: [14] })).toBe(false);
     expect(canPresent({ ...add(8, 6), flashMs: 1000 })).toBe(false);
     expect(canPresent({ ...add(8, 6), fact: { kind: 'add', a: 4, b: 5 }, expected: [6, 9] })).toBe(false);
-    expect(() => present(runner({ ...add(8, 6), flashMs: 1000 }))).toThrow();
+    expect(() => present(runner({ ...add(8, 6), expected: [14] }))).toThrow();
     // A fact of one skill under another's name, or a first number outside the skill's range.
     expect(canPresent({ ...across(87, 7), skill: 'g1-add-across-10' })).toBe(false);
     expect(canPresent({ ...add(8, 6), skill: 'g1-add-across-next-ten', frame: 'tens-and-ones' })).toBe(false);
     expect(canPresent({ ...across(87, 7), fact: { kind: 'add-across', a: 8, b: 6 }, expected: [2, 14] })).toBe(false);
     expect(canPresent({ ...nextTen(65), fact: { kind: 'next-ten', n: 70 }, expected: [0] })).toBe(false);
+    expect(canPresent({ ...nextTen(65), expected: [5, 70] })).toBe(false);
+    // Adding across the next ten, at the counters stage, asks how many fill the ten and then the total.
+    expect(canPresent({ ...across(87, 7), expected: [3] })).toBe(false);
+    expect(canPresent({ ...across(87, 7), expected: [3, 95] })).toBe(false);
     expect(canPresent({ ...nextTen(65), frame: 'two-ten-frames' })).toBe(false);
   });
 

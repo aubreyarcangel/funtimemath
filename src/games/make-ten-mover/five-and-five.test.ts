@@ -249,13 +249,14 @@ describe('five and five: what it can present', () => {
     }
   });
 
-  // The answer key is the engine's alone (one answer rule, issue #69): answers.test.ts holds the game to it.
-  it('nothing else: not another way\'s fact under its name, not a 5, not a flash', () => {
+  it('nothing else: not another way\'s fact under its name, not a 5, not a wrong answer key', () => {
     expect(canPresent({ ...first(9, 6), skill: SKILL })).toBe(false);
     expect(canPresent({ ...other(9, 6), skill: SKILL })).toBe(false);
     expect(canPresent({ ...fives(9, 6), skill: 'g1-add-across-10' })).toBe(false);
     expect(canPresent({ ...fives(9, 6), skill: 'g1-add-across-10-other-way' })).toBe(false);
     expect(canPresent({ ...fives(9, 6), fact: { kind: 'add', a: 5, b: 7, split: 'fives' }, itemKey: 'add:5+7:fives', expected: [2, 12] })).toBe(false);
+    expect(canPresent({ ...fives(9, 6), expected: [4, 15] })).toBe(false);
+    expect(canPresent({ ...fives(9, 6, 'missing'), expected: [9] })).toBe(false);
     expect(canPresent({ ...fives(9, 6), flashMs: 1000 })).toBe(false);
   });
 });

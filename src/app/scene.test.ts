@@ -452,6 +452,27 @@ describe('the world behind a question (owner’s decisions from the live site, i
     }
   });
 
+  it('stands the character above the pad whatever the safe-area inset (issue #45)', () => {
+    // The pad rises with the inset (the screen's bottom padding holds --pad-b), so the character must too:
+    // its bottom is --char-bottom and the inset, and nothing else. With no inset it is where it always was.
+    const bottoms = all
+      .filter((r) => selectorsOf(r).includes('.session .character'))
+      .map((r) => /(?:^|;)\s*bottom\s*:\s*([^;]+?)\s*(?:;|$)/.exec(r.body)?.[1])
+      .filter((b): b is string => b !== undefined);
+    expect(bottoms).toEqual(['calc(var(--char-bottom) + var(--pad-b))']);
+    // And --char-bottom, measured from the screen's bottom edge less the inset, is at or above the pad's top
+    // for every pad (the same pad heights as the band's test), so the inset cancels on both sides.
+    const charBottom = (selector: string) => Number(/--char-bottom\s*:\s*(\d+)px/.exec(body(selector))?.[1]);
+    for (const [selector, padHeight] of [
+      ['.session', 10 + 88],
+      ['.session:has(.pad[data-size="6"])', 10 + 104],
+      ['.session:has(.pad[data-size="21"])', 10 + 2 * 76 + 8],
+      ['.session:has(.tens-ones-pad)', 10 + 2 * 76 + 8],
+    ] as const) {
+      expect(charBottom(selector) - (12 + padHeight), selector).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   it('leaves out scenery drawn for the world only (dots that could pass for counters)', () => {
     expect(body(`${ON_A_QUESTION} .scene .play-only`)).toMatch(/display\s*:\s*none/);
   });

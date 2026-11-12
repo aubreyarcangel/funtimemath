@@ -8,14 +8,14 @@ Two amounts, one above the other. Your child says whether they are the same, or 
 
 **Comparing two amounts.** He says children use "more" but hardly ever "fewer", and that comparing is how number sense grows: 8 and 7 both have a five, and 8 has one extra.
 
-Kindergarten compares within 5, then within 10. Grade 1 compares within 20, each number on two ten frames, so the tens line up too.
+Kindergarten compares within 5, then within 10. Grade 1 compares within 20, each number a strip of twenty boxes (two tens), so the tens line up too.
 
 ## 2. What your child sees and does
 
 **One question, for example 4 on top and 7 below.**
 
-1. Two frames, one above the other, box over box, with an "=" key beside them. "Are they the same? Or does one have more?"
-2. Your child taps the bottom frame (or "=" if they are the same).
+1. Two strips of boxes, one above the other, box over box (a gap after every five), with an "=" key beside them. "Are they the same? Or does one have more?"
+2. Your child taps the bottom strip (or "=" if they are the same).
 3. "How many more on the bottom?" Your child taps 3 on the number pad.
 4. A short celebration: "7 is 3 more than 4. 4 is 3 fewer than 7." The card shows 4 over 7 and a 3 in a circle.
 
@@ -45,9 +45,9 @@ There is one stage for now: the counters are always in view. Picturing it, numbe
 
 ## 5. Where ours differs from his
 
-- His sheets use rows of fruit pictures; ours uses frames, box over box.
+- His sheets use rows of fruit pictures; ours uses rows of counters in boxes, lined up the same way. In this game each number is one row, not the two-row ten frame of the other games, so a line can join each counter straight down to its partner.
 - On his kindergarten sheet the child draws the lines and circles the extras; in the game, the game draws them when it helps.
-- His kindergarten sheet asks the two counts first; ours goes straight to the comparing question, since the frames are read at a glance.
+- His kindergarten sheet asks the two counts first; ours goes straight to the comparing question, since counters in fives are read at a glance.
 - The "=" key is ours.
 - **Not copied:** his names, pictures, worksheet pages and screens.
 

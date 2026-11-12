@@ -1,6 +1,6 @@
 # Match maker
 
-Two numbers, one above the other, box over box. The child says whether they are the same, or taps the one with more (or fewer); then says how many more (or fewer). Code: [src/games/match-maker/](../../src/games/match-maker/), the picture [src/pictures/compare.ts](../../src/pictures/compare.ts). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md). Issue [#14](https://github.com/aubreyarcangel/funtimemath/issues/14).
+Two numbers, each as one strip of boxes, one strip over the other, box over box. The child says whether they are the same, or taps the one with more (or fewer); then says how many more (or fewer). Code: [src/games/match-maker/](../../src/games/match-maker/), the picture [src/pictures/compare.ts](../../src/pictures/compare.ts). Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md). Issue [#14](https://github.com/aubreyarcangel/funtimemath/issues/14).
 
 ## The owner's choices
 
@@ -8,17 +8,20 @@ Two numbers, one above the other, box over box. The child says whether they are 
 - **2026-11-12**: the name **Match maker** is accepted. After an independent review the owner delegated these decisions to the orchestrator, recorded here with their sources:
   1. **His order of questions.** The first question leads with "same" (KE: "are they the same? ... How are they different? More fewer ... how many more?"; R90): "Are they the same? Or does one have more?"
   2. **"Fewer" is asked too.** KE asks "are there fewer squares or circles?" and the grade 1 sheet asks which has fewer and how many fewer (G1 `02ww11.pdf` p.5); never asking it would be a difference we do not want (R15). About half the questions ask "Are they the same? Or does one have fewer?", then "How many fewer on the top?"; the celebration leads with the form asked.
-  3. **The help model's picture** on ten frames is unreadable (a line runs straight through the second row of its own frame, so a column reads as one chain). It is not changed silently: three options are drawn for the owner (below, "Open decisions"); the built help is unchanged until then.
+  3. **The help model's picture** on ten frames was unreadable (a line ran straight through the second row of its own frame, so a column read as one chain). Three options were drawn for the owner (local branch `proto/match-maker-help`).
   4. **A full ten is one colour on both rows.** In the comparing picture, where each number has two frames, a full first frame is a ten (tens colour) on both rows, so 10 over 14 matches a ten to a ten. Other games' pictures are unchanged (tested).
   5. **Honest labels**, below.
+- **2026-11-12, the owner's choice of picture: option B, one strip per number**, for the question and the help alike, so the picture never changes shape within a question. Each number is one row of boxes with a gap after every five (and a wider gap after ten), the two strips one above the other, boxes aligned column for column, so every matching line drops straight down across the gap between the strips and touches no other counter; rings go round the extras; empty boxes stay in view. What in his material supports it: his comparing sheets draw each amount as one row, the rows aligned one over the other (K `02ww10.pdf` p.5, G1 `02ww11.pdf` p.5), and the grade 1 sheet marks five with a dashed line, as the gap after five does here. **This game departs on purpose from the two-by-five ten frame used everywhere else** (rules R38 to R40, R63): two rows of five become one row of five, gap, five, so the one-to-one matching is readable. Anchoring at five stays (the gap; R40, R44); seeing a ten as one 2 × 5 block does not, in this game only.
 
 ## Skills and stages it views
 
 | Skill | Grade | Picture (each number) | Facts | Stages |
 | --- | --- | --- | --- | --- |
-| `k-compare-to-5` | K | **five frame** | both 1 to 5 | counters |
-| `k-compare-to-10` | K | **ten frame** | the larger 6 to 10 | counters |
-| `g1-compare-to-20` | 1 | two ten frames | the larger 11 to 20 | counters |
+| `k-compare-to-5` | K | a strip of 5 (the five frame, already one row) | both 1 to 5 | counters |
+| `k-compare-to-10` | K | a strip of 10: five, gap, five | the larger 6 to 10 | counters |
+| `g1-compare-to-20` | 1 | a strip of 20: five, gap, five, wider gap, five, gap, five | the larger 11 to 20 | counters |
+
+**Within 20, one long strip** (judgement): two strips of ten side by side on one line would be the same picture with a different gap, so the choice is only the gap after ten. It is wider than the gap after five (80 against 30 units, a box being 100), so the tens read as tens, and every box stays in one row so the lines drop straight. At 744 × 1133, the narrowest size, the counters are about 22 px across (see "Counter sizes" in [app.md](../app.md), Interpretation 53): small, but each sits alone in its box and is read in fives; within 20 is a grade 1 skill (Sparkle, seven), and a five-year-old meets at most a strip of ten (about 47 px counters at that size). A full first ten is in the tens colour on both strips when the strip holds 20, so 10 over 14 is a ten over a ten.
 
 - Every unequal pair comes both ways round, and the two are at most 5 apart (`COMPARE_MOST_APART`; judgement: the extras are then seen at a glance, R64). The smaller is never 0.
 - Every pair, same pairs too, is asked once with "more" and once with "fewer", so the word never tells whether they are the same and half the questions ask "fewer" (tested through the real planner: 35% to 65%).
@@ -52,7 +55,7 @@ Choices (judgement):
 
 ### After a wrong first try (practice and warm-up)
 
-As in the app's other games: no buzzer, no "wrong". The **help model** appears in the same panel: a line joins each counter to the one beneath it and a ring goes round each extra (R51; the ring is the frame's ink, never the ones colour's "how many more make 10" outline). The question is asked again after "Let's look together. Match them up."
+As in the app's other games: no buzzer, no "wrong". The **help model** appears in the same strips: a line drops from each counter to the one straight beneath it and a ring goes round each extra (R51; the ring is the frame's ink, never the ones colour's "how many more make 10" outline). The question is asked again after "Let's look together. Match them up."
 
 - **A wrong first part**: the model appears, the first question is asked again, and the three targets still answer. A right fix goes on to "how many", asked afresh with the panel as it was, because the rings would give it away (each part has its own help, as in Make-ten mover). A wrong fix shows the answer with the model ("The bottom has more.", "The top has fewer." or "They're the same.") and goes on to "how many" (or ends, for a same pair).
 - **A wrong "how many"**: the model appears and the question is asked again. A wrong fix: "It's 3. 7 is 3 more than 4." (or "It's 3. 4 is 3 fewer than 7.").
@@ -77,25 +80,26 @@ The session's **off-screen prompt** is the general one ("Tell a grown-up about y
 | R97 | Start the words more, fewer and how many more in K and one | Both words, in K and grade 1 | SC ("comparison key words ... K and one"); full text read, plain. **Our extension**: asking them on every comparing question |
 | R143 | Do not take a guess: "how do you know?" | The row tap is accepted on its own; "how many" follows an unequal pair; nothing follows a same pair | KE ("I never accept a guess"); full text read, plain. **Judgement, not a match**: his remedy is the child saying how they know; ours is the "how many" question |
 | R16 | Top and bottom, not left and right | "on the top", "on the bottom" | SC, PD; full text read, plain |
-| R41, R92 | Five frame for 1 to 5; within 5 first, then within 10 | Five frames within 5, ten frames within 10, within 5 first | SC, KE; full text read, plain |
+| R41, R92 | Five frame for 1 to 5; within 5 first, then within 10 | A strip of 5 within 5, of 10 within 10, within 5 first | SC, KE; full text read, plain |
+| R38 to R40, R63 | A ten frame is two rows of five, top row first; anchor at 5, then 10 | **Departs on purpose** (owner's choice, 2026-11-12): one row per number, a gap after five; anchoring at five stays | SC, PD; full text read, plain |
 | R45, R46 | One colour for tens, another for ones | A full first frame of two is in the tens colour on both rows; on one frame, the ones colour, as everywhere | PD; full text read, plain |
 
 **Differences**, each for the owner:
 
 - **The game draws the matching** that his kindergarten sheet has the child draw (K `02ww10.pdf` p.5: draw a line from each, circle the extras). A step where the child drags to match is an open decision.
 - **Each count is not asked first.** Only his kindergarten sheet asks "How many apples?" and "How many oranges?" before matching; the grade 1 sheet does not. Asking the counts first is an open decision.
-- **Frames, not rows of pictures.** His sheets draw rows of fruit; ours draws frames box over box (the owner's choice). He also says "side by side" for two ten frames (BW; rules Q1).
+- **Strips of boxes, not rows of pictures.** His sheets draw rows of fruit, one row per amount, aligned; ours draws a strip of boxes per number, aligned the same way (the owner's choice), with counters in boxes rather than pictures.
+- **Not the two-by-five ten frame** of every other game (R38 to R40), on purpose, so the matching lines drop straight (above).
 - **The same key "=".** He shows no such key; using "=" with a five-year-old is ours. R20 reads "=" as "is the same as", which the same-pair card follows.
 
 ## Open decisions for the owner
 
-1. **The help model's picture** on ten frames and two ten frames. Options on the local branch `proto/match-maker-help` (`prototypes/match-maker-help/index.html`): A, lines bent into the gaps beside the columns, so no line runs behind a counter (keeps the ten frame; busy on two frames); B, one strip per number with a gap after five, so every line drops straight down (his sheets' aligned rows and the grade 1 sheet's mark at five; leaves the 2 × 5 ten frame of R38 to R40 for this game, and halves the counters on two frames); C, frames closer, matched counters faded and extras ringed, no lines (rings are his; the fading is not; drops his lines). The built help is unchanged until then.
-2. **A drag-to-match step** where the child draws the matching, as his sheet asks.
-3. **Asking each count first**, as his kindergarten sheet does.
-4. **The "=" key** for "the same".
-5. **The question order as built**: "Are they the same? Or does one have more (fewer)?" as one question with three taps, not two questions.
-6. **Stages beyond counters**: none built.
-7. **Ranges**: within 5 and within 10 (two kindergarten skills, the split is R92 and judgement), within 20 (grade 1); at most 5 apart.
-8. **The mix**: half "fewer", about one in five same pairs.
-9. **The tile's colour**: mint `#7cde8d`, the only hues that pass every existing tile colour test beside orange, pink and blue.
-10. **Prerequisites** and the place in the teaching order (above).
+1. **A drag-to-match step** where the child draws the matching, as his sheet asks.
+2. **Asking each count first**, as his kindergarten sheet does.
+3. **The "=" key** for "the same".
+4. **The question order as built**: "Are they the same? Or does one have more (fewer)?" as one question with three taps, not two questions.
+5. **Stages beyond counters**: none built.
+6. **Ranges**: within 5 and within 10 (two kindergarten skills, the split is R92 and judgement), within 20 (grade 1); at most 5 apart.
+7. **The mix**: half "fewer", about one in five same pairs.
+8. **The tile's colour**: mint `#7cde8d`, the only hues that pass every existing tile colour test beside orange, pink and blue.
+9. **Prerequisites** and the place in the teaching order (above).

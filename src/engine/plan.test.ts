@@ -8,7 +8,7 @@ import { planSession, suggestedGame, unlockedGames, type QuestionStep, type Sess
 import { finishSession, recordAnswer } from './record';
 import { seededRng } from './rng';
 import { getSkill, skillsForGrade, type GameId } from './skills';
-import { createChildState, isStageOffered, type ChildState } from './state';
+import { createChildState, isStageOffered, withStage, type ChildState } from './state';
 import { tryOutState } from './tryout';
 import { answer, at, miss, ok, passAllGates, passGate, play, simulateChild } from './test-helpers';
 
@@ -402,6 +402,35 @@ describe('games', () => {
       expect(s.lastPlayedDay).not.toHaveProperty('make-ten-mover');
       for (let d = 0; d < 30; d++) expect(suggestedGame(s, later(d))).not.toBe('make-ten-mover');
     });
+
+    it('a game with every stage mastered is skipped while another open game has a stage not mastered', () => {
+      // Flash frame finished and never played; Bond builder played today.
+      let s = finishGame(bothOpen(), 'flash-frame');
+      s = lastPlayed(s, { 'bond-builder': DAY0 });
+      expect(unlockedGames(s)).toContain('flash-frame');
+      expect(dueChecks(s, DAY0)).toEqual([]);
+      expect(suggestedGame(s, DAY0)).toBe('bond-builder');
+    });
+
+    it('when every open game is finished, the one played longest ago is still suggested', () => {
+      let s = bothOpen();
+      for (const g of unlockedGames(s)) s = finishGame(s, g);
+      expect(suggestedGame(lastPlayed(s, { 'flash-frame': DAY0, 'bond-builder': later(-1) }), DAY0)).toBe('bond-builder');
+      expect(suggestedGame(lastPlayed(s, { 'flash-frame': later(-1), 'bond-builder': DAY0 }), DAY0)).toBe('flash-frame');
+    });
+
+    it('a game whose only stages left are locked still takes its turn: its locked stages count as not mastered', () => {
+      // Bond builder: every stage of its open skills mastered; the skills waiting on Flash frame (k-join-to-10, k-split-to-10) still locked.
+      let s = bothOpen();
+      for (const def of skillsForGrade('K').filter((d) => d.game === 'bond-builder')) {
+        if (s.skills[def.id]!.stages[def.stages[0]!]!.status === 'locked') continue;
+        for (const st of def.stages) s = withStage(s, def.id, st, { ...s.skills[def.id]!.stages[st]!, status: 'mastered' });
+      }
+      expect(s.skills['k-join-to-10']!.stages.counters!.status).toBe('locked');
+      s = lastPlayed(s, { 'flash-frame': DAY0 });
+      expect(dueChecks(s, DAY0)).toEqual([]);
+      expect(suggestedGame(s, DAY0)).toBe('bond-builder');
+    });
   });
 
   it('suggests Make-ten mover on some days to a child who slips in Flash frame and Bond builder, while it has unfinished stages', () => {
@@ -430,6 +459,15 @@ describe('games', () => {
     expect(makeTen).toBeGreaterThan(0);
   });
 });
+
+/** Every stage of the grade's skills in the game marked mastered, as after their delayed checks. */
+function finishGame(state: ChildState, game: GameId): ChildState {
+  let s = state;
+  for (const def of skillsForGrade(s.grade).filter((d) => d.game === game)) {
+    for (const st of def.stages) s = withStage(s, def.id, st, { ...s.skills[def.id]!.stages[st]!, status: 'mastered' });
+  }
+  return s;
+}
 
 /** The state after a finished session of `game` at `now` (no answers needed). */
 function playedOn(state: ChildState, game: GameId, now: number): ChildState {

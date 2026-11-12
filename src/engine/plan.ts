@@ -272,9 +272,12 @@ export function unlockedGames(state: ChildState): GameId[] {
  * 2. otherwise the game of the most overdue askable check (earliest due day;
  *    ties to game order), so a game with an older check comes first whatever
  *    its place in game order;
- * 3. otherwise the unlocked game that has gone longest without a session
- *    (`lastPlayedDay`; a game never played has waited longest); ties to game
- *    order (issue #31), so every open game gets a turn.
+ * 3. otherwise, of the unlocked games with a stage not mastered (the grade's
+ *    skills in that game, locked stages included), the one that has gone
+ *    longest without a session (`lastPlayedDay`; a game never played has
+ *    waited longest); ties to game order (issue #31). So every game with work
+ *    left gets a turn, and a finished game takes none while another has work.
+ *    When every unlocked game is finished, all of them take turns.
  * Only the hub's highlight follows this; the child can pick any open game.
  */
 export function suggestedGame(state: ChildState, now: number): GameId | null {
@@ -287,7 +290,14 @@ export function suggestedGame(state: ChildState, now: number): GameId | null {
     const oldest = Math.min(...due.map((d) => d.dueDay));
     return games.find((g) => due.some((d) => d.dueDay === oldest && getSkill(d.skill).game === g)) as GameId;
   }
+  const unfinished = games.filter((g) => hasStageNotMastered(state, g));
+  const turns = unfinished.length > 0 ? unfinished : games;
   const played = (g: GameId) => state.lastPlayedDay[g] ?? -Infinity;
-  const longest = Math.min(...games.map(played));
-  return games.find((g) => played(g) === longest) as GameId;
+  const longest = Math.min(...turns.map(played));
+  return turns.find((g) => played(g) === longest) as GameId;
+}
+
+/** Any stage of the grade's skills in the game, locked ones included, that is not mastered. */
+function hasStageNotMastered(state: ChildState, game: GameId): boolean {
+  return gameSkills(state, game).some((def) => def.stages.some((st) => stageRecord(state, def.id, st)?.status !== 'mastered'));
 }

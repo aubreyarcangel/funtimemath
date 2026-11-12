@@ -62,8 +62,16 @@ export const RING_COLOUR = FRAME_LINE;
 const RADIUS = CELL * 0.36;
 /** The divider at five: a light dashed line inside the board. */
 export const FIVE_MARK = '#7d89a8';
-/** How far the line at ten runs past the boards' outlines (from the outline's centre), above and below. */
-const TEN_OVERHANG = 12;
+/** The divider at five: its width, dash and gap, and how far it stays from the board's top and bottom edges. */
+const FIVE_STYLE = { width: 4, dash: 9, gap: 8, inset: 14 } as const;
+/**
+ * The line at ten: its width, its dash and gap (the dash is stretched a little so the line starts and ends
+ * on a whole dash), and how far it runs past the boards' outlines, from the outline's centre line: 12, that
+ * is 8 beyond the outline's ink (the board's stroke is 8).
+ */
+const TEN_STYLE = { width: 7, dash: 16, gap: 9, overhang: 12 } as const;
+/** A strip of 20 is drawn at about half the scale of a strip of 10, so its marks are drawn this much heavier to stay as visible. */
+const HEAVIER_AT_20 = 1.6;
 
 /** How many boxes a strip has for each skill's frame. */
 const BOXES: Readonly<Record<PictureKind, number>> = { 'five-frame': 5, 'ten-frame': 10, 'two-ten-frames': 20 };
@@ -164,8 +172,7 @@ export function renderCompare(doc: Document, layout: CompareLayout, options: Com
     { name: 'top' as const, y: g.padY, strip: layout.top },
     { name: 'bottom' as const, y: g.padY + g.rowStep, strip: layout.bottom },
   ];
-  /** A strip of 20 is drawn at about half the scale of a strip of 10, so its marks are drawn heavier to stay as visible. */
-  const heavier = layout.boxes === 20 ? 1.6 : 1;
+  const heavier = layout.boxes === 20 ? HEAVIER_AT_20 : 1;
   const groups = rows.map(({ name, y }) => {
     const boxes = el(doc, 'g', { 'data-boxes': name });
     boxes.appendChild(board(doc, PAD_X, y, g.width - 2 * PAD_X, CELL));
@@ -173,8 +180,8 @@ export function renderCompare(doc: Document, layout: CompareLayout, options: Com
     for (const m of [5, 15].filter((m) => m < layout.boxes)) {
       boxes.appendChild(
         el(doc, 'line', {
-          'data-mark': 'five', x1: markX(m), x2: markX(m), y1: y + 14, y2: y + CELL - 14,
-          stroke: FIVE_MARK, 'stroke-width': 4 * heavier, 'stroke-dasharray': '9 8', 'stroke-linecap': 'round',
+          'data-mark': 'five', x1: markX(m), x2: markX(m), y1: y + FIVE_STYLE.inset, y2: y + CELL - FIVE_STYLE.inset,
+          stroke: FIVE_MARK, 'stroke-width': FIVE_STYLE.width * heavier, 'stroke-dasharray': `${FIVE_STYLE.dash} ${FIVE_STYLE.gap}`, 'stroke-linecap': 'round',
         }),
       );
     }
@@ -184,10 +191,15 @@ export function renderCompare(doc: Document, layout: CompareLayout, options: Com
   // the outlines. Flat dash ends, so its dashes stay apart at this scale.
   const through = el(doc, 'g', { 'data-through': '' });
   if (layout.boxes === 20) {
+    const y1 = rows[0]!.y - TEN_STYLE.overhang;
+    const y2 = rows[1]!.y + CELL + TEN_STYLE.overhang;
+    // A whole number of dashes, one fewer gaps between them: the dash nearest 16 that fills the line exactly.
+    const dashes = Math.round((y2 - y1 + TEN_STYLE.gap) / (TEN_STYLE.dash + TEN_STYLE.gap));
+    const tenDash = (y2 - y1 - (dashes - 1) * TEN_STYLE.gap) / dashes;
     through.appendChild(
       el(doc, 'line', {
-        'data-mark': 'ten', x1: markX(10), x2: markX(10), y1: rows[0]!.y - TEN_OVERHANG, y2: rows[1]!.y + CELL + TEN_OVERHANG,
-        stroke: FRAME_LINE, 'stroke-width': 7 * heavier, 'stroke-dasharray': '16 9', 'stroke-linecap': 'butt',
+        'data-mark': 'ten', x1: markX(10), x2: markX(10), y1, y2,
+        stroke: FRAME_LINE, 'stroke-width': TEN_STYLE.width * heavier, 'stroke-dasharray': `${tenDash} ${TEN_STYLE.gap}`, 'stroke-linecap': 'butt',
       }),
     );
   }

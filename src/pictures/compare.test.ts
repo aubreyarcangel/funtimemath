@@ -9,7 +9,7 @@ const counters = (svg: SVGSVGElement, row: 'top' | 'bottom') => [...svg.querySel
 const boxes = (svg: SVGSVGElement, row: 'top' | 'bottom') => [...svg.querySelectorAll(`[data-boxes="${row}"] [data-box]`)];
 const centre = (el: Element) => [Number(el.getAttribute('x')) + Number(el.getAttribute('width')) / 2, Number(el.getAttribute('y')) + Number(el.getAttribute('height')) / 2];
 
-describe('the comparing picture: each number one strip, a gap after five, one strip over the other (owner\'s choice, 2026-11-12)', () => {
+describe('the comparing picture: each number one unbroken strip, five marked inside it, one strip over the other (owner\'s choices, 2026-11-12)', () => {
   it('lays each number out as one strip of 5, 10 or 20 boxes, the skill\'s frame deciding how many', () => {
     const l = layoutCompare('ten-frame', 4, 7);
     expect(l.boxes).toBe(10);
@@ -56,7 +56,7 @@ describe('the comparing picture: each number one strip, a gap after five, one st
     }
   });
 
-  it('leaves a gap after every five, and a wider one after ten', () => {
+  it('leaves a little extra space after every five, and more after ten, inside the board', () => {
     const svg = renderCompare(document, layoutCompare('two-ten-frames', 1, 1), { matched: false });
     const xs = boxes(svg, 'top').map((b) => centre(b)[0]!);
     const steps = xs.slice(1).map((x, i) => x - xs[i]!);
@@ -139,11 +139,10 @@ describe('the comparing picture: each number one strip, a gap after five, one st
     };
     const y1 = Number(ten.getAttribute('y1'));
     const y2 = Number(ten.getAttribute('y2'));
-    // Just outside the outlines (the shorter line, the owner's choice), not out to the panel's lanes.
-    expect(y1).toBeLessThan(outline('top').top);
-    expect(outline('top').top - y1).toBeLessThanOrEqual(12);
-    expect(y2).toBeGreaterThan(outline('bottom').bottom);
-    expect(y2 - outline('bottom').bottom).toBeLessThanOrEqual(12);
+    // Just outside the outlines (the shorter line, the owner's choice), not out to the panel's lanes:
+    // 8 units beyond each outline's ink, top and bottom alike.
+    expect(outline('top').top - y1).toBeCloseTo(8, 0);
+    expect(y2 - outline('bottom').bottom).toBeCloseTo(8, 0);
     // Inside the picture, so it is never clipped.
     expect(y1).toBeGreaterThanOrEqual(0);
     expect(y2).toBeLessThanOrEqual(COMPARE_GEOMETRY['two-ten-frames'].height);
@@ -156,6 +155,24 @@ describe('the comparing picture: each number one strip, a gap after five, one st
     const all = [...svg.querySelectorAll('line')];
     expect(all.filter((l) => l.getAttribute('x1') === String(mid))).toEqual([ten]);
     expect(all.every((l) => /^\d/.test(l.getAttribute('stroke-dasharray') ?? ''))).toBe(true);
+  });
+
+  it('the line at ten is the same whatever the numbers, both below ten too: it marks the strip, not a count', () => {
+    const line = (top: number, bottom: number) => renderCompare(document, layoutCompare('two-ten-frames', top, bottom), { matched: false }).querySelector('[data-mark="ten"]')?.outerHTML;
+    const at = line(13, 9);
+    expect(at).toBeDefined();
+    for (const [t, b] of [[4, 7], [7, 4], [3, 3], [1, 9], [10, 14], [20, 20]] as const) expect(line(t, b), `${t} over ${b}`).toBe(at);
+  });
+
+  it('the line at ten starts and ends on a whole dash, the same at the top as at the bottom', () => {
+    const ten = renderCompare(document, layoutCompare('two-ten-frames', 4, 7), { matched: false }).querySelector('[data-mark="ten"]')!;
+    const length = Number(ten.getAttribute('y2')) - Number(ten.getAttribute('y1'));
+    const [dash, gap] = ten.getAttribute('stroke-dasharray')!.split(/[ ,]+/).map(Number);
+    expect(ten.getAttribute('stroke-dashoffset') ?? '0').toBe('0');
+    // dash, gap, dash, ..., dash: a whole number of dashes and one fewer gaps fill the line exactly.
+    const dashes = (length + gap!) / (dash! + gap!);
+    expect(Math.abs(dashes - Math.round(dashes))).toBeLessThan(1e-9);
+    expect(dash!).toBeGreaterThan(gap!);
   });
 
   it('wider space at ten than at five, in a strip of 20', () => {

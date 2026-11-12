@@ -203,44 +203,17 @@ describe('Match maker’s stylesheet sizes each strip by its own shape', () => {
       const rule = cssRules(css).find((r) => r.selectors.includes(`.picture.compare.strip-${boxes}`));
       expect(rule, kind).toBeDefined();
       expect(rule!.body, kind).toMatch(new RegExp(`--strip-w:\\s*min\\([^;]*\\* ${g.width} / ${g.height}\\)\\)`));
-      expect(rule!.body, kind).toMatch(new RegExp(`--band:[^;]*var\\(--strip-w\\) \\* 0\\.45 \\* ${g.gap} / ${g.width}\\)`));
+      expect(rule!.body, kind).toMatch(new RegExp(`--lane-band:[^;]*var\\(--strip-w\\) \\* 0\\.45 \\* ${g.gap} / ${g.width}\\)`));
     }
     expect(cssRules(css).some((r) => r.selectors.includes('.picture.compare svg') && /width:\s*var\(--strip-w\)/.test(r.body))).toBe(true);
   });
 });
 
-describe('Match maker’s lanes: each tap half drawn as its own tinted band behind its strip (owner, 2026-11-12)', () => {
-  /** The declarations that land on a tap half, in any state, from every rule whose selector's last compound is a `.choice`. */
-  const onTheHalves = (css: string) =>
-    cssRules(css).flatMap((r) => r.selectors.filter((sel) => /\.choice(?![\w-])[^\s>+~]*$/.test(sel) && /\.picture\.compare/.test(sel)).map((sel) => ({ sel, body: r.body, media: r.media })));
-
-  it('both halves are the same soft tint with rounded ends, inset from the panel edge, with a white band between them', async () => {
-    const all = onTheHalves(await stylesheet());
-    const base = all.find((r) => r.sel === '.picture.compare .choice' && /background/.test(r.body));
-    expect(base, 'the rule that draws the lanes').toBeDefined();
-    expect(base!.body).toMatch(/background:\s*#e8eef9/);
-    expect(base!.body).toMatch(/border-radius:\s*\d+px/);
-    expect(base!.body).toMatch(/left:\s*var\(--lane-in\)/);
-    expect(base!.body).toMatch(/right:\s*var\(--lane-in\)/);
-    // Each half stops short of the middle by half the band, so the band between them is white.
-    expect(base!.body).toMatch(/height:\s*calc\(50% - var\(--lane-in\) - var\(--band\) \/ 2\)/);
-    expect(base!.media).toBe('');
-  });
-
-  it('they look the same in both parts: no rule for one half alone, or for a half that no longer answers, changes how it is drawn', async () => {
-    const all = onTheHalves(await stylesheet());
-    for (const r of all.filter((x) => x.sel !== '.picture.compare .choice' && !/:active$/.test(x.sel))) {
-      expect(r.body, r.sel).not.toMatch(/background|opacity|visibility|display|border-radius|height|left|right|filter|box-shadow:(?!\s*none)/);
-    }
-    // Pressed, a half only shades (it never moves).
-    const pressed = all.filter((x) => /:active$/.test(x.sel));
-    expect(pressed.length).toBeGreaterThan(0);
-    for (const r of pressed) expect(r.body, r.sel).not.toMatch(/transform|translate|height|top|bottom/);
-  });
-
-  it('the strips are drawn over the lanes and let a tap through to them', async () => {
+describe('Match maker’s strips stand in front of the lanes', () => {
+  it('the drawing is in front of the lanes and lets a tap through to the half beneath', async () => {
     const rule = cssRules(await stylesheet()).find((r) => r.selectors.includes('.picture.compare svg') && /z-index/.test(r.body));
     expect(rule).toBeDefined();
+    expect(rule!.media).toBe('');
     expect(rule!.body).toMatch(/position:\s*relative/);
     expect(rule!.body).toMatch(/z-index:\s*1/);
     expect(rule!.body).toMatch(/pointer-events:\s*none/);

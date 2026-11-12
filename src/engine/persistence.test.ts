@@ -4,6 +4,7 @@ import {
   createLocalStorageAdapter,
   createMemoryAdapter,
   createMemoryStorage,
+  LAST_DAY,
   deserialize,
   migrate,
   runMigrations,
@@ -13,7 +14,7 @@ import {
 } from './persistence';
 import { dayNumber } from './calendar';
 import SAVE_BEFORE_31 from './fixtures/save-before-31.json?raw';
-import { finishSession } from './record';
+import { finishSession, settleClock } from './record';
 import { createChildState, CURRENT_VERSION, newStageRecord, type ChildState } from './state';
 import { at, ok, passGate, play } from './test-helpers';
 
@@ -311,5 +312,23 @@ describe('the day each game was last played (issue #31)', () => {
     raw.lastPlayedDay = { 'bond-builder': raw.lastPlayedDay['bond-builder'], 'flash-frame': 'today', 'no-such-game': 3 };
     expect(migrate(raw).lastPlayedDay).toEqual({ 'bond-builder': dayNumber(NOW) });
     for (const bad of ['x', 7, null, [1, 2]]) expect(migrate({ ...rawSave(), lastPlayedDay: bad }).lastPlayedDay).toEqual({});
+  });
+
+  it('keeps only a whole day from day 0 to the last day of year 9999; a negative, huge, fractional or string day, or an unknown game, is dropped', () => {
+    const today = dayNumber(NOW);
+    const load = (days: Record<string, unknown>) => migrate({ ...rawSave(), lastPlayedDay: days }).lastPlayedDay;
+    expect(load({ 'flash-frame': today, 'bond-builder': 0 })).toEqual({ 'flash-frame': today, 'bond-builder': 0 });
+    expect(load({ 'flash-frame': LAST_DAY })).toEqual({ 'flash-frame': LAST_DAY });
+    for (const bad of [-1, -today, LAST_DAY + 1, Number.MAX_SAFE_INTEGER, 1e300, today + 0.5, String(today), Infinity, NaN, true]) {
+      expect(load({ 'flash-frame': bad }), String(bad)).toEqual({});
+    }
+    expect(load({ 'no-such-game': today })).toEqual({});
+  });
+
+  it('a day in range but later than today loads as stored, and is written back as today when the profile opens', () => {
+    const today = dayNumber(NOW);
+    const loaded = migrate({ ...rawSave(), lastPlayedDay: { 'flash-frame': today + 1000 } });
+    expect(loaded.lastPlayedDay).toEqual({ 'flash-frame': today + 1000 });
+    expect(settleClock(loaded, NOW).lastPlayedDay).toEqual({ 'flash-frame': today });
   });
 });

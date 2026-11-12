@@ -180,14 +180,24 @@ function normaliseDrops(raw: unknown): ItemDrop[] {
   return out;
 }
 
+/** The day number of 9999-12-31, the last day a calendar date can show with a four-digit year. */
+export const LAST_DAY = Date.UTC(9999, 11, 31) / 86_400_000;
+
 /**
  * The day each game was last played. A save from before issue #31 has none,
- * so every game loads as never played; an unknown game or a bad day is dropped.
+ * so every game loads as never played. Kept: a whole day from 0 (1970-01-01) to
+ * LAST_DAY. Dropped (that game loads as never played): an unknown game, or any
+ * other value. Load cannot know today; a kept day later than today is written
+ * back as today when the profile opens (settleClock, which the app calls on
+ * opening a profile in src/app/store.ts), as every other stored day is.
  */
 function normaliseLastPlayed(raw: unknown): Partial<Record<GameId, number>> {
   if (!isObject(raw)) return {};
   const out: Partial<Record<GameId, number>> = {};
-  for (const game of GAMES) if (isInt(raw[game])) out[game] = raw[game];
+  for (const game of GAMES) {
+    const day = raw[game];
+    if (isInt(day) && day >= 0 && day <= LAST_DAY) out[game] = day;
+  }
   return out;
 }
 

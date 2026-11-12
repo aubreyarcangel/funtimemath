@@ -35,7 +35,7 @@ import {
   type Hatched,
 } from '../rewards';
 import { currentPresentStep, type RunnerEvent } from '../session';
-import { creatureColours, findCreature, pickerWorld, type Creature, type Theme } from '../theme';
+import { drawCreature, findCreature, flatSticker, grownUpArt, pickerWorld, type Creature, type Theme } from '../theme';
 import { h } from '../ui/dom';
 import {
   LINES,
@@ -229,7 +229,7 @@ export function createApp(deps: AppDeps): void {
         'data-stands': theme?.world.stands,
         'data-mood': 'calm',
         'data-motion': reducedMotion() ? 'reduced' : 'full',
-        style: theme ? `--profile:${theme.profileColour}` : undefined,
+        style: theme ? `--profile:${theme.profileColour};--calm:${theme.world.calm}` : undefined,
       },
       renderScene(doc, theme ? theme.world : pickerWorld),
       ...children,
@@ -266,13 +266,13 @@ export function createApp(deps: AppDeps): void {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     return el;
   };
-  /** A hatchling or mastery creature: one of the theme's kind, in its own colours, on its tinted disc. */
+  /** A hatchling or mastery creature, on its tinted disc: one of the theme's kind in its own colours, or a newcomer in its own shape. */
   const creatureArt = (theme: Theme, c: Creature, cls: string) =>
     h(
       doc,
       'div',
       { class: cls, style: `--tint:${c.art.tint}`, 'aria-hidden': 'true' },
-      renderCreature(doc, theme.world, creatureColours(theme, c.id)),
+      fromMarkup(doc, drawCreature(theme, c.id)),
       c.art.badge ? h(doc, 'span', { class: 'badge' }, c.art.badge) : null,
     );
 
@@ -390,7 +390,7 @@ export function createApp(deps: AppDeps): void {
       'grown-up',
       profile.theme,
       h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back', ICONS.back, showPicker), nameTag(profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
-      h(doc, 'div', { class: 'big-art', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'bubble' }, '🧑‍🏫')),
+      h(doc, 'div', { class: 'big-art', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'bubble' }, fromMarkup(doc, grownUpArt))),
       renderCharacter(doc, profile.theme.world),
     );
     void sayScreen([hello, ...line]);
@@ -542,11 +542,12 @@ export function createApp(deps: AppDeps): void {
     };
 
     const renderBreak = () => {
-      // Little ones of the theme's kind, one from each family in turn, to tap.
+      // Little ones of the theme's kind, one from each family in turn, to tap. They drift all the time,
+      // so each is drawn flat: its sticker drop is a shape, not a filter to recompute as it moves.
       const families = theme.hatchlingFamilies;
       const floaters = Array.from({ length: 6 }, (_, i) => {
         const colours = families.length > 0 ? families[i % families.length]!.colours : undefined;
-        const f = button(`floater pos-${i}`, 'Tap', renderCreature(doc, theme.world, colours), () => {
+        const f = button(`floater pos-${i}`, 'Tap', fromMarkup(doc, flatSticker(theme.world.character('happy', colours))), () => {
           if (f.dataset.pop) return;
           f.dataset.pop = '1';
           setTimeout(() => {
@@ -583,6 +584,8 @@ export function createApp(deps: AppDeps): void {
       if (play.finished) return showRest(play);
       const phase = play.runner.phase;
       const key = `${play.runner.index}:${JSON.stringify(phase)}`;
+      // A question stands on one flat, calm colour; the play break is back in the child's world.
+      stage.dataset.scene = phase.kind === 'playBreak' ? 'world' : 'calm';
       if (phase.kind === 'playBreak') {
         if (!main.querySelector('.play-break')) renderBreak();
       } else {

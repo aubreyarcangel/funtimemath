@@ -142,7 +142,7 @@ Everything a child has earned: eggs, hatchlings and mastery creatures. It only g
 Earned for every finished session whatever the score; hatches on the rest card into a hatchling.
 
 **Hatchling**:
-A creature from a named family that hatches from an egg.
+A creature that hatches from an egg: one of a named family, or one of the four newcomers per world, each a kind of its own, that hatch after every family member.
 
 **Mastery creature**:
 A rarer creature earned when a skill passes its delayed checks. It is the only reward tied to mastery.

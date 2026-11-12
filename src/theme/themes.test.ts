@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../engine';
 import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
 import { applyEvents, emptyCollection } from '../rewards';
+import { hexToHsl } from './colour';
 import { dinosaurs } from './dinosaurs';
-import { pickerWorld } from './sky';
+import { grownUpArt, pickerWorld } from './shared';
 import { hatchlingOrder, type Theme } from './types';
 import { unicorns } from './unicorns';
 
@@ -30,7 +31,7 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
     for (const c of all) expect(c.name.trim()).not.toBe('');
   });
 
-  it('has a roster of 12 mastery creatures, fewer than the skills: repeats are accepted until the restyle (owner decision, 2026-11-11)', () => {
+  it('has a roster of 12 mastery creatures, fewer than the skills: repeats are accepted (owner decision, 2026-11-11); the restyle left this roster as it was, and filling it is a separate owner decision', () => {
     expect(theme.masteryCreatures.length).toBeGreaterThanOrEqual(12);
     expect(SKILLS.length).toBe(19);
   });
@@ -70,6 +71,13 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
       .slice(0, theme.hatchlingFamilies.length)
       .map((c) => theme.hatchlingFamilies.findIndex((f) => f.members.includes(c)));
     expect(families).toEqual(theme.hatchlingFamilies.map((_, i) => i));
+  });
+
+  it('puts every question on a flat, calm colour: light, and clear of the tens and ones colours (issue #19)', () => {
+    const [, , l] = hexToHsl(theme.world.calm);
+    expect(l).toBeGreaterThanOrEqual(90);
+    expect(hueGap(theme.world.calm, TENS_COLOUR)).toBeGreaterThanOrEqual(40);
+    expect(hueGap(theme.world.calm, ONES_COLOUR)).toBeGreaterThanOrEqual(40);
   });
 
   it('keeps its profile colour well clear of the tens and ones colours', () => {
@@ -137,6 +145,20 @@ describe('stored creature ids', () => {
     },
   };
 
+  /** The newcomers (owner's choice, issue #19): hatched after every family's members, in this order. */
+  const NEWCOMERS: Record<string, [string, string][]> = {
+    dinosaurs: [['bramble', 'Bramble the Thornfrill'], ['maple', 'Maple the Treetopper'], ['kite', 'Kite the Cliffswooper'], ['clonk', 'Clonk the Acorntail']],
+    unicorns: [['button', 'Button the Daisyfoal'], ['feather', 'Feather the Skyhoof'], ['splish', 'Splish the Shellfin'], ['skip', 'Skip the Meadowhorn']],
+  };
+
+  it.each(THEMES.map((t) => [t.id, t] as const))('%s: the four newcomers hatch after every earlier hatchling, in their fixed order', (id, theme) => {
+    const order = hatchlingOrder(theme);
+    expect(order.slice(0, FROZEN[id]!.hatchlings.length).map((c) => c.id).sort()).toEqual([...FROZEN[id]!.hatchlings].sort());
+    expect(order.slice(FROZEN[id]!.hatchlings.length).map((c) => [c.id, c.name])).toEqual(NEWCOMERS[id]);
+    // Named as every hatchling is: "Given name the Kind".
+    for (const [, name] of NEWCOMERS[id]!) expect(name).toMatch(/^[A-Z][a-z]+ the [A-Z][a-z]+$/);
+  });
+
   it.each(THEMES.map((t) => [t.id, t] as const))('%s: every stored id is still there, in its place', (id, theme) => {
     const frozen = FROZEN[id]!;
     const hatchlings = theme.hatchlingFamilies.flatMap((f) => f.members.map((c) => c.id));
@@ -157,6 +179,17 @@ describe('scene colours', () => {
     ...THEMES.map((t) => [t.id, [...t.world.sky, t.world.heavens, t.world.far, t.world.ground, t.world.left, t.world.right].join(' ')] as const),
     ['picker', [...pickerWorld.sky, pickerWorld.heavens, pickerWorld.ground].join(' ')] as const,
   ];
+
+  const drawn = [
+    ...THEMES.map((t) => [t.id, [t.world.character('calm'), t.world.character('happy'), t.world.egg, ...Object.values(t.world.kinds)].join(' ')] as const),
+    ['the ask-a-grown-up card', grownUpArt] as const,
+  ];
+
+  it.each(drawn)('%s: every colour of the character, the egg and the newcomers keeps its distance from the tens and ones colours', (_id, markup) => {
+    const colours = [...new Set([...markup.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];
+    expect(colours.length).toBeGreaterThan(5);
+    expect(colours.filter((c) => apart(c, TENS_COLOUR) < 70 || apart(c, ONES_COLOUR) < 70)).toEqual([]);
+  });
 
   it.each(worlds)('%s: every scene colour keeps its distance from the tens and ones colours', (_id, markup) => {
     const colours = [...new Set([...markup.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];

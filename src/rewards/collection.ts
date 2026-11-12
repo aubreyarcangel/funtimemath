@@ -4,8 +4,9 @@
  * Fed only by engine events: every `sessionFinished` hatches an egg into the
  * next hatchling, and every `skillMastered` brings a mastery creature (once per
  * skill). It only ever grows. It takes no score, speed or volume input, and
- * nothing escalates: which hatchling comes next depends only on how many have
- * hatched. Creature ids come from the theme as a plain roster, so this module
+ * nothing escalates: which hatchling comes next depends only on which have
+ * hatched (the first in the roster not yet hatched, else by how many have).
+ * Creature ids come from the theme as a plain roster, so this module
  * imports no theme.
  *
  * Saved separately from the engine save, one versioned key per profile.
@@ -58,6 +59,18 @@ export function emptyCollection(profileId: ProfileId): Collection {
 
 const pickInOrder = (ids: readonly string[], i: number): string => ids[i % ids.length] ?? 'unknown';
 
+/**
+ * The next hatchling: the first in the roster not yet hatched, so creatures added
+ * to the end of a roster hatch next, in order, even for a save whose eggs had
+ * already gone round (issue #19). Once every one has hatched, the roster goes round
+ * by how many have hatched. For a collection hatched in roster order with none
+ * added since, that is the same creature as going by count alone.
+ */
+function nextHatchling(ids: readonly string[], hatched: readonly Hatched[]): string {
+  const have = new Set(hatched.map((h) => h.creatureId));
+  return ids.find((id) => !have.has(id)) ?? pickInOrder(ids, hatched.length);
+}
+
 export function applyEvents(
   collection: Collection,
   events: readonly EngineEvent[],
@@ -68,7 +81,7 @@ export function applyEvents(
   const earned: { hatchlings: Hatched[]; mastery: MasteryReward[] } = { hatchlings: [], mastery: [] };
   for (const e of events) {
     if (e.type === 'sessionFinished') {
-      const h: Hatched = { creatureId: pickInOrder(roster.hatchlings, hatchlings.length), day: e.day, game: e.game };
+      const h: Hatched = { creatureId: nextHatchling(roster.hatchlings, hatchlings), day: e.day, game: e.game };
       hatchlings.push(h);
       earned.hatchlings.push(h);
     } else if (e.type === 'skillMastered' && !mastery.some((m) => m.skill === e.skill)) {

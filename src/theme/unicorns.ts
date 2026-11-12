@@ -66,6 +66,14 @@ export const unicorns: Theme = {
       ],
     },
   ],
+  // Each a kind of its own, hatched after every family's members, in this order (owner's choice, issue #19).
+  // Drawn in their own shapes (World.kinds), with no badge over them.
+  newcomers: [
+    c('button', 'Button the Daisyfoal', '🦄', '#ffe3f3'),
+    c('feather', 'Feather the Skyhoof', '🦄', '#e3f4ff'),
+    c('splish', 'Splish the Shellfin', '🦄', '#d9f7f3'),
+    c('skip', 'Skip the Meadowhorn', '🦄', '#efe8ff'),
+  ],
   masteryCreatures: [
     c('m-aurora', 'Aurora the Bright', '🦄', '#ffe08a', '👑'),
     c('m-skydancer', 'Skydancer', '🦄', '#ffe08a', '🪽'),

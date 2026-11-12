@@ -16,15 +16,17 @@ npm run measure -- --skills k-compare-to-10 --table
 # A reviewer: main against the branch, only what differs, with screenshots and contact sheets
 npm run measure -- --base origin/main --shots shots/review
 
-# Before a merge that touches layout: all 25 skills, and fail on any difference
+# Before a merge that touches layout: all 25 skills; fail on a new problem or any difference
 npm run measure -- --all --base origin/main --fail-on-diff
 ```
 
-The default set takes about a minute; one skill about 12 s; all 25 skills about 3 minutes (4 pages at a time). `--base` measures twice. Screenshots go only to a git-ignored folder (`shots/` is).
+The default set takes about a minute; one skill about 12 s; all 25 skills about 3 minutes (4 pages at a time). `--base` measures twice. Screenshots go only to a git-ignored folder (`shots/` is). The report's first line says what was measured: this checkout's branch, and whether it has changes not committed.
+
+With `--base`, a problem the base has too, word for word (same screen, rule, box and detail), is listed as already on base and does not fail the run; only new problems do, and with `--fail-on-diff` any difference. Without `--base` every problem fails the run.
 
 ## What is measured
 
-A **question** is one skill's fixed fact (`tools/measure/games.js`, `SKILL_PLANS`; Match maker also has a same pair) at one size, inset and world. Its **states**, in the order they are reached: `flash` (the picture during its flash), `tap` (the picture waiting to be tapped), `asked`, `helped` (after a wrong first try), `part2` (Match maker: `how-many`), `part2-helped`, and so on, then `celebration`. `--wrong` chooses which parts get a wrong try.
+A **question** is one skill's fixed fact (`tools/measure/games.js`, `SKILL_PLANS`), named `question` in the report; Match maker also has a same pair, named `same`. Each is measured at every size, inset and world. Its **states**, in the order they are reached: `flash` (the picture during its flash), `tap` (the picture waiting to be tapped), `asked`, `helped` (after a wrong first try), `part2` (Match maker: `how-many`), `part2-helped`, and so on, then `celebration`. `--wrong` chooses which parts get a wrong try.
 
 Boxes are CSS px from `getBoundingClientRect`, written `w×h @x,y`:
 
@@ -44,9 +46,15 @@ Boxes are CSS px from `getBoundingClientRect`, written `w×h @x,y`:
 
 The selectors are one table per game in `tools/measure/games.js`; a new game needs an entry there, and the unit tests fail until it has one.
 
-**Problems** (exit code 1): a box, key or top-bar control outside the screen; anything over a top-bar control, the pad's place or the character's drawing; the celebration card over the panel, the written panel or the "=" key; the panel over the "=" key; a box listed as steady for the game that changes between the states of one question; a page error or a state not reached. Overlaps of half a pixel or less are not counted. A panel that rises into the top bar's row between its controls is not a problem; `topbarToPanel` shows it.
+**Problems** (exit code 1): a box, key or top-bar control outside the screen; anything over a top-bar control, the pad's place or the character's drawing; the celebration card over the panel, the written panel or the "=" key; the panel over the "=" key; a box listed as steady for the game that changes between the states of one question; a page error. A state not reached within 20 s of the one before is a problem too (`state not reached`, with what the page showed): the question stops there, the states measured before it are kept, and the run goes on to the next question. Overlaps of half a pixel or less are not counted. A panel that rises into the top bar's row between its controls is not a problem; `topbarToPanel` shows it.
 
-**Differences** (`--base`): every box, key, counter and gap that differs by more than `--tolerance` px, folded over the states and worlds that share it.
+**Differences** (`--base`): every box, key, counter and gap that differs by more than `--tolerance` px, folded over the states and worlds that share it. If the base's first question reaches no state while this checkout's does, the measuring harness cannot run on that ref (it is older than the seams the harness uses), and the run stops there with one sentence (exit 2). The temporary worktree, and each Vite cache, is removed however the run ends, SIGINT and SIGTERM included.
+
+## Known problems on `main`
+
+Open; remove each line when it is fixed.
+
+- Flash frame, the two-ten-frame picture (k-teens, g1-see-to-20), 1024×768 with a bottom inset of 20 or 34 px: the celebration card covers the top of the panel (both worlds, 8 screens).
 
 ## What is not measured
 

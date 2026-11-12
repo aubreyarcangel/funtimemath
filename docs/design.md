@@ -121,7 +121,7 @@ Modelled on what the children love in the earlier Rainbow Dragon game: a creatur
 - One shared world. The ten frame and counters look identical in every game. One colour means tens and another means ones, everywhere.
 - Creatures: dinosaurs for Rex, unicorns for Sparkle, for now. Later games may use different creatures.
 - The **theme** is a swappable layer, separate from the maths and the skill model. It gives each profile its own world (a scene behind every screen) and a drawn character that stands in it, calm during a question and cheering after a right answer (see [app.md](app.md), Interpretation 29).
-- A question screen is plain and calm: one flat colour, no world, the character small and calm in a corner, plain keys, so the picture is the loudest thing on it (owner's choice, issue #19; [app.md](app.md), Interpretation 51).
+- A question screen is plain and calm: the child's world behind it, still and softened under a wash of the world's calm colour, the picture on its white panel, the character small and calm in a corner, plain keys standing on the calm colour, so the picture is the loudest thing on it (owner's choice, issue #19; the softened world, the owner's decision from the live site, issue #37, at the strength the owner picked from pictures on 2026-11-12, "soft"; [app.md](app.md), Interpretations 51 and 56). How strong the world is is one setting, so it can be made softer or stronger later.
 
 ## 4. Games and the skill model
 

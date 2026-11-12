@@ -42,14 +42,16 @@ export interface World {
   /** The sky's top and horizon colours. */
   readonly sky: readonly [string, string];
   /**
-   * The flat, calm colour behind every question (owner's choice, issue #19): no
-   * world on a question screen, so the maths picture is the loudest thing there.
+   * The calm colour of every question screen (owner's choices, issues #19 and #37):
+   * the world behind a question is washed with it, so the maths picture stays the
+   * loudest thing there, and the pad stands on it, flat.
    */
   readonly calm: string;
   /**
    * Whether the character is deeper or lighter than the world it stands in. A deeper
    * character has light things behind it and a lighter one has deep things, so the
-   * app keeps each backdrop on the right side (the picker card's sky, the session's veil).
+   * app keeps each backdrop on the right side (the picker card's flat sky, and whether
+   * its window shows the far land).
    */
   readonly stands: 'deeper' | 'lighter';
   /** The upper sky: sun, clouds and the like. Drawn wide and cropped at the sides. */

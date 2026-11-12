@@ -48,6 +48,14 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('the %s world', (_id, theme
     expect(last).not.toMatch(/opacity/);
   });
 
+  it('marks the ground’s round dots as drawn for the world only, so a question screen can leave them out (issue #37)', () => {
+    // A small round sticker near the pad could pass for a counter: every circle in the ground is in the group.
+    const groups = [...world.ground.matchAll(/<g class="play-only">([\s\S]*?)<\/g>/g)];
+    expect(groups).toHaveLength(1);
+    expect(groups[0]![1]).toMatch(/<circle/);
+    expect(world.ground.replace(groups[0]![0], '')).not.toMatch(/<circle|<ellipse/);
+  });
+
   it('prefixes every id in its scene with the theme id, so two worlds can share a page', () => {
     for (const layer of [world.heavens, world.far, world.ground, world.left, world.right]) {
       for (const [, id] of layer.matchAll(/\bid="([^"]+)"/g)) expect(id!.startsWith(`${theme.id}-`)).toBe(true);

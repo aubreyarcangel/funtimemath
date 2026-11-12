@@ -1,7 +1,8 @@
 /*
  * Bright worlds drawn as bold stickers (owner's choice, issue #19, direction B: ink outlines,
- * white sticker edges, hard ink drops), and plain, calm question screens: a flat colour, no world,
- * a small calm character in the corner, plain keys, so the maths picture is the loudest thing.
+ * white sticker edges, hard ink drops), and plain, calm question screens: the child's world softened under
+ * its calm colour (issue #37), the picture on its white panel, a small calm character in the corner and
+ * plain keys on the calm colour, so the maths picture is the loudest thing.
  * System rounded type, no web fonts. iPad Safari landscape first; large touch targets.
  *
  * Motion: only the picker, the hub, the rest card, the ask-a-grown-up card, the
@@ -66,12 +67,27 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .scene .edge { bottom: 0; height: 44%; aspect-ratio: 320 / 520; }
 .scene .edge.left { left: 0; right: auto; }
 .scene .edge.right { right: 0; left: auto; }
-/* In a session the world steps back: softer, so the maths panel is what the eye finds. */
-/* A veil softens the world behind the panel. A world whose character is lighter than it (data-stands)
-   keeps the veil off the ground, so what stands behind the character stays deep. */
-/* A question screen has no world at all (owner's choice, issue #19): one flat, calm colour. */
-.session .scene { background: var(--calm, #fff6e4); }
-.session .scene > .layer { display: none; }
+/* A question stands in the child's world, softened (owner's decision from the live site, 2026-11-12, issue #37):
+   the world as on the hub, under a wash of the world's calm colour. --world-wash is the one setting for how
+   strong the world is: 1 is the flat calm colour (as after issue #19), 0 the world at the hub's strength,
+   0.6 "soft", the owner's pick from pictures (2026-11-12).
+   The wash depends only on the screen (a question, not the play break), never on the question. Still. */
+.session { --world-wash: 0.6; }
+.session:not([data-scene="world"]) .scene::after {
+  content: ""; position: absolute; inset: 0; background: var(--calm, #fff6e4); opacity: var(--world-wash);
+}
+/* The pad stands on the calm colour: nothing of the world shows between or behind its keys. The band is flat
+   up to 12 px above the pad's top (--char-bottom, where the character stands, is at or above the pad's top
+   measured from the screen's padding; the screen's bottom padding also holds the safe-area inset, --pad-b),
+   and fades into the world over 40 px above that. */
+.session:not([data-scene="world"]) .scene::before {
+  --band: calc(var(--char-bottom) + var(--pad-b) + 12px);
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  height: calc(var(--band) + 40px);
+  background: linear-gradient(to top, var(--calm, #fff6e4) var(--band), transparent);
+}
+/* Scenery drawn for the world only (round dots that could pass for counters, behind the pad): not on a question. */
+.session:not([data-scene="world"]) .scene .play-only { display: none; }
 
 /* ---------- The character: drawn in one pose at a time, the screen's data-mood (see setMood). */
 .character { position: absolute; z-index: 1; aspect-ratio: 1; pointer-events: none; }
@@ -239,9 +255,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   background: var(--panel); border: 4px solid #fff;
   box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
 }
-/* On the flat question screen the picture stands on its own, drawn exactly as always: its panel keeps
-   its place and size but shows nothing. */
-.session .picture { background: transparent; border-color: transparent; box-shadow: none; }
 .picture svg { height: auto; max-height: 46vh; }
 .picture.five-frame svg { width: min(56vw, 640px); }
 .picture.ten-frame svg { width: min(60vw, 680px); }
@@ -581,8 +594,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* ---------- Play break: little ones of the theme's kind to tap */
 .play-break { position: absolute; inset: 0; }
 /* The play break is not a question: the child's world comes back, in stickers, with sticker buttons. */
-.session[data-scene="world"] .scene { background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-low) 72%); }
-.session[data-scene="world"] .scene > .layer { display: block; }
 .session[data-scene="world"] .topbar .icon-btn { border: 5px solid var(--sticker-ink); box-shadow: 0 6px 0 var(--sticker-ink); }
 .session[data-scene="world"] .topbar .icon-btn:active { box-shadow: 0 2px 0 var(--sticker-ink); }
 .session[data-scene="world"] .topbar .who { border-color: var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink); }

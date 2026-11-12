@@ -8,6 +8,7 @@ export { MAKE_TEN_GEOMETRY, makeTenPositions, renderMakeTen, type MakeTenState }
 export { TENS_AND_ONES_GEOMETRY, renderTensAndOnes } from './tens-and-ones-render';
 export { TAKE_ACROSS_TEN_GEOMETRY, renderTakeAcrossTen, type TakeAcrossTenState } from './take-across-ten-render';
 export { BOND_BLANK, BOND_UNKNOWN, bondLabel, bondNum, drawBond, drawStep, layoutBond, renderBond, stepWidth, type Bond, type BondCell, type BondLabels, type MathItem, type PictureWork } from './bond';
+export { FIVE_AND_FIVE_GEOMETRY, layoutFiveAndFive, renderFiveAndFive, type FiveAndFiveLayout, type FiveAndFiveState } from './five-and-five';
 export { layoutFramesTo100, type FramesTo100Layout } from './frames-to-100';
 export { FRAMES_TO_100_GEOMETRY, renderFramesTo100 } from './frames-to-100-render';
 export { isTakeWithin100, layoutTakeWithin100, type TakeWithin100Group, type TakeWithin100Layout, type TakeWithin100Scene } from './take-within-100';

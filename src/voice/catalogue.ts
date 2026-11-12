@@ -139,6 +139,15 @@ export const LINES = {
     line('.', w('break-apart-the', 'Break apart the'), n(whole), w('into', 'into'), n(fill), w('and', 'and'), n(rest)),
   goesWithIt: (fill: number, first: number) => line('.', n(fill), w('goes-with', 'goes with'), n(first)),
   thatMakes: (ten: number) => (ten === 10 ? line('.', w('that-makes-a-ten', 'That makes a 10')) : line('.', w('that-makes', 'That makes'), n(ten))),
+  /**
+   * Five and five (R73; issue #18): the ten is the two top rows (R16: "top row", "bottom row"). "The top
+   * rows make 10.", "How many are in the bottom rows?", "Look at the bottom rows.", and a number broken at
+   * 5: "9 is 5 and 4." (where this comes from: docs/teaching/make-ten-mover.md, "Adding across 10 with five and five").
+   */
+  topRowsMakeTen: () => line('.', w('the-top-rows-make', 'The top rows make'), n(10)),
+  howManyBottomRows: () => line('?', w('how-many-are-in-the-bottom-rows', 'How many are in the bottom rows')),
+  lookAtBottomRows: () => line('.', w('look-at-the-bottom-rows', 'Look at the bottom rows')),
+  isAnd: (whole: number, a: number, b: number) => line('.', n(whole), w('is', 'is'), n(a), w('and', 'and'), n(b)),
 
   /** Bond builder, counters stage: the whole, before it is split. */
   hereAre: (total: number) => (total === 1 ? line('.', w('here-is', 'Here is'), n(total)) : line('.', w('here-are', 'Here are'), n(total))),
@@ -302,6 +311,18 @@ export function allSampleUtterances(): Utterance[] {
       out.push([LINES.plusIs(a, toTen, 10), LINES.plusIs(10, rest, a + b, true), LINES.plusIs(a, b, a + b)]);
       const moves = [LINES.breakApart(b, toTen, rest), LINES.goesWithIt(toTen, a), LINES.thatMakes(10)];
       out.push([LINES.letsLookTogether(), ...moves, LINES.whatIsTenCalled(rest)], [LINES.letsLookTogether(), ...moves, LINES.whatsPlus(a, b)]);
+    }
+  }
+  // Five and five (R73): both numbers 6 to 9.
+  for (let a = 6; a <= 9; a++) {
+    out.push([LINES.isAnd(a, 5, a - 5)]);
+    for (let b = 6; b <= 9; b++) {
+      const left = a - 5 + (b - 5);
+      out.push([LINES.hereAreTwo(a, b), LINES.topRowsMakeTen(), LINES.howManyBottomRows()], [LINES.lookAtBottomRows(), LINES.howManyBottomRows()]);
+      out.push([LINES.itIs(left), LINES.makes(a - 5, b - 5, left)], [LINES.whatIsTenCalled(left)], [LINES.itIs(a + b), LINES.tenIsCalled(left)], LINES.bondAsk(a + b, a), [LINES.itIs(b), LINES.makes(a, b, a + b)]);
+      out.push([LINES.plusIs(5, 5, 10), LINES.plusIs(a - 5, b - 5, left), LINES.plusIs(10, left, a + b, true), LINES.plusIs(a, b, a + b)]);
+      const breaks = [LINES.isAnd(a, 5, a - 5), LINES.isAnd(b, 5, b - 5), LINES.makes(5, 5, 10), LINES.makes(a - 5, b - 5, left)];
+      out.push([LINES.letsLookTogether(), ...breaks, LINES.whatIsTenCalled(left)], [LINES.letsLookTogether(), ...breaks, LINES.whatsPlus(a, b)]);
     }
   }
   // Within 100: the next ten (65 → 70) and adding across it (87 + 7).

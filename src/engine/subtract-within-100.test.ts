@@ -50,10 +50,10 @@ describe('the skill', () => {
     expect(d.prerequisiteStage).toBeUndefined();
   });
 
-  it('sits with the other skills within 100, after adding across the next ten and before the other way, which stays last (owner decision, 2026-11-11)', () => {
+  it('sits with the other skills within 100, after adding across the next ten and before the other way and five and five, which stay the last two (owner decision, 2026-11-12)', () => {
     const ids = SKILLS.map((x) => x.id);
     expect(ids.indexOf(ID)).toBe(ids.indexOf('g1-add-across-next-ten') + 1);
-    expect(ids.indexOf('g1-add-across-10-other-way')).toBeGreaterThan(ids.indexOf(ID));
+    expect(ids.slice(-2)).toEqual(['g1-add-across-10-other-way', 'g1-add-across-10-five-and-five']);
   });
 });
 

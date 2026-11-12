@@ -250,6 +250,7 @@ describe('the take-across-ten renderer', () => {
       }
     }
     expect(checked).toBe(36 * (3 + 2 * 3));
+    // Every fact in every covered state: about a second alone, and past the 5 s default when other work shares the machine.
   }, 60_000);
 
   it('a cover is the cover colour over exactly its frame, or the boxes the layout gives it, and no counter is drawn under one', () => {

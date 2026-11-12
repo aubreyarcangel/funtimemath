@@ -36,6 +36,7 @@ export type SkillId =
   | 'g1-see-to-20'
   | 'g1-add-across-10'
   | 'g1-add-across-10-other-way'
+  | 'g1-add-across-10-five-and-five'
   | 'g1-subtract-across-10'
   | 'g1-subtract-from-ten'
   | 'g1-subtract-missing-part'
@@ -321,7 +322,8 @@ export const SKILLS: readonly SkillDef[] = [
   // Subtracting a single digit across a ten within 100 by the make 10 strategy (rules R81, R100;
   // issue #12; the ADR 0001 amendment of 2026-11-12): 25 − 6, the 5 ones first to reach 20, then 1.
   // Take to ten only (owner decision on the issue). Listed with the other skills within 100, before the
-  // other way, so that skill stays last and the session's focus once it opens (owner decision, 2026-11-11).
+  // other way and five and five, so those stay the last two and each is the session's focus once it opens
+  // (owner decision, 2026-11-12).
   skill({
     id: 'g1-subtract-within-100',
     grade: '1',
@@ -343,6 +345,21 @@ export const SKILLS: readonly SkillDef[] = [
     title: 'Add across 10 by making ten the other way, splitting the first number to fill the second number\'s ten',
     game: 'make-ten-mover',
     prerequisites: ['g1-add-across-10'],
+    prerequisiteStage: 'missing',
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+  }),
+  // The third make-ten way, five and five (docs/teaching/rules.md R73; issue #18): nothing moves; the
+  // ten is the two top rows of the two ten frames (9 + 6: 5 + 5 = 10, 4 + 1 = 5, 10 + 5 = 15). It waits
+  // until the other way is secure (R72, R73, Q6: the owner agreed that order), and is listed last (owner
+  // decision, 2026-11-12), so once open it is the session's focus.
+  skill({
+    id: 'g1-add-across-10-five-and-five',
+    grade: '1',
+    title: 'Add across 10 with five and five: the two fives make the ten, then add what is left of each number',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-add-across-10-other-way'],
     prerequisiteStage: 'missing',
     speed: false,
     frame: 'two-ten-frames',

@@ -69,6 +69,7 @@ describe('the words for parents', () => {
       expect(PARENT_SKILLS[id].name, id).toMatch(/^Comparing two amounts up to (5|10|20)$/);
       expect(PARENT_SKILLS[id].example, id).not.toMatch(/[+−-]|\bless\b|\badd\b|\bplus\b/);
     }
+    expect(PARENT_SKILLS['g1-add-across-10-five-and-five']).toEqual({ name: 'Add past 10: the two fives make a ten', example: '9 + 6 = 5 + 5 + 4 + 1' });
     expect(PARENT_STAGE_NAMES).toEqual({ counters: 'With counters', blank: 'Picture it', numerals: 'Numbers only', missing: 'Missing number', fast: 'By heart' });
     expect(RATING_WORDS).toEqual({ solid: 'Solid', shaky: 'Shaky', untouched: 'Untouched' });
     expect(GRADE_CONFIRM_HOLD_MS).toBe(2000);

@@ -10,7 +10,7 @@ Part of one number moves, as one group, to fill a ten. Then your child says the 
 
 Why it matters: counting on gets the right answer but breaks down for big sums. A child who makes a ten can do 37 + 8 as "37 and 3 is 40, and 5 more".
 
-The game has five parts: **adding across 10** (8 + 6), **taking away across 10** (14 − 6), **the next ten** (65 to 70, and 87 + 7), **taking away within 100** (25 − 6), and **adding across 10 the other way** (9 + 6, splitting the 9 instead). Taking away and the next ten start once adding across 10 is under way; taking away within 100 once both of those are; the other way comes later still, once adding across 10 is secure.
+The game has six parts: **adding across 10** (8 + 6), **taking away across 10** (14 − 6), **the next ten** (65 to 70, and 87 + 7), **taking away within 100** (25 − 6), **adding across 10 the other way** (9 + 6, splitting the 9 instead) and **five and five** (9 + 6 as 5 and 4 and 5 and 1, nothing moved). Taking away and the next ten start once adding across 10 is under way; taking away within 100 once both of those are; the other way comes later still, once adding across 10 is secure, and five and five once the other way is.
 
 ## 2. What your child sees and does
 
@@ -36,6 +36,8 @@ The game has five parts: **adding across 10** (8 + 6), **taking away across 10**
 
 **Adding across 10 the other way.** This part comes later, usually after taking away and the next ten have begun. Here your child splits the *first* number instead. For 9 + 6, the 9 sits in a dashed place and the 6 is on the ten frame. "Here are 9 and 6. What goes with 6 to make 10?" Your child taps 4, and 4 of the 9 move across to fill the 6's frame; 5 are left. "What's a 10 and a 5 called?" The celebration says "6 plus 4 is 10. Then 10 plus 5 is 15. 9 plus 6 is 15." The same four stages are used; at the missing-part stage the first number is the one hidden (☐ + 6 = 15). This way opens only after the first way has passed 9 of 10 at every stage. When it opens, sessions concentrate on it for a while: any other part of this game your child is still practising, such as taking away, comes up only now and then, as review, until the other way is learned. Each question uses one way only. At most 5 counters ever move this way, so a sum like 9 + 2 (moving 8 of the 9) is not asked. He teaches it because a child who only ever moves counters onto the bigger number gets stuck when the numbers grow. Which number he splits is our reading of an automatic transcript of one of his talks, so it may be corrected if his own lesson shows otherwise.
 
+**Five and five.** This part comes last, once the other way has passed 9 of 10 at every stage. Nothing moves: both numbers sit on ten frames, and the ten is the two full top rows. For 9 + 6: "Here are 9 and 6. The top rows make 10. How many are in the bottom rows?" Your child taps 5 (4 and 1). The two top rows change colour to show the ten. "What's a 10 and a 5 called?" The celebration shows two number bonds (9 is 5 and 4, 6 is 5 and 1) beside three steps, and says "5 plus 5 is 10. 4 plus 1 is 5. Then 10 plus 5 is 15. 9 plus 6 is 15." Only numbers from 6 to 9 are used, so each has a full top row and some in its bottom row. When it opens, sessions concentrate on it for a while, as with the other way. Each question uses one way only, but a session can still bring back the other two ways now and then, as review or as a later-day check, so all three ways can come up in one session. He teaches it because the same thinking carries into two-digit sums a month or so later in grade 1.
+
 ## 3. What happens when they get one wrong
 
 - There is no buzzer and no "wrong". The empty boxes are outlined: "Look at the empty boxes. What goes with 8 to make 10?" After a second miss: "It's 2. 8 and 2 make 10."
@@ -58,7 +60,7 @@ The game has five parts: **adding across 10** (8 + 6), **taking away across 10**
 
 - **Agreed:** both numbers are on screen before the first question (he asks "What do you hope I add?" first); "Were you right?" is left out; the ten turns a colour instead of being ringed; the work shows only after a miss or an answer, so it never gives the answer away.
 - **Not yet agreed:** the bond sits beside the two steps, not under the 6; taken counters move to a place, not crossed off.
-- **Not built yet:** "five and five"; the child moving the group; shifting a ten; taking away within 100 from the ten or as a missing part (taking down to the ten first is built); "Show me" and "How do you know?".
+- **Not built yet:** the child moving the group; shifting a ten; taking away within 100 from the ten or as a missing part (taking down to the ten first is built); "Show me" and "How do you know?".
 - **Answers are not timed**, a rule of this app. His Breakapart game runs a clock.
 - **Not copied:** his names, pictures, worksheets and screens.
 

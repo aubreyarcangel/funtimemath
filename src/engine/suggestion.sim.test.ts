@@ -257,7 +257,7 @@ function turns(rule: Rule, game: GameId, child: { profile: ProfileId; p: number;
  *   #25, kept here as a policy (issue #31's bound). Measured: no later at all.
  *   Lateness is not compared with the rule before #25: each game adds checks and
  *   a session asks one, so lateness grows with the number of games under any
- *   rule (with a fourth game the rule of #25 is itself 4 days past the rule
+ *   rule (with a fourth game the rule of #25 is itself 5 days past the rule
  *   before #25 for the always-right child), and the 85% children under the rule
  *   before #25 do not finish, so they never meet the later checks at all.
  */

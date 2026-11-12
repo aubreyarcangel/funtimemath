@@ -102,6 +102,11 @@ export const GROUP_MOVE_MS = 600;
  * How long the group about to move is shown highlighted, still, before it moves: its counters on gold tiles,
  * the group raised a little (rules R49, R131; owner decision, 2026-11-12, issue #48). A display time, the one
  * place it is set. With reduced motion it is held too, as a still picture (the move itself is not).
+ *
+ * It is also what keeps a double tap off the next pad after a group move: the pad guard holds back a second tap
+ * on the same spot only for `PAD_GUARD_MS` (app/pad-guard.ts) after an answer, and with reduced motion the next
+ * pad comes as soon as the hold ends. So the hold must stay longer than the guard's window (tested in
+ * highlight.test.ts); shortening it below that would let a double tap answer the next part.
  */
 export const HIGHLIGHT_HOLD_MS = 500;
 

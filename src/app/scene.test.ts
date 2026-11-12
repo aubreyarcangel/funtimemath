@@ -267,7 +267,7 @@ describe('the stylesheet keeps a question still', () => {
   const HAPPY = /^\.screen\[data-mood="happy"\] \.(character|burst)(?![\w-])/;
   /** Pieces that exist only after a right answer or in the play break: whole class names. */
   const AFTER = /\.(celebrate|burst|play-break)(?![\w-])/;
-  const allowedMotion = (s: string) => OUTSIDE.test(s) || HAPPY.test(s) || AFTER.test(s) || s === '.split .moving' || s === '.make-ten .moving' || s === '.make-ten .moving > g' || s === '.picture.shift-ten .moving' || s === '.picture.shift-ten .moving > g' || s === '.take-across-ten .moving .piece' || s === '.take-across-ten .moving .shadow' || s === '.make-ten-mover .picture .held';
+  const allowedMotion = (s: string) => OUTSIDE.test(s) || HAPPY.test(s) || AFTER.test(s) || s === '.split .moving' || s === '.make-ten .moving' || s === '.make-ten .moving > g' || s === '.picture.shift-ten .moving' || s === '.picture.shift-ten .moving > g' || s === '.take-across-ten .moving .piece' || s === '.take-across-ten .moving .shadow' || s === '.take-across-ten .moving' || s === '.make-ten-mover .picture .held';
   const selectors = (r: { selector: string }) => r.selector.split(',').map((s) => s.trim());
 
   it('every animation is scoped to a place where motion is allowed', () => {
@@ -335,6 +335,8 @@ describe('the stylesheet keeps a question still', () => {
   });
 
   it('reduced motion, from the device or the app, turns every animation off', () => {
+    // These two rules, on every element, are what stop every move and the highlighted group's rise (`.held`)
+    // with reduced motion; no rule of a picture's own is needed or relied on.
     const off = rules(css).filter((r) => /animation\s*:\s*none\s*!important/.test(r.body));
     expect(off.some((r) => r.media.includes('prefers-reduced-motion') && r.selector.includes('*'))).toBe(true);
     expect(off.some((r) => r.selector.includes('[data-motion="reduced"]') && r.selector.includes('*'))).toBe(true);

@@ -412,7 +412,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    where it is on gold tiles, drawn as a `.held` group, and in the first fifth of the move's time (--move-ms) it
    rises a little (--lift) with the soft shadow under it, then stays raised for the rest of the hold. The move
    that follows starts raised, so the group is lifted once, during the hold, and travels and settles after it.
-   With reduced motion it does not rise: the tiles show, still, for the hold. A group lifted at the picture's
+   With reduced motion it does not rise (the reduced-motion rules below stop every animation): the tiles show, still, for the hold. A group lifted at the picture's
    top edge (a small ten in the row) may rise past the drawing's box, so these pictures do not clip. */
 .make-ten-mover .picture svg { overflow: visible; }
 .make-ten-mover .picture .held { animation-name: held-rise; animation-duration: calc(var(--move-ms) / 5); animation-timing-function: ease-out; animation-fill-mode: both; }
@@ -498,7 +498,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 @media (prefers-reduced-motion: reduce) {
   .split .moving { animation: none; }
   .make-ten .moving, .make-ten .moving > g, .picture.shift-ten .moving, .picture.shift-ten .moving > g { animation: none; }
-  .make-ten-mover .picture .held { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation: none !important; transition: none !important; }
@@ -787,6 +786,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
     left: calc(50% + (var(--char-h) - 6px) / 2); bottom: 70px;
   }
 }
+/* The group's shadow is the held group's, carried on: a soft drop shadow of the tiles (make-ten-lift, as the
+   make-ten group's), on from the start because the group rose during its highlight, gone as it settles. The
+   round shadow discs under each counter lie under its gold tile and do not show. (Issue #48: the held group's
+   square shadow used to vanish as the move began.) */
+.take-across-ten .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
 .take-across-ten .moving .piece { animation-name: take-lift; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
 .take-across-ten .moving .shadow { animation-name: take-shadow; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
 @keyframes take-lift {

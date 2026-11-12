@@ -615,7 +615,8 @@ export function createApp(deps: AppDeps): void {
       if (play.finished) return showRest(play);
       const phase = play.runner.phase;
       const key = `${play.runner.index}:${JSON.stringify(phase)}`;
-      // A question stands on one flat, calm colour; the play break is back in the child's world.
+      // From the phase alone, never the question: every part of a question is "calm" (the child's world,
+      // softened under its calm colour; styles.css), the play break is "world" (the world at full strength).
       stage.dataset.scene = phase.kind === 'playBreak' ? 'world' : 'calm';
       if (phase.kind === 'playBreak') {
         if (!main.querySelector('.play-break')) renderBreak();

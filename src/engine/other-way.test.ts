@@ -1,8 +1,8 @@
 /**
  * Adding across 10 the other way (issue #10; rules R72): the first number is
  * broken and a part of it moves to fill the second number's ten. 9 + 6: the 9
- * as 4 and 5, 6 + 4 = 10, then 10 + 5 = 15 (owner decision, 2026-11-11, from
- * the auto-captions of PD).
+ * as 4 and 5, 6 + 4 = 10, then 10 + 5 = 15 (owner decision, 2026-11-11; the
+ * source is recorded in docs/teaching/make-ten-mover.md).
  *
  * It is its own skill and opens only once the first way (`g1-add-across-10`,
  * the second number broken) is secure: every support stage through the

@@ -21,8 +21,9 @@ function numbersIn(q: QuestionSpec): number[] {
  * The grade caps from docs/design.md §2, written out independently of the engine.
  * K: within 10; teens only as 10 + n up to 19; quantities from 21 to 99 seen as
  * tens and ones (1 to 9 ones, never a multiple of ten; the ADR 0001 amendment).
- * Grade 1: within 20; plus next-ten and single-digit-across-the-next-ten within 100; plus shifting a
- * ten within 50 (21 to 49, never a multiple of ten; the ADR 0001 amendment).
+ * Grade 1: within 20; plus next-ten and single-digit-across-the-next-ten within 100; plus a single
+ * digit taken across a ten from 21 to 99 (the ADR 0001 amendment of 2026-11-12); plus shifting a
+ * ten within 50 (21 to 49, never a multiple of ten; the same amendment).
  */
 function violatesCap(q: QuestionSpec, grade: Grade): string | null {
   const nums = numbersIn(q);
@@ -55,6 +56,14 @@ function violatesCap(q: QuestionSpec, grade: Grade): string | null {
   if (f.kind === 'shift-ten') {
     if (f.n < 21 || f.n > 49 || f.n % 10 === 0) return 'shift a ten outside 21-49 or a multiple of ten';
     return max <= f.n ? null : 'shift a ten item over its own number';
+  }
+  // Subtracting a single digit across a ten within 100 (the ADR 0001 amendment of 2026-11-12):
+  // 21 to 99, not a multiple of ten, take 2 to 9, more than its ones.
+  if (f.kind === 'subtract-across') {
+    if (f.a < 21 || f.a > 99 || f.a % 10 === 0) return 'start outside 21-99 or a multiple of ten';
+    if (f.b < 2 || f.b > 9) return 'take not 2 to 9';
+    if (f.b <= f.a % 10) return 'does not cross a ten';
+    return max <= 100 ? null : 'over 100';
   }
   return max <= 20 ? null : `grade 1 item over 20 (${max})`;
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULTS,
   SKILLS,
+  factsForSkill,
   adultSummary,
   createChildState,
   dayNumber,
@@ -61,6 +62,7 @@ describe('the words for parents', () => {
     expect(PARENT_SKILLS['g1-add-across-next-ten']).toEqual({ name: 'Add past the next ten, to 100', example: '87 + 7 = 90 + 4' });
     expect(PARENT_SKILLS['k-see-21-to-50']).toEqual({ name: 'See 21 to 50 as tens and ones', example: '37 is 30 and 7' });
     expect(PARENT_SKILLS['k-see-51-to-100']).toEqual({ name: 'See 51 to 100 as tens and ones', example: '84 is 80 and 4' });
+    expect(PARENT_SKILLS['g1-subtract-within-100']).toEqual({ name: 'Take away past a ten, to 100: down to the ten first', example: '25 − 5 − 1' });
     // Comparing: "more" and "fewer", never tied to + or − (rules R142), never "less" (R15).
     expect(PARENT_SKILLS['k-compare-to-10']).toEqual({ name: 'Comparing two amounts up to 10', example: '4 and 7: 7 is 3 more, 4 is 3 fewer' });
     for (const id of ['k-compare-to-5', 'k-compare-to-10', 'g1-compare-to-20'] as const) {
@@ -153,6 +155,13 @@ const named = (line: string): SkillId[] => {
   return SKILLS.filter((d) => inside.split(', ').includes(PARENT_SKILLS[d.id].name)).map((d) => d.id);
 };
 
+describe('the grade panel’s numbers line is true of the skills', () => {
+  it('"to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100": exactly those grade 1 skills ask a number past 20', () => {
+    const past20 = SKILLS.filter((d) => d.grade === '1' && factsForSkill(d.id).some((f) => Object.values(f).some((v) => typeof v === 'number' && v > 20))).map((d) => d.id);
+    expect(past20.sort()).toEqual(['g1-add-across-next-ten', 'g1-next-ten', 'g1-shift-a-ten', 'g1-subtract-within-100']);
+  });
+});
+
 describe('the grade panel’s lines are worked out from the real state, and are true of setGrade', () => {
   it('moving Rex up part-way through kindergarten', () => {
     const before = rexMidway();
@@ -168,7 +177,7 @@ describe('the grade panel’s lines are worked out from the real state, and are 
       // nor the two comparing skills (issue #14).
       `5 kindergarten skills Rex has not tried yet start with ${DEFAULTS.placementLength} quick questions, to see if Rex knows them already (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10).`,
       'Make-ten mover joins the games once its first skill can be played.',
-      'Numbers go up to 20, and to 100 in the next-ten skills.',
+      'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);
     expect(c.after).toBeNull();
 
@@ -197,7 +206,7 @@ describe('the grade panel’s lines are worked out from the real state, and are 
       'Bond builder joins the games now.',
       'Match maker joins the games now.',
       'Make-ten mover joins the games once its first skill can be played.',
-      'Numbers go up to 20, and to 100 in the next-ten skills.',
+      'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);
     const after = setGrade(createChildState('rex'), '1');
     expect(skillsForGrade('K').every((d) => after.skills[d.id]!.placement?.status === 'pending')).toBe(true);

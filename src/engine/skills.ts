@@ -42,6 +42,7 @@ export type SkillId =
   | 'g1-subtract-missing-part'
   | 'g1-next-ten'
   | 'g1-add-across-next-ten'
+  | 'g1-subtract-within-100'
   | 'k-compare-to-5'
   | 'k-compare-to-10'
   | 'g1-compare-to-20'
@@ -321,14 +322,29 @@ export const SKILLS: readonly SkillDef[] = [
   }),
   // Shifting a ten, within 50 (rules R19, R85, R87, R101; issue #11 part A): 43 is 40 and 3, then a ten
   // shifted, 30 and 13. After breaking a number into tens and ones (R61, R68), on the next ten's picture.
-  // Listed after adding across the next ten and before the other ways of adding across 10, so the last-listed
-  // skill (the planner's focus once open) is unchanged.
+  // Listed right after adding across the next ten and before subtracting within 100, so subtracting within
+  // 100 is still the focus once it opens, and the other ways of adding across 10 stay the last two.
   skill({
     id: 'g1-shift-a-ten',
     grade: '1',
     title: 'Shift a ten within 50: 43 is 40 and 3, and also 30 and 13',
     game: 'make-ten-mover',
     prerequisites: ['g1-next-ten', 'k-see-21-to-50'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+  }),
+  // Subtracting a single digit across a ten within 100 by the make 10 strategy (rules R81, R100;
+  // issue #12; the ADR 0001 amendment of 2026-11-12): 25 − 6, the 5 ones first to reach 20, then 1.
+  // Take to ten only (owner decision on the issue). Listed with the other skills within 100, before the
+  // other way and five and five, so those stay the last two and each is the session's focus once it opens
+  // (owner decision, 2026-11-12).
+  skill({
+    id: 'g1-subtract-within-100',
+    grade: '1',
+    title: 'Subtract a single digit across a ten within 100 by the make 10 strategy: take the ones to reach the ten, then the rest',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-subtract-across-10', 'g1-next-ten'],
     speed: false,
     frame: 'tens-and-ones',
     flashCounters: false,

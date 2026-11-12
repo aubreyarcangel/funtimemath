@@ -167,8 +167,14 @@ export const LINES = {
     line('.', n(total), w('take-away', 'take away'), n(take)),
     line('?', w('how-many-are-left', 'How many are left')),
   ],
-  /** Subtracting across 10, the take methods' celebration, as the card shows it (14 − 6 = 8): "14 take away 6 is 8." */
-  takeAwayIs: (total: number, take: number, left: number) => line('.', n(total), w('take-away', 'take away'), n(take), w('is', 'is'), n(left)),
+  /**
+   * Subtracting across 10, the take methods' celebration, as the card shows it (14 − 6 = 8): "14 take away 6 is 8."
+   * Within 100 the two steps are said first, in order (R10): "25 take away 5 is 20. Then 20 take away 1 is 19."
+   */
+  takeAwayIs: (total: number, take: number, left: number, then = false) =>
+    then
+      ? line('.', w('then', 'Then'), n(total), w('take-away', 'take away'), n(take), w('is', 'is'), n(left))
+      : line('.', n(total), w('take-away', 'take away'), n(take), w('is', 'is'), n(left)),
   /** Make-ten mover, counters stage: both numbers, as the question starts. */
   hereAreTwo: (a: number, b: number) => line('.', w('here-are', 'Here are'), n(a), w('and', 'and'), n(b)),
   /** Blank stage: both numbers are only spoken. */
@@ -365,6 +371,19 @@ export function allSampleUtterances(): Utterance[] {
       out.push(LINES.takeAwayHowMany(total, take), LINES.bondAsk(total, take), LINES.bondAsk(total, left));
       out.push([LINES.letsLookTogether(), ...LINES.takeAwayHowMany(total, take)], [LINES.pictureNumber(total), ...LINES.takeAwayHowMany(total, take)]);
       out.push([LINES.itIs(left)], [LINES.itIs(take)], [LINES.makes(take, left, total)], [LINES.takeAwayIs(total, take, left)]);
+    }
+  }
+  // Subtracting within 100: 21 to 98, take 2 to 9 more than the ones (25 − 6).
+  for (let a = 21; a <= 98; a++) {
+    if (a % 10 === 0) continue;
+    const ones = a % 10;
+    const ten = a - ones;
+    out.push([LINES.hereAre(a)], [LINES.pictureNumber(a)]);
+    for (let b = ones + 1; b <= 9; b++) {
+      const left = a - b;
+      out.push(LINES.takeAwayHowMany(a, b), LINES.bondAsk(a, left), [LINES.letsLookTogether(), ...LINES.takeAwayHowMany(a, b)], [LINES.pictureNumber(a), ...LINES.takeAwayHowMany(a, b)]);
+      out.push([LINES.letsLookTogether(), ...LINES.bondAsk(a, left)], [LINES.itIs(left), LINES.makes(b, left, a)], [LINES.itIs(b), LINES.makes(b, left, a)]);
+      out.push([LINES.takeAwayIs(a, ones, ten), LINES.takeAwayIs(ten, b - ones, left, true), LINES.takeAwayIs(a, b, left)]);
     }
   }
   // Quantities to 100: 21 to 99, never a multiple of ten.

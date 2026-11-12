@@ -38,10 +38,11 @@ describe('shifting a ten: the skill', () => {
     expect(def.stages).toEqual(['counters', 'blank', 'numerals', 'missing']);
   });
 
-  it('comes after adding across the next ten and before the other ways of adding across 10, so the last-listed skill is unchanged', () => {
+  it('comes right after adding across the next ten and before subtracting within 100, and the other ways of adding across 10 stay the last two', () => {
     const ids = SKILLS.filter((d) => d.game === 'make-ten-mover').map((d) => d.id);
     expect(ids.indexOf(SHIFT)).toBe(ids.indexOf('g1-add-across-next-ten') + 1);
-    expect(ids.indexOf(SHIFT)).toBe(ids.indexOf('g1-add-across-10-other-way') - 1);
+    expect(ids.indexOf('g1-subtract-within-100')).toBe(ids.indexOf(SHIFT) + 1);
+    expect(ids.slice(-2)).toEqual(['g1-add-across-10-other-way', 'g1-add-across-10-five-and-five']);
     expect(ids.at(-1)).toBe('g1-add-across-10-five-and-five');
   });
 

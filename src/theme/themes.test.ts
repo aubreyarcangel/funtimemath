@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../engine';
 import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
@@ -9,6 +12,54 @@ import { hatchlingOrder, type Theme } from './types';
 import { unicorns } from './unicorns';
 
 const THEMES: Theme[] = [dinosaurs, unicorns];
+
+/**
+ * The docs say how many skills share the mastery creatures, and which repeat. Rather than pin a
+ * number here, each place they say it is read and checked against the skill model, so a skill
+ * added without its docs (or docs changed without a skill) fails here.
+ */
+describe('the documented skill count', () => {
+  const docs = (path: string) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../docs', path), 'utf8');
+  const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
+
+  it('app.md\'s Rewards rule gives the skill model\'s count, and the repeats it names follow from it', () => {
+    const app = docs('app.md');
+    const creatures = THEMES[0]!.masteryCreatures.length;
+    for (const t of THEMES) expect(t.masteryCreatures.length).toBe(creatures);
+    const extra = SKILLS.length - creatures;
+    if (extra <= creatures) {
+      const said = /there are (\d+) skills .*?each world has (\d+) mastery creatures, dealt in order, so the 13th to (\d+)(?:st|nd|rd|th) skills mastered bring the first (\w+) creatures again/.exec(app);
+      expect(said, 'the Rewards rule in docs/app.md').not.toBeNull();
+      const [, skills, perWorld, last, first] = said!;
+      expect(Number(skills)).toBe(SKILLS.length);
+      expect(Number(last)).toBe(SKILLS.length);
+      expect(Number(perWorld)).toBe(creatures);
+      expect(WORDS.indexOf(first!)).toBe(extra);
+    } else {
+      // Past twice the roster the deal goes round a third time: the whole roster again, then the first ones once more.
+      const said = /there are (\d+) skills .*?each world has (\d+) mastery creatures, dealt in order, so the 13th to (\d+)(?:st|nd|rd|th) skills mastered bring all (\w+) creatures again, and the (\d+)(?:st|nd|rd|th)(?: to (\d+)(?:st|nd|rd|th))? the first (\w+)? ?(?:one|ones) a third time/.exec(app);
+      expect(said, 'the Rewards rule in docs/app.md').not.toBeNull();
+      const [, skills, perWorld, second, all, from, to] = said!;
+      expect(Number(skills)).toBe(SKILLS.length);
+      expect(Number(perWorld)).toBe(creatures);
+      expect(WORDS.indexOf(all!)).toBe(creatures);
+      expect(Number(second)).toBe(2 * creatures);
+      expect(Number(from)).toBe(2 * creatures + 1);
+      expect(Number(to ?? from)).toBe(SKILLS.length);
+    }
+  });
+
+  it('each game\'s teaching page that says how many skills share the creatures gives the same count', () => {
+    let pages = 0;
+    for (const page of ['teaching/flash-frame.md', 'teaching/bond-builder.md', 'teaching/make-ten-mover.md']) {
+      const m = /\*\*(\d+) skills share 12 mastery creatures\*\*/.exec(docs(page));
+      expect(m, page).not.toBeNull();
+      expect(Number(m![1]), page).toBe(SKILLS.length);
+      pages++;
+    }
+    expect(pages).toBe(3);
+  });
+});
 
 function hue(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -33,7 +84,9 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
 
   it('has a roster of 12 mastery creatures, fewer than the skills: repeats are accepted (owner decision, 2026-11-11); the restyle left this roster as it was, and filling it is a separate owner decision', () => {
     expect(theme.masteryCreatures.length).toBeGreaterThanOrEqual(12);
-    expect(SKILLS.length).toBe(24);
+    // Pinned, and the docs read below ("the documented skill count") must say the same number.
+    expect(SKILLS.length).toBe(25);
+    expect(SKILLS.length).toBeGreaterThan(theme.masteryCreatures.length);
   });
 
   it('every skill mastered earns a creature, kept for good; past the roster\'s end a creature may repeat, and a repeat is still awarded and kept', () => {
@@ -52,9 +105,10 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
     }
     expect(collection.mastery).toHaveLength(SKILLS.length);
     expect(new Set(collection.mastery.map((m) => m.skill)).size).toBe(SKILLS.length);
-    // With 24 skills and 12 creatures, the last twelve repeat the first twelve, and every one is kept.
+    // With 25 skills and 12 creatures, the deal goes round the roster: the 13th to 24th repeat all twelve, the
+    // 25th the first one a third time, and every one is kept.
     const repeats = collection.mastery.slice(roster.mastery.length).map((m) => m.creatureId);
-    expect(repeats).toEqual(roster.mastery.slice(0, SKILLS.length - roster.mastery.length));
+    expect(repeats).toEqual(Array.from({ length: SKILLS.length - roster.mastery.length }, (_, i) => roster.mastery[i % roster.mastery.length]));
     // Mastering a skill again earns nothing more and takes nothing away.
     const again = applyEvents(collection, [{ type: 'skillMastered', skill: SKILLS[0]!.id, day: 200 }], roster);
     expect(again.earned.mastery).toEqual([]);

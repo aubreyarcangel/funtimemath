@@ -52,6 +52,11 @@ export type Fact =
   /** n as tens and ones (43 is 40 and 3), then with a ten shifted to the ones (30 and 13). */
   | { readonly kind: 'shift-ten'; readonly n: number }
   /**
+   * a − single digit b across a ten within 100, by taking to the ten first (rules R81): 25 − 6, the
+   * 5 ones to reach 20, then 1 from the ten.
+   */
+  | { readonly kind: 'subtract-across'; readonly a: number; readonly b: number }
+  /**
    * Two quantities, one above the other: are they the same, or which has more (or fewer), then how
    * many more (or fewer). `ask` is the word the question is asked with, for same pairs too, so the
    * question never tells whether the two are the same.
@@ -240,6 +245,16 @@ function enumerateFacts(skill: SkillId): Fact[] {
             .filter((b) => (a % 10) + b > 10)
             .map((b) => ({ kind: 'add-across', a, b }) as const),
         );
+    // 21 to 99, take 2 to 9 more than the ones, so the take crosses a ten (owner decisions, issue #12).
+    // Never a multiple of ten: there would be no ones to take first, so it would not be this method.
+    case 'g1-subtract-within-100':
+      return range(21, 99)
+        .filter((a) => a % 10 !== 0)
+        .flatMap((a) =>
+          range(2, 9)
+            .filter((b) => b > a % 10)
+            .map((b) => ({ kind: 'subtract-across', a, b }) as const),
+        );
     case 'k-compare-to-5':
       return compareFacts(1, 5);
     case 'k-compare-to-10':
@@ -289,6 +304,8 @@ export function factKey(f: Fact): string {
       return `next-ten:${f.n}`;
     case 'add-across':
       return `add-across:${f.a}+${f.b}`;
+    case 'subtract-across':
+      return `subtract-across:${f.a}-${f.b}`;
     case 'compare':
       // "more" keeps the key it had before "fewer" was asked.
       return f.ask === 'more' ? `compare:${f.top},${f.bottom}` : `compare:${f.top},${f.bottom}:fewer`;
@@ -332,6 +349,8 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       return stage === 'missing' ? [f.take] : [f.total - f.take];
     case 'next-ten':
       return [Math.ceil(f.n / 10) * 10 - f.n];
+    case 'subtract-across':
+      return stage === 'missing' ? [f.b] : [f.a - f.b];
     case 'compare':
       // Which has more, then how many more; when they are the same there is no second question.
       // Asked "more": the row with more; asked "fewer": the row with fewer. Then how many.

@@ -10,7 +10,7 @@ Part of one number moves, as one group, to fill a ten. Then your child says the 
 
 Why it matters: counting on gets the right answer but breaks down for big sums. A child who makes a ten can do 37 + 8 as "37 and 3 is 40, and 5 more".
 
-The game has six parts: **adding across 10** (8 + 6), **taking away across 10** (14 − 6), **the next ten** (65 to 70, and 87 + 7), **shifting a ten** (43 is 40 and 3, and also 30 and 13), **adding across 10 the other way** (9 + 6, splitting the 9 instead) and **five and five** (9 + 6 as 5 and 4 and 5 and 1, nothing moved). Taking away and the next ten start once adding across 10 is under way; shifting a ten once the next ten is under way; the other way comes later still, once adding across 10 is secure, and five and five once the other way is.
+The game has seven parts: **adding across 10** (8 + 6), **taking away across 10** (14 − 6), **the next ten** (65 to 70, and 87 + 7), **taking away within 100** (25 − 6), **shifting a ten** (43 is 40 and 3, and also 30 and 13), **adding across 10 the other way** (9 + 6, splitting the 9 instead) and **five and five** (9 + 6 as 5 and 4 and 5 and 1, nothing moved). Taking away and the next ten start once adding across 10 is under way; shifting a ten once the next ten is under way; taking away within 100 once both of those are; the other way comes later still, once adding across 10 is secure, and five and five once the other way is.
 
 ## 2. What your child sees and does
 
@@ -29,6 +29,8 @@ The game has six parts: **adding across 10** (8 + 6), **taking away across 10** 
 | A missing part | 8 + ☐ = 14 | "The total is 14. One part is 8. What's the other part?" |
 
 **Taking away across 10.** Your child sees 14 on two ten frames ("Here are 14."). After a tap, counters move away in groups and the rest is covered. "14 take away 6. How many are left?" There are three ways, met one at a time: **take to ten** (the 4 ones, then 2 from the ten), **take from the ten** (6 from the ten, add back the 4 left), and **missing part** ("The total is 14. One part is 6. What's the other part?"). Each opens once the one before has passed 9 of 10 at every stage, without waiting for later checks. The game does not name the ways to your child.
+
+**Taking away within 100.** Later in grade 1, the same take-to-ten idea with bigger numbers: "Here are 25." After a tap, the 5 ones move away, a ten comes down to the big frame, and 1 more moves away from under a cover. "25 take away 6. How many are left?" The celebration says the two steps: "25 take away 5 is 20. Then 20 take away 1 is 19." It starts once taking away across 10 and the next ten are under way.
 
 **The next ten.** "Here are 65. How many more make 70?" Later, "Here are 87 and 7. What goes with 87 to make 90?" Totals over 20 are tapped as tens and ones on two rows of keys.
 
@@ -61,7 +63,7 @@ The game has six parts: **adding across 10** (8 + 6), **taking away across 10** 
 - **Agreed:** both numbers are on screen before the first question (he asks "What do you hope I add?" first); "Were you right?" is left out; the ten turns a colour instead of being ringed; the work shows only after a miss or an answer, so it never gives the answer away.
 - **Not yet agreed:** the bond sits beside the two steps, not under the 6; taken counters move to a place, not crossed off.
 - **Shifting a ten:** how the crossed-out ten is written on screen is ours; his material says to cross it out and move it over, but shows no screen of it. His lesson is described aloud only.
-- **Not built yet:** the child moving the group; choosing the bond to take away with (73 − 5); taking away within 100; "Show me" and "How do you know?".
+- **Not built yet:** the child moving the group; choosing the bond to take away with (73 − 5); taking away within 100 from the ten or as a missing part (taking down to the ten first is built); "Show me" and "How do you know?".
 - **Answers are not timed**, a rule of this app. His Breakapart game runs a clock.
 - **Not copied:** his names, pictures, worksheets and screens.
 

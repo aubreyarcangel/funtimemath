@@ -446,22 +446,37 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 .mm-row { --same: clamp(96px, 13vmin, 150px); --gap: 24px; display: flex; align-items: center; gap: var(--gap); }
 /* Each number is one strip (5, 10 or 20 boxes), one strip over the other; the picture is wide and low, so
-   the panel keeps a height of its own (the strips centred in it) and each half stays a large target. */
-.picture.compare { position: relative; padding: 18px; align-items: center; min-height: 304px; box-sizing: border-box; }
-.picture.compare svg { max-height: none; --fit-w: calc(100vw - 32px - var(--same) - var(--gap) - 44px); --fit-h: calc(100cqh - 44px); }
-.picture.compare.strip-5 svg { width: min(640px, var(--fit-w), calc(var(--fit-h) * 512 / 252)); }
-.picture.compare.strip-10 svg { width: min(1100px, var(--fit-w), calc(var(--fit-h) * 1042 / 252)); }
-.picture.compare.strip-20 svg { width: min(1100px, var(--fit-w), calc(var(--fit-h) * 2152 / 252)); }
-/* The halves of the panel: the whole of each half is the target, drawn as nothing until pressed. */
+   the panel keeps a height of its own (the strips centred in it) and each half stays a large target.
+   --strip-w is the drawing's width: as large as the stage allows, by the picture's own width over height
+   (tested against compare.ts). --lane-band is the white band between the two lanes: 0.45 of the gap between
+   the strips as drawn, so each lane still wraps its strip with room to spare, and never under 12 px. */
+.picture.compare {
+  position: relative; padding: 18px; align-items: center; min-height: 304px; box-sizing: border-box;
+  --fit-w: calc(100vw - 32px - var(--same) - var(--gap) - 44px); --fit-h: calc(100cqh - 44px); --lane-in: 8px;
+}
+.picture.compare.strip-5 { --strip-w: min(640px, var(--fit-w), calc(var(--fit-h) * 512 / 252)); --lane-band: max(12px, calc(var(--strip-w) * 0.45 * 40 / 512)); }
+.picture.compare.strip-10 { --strip-w: min(1100px, var(--fit-w), calc(var(--fit-h) * 1026 / 276)); --lane-band: max(12px, calc(var(--strip-w) * 0.45 * 64 / 1026)); }
+.picture.compare.strip-20 { --strip-w: min(1100px, var(--fit-w), calc(var(--fit-h) * 2074 / 340)); --lane-band: max(12px, calc(var(--strip-w) * 0.45 * 104 / 2074)); }
+.picture.compare svg { max-height: none; width: var(--strip-w); }
+/* The strips are drawn over the lanes, and a tap goes through them to the lane beneath. */
+.picture.compare svg { position: relative; z-index: 1; pointer-events: none; }
+/* The halves of the panel: the whole of each half is the target (as before the lanes), drawn as nothing
+   itself. Inside it, its lane (owner's choice, 2026-11-12): a softly tinted rounded band behind its strip,
+   8 px in from the panel's edge and stopping half the white band short of the middle, the same for both,
+   so the two numbers are two things to tap. The lanes look the same in both parts: when the halves no
+   longer answer they stay drawn as they were, so nothing on the panel changes (tested in lanes.test.ts). */
 .picture.compare .choice {
-  position: absolute; left: 0; right: 0; height: 50%; margin: 0; padding: 0; border: 0; background: transparent;
+  position: absolute; left: 0; right: 0; height: 50%; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; opacity: 1;
   box-shadow: none; max-width: none; border-radius: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.picture.compare .choice.top { top: 0; border-radius: 32px 32px 0 0; }
-.picture.compare .choice.bottom { bottom: 0; border-radius: 0 0 32px 32px; }
-/* A half never moves when pressed (a pad key presses down; the picture does not): it only shades. */
+.picture.compare .choice.top { top: 0; }
+.picture.compare .choice.bottom { bottom: 0; }
+.picture.compare .choice::before { content: ''; position: absolute; left: var(--lane-in); right: var(--lane-in); background: #e8eef9; border-radius: 26px; }
+.picture.compare .choice.top::before { top: var(--lane-in); bottom: calc(var(--lane-band) / 2); }
+.picture.compare .choice.bottom::before { top: calc(var(--lane-band) / 2); bottom: var(--lane-in); }
+/* A half never moves when pressed (a pad key presses down; the picture does not): its lane only shades. */
 .picture.compare .choice { transform: none !important; }
-.picture.compare .num-btn.choice:active { background: rgba(35, 52, 92, 0.08); box-shadow: none; }
+.picture.compare .num-btn.choice:active::before { background: #d5dff2; }
 .picture.compare .choice.off { pointer-events: none; }
 /* As specific as a pad key's rules, which come later, so the key keeps its own size and face. */
 .mm-row .same-key {
@@ -487,7 +502,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
      kept for it (156 px: the card with the two numbers one over the other), so nothing moves when it comes. */
   .mm-stage { padding-bottom: calc(var(--char-h) + 4vh); }
   .mm-row { flex-direction: column; --gap: 2vh; }
-  .picture.compare svg { --fit-w: calc(100vw - 32px - 44px); --fit-h: calc(100cqh - 44px - var(--same) - var(--gap) - 2vh - 156px); }
+  .picture.compare { --fit-w: calc(100vw - 32px - 44px); --fit-h: calc(100cqh - 44px - var(--same) - var(--gap) - 2vh - 156px); }
 }
 
 /* A pad smaller than its question's largest (0 to 10 before 0 to 20) stands at the foot of the larger

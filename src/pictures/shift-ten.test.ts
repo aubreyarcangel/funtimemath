@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { BOND_UNKNOWN } from './bond';
+import { BOND_UNKNOWN, bondNum } from './bond';
 import { TENS_COLOUR } from './render';
 import { layoutShiftTen, renderShiftBond, renderShiftTen, SHIFT_ARROW_COLOUR } from './shift-ten';
 import { TENS_AND_ONES_GEOMETRY } from './tens-and-ones-render';
@@ -117,7 +117,7 @@ describe('shifting a ten: the tens and ones picture', () => {
 
 describe('shifting a ten: the bond, written over in place (owner decision, 2026-11-12, option A)', () => {
   it('the first step: 43 on top, 40 and a question mark below, nothing crossed out', () => {
-    const svg = renderShiftBond(document, { total: 43, tens: 40, ones: BOND_UNKNOWN });
+    const svg = renderShiftBond(document, { total: 43, tens: bondNum(40), ones: BOND_UNKNOWN });
     expect(texts(svg)).toEqual(['43', '40', '?']);
     expect(svg.querySelector('[data-was]')).toBeNull();
     expect(svg.querySelector('[data-shift-arrow]')).toBeNull();
@@ -125,7 +125,7 @@ describe('shifting a ten: the bond, written over in place (owner decision, 2026-
   });
 
   it('after the shift: 30 in the tens part, the 40 crossed out beside it, the 3 crossed out beside the question mark, and an arrow marked 10', () => {
-    const svg = renderShiftBond(document, { total: 43, tens: 30, ones: BOND_UNKNOWN, was: { tens: 40, ones: 3 } });
+    const svg = renderShiftBond(document, { total: 43, tens: bondNum(30), ones: BOND_UNKNOWN, was: { tens: 40, ones: 3 } });
     const was = [...svg.querySelectorAll('[data-was]')];
     expect(was.map((w) => w.querySelector('text')!.textContent)).toEqual(['40', '3']);
     for (const w of was) expect(w.querySelector('[data-cross]')).not.toBeNull();
@@ -134,6 +134,24 @@ describe('shifting a ten: the bond, written over in place (owner decision, 2026-
     expect(arrow.querySelector('path')!.getAttribute('stroke')).toBe(SHIFT_ARROW_COLOUR);
     expect(texts(svg)).toEqual(['43', '30', '?', '40', '3', '10']);
     // The same size before and after the shift, so nothing moves between the steps.
-    expect(viewBox(svg)).toBe(viewBox(renderShiftBond(document, { total: 43, tens: 40, ones: BOND_UNKNOWN })));
+    expect(viewBox(svg)).toBe(viewBox(renderShiftBond(document, { total: 43, tens: bondNum(40), ones: BOND_UNKNOWN })));
+  });
+
+  it('both parts asked (issue #49): two question marks, the part asked now ringed, clear of the crossed-out numbers', () => {
+    const tens = renderShiftBond(document, { total: 43, tens: BOND_UNKNOWN, ones: BOND_UNKNOWN, was: { tens: 40, ones: 3 }, asking: 'tens' });
+    expect(texts(tens)).toEqual(['43', '?', '?', '40', '3', '10']);
+    expect(tens.getAttribute('aria-label')).toBe('number bond: total 43, parts what and what');
+    const ring = (svg: SVGSVGElement) => svg.querySelector('[data-asking]')!;
+    expect(ring(tens).getAttribute('stroke')).toBe(SHIFT_ARROW_COLOUR);
+    const ones = renderShiftBond(document, { total: 43, tens: bondNum(30), ones: BOND_UNKNOWN, was: { tens: 40, ones: 3 }, asking: 'ones' });
+    // Each ring round its own part's circle (centres 70 and 230 along from the bond's left, radius 38).
+    expect(Number(ring(ones).getAttribute('cx')) - Number(ring(tens).getAttribute('cx'))).toBe(160);
+    const r = Number(ring(tens).getAttribute('r'));
+    expect(r).toBeGreaterThan(38 + 3);
+    // Clear of the crossed-out numbers: "40" is centred 92 left of the tens part's centre and about 58 wide, "3" 70 right of the ones part's, about 32 wide.
+    expect(92 - 58 / 2).toBeGreaterThan(r + 3);
+    expect(70 - 32 / 2).toBeGreaterThan(r + 3);
+    expect(renderShiftBond(document, { total: 43, tens: bondNum(40), ones: BOND_UNKNOWN }).querySelector('[data-asking]')).toBeNull();
+    expect(viewBox(tens)).toBe(viewBox(ones));
   });
 });

@@ -357,9 +357,32 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       if (f.top === f.bottom) return [COMPARE_CHOICE.same];
       return [(f.top > f.bottom) === (f.ask === 'more') ? COMPARE_CHOICE.top : COMPARE_CHOICE.bottom, Math.abs(f.top - f.bottom)];
     case 'shift-ten':
-      // The two steps, at every stage (R85): 43 is 40 and 3, then 30 and 13.
-      return [f.n % 10, (f.n % 10) + 10];
+      // The two steps, at every stage (R85), each bond said in full: 40 and 3, then 30 and 13 (issue #49).
+      return shiftParts(f.n).map((p) => p.value);
   }
+}
+
+/**
+ * Shifting a ten: whether the first step asks both parts of 43 (40, then 3), as the second step asks both
+ * parts of the bond after the shift (30, then 13; owner decision, 2026-11-12, issue #49). True asks four
+ * answers a question; false asks the first step's ones only (3), as a missing part. One switch: the
+ * game reads the parts from `shiftParts`, so nothing else changes with it.
+ */
+export const SHIFT_FIRST_STEP_BOTH_PARTS = true;
+
+/** One answer of a shift question: its step (0 before the shift, 1 after), its part of the bond and its value. */
+export interface ShiftPart {
+  readonly step: 0 | 1;
+  readonly role: 'tens' | 'ones';
+  readonly value: number;
+}
+
+/** The answers a shift question asks, in order (43: 40, 3, then 30, 13). */
+export function shiftParts(n: number, firstStepBoth: boolean = SHIFT_FIRST_STEP_BOTH_PARTS): ShiftPart[] {
+  const ones = n % 10;
+  const tens = n - ones;
+  const first: ShiftPart[] = [{ step: 0, role: 'tens', value: tens }, { step: 0, role: 'ones', value: ones }];
+  return [...(firstStepBoth ? first : first.slice(1)), { step: 1, role: 'tens', value: tens - 10 }, { step: 1, role: 'ones', value: ones + 10 }];
 }
 
 /** How many more take `a` to its next ten. */

@@ -127,10 +127,12 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
 /** A shift's bond: the total, the tens part and the ones part, and (after the shift) what the parts were. */
 export interface ShiftBond {
   readonly total: number;
-  readonly tens: number;
+  readonly tens: BondCell;
   readonly ones: BondCell;
   /** After the shift: the parts as they were, crossed out beside the new ones. */
   readonly was?: { readonly tens: number; readonly ones: number };
+  /** Of two question marks, the part asked now: ringed in the pop colour (issue #49). */
+  readonly asking?: 'tens' | 'ones';
 }
 
 /** Where the bond itself is drawn in the shift bond's picture, with room for what is crossed out and the arrow. */
@@ -141,12 +143,18 @@ const HEIGHT = 290;
 
 /** The shift's bond, written over in place (owner decision, 2026-11-12). One size before and after the shift. */
 export function renderShiftBond(doc: Document, b: ShiftBond): SVGSVGElement {
-  const bond = { total: { kind: 'num', value: b.total } as const, parts: [{ kind: 'num', value: b.tens } as const, b.ones] as const, labels: 'none' as const };
+  const bond = { total: { kind: 'num', value: b.total } as const, parts: [b.tens, b.ones] as const, labels: 'none' as const };
   const svg = el(doc, 'svg', { class: 'bond shift-bond', viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', 'aria-label': bondLabel(bond) });
   drawBond(doc, svg, bond, BOND_X, BOND_Y);
-  if (!b.was) return svg;
   // The parts' centres, as bond.ts lays them out: (70, 154) and (230, 154), radius 38.
   const partY = BOND_Y + 154;
+  // The part asked now, of two: a dashed ring round its circle, clear of the crossed-out numbers beside it.
+  // The same markup for either part but its centre, so it says which part is asked and nothing about the answer.
+  if (b.asking) {
+    const cx = BOND_X + (b.asking === 'tens' ? 70 : 230);
+    svg.appendChild(el(doc, 'circle', { 'data-asking': '', cx, cy: partY, r: 48, fill: 'none', stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 6, 'stroke-dasharray': '13 9' }));
+  }
+  if (!b.was) return svg;
   const was = (value: number, cx: number) => {
     const g = el(doc, 'g', { 'data-was': '' });
     const t = el(doc, 'text', { x: cx, y: partY + 16, 'text-anchor': 'middle', 'font-size': 44, 'font-weight': 900, fill: WAS_COLOUR });

@@ -209,6 +209,14 @@ export const LINES = {
    * is 30. What's the other part?", after "Here are 43.", "Picture 43." or "Shift a ten.".
    */
   otherPartAsk: (part: number): Line[] => [line('.', w('one-part-is', 'One part is'), n(part)), line('?', w('whats-the-other-part', "What's the other part"))],
+  /**
+   * Both parts of a bond asked (issue #49; rules R6, R19, R85): "What are the two parts?" after "Here are
+   * 43.", "Picture 43." or "The total is 43.", and "Shift a ten. What are the two parts now?". The child
+   * gives one part, then is asked the other as a missing part: "One part is 30. What's the other part?" (R8).
+   */
+  whatAreTheTwoParts: () => line('?', w('what-are-the-two-parts', 'What are the two parts')),
+  whatAreTheTwoPartsNow: () => line('?', w('what-are-the-two-parts-now', 'What are the two parts now')),
+  theTotalIs: (total: number) => line('.', w('the-total-is', 'The total is'), n(total)),
   shiftATen: () => line('.', w('shift-a-ten', 'Shift a ten')),
   /** The help after a wrong second step: the move itself (R49). */
   crossOutATen: () => line('.', w('cross-out-a-ten-and-move-it-over', 'Cross out a ten and move it over')),
@@ -362,6 +370,13 @@ export function allSampleUtterances(): Utterance[] {
     out.push([LINES.letsLookTogether(), LINES.hereAre(value), ...first], [LINES.letsLookTogether(), LINES.pictureNumber(value), ...first], [LINES.letsLookTogether(), ...LINES.bondAsk(value, tens)]);
     out.push([LINES.letsLookTogether(), LINES.crossOutATen(), ...LINES.otherPartAsk(tens - 10)]);
     out.push([LINES.itIs(ones), LINES.isAnd(value, tens, ones)], [LINES.itIs(ones + 10), LINES.isAnd(value, tens - 10, ones + 10)], [LINES.sameAs(tens, ones, tens - 10, ones + 10)]);
+    // Both parts of each bond (issue #49): asked, helped, and a tens part's answer shown.
+    const both = [LINES.whatAreTheTwoParts()];
+    const now = [LINES.shiftATen(), LINES.whatAreTheTwoPartsNow()];
+    out.push([LINES.hereAre(value), ...both], [LINES.pictureNumber(value), ...both], [LINES.theTotalIs(value), ...both], now, LINES.otherPartAsk(tens - 10));
+    out.push([LINES.letsLookTogether(), LINES.hereAre(value), ...both], [LINES.letsLookTogether(), LINES.pictureNumber(value), ...both], [LINES.letsLookTogether(), LINES.theTotalIs(value), ...both]);
+    out.push([LINES.letsLookTogether(), ...LINES.otherPartAsk(tens)], [LINES.letsLookTogether(), LINES.crossOutATen(), LINES.whatAreTheTwoPartsNow()]);
+    out.push([LINES.itIs(tens)], [LINES.itIs(tens - 10)]);
   }
   // Subtracting across 10: totals 11 to 18, take 2 to 9, the difference under 10.
   for (let total = 11; total <= 18; total++) {

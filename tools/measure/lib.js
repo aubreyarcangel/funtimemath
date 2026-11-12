@@ -1,0 +1,406 @@
+/**
+ * The pure parts of the measuring script: options, the list of screens, the
+ * problem rules, the comparison of two builds and the text tables. No browser,
+ * no files; tested in measure.test.js.
+ *
+ * A box is { x, y, w, h } in CSS px, as getBoundingClientRect gives it.
+ */
+import path from 'node:path';
+import { COMMON_BOXES, DEFAULT_INSETS, DEFAULT_SKILLS, GAME_BOXES, GAME_DERIVED, SIZES, SKILL_GAMES, SKILL_PLANS, WORLDS } from './games.js';
+
+/** Overlaps or edges within this many px are not counted: sub-pixel rounding, and boxes that only touch. */
+export const SLACK = 0.5;
+
+export const bottom = (b) => b.y + b.h;
+export const right = (b) => b.x + b.w;
+
+/** Whether two boxes overlap by more than `slack` both ways. */
+export function meets(a, b, slack = SLACK) {
+  if (!a || !b) return false;
+  return a.x < right(b) - slack && b.x < right(a) - slack && a.y < bottom(b) - slack && b.y < bottom(a) - slack;
+}
+
+/** Whether a box reaches more than `slack` past any edge of the viewport. */
+export function outside(b, vw, vh, slack = SLACK) {
+  if (!b) return false;
+  return b.x < -slack || b.y < -slack || right(b) > vw + slack || bottom(b) > vh + slack;
+}
+
+/** Boxes that hold the question: none may sit under the top bar, over the pad or over the character's drawing. */
+const CONTENT = ['panel', 'drawing', 'written', 'work', 'same', 'halfTop', 'halfBottom', 'celebration'];
+
+/**
+ * The problem rules: no box in `boxes` (nor a pad key, with `keys`) may meet
+ * the box `against` (`controls`: any of the top bar's controls). Being outside
+ * the viewport is checked for every box, key and control.
+ */
+export const RULES = [
+  { name: 'under the top bar', against: 'controls', boxes: [...CONTENT, 'pad'], keys: true },
+  { name: 'over the pad', against: 'pad', boxes: CONTENT },
+  { name: "over the character's drawing", against: 'characterDrawing', boxes: [...CONTENT, 'pad'], keys: true },
+  { name: 'under the celebration card', against: 'celebration', boxes: ['panel', 'written', 'work', 'same'] },
+  { name: 'over the = key', against: 'same', boxes: ['panel', 'written', 'work'] },
+];
+
+/** A screen's problems: [{ rule, what, detail }]. */
+export function screenProblems(screen) {
+  const out = [];
+  const { w: vw, h: vh } = screen.viewport;
+  const b = screen.boxes;
+  for (const [name, box] of Object.entries(b)) {
+    if (outside(box, vw, vh)) out.push({ rule: 'outside the screen', what: name, detail: `${fmtBox(box)} on ${vw}×${vh}` });
+  }
+  for (const k of screen.keys ?? []) {
+    if (outside(k, vw, vh)) out.push({ rule: 'outside the screen', what: `key ${k.key}`, detail: `${fmtBox(k)} on ${vw}×${vh}` });
+  }
+  for (const c of screen.controls ?? []) {
+    if (outside(c, vw, vh)) out.push({ rule: 'outside the screen', what: `top bar ${c.name}`, detail: `${fmtBox(c)} on ${vw}×${vh}` });
+  }
+  for (const rule of RULES) {
+    const against =
+      rule.against === 'controls'
+        ? (screen.controls ?? []).map((c) => ({ label: `top bar ${c.name}`, box: c }))
+        : b[rule.against]
+          ? [{ label: rule.against, box: b[rule.against] }]
+          : [];
+    for (const { label, box } of against) {
+      for (const name of rule.boxes) {
+        if (name !== rule.against && meets(b[name], box)) out.push({ rule: rule.name, what: name, detail: `${fmtBox(b[name])} meets ${label} ${fmtBox(box)}` });
+      }
+      if (rule.keys) {
+        for (const k of screen.keys ?? []) {
+          if (meets(k, box)) out.push({ rule: rule.name, what: `key ${k.key}`, detail: `${fmtBox(k)} meets ${label} ${fmtBox(box)}` });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** Whether two boxes differ by more than `tol` px in any of x, y, w, h (a missing box differs from a present one). */
+export function boxesDiffer(a, b, tol) {
+  if (!a || !b) return Boolean(a) !== Boolean(b);
+  return ['x', 'y', 'w', 'h'].some((k) => Math.abs(a[k] - b[k]) > tol);
+}
+
+/**
+ * The boxes in `steady` that change between the states of one question:
+ * [{ rule, what, detail }]. A box is compared only across the states that have it.
+ */
+export function unsteady(states, steady, tol = 0.05) {
+  const out = [];
+  for (const name of steady) {
+    const have = states.filter((s) => s.boxes[name]);
+    if (have.length < 2) continue;
+    const first = have[0];
+    const other = have.find((s) => boxesDiffer(first.boxes[name], s.boxes[name], tol));
+    if (other) {
+      out.push({
+        rule: 'changes between states',
+        what: name,
+        detail: `${first.state} ${fmtBox(first.boxes[name])}, ${other.state} ${fmtBox(other.boxes[name])}`,
+      });
+    }
+  }
+  return out;
+}
+
+/** Figures worked out from a screen: the gaps above and below the panel, the smallest key, and the game's own. */
+export function derived(screen, game) {
+  const b = screen.boxes;
+  const out = {};
+  if (b.panel && b.topbar) out.topbarToPanel = round(b.panel.y - bottom(b.topbar));
+  if (b.panel && b.characterDrawing) out.panelToCharacter = round(b.characterDrawing.y - bottom(b.panel));
+  const keys = screen.keys ?? [];
+  if (keys.length > 0) out.smallestKey = round(Math.min(...keys.map((k) => Math.min(k.w, k.h))));
+  for (const [k, v] of Object.entries(GAME_DERIVED[game]?.(b) ?? {})) out[k] = round(v);
+  return out;
+}
+
+export const round = (n) => Math.round(n * 100) / 100;
+
+/**
+ * What differs between two runs, screen by screen: [{ id, what, base, branch }].
+ * Boxes, keys (by key), the counter's diameter and the derived figures are compared;
+ * a difference of `tol` px or less is not one.
+ */
+export function diffRuns(base, branch, tol) {
+  const out = [];
+  const byId = (list) => new Map(list.map((s) => [s.id, s]));
+  const a = byId(base);
+  const b = byId(branch);
+  for (const id of new Set([...a.keys(), ...b.keys()])) {
+    const sa = a.get(id);
+    const sb = b.get(id);
+    if (!sa || !sb) {
+      out.push({ id, what: 'screen', base: sa ? 'measured' : 'not reached', branch: sb ? 'measured' : 'not reached' });
+      continue;
+    }
+    for (const name of new Set([...Object.keys(sa.boxes), ...Object.keys(sb.boxes)])) {
+      const x = sa.boxes[name] ?? null;
+      const y = sb.boxes[name] ?? null;
+      if (boxesDiffer(x, y, tol)) out.push({ id, what: name, base: fmtBox(x), branch: fmtBox(y) });
+    }
+    const ka = new Map((sa.keys ?? []).map((k) => [k.key, k]));
+    const kb = new Map((sb.keys ?? []).map((k) => [k.key, k]));
+    for (const key of new Set([...ka.keys(), ...kb.keys()])) {
+      const x = ka.get(key) ?? null;
+      const y = kb.get(key) ?? null;
+      if (boxesDiffer(x, y, tol)) out.push({ id, what: `key ${key}`, base: fmtBox(x), branch: fmtBox(y) });
+    }
+    if (numbersDiffer(sa.counter, sb.counter, tol)) out.push({ id, what: 'counter', base: fmtNum(sa.counter), branch: fmtNum(sb.counter) });
+    const da = sa.derived ?? {};
+    const db = sb.derived ?? {};
+    for (const k of new Set([...Object.keys(da), ...Object.keys(db)])) {
+      if (numbersDiffer(da[k], db[k], tol)) out.push({ id, what: k, base: fmtNum(da[k]), branch: fmtNum(db[k]) });
+    }
+  }
+  return out;
+}
+
+function numbersDiffer(x, y, tol) {
+  if (x === undefined || x === null || y === undefined || y === null) return (x ?? null) !== (y ?? null);
+  return Math.abs(x - y) > tol;
+}
+
+export const fmtNum = (n) => (n === undefined || n === null ? '-' : String(Math.round(n * 10) / 10));
+export const fmtBox = (b) => (b ? `${fmtNum(b.w)}×${fmtNum(b.h)} @${fmtNum(b.x)},${fmtNum(b.y)}` : '-');
+
+/** A plain text table: columns padded to their widest cell. */
+export function textTable(header, rows) {
+  const all = [header, ...rows].map((r) => r.map((c) => String(c ?? '')));
+  const widths = header.map((_, i) => Math.max(...all.map((r) => (r[i] ?? '').length)));
+  const line = (r) => r.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
+  return [line(all[0]), widths.map((w) => '-'.repeat(w)).join('  '), ...all.slice(1).map(line)].join('\n');
+}
+
+/** A state's name: flash, tap, asked, helped, part2 (or the game's name for it), part2-helped, ..., celebration. */
+export function stateName(reached, parts = []) {
+  if (reached.kind === 'answer') {
+    const base = reached.part === 0 ? 'asked' : (parts[reached.part - 1] ?? `part${reached.part + 1}`);
+    if (!reached.helped) return base;
+    return reached.part === 0 ? 'helped' : `${base}-helped`;
+  }
+  if (reached.kind === 'tap') return reached.part === 0 ? 'tap' : `tap${reached.part + 1}`;
+  return reached.kind;
+}
+
+export const sizeKey = (s) => `${s.w}x${s.h}`;
+export const jobId = (j) => `${j.skill}|${j.scenario.name}|${sizeKey(j.size)}|i${j.inset}|${j.world}`;
+
+/** Every page to open: skill × question × size × inset × world. */
+export function planJobs(opts) {
+  const jobs = [];
+  for (const skill of opts.skills) {
+    const plan = SKILL_PLANS[skill];
+    const fact = opts.fact ? { ...plan.fact, ...opts.fact } : plan.fact;
+    const scenarios = [{ name: 'question', fact, wrong: opts.wrong },...(opts.fact ? [] : (plan.also ?? []).map((s) => ({ wrong: opts.wrong, ...s })))];
+    for (const scenario of scenarios) {
+      for (const size of opts.sizes) {
+        const insets = opts.insets ?? DEFAULT_INSETS[sizeKey(size)] ?? [0];
+        for (const inset of insets) {
+          for (const world of opts.worlds) jobs.push({ skill, game: SKILL_GAMES[skill], stage: opts.stage, scenario, size, inset, world });
+        }
+      }
+    }
+  }
+  return jobs;
+}
+
+const problemText = (p) => [p.id, p.rule, p.what, p.detail].join('|');
+
+/**
+ * The branch's problems, split by whether base has one with the same text (same
+ * screen, rule, box and detail): `already` ones are on base too; `fresh` ones are new.
+ */
+export function classifyProblems(base, branch) {
+  const onBase = new Set(base.map(problemText));
+  return { fresh: branch.filter((p) => !onBase.has(problemText(p))), already: branch.filter((p) => onBase.has(problemText(p))) };
+}
+
+/**
+ * The screenshot folder, as an absolute path: outside the repository at `root`,
+ * or inside it only where `isIgnored(path of a file in it)` says git ignores it.
+ */
+export function checkShotsDir(dir, root, isIgnored, cwd) {
+  const abs = path.resolve(cwd, dir);
+  const rel = path.relative(root, abs);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return abs;
+  if (!isIgnored(path.join(abs, 'x.png'))) throw new Error(`${dir} is not git-ignored; put screenshots under shots/ (ignored) or outside the repository`);
+  return abs;
+}
+
+/**
+ * The rows of a contact sheet: every screen reached in any of the runs (one
+ * skill, one world), once each, in the order the states were reached.
+ */
+export function sheetRows(runs) {
+  const key = (s) => [s.scenario, s.size, s.inset, s.world, s.state].join('|');
+  const rows = [];
+  for (const run of runs) {
+    // A screen only this run reached goes after the last shared one before it (at the end if none).
+    let at = rows.length;
+    for (const s of run) {
+      const found = rows.findIndex((r) => key(r) === key(s));
+      if (found >= 0) {
+        at = found + 1;
+        continue;
+      }
+      rows.splice(at, 0, s);
+      at++;
+    }
+  }
+  return rows;
+}
+
+/** The selectors the page measures for one game. */
+export function selectorsFor(game) {
+  const g = GAME_BOXES[game];
+  return { boxes: { ...COMMON_BOXES, ...g.boxes }, lanes: g.lanes ?? {}, counter: g.counter };
+}
+
+export const USAGE = `Measures the real app in Chromium at iPad sizes, and compares two builds.
+
+  npm run measure -- [options]
+
+Options:
+  --skills a,b,c     skills to measure (default: ${DEFAULT_SKILLS.join(', ')})
+  --all              all ${Object.keys(SKILL_PLANS).length} skills
+  --sizes 1180x820,… sizes in CSS px (default: ${SIZES.map(sizeKey).join(', ')})
+  --insets 0,20,34   bottom safe-area insets for every size (default: 0, and 0, 20, 34 at 1024x768)
+  --worlds rex,sparkle
+  --stage counters   the stage asked (default counters)
+  --fact JSON        fields to change in each skill's question, e.g. '{"top":4,"bottom":7}'
+  --wrong all|first|none   which parts get one wrong try before the right one (default all)
+  --base <git ref>   also measure that ref (in a temporary git worktree) and print only what differs,
+                     and which problems are new and which were already on base
+  --tolerance px     differences up to this are not reported (default 0.05)
+  --fail-on-diff     with --base: exit 1 when anything differs from it, too
+  --shots <dir>      save screenshots (device scale 2) and contact sheets there; must be git-ignored
+  --json <file>      write every measurement there
+  --table            print every screen's boxes (one block per question, a column per state; not with --base)
+  --jobs n           pages measured at once (default: up to 4)
+  --help
+
+Exit code: 0 when nothing is wrong; 1 when a screen has a problem or a state is
+not reached (with --base, only problems not already on base count), or with
+--fail-on-diff anything differs from base; 2 for a usage error, a --base ref
+that is not a commit, or one the measuring harness cannot run on.`;
+
+/** Parses argv into options; throws an Error with a one-line message on a bad option. */
+export function parseArgs(argv) {
+  const opts = {
+    skills: DEFAULT_SKILLS,
+    sizes: SIZES,
+    insets: null,
+    worlds: WORLDS,
+    stage: 'counters',
+    fact: null,
+    wrong: 'all',
+    base: null,
+    tolerance: 0.05,
+    failOnDiff: false,
+    shots: null,
+    json: null,
+    table: false,
+    jobs: null,
+    help: false,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const value = () => {
+      const v = argv[++i];
+      if (v === undefined || v.startsWith('--')) throw new Error(`${arg} needs a value`);
+      return v;
+    };
+    const list = (v) => {
+      const items = v.split(',').map((s) => s.trim()).filter(Boolean);
+      if (items.length === 0) throw new Error(`${arg} is empty: give at least one`);
+      return items;
+    };
+    switch (arg) {
+      case '--skills':
+        opts.skills = list(value());
+        break;
+      case '--all':
+        opts.skills = Object.keys(SKILL_PLANS);
+        break;
+      case '--sizes':
+        opts.sizes = list(value()).map((s) => {
+          const m = /^(\d+)x(\d+)$/.exec(s);
+          if (!m) throw new Error(`a size is WIDTHxHEIGHT, not ${s}`);
+          return { w: Number(m[1]), h: Number(m[2]) };
+        });
+        break;
+      case '--insets':
+        opts.insets = list(value()).map(Number);
+        if (opts.insets.some((n) => !Number.isFinite(n) || n < 0)) throw new Error('insets are px of 0 or more');
+        break;
+      case '--worlds':
+        opts.worlds = list(value());
+        break;
+      case '--stage':
+        opts.stage = value();
+        break;
+      case '--fact':
+        try {
+          opts.fact = JSON.parse(value());
+        } catch {
+          opts.fact = null;
+        }
+        if (opts.fact === null || typeof opts.fact !== 'object' || Array.isArray(opts.fact)) {
+          throw new Error('--fact takes a JSON object, e.g. \'{"top":4,"bottom":7}\'');
+        }
+        break;
+      case '--wrong':
+        opts.wrong = value();
+        if (!['all', 'first', 'none'].includes(opts.wrong)) throw new Error('--wrong is all, first or none');
+        break;
+      case '--base':
+        opts.base = value();
+        break;
+      case '--tolerance':
+        opts.tolerance = Number(value());
+        if (!Number.isFinite(opts.tolerance) || opts.tolerance < 0) throw new Error('--tolerance is px of 0 or more');
+        break;
+      case '--fail-on-diff':
+        opts.failOnDiff = true;
+        break;
+      case '--shots':
+        opts.shots = value();
+        break;
+      case '--json':
+        opts.json = value();
+        break;
+      case '--table':
+        opts.table = true;
+        break;
+      case '--jobs':
+        opts.jobs = Number(value());
+        if (!Number.isInteger(opts.jobs) || opts.jobs < 1) throw new Error('--jobs is a whole number of 1 or more');
+        break;
+      case '--help':
+      case '-h':
+        opts.help = true;
+        break;
+      default:
+        throw new Error(`unknown option ${arg} (see --help)`);
+    }
+  }
+  for (const s of opts.skills) if (!SKILL_PLANS[s]) throw new Error(`unknown skill ${s} (see --help)`);
+  for (const w of opts.worlds) if (!WORLDS.includes(w)) throw new Error(`unknown world ${w}`);
+  if (opts.fact) {
+    for (const s of opts.skills) {
+      const own = SKILL_PLANS[s].fact;
+      if (opts.fact.kind !== undefined && opts.fact.kind !== own.kind) throw new Error(`${s} asks a "${own.kind}" question, not "${opts.fact.kind}"`);
+      const fields = Object.keys(own).filter((k) => k !== 'kind');
+      for (const k of Object.keys(opts.fact)) {
+        if (k !== 'kind' && !fields.includes(k)) throw new Error(`${s}'s question has no "${k}" (it has ${fields.join(', ')})`);
+      }
+    }
+  }
+  if (opts.failOnDiff && !opts.base) throw new Error('--fail-on-diff needs --base: there is nothing to differ from');
+  opts.warnings = opts.table && opts.base ? ['--table is ignored with --base: only differences are printed'] : [];
+  if (!opts.help && planJobs(opts).length === 0) throw new Error('nothing to measure');
+  return opts;
+}

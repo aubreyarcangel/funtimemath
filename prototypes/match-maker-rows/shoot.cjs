@@ -1,6 +1,8 @@
 // PROTOTYPE, throwaway. Screenshots every variant of Match maker's picture and lays them out as contact sheets.
-// Run from the repo root:  NODE_PATH=$(npm root -g) node prototypes/match-maker-rows/shoot.cjs
-// Output: prototypes/match-maker-rows/shots/ (git-ignored), and the measurements in shots/info.json.
+// Run from the repo root:  NODE_PATH=$(npm root -g) node prototypes/match-maker-rows/shoot.cjs [d]
+// With no argument: Now, A, B, C. With `d`: C, B, D, D2 on strips of 20 (sheets named sheet-d-...);
+// NO_D2=1 leaves D2 out (it was tried and not kept: the solid line cut each lane into a grid of four).
+// Output: prototypes/match-maker-rows/shots/ (git-ignored), and the measurements in shots/info[-d].json.
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,11 +12,17 @@ const ROOT = path.resolve(__dirname, '../..');
 const OUT = path.join(__dirname, 'shots');
 const PORT = 5199;
 const BASE = `http://localhost:${PORT}/prototypes/match-maker-rows/index.html`;
-const VARIANTS = ['now', 'A', 'B', 'C'];
-const LABEL = { now: 'Now', A: 'A', B: 'B', C: 'C' };
+const SET_D = process.argv[2] === 'd';
+const VARIANTS = SET_D ? (process.env.NO_D2 ? ['C', 'B', 'D'] : ['C', 'B', 'D', 'D2']) : ['now', 'A', 'B', 'C'];
+const LABEL = { now: 'Now', A: 'A', B: 'B', C: 'C', D: 'D', D2: 'D2' };
 const LAND = { width: 1180, height: 820 };
 const PORT_VIEW = { width: 744, height: 1133 };
-const SHOTS = [
+const SHOTS = SET_D ? [
+  { id: 'd-1-twenty-landscape', view: LAND, q: 'size=20&top=13&bottom=9' },
+  { id: 'd-2-twenty-help', view: LAND, q: 'size=20&top=13&bottom=9&help=1' },
+  { id: 'd-3-twenty-portrait', view: PORT_VIEW, q: 'size=20&top=13&bottom=9' },
+  { id: 'd-4-ten-over-fourteen', view: LAND, q: 'size=20&top=10&bottom=14' },
+] : [
   { id: '1-ten-landscape', view: LAND, q: 'size=10&top=5&bottom=8' },
   { id: '2-ten-portrait', view: PORT_VIEW, q: 'size=10&top=5&bottom=8' },
   { id: '3-ten-help', view: LAND, q: 'size=10&top=5&bottom=8&help=1' },
@@ -72,7 +80,7 @@ async function waitForServer() {
       await ctx.close();
       fs.unlinkSync(sheetHtml);
     }
-    fs.writeFileSync(path.join(OUT, 'info.json'), JSON.stringify(info, null, 1));
+    fs.writeFileSync(path.join(OUT, SET_D ? 'info-d.json' : 'info.json'), JSON.stringify(info, null, 1));
     await browser.close();
   } finally {
     vite.kill();

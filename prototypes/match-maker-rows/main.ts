@@ -27,11 +27,11 @@ const KIND: Record<number, PictureKind> = { 5: 'five-frame', 10: 'ten-frame', 20
 const CAP: Record<number, number> = { 5: 640, 10: 1100, 20: 1100 };
 
 const LANES = `
-.proto-C .picture.compare svg { position: relative; z-index: 1; pointer-events: none; }
-.proto-C .picture.compare .choice { left: 8px; right: 8px; height: calc(50% - 8px - var(--band, 24px) / 2); background: #e8eef9; border-radius: 26px; }
-.proto-C .picture.compare .choice.top { top: 8px; border-radius: 26px; }
-.proto-C .picture.compare .choice.bottom { bottom: 8px; border-radius: 26px; }
-.proto-C .picture.compare .num-btn.choice:active { background: #d5dff2; }
+.lanes .picture.compare svg { position: relative; z-index: 1; pointer-events: none; }
+.lanes .picture.compare .choice { left: 8px; right: 8px; height: calc(50% - 8px - var(--band, 24px) / 2); background: #e8eef9; border-radius: 26px; }
+.lanes .picture.compare .choice.top { top: 8px; border-radius: 26px; }
+.lanes .picture.compare .choice.bottom { bottom: 8px; border-radius: 26px; }
+.lanes .picture.compare .num-btn.choice:active { background: #d5dff2; }
 `;
 
 const tick = () => new Promise((r) => setTimeout(r, 50));
@@ -50,6 +50,7 @@ async function run() {
   style.textContent = LANES;
   document.head.appendChild(style);
   document.body.classList.add(`proto-${v}`);
+  if (v === 'C' || v === 'D' || v === 'D2') document.body.classList.add('lanes');
 
   const now = Date.now();
   const storage = createMemoryStorage();
@@ -87,6 +88,18 @@ async function run() {
     // C: the white band between the lanes is a share of the strips' gap as drawn, so each lane still wraps its strip.
     const gapPx = (g.gap * svg.getBoundingClientRect().width) / g.width;
     panel.style.setProperty('--band', `${Math.max(12, gapPx * 0.45).toFixed(1)}px`);
+    // D, D2: the line at ten runs from the top lane's top edge to the bottom lane's bottom edge, 6 px inside each.
+    const ten = svg.querySelector<SVGLineElement>('[data-ten]');
+    if (ten) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const s = svg.getBoundingClientRect();
+      const perPx = g.width / s.width;
+      const topLane = panel.querySelector('.choice.top')!.getBoundingClientRect();
+      const bottomLane = panel.querySelector('.choice.bottom')!.getBoundingClientRect();
+      svg.style.overflow = 'visible';
+      ten.setAttribute('y1', String((topLane.top + 6 - s.top) * perPx));
+      ten.setAttribute('y2', String((bottomLane.bottom - 6 - s.top) * perPx));
+    }
   }
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const box = (e: Element | null) => {

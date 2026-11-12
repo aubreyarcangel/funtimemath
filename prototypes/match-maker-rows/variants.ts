@@ -10,6 +10,10 @@
  * - B: A, with one dashed line at five (and at ten, heavier, and fifteen in a strip of 20) running straight
  *   down through both strips and the gap between them, in place of A's dividers.
  * - C: A, drawn the same; the panel's two tap halves become visible lanes (styles in main.ts).
+ * - D: C, but in a strip of 20 the mark at ten is B's heavier dashed through-line (butt-ended, so its dashes
+ *   stay apart), running down through both strips, both lanes and the white band (main.ts stretches it to
+ *   the lanes' edges). Fives stay C's dividers. On strips of 5 and 10, D is C.
+ * - D2: D with that line solid.
  *
  * Boxes stay column over column; counters keep their colours and size (radius 0.36 of a box, as now);
  * nothing depends on which number is larger.
@@ -19,7 +23,7 @@ import { FRAME_LINE, ONES_COLOUR, TENS_COLOUR } from '../../src/pictures';
 import { board, counter, well } from '../../src/pictures/render';
 import { MATCH_LINE, RING_COLOUR } from '../../src/pictures/compare';
 
-export type Variant = 'A' | 'B' | 'C';
+export type Variant = 'A' | 'B' | 'C' | 'D' | 'D2';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CELL = 100;
@@ -69,13 +73,15 @@ export function renderVariant(doc: Document, variant: Variant, layout: CompareLa
   const marks = [5, 10, 15].filter((m) => m < n);
   /** A strip of 20 is drawn at about half the scale, so its marks are drawn heavier to stay visible. */
   const k = n === 20 ? 1.6 : 1;
+  /** D and D2: in a strip of 20 the ten is a line through everything, not a divider in each strip. */
+  const tenThrough = (variant === 'D' || variant === 'D2') && n === 20;
 
   const boards = el(doc, 'g', { 'data-boxes': '' });
   for (const { y } of rows) {
     boards.appendChild(board(doc, PAD_X, y, stripW, CELL));
     for (let i = 0; i < n; i++) boards.appendChild(well(doc, boxX(i), y, CELL));
     if (variant !== 'B') {
-      for (const m of marks) {
+      for (const m of marks.filter((m) => !(tenThrough && m === 10))) {
         const ten = m === 10;
         boards.appendChild(
           el(doc, 'line', {
@@ -102,6 +108,15 @@ export function renderVariant(doc: Document, variant: Variant, layout: CompareLa
         }),
       );
     }
+  }
+  if (tenThrough) {
+    through.appendChild(
+      el(doc, 'line', {
+        'data-ten': '', x1: markX(10), x2: markX(10), y1: rows[0]!.y - 12, y2: rows[1]!.y + CELL + 12,
+        stroke: FRAME_LINE, 'stroke-width': 7 * k,
+        'stroke-dasharray': variant === 'D2' ? 'none' : '16 9', 'stroke-linecap': 'butt',
+      }),
+    );
   }
 
   const centre = (i: number, y: number) => ({ x: boxX(i) + CELL / 2, y: y + CELL / 2 });

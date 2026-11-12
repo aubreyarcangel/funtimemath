@@ -145,7 +145,8 @@ describe('Flash frame: nothing in the page gives the quantity away while it is n
   // Every question of every pair, named by its quantity: each of these tests runs one question.
   const questions = pairs.flatMap(([name, a, b]): [string, QuestionSpec][] => [a, b].map((q) => [`${name}, ${total(q.fact)}`, q]));
   /** A wrong answer that is on the answer pad: one more than the quantity, or one fewer where one more is off the pad. */
-  const wrongFor = (q: QuestionSpec) => (total(q.fact) + 1 <= padFor(q, 0).max ? total(q.fact) + 1 : total(q.fact) - 1);
+  const padMax = (q: QuestionSpec) => { const pad = padFor(q, 0); return typeof pad === 'string' ? 99 : pad.max; };
+  const wrongFor = (q: QuestionSpec) => (total(q.fact) + 1 <= padMax(q) ? total(q.fact) + 1 : total(q.fact) - 1);
   const tapKey = (root: HTMLElement, value: number) => click(root.querySelector(`.num-btn[data-value="${value}"]`));
 
   it.each(questions)('%s: the picture keeps its place, kind and size before, during and after the flash', async (_, q) => {

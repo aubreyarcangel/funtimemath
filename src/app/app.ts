@@ -960,6 +960,7 @@ export function createApp(deps: AppDeps): void {
 export function offScreenArt(kind: OffScreenKind, fact: Fact): string {
   const icon = kind === 'fingers' ? '🖐️' : kind === 'cubes' ? '🧊' : '🗣️';
   if (fact.kind === 'teen') return `${icon} 10 + ${fact.ones}`;
+  if (fact.kind === 'quantity') return `${icon} ${fact.n - (fact.n % 10)} + ${fact.n % 10}`;
   if (fact.kind === 'see') return `${icon} ${fact.count} → ${fact.target}`;
   if (fact.kind === 'bond') return `${icon} ${fact.total} = ${fact.part} + ?`;
   if (fact.kind === 'join') return `${icon} ${fact.a} + ${fact.b} = ?`;

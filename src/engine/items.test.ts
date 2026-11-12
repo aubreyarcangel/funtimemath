@@ -19,7 +19,8 @@ function numbersIn(q: QuestionSpec): number[] {
 
 /**
  * The grade caps from docs/design.md §2, written out independently of the engine.
- * K: within 10; teens only as 10 + n up to 19.
+ * K: within 10; teens only as 10 + n up to 19; quantities from 21 to 99 seen as
+ * tens and ones (1 to 9 ones, never a multiple of ten; the ADR 0001 amendment).
  * Grade 1: within 20; plus next-ten and single-digit-across-the-next-ten within 100.
  */
 function violatesCap(q: QuestionSpec, grade: Grade): string | null {
@@ -27,6 +28,11 @@ function violatesCap(q: QuestionSpec, grade: Grade): string | null {
   if (nums.some((n) => !Number.isInteger(n) || n < 0)) return 'non-whole or negative number';
   const max = Math.max(...nums);
   const f = q.fact;
+  // A kindergarten skill, in either grade (grade 1 places them).
+  if (f.kind === 'quantity') {
+    if (f.n < 21 || f.n > 99 || f.n % 10 === 0) return 'quantity outside 21-99 or a multiple of ten';
+    return max <= f.n ? null : 'quantity item over its own number';
+  }
   if (grade === 'K') {
     if (f.kind === 'teen') {
       if (f.ones < 1 || f.ones > 9) return 'teen outside 11-19';
@@ -77,10 +83,10 @@ describe('grade caps', () => {
     }
   });
 
-  it('kindergarten skills never show a number over 10 except a teen as 10 and n', () => {
+  it('kindergarten skills never show a number over 10 except a teen as 10 and n, or a quantity seen as tens and ones', () => {
     for (const def of skillsForGrade('K')) {
       for (const fact of factsForSkill(def.id)) {
-        if (fact.kind === 'teen') continue;
+        if (fact.kind === 'teen' || fact.kind === 'quantity') continue;
         const q = generateQuestion(def.id, 'counters', () => 0, 3000, fact);
         expect(Math.max(...numbersIn(q))).toBeLessThanOrEqual(10);
       }

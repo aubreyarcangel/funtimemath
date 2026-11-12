@@ -9,7 +9,7 @@
 import { dayNumber } from './calendar';
 import { checkAnswersToday, isCheckDue } from './checks';
 import { DEFAULTS } from './config';
-import { SHORTEST_FLASH_INDEX, stageFlashes, stepFlash } from './flash';
+import { SHORTEST_FLASH_INDEX, shortestFlashIndex, stageFlashes, stepFlash } from './flash';
 import { factKey, factsForSkill, type AnswerKind } from './items';
 import { getSkill, needsHearing, stageAbove, stageBelow, type GameId, type SkillId, type Stage } from './skills';
 import {
@@ -103,7 +103,7 @@ function recordPractice(state: ChildState, answer: Answer, rec0: StageRecord, to
   // The speed stage only counts first tries given at the shortest flash.
   const counts = stage !== 'fast' || rec0.flashIndex === SHORTEST_FLASH_INDEX;
   let rec = remember(rec0, answer.responseMs);
-  if (stageFlashes(skill, stage)) rec = stepFlash(rec, firstTryCorrect);
+  if (stageFlashes(skill, stage)) rec = stepFlash(rec, firstTryCorrect, shortestFlashIndex(skill));
   if (counts) rec = { ...rec, window: [...rec.window, firstTryCorrect].slice(-DEFAULTS.windowSize) };
 
   let next = withStage(state, skill, stage, rec);
@@ -250,10 +250,11 @@ export function settlePlacement(
         stages[stage] = { ...gatePassedRecord(stages[stage]!, today), gatePassedDay: null };
       }
     }
-  } else {
-    const first = def.stages[0] as Stage;
-    stages[first] = { ...stages[first]!, status: 'practice' };
   }
+  // A failed placement opens nothing here. The skill stays locked, its placement failed, and
+  // refreshUnlocks below opens its first stage once its prerequisites are met: at once if they
+  // already are, otherwise later, in teaching order (engine.md, Interpretation 39). It acts
+  // only at the moment of failure; nothing re-locks on load.
   const next = withSkill(state, skill, {
     ...skillRec,
     stages,

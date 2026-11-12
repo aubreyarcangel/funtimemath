@@ -14,7 +14,7 @@ Bond builder is a view onto these skills of the shared **skill model** ([engine.
 | `k-split-to-10`: split totals 6 to 10 into two parts in several ways | K | **ten frame** | totals 6 to 10, parts 1 to total − 1 | counters, blank, numerals, missing |
 | `g1-pairs-to-10`: know all pairs for each total to 10, including the missing part | 1 | ten frame | totals 1 to 10, parts 0 to total | counters, blank, numerals, missing, fast |
 
-Bond builder opens for a kindergarten child once `k-see-to-5` passes its counters stage, with `k-join-to-5`. Each split skill opens once the join of its range passes its counters stage (`k-split-to-10` also needs `k-split-to-5`). A new grade 1 profile meets the four kindergarten skills here first, as unhelped placement sets at the counters stage.
+Bond builder opens for a kindergarten child once `k-see-to-5` passes its counters stage, with `k-join-to-5`. Each split skill opens once the join of its range passes its counters stage (`k-split-to-10` also needs `k-split-to-5`). A new grade 1 profile meets the four kindergarten skills here first, as unhelped placement sets at the counters stage. A skill whose placement fails opens at counters only once its prerequisites are met, as for a kindergarten child; until then it stays locked ([engine.md](../engine.md), Interpretation 39). So a grade 1 child who fails `k-see-to-5` and every Bond builder placement finds Bond builder gone from the hub until `k-see-to-5` passes counters.
 
 ## Two parts to the total (the joins)
 
@@ -72,7 +72,7 @@ Rule numbers are from [rules.md](rules.md); the source codes (KE, PD, SC, BW, DT
 Deliberate differences, **owner agreed, 2026-11-11**:
 
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts, the cover lifts, and nothing asks them to say whether they were right.
-- **17 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+- **19 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
 
 Differences not yet agreed (judgement, for the owner):
 

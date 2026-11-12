@@ -32,7 +32,7 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
 
   it('has a roster of 12 mastery creatures, fewer than the skills: repeats are accepted until the restyle (owner decision, 2026-11-11)', () => {
     expect(theme.masteryCreatures.length).toBeGreaterThanOrEqual(12);
-    expect(SKILLS.length).toBe(17);
+    expect(SKILLS.length).toBe(19);
   });
 
   it('every skill mastered earns a creature, kept for good; past the roster\'s end a creature may repeat, and a repeat is still awarded and kept', () => {
@@ -51,7 +51,7 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
     }
     expect(collection.mastery).toHaveLength(SKILLS.length);
     expect(new Set(collection.mastery.map((m) => m.skill)).size).toBe(SKILLS.length);
-    // With 17 skills and 12 creatures, the last five repeat the first five, and every one is kept.
+    // With 19 skills and 12 creatures, the last seven repeat the first seven, and every one is kept.
     const repeats = collection.mastery.slice(roster.mastery.length).map((m) => m.creatureId);
     expect(repeats).toEqual(roster.mastery.slice(0, SKILLS.length - roster.mastery.length));
     // Mastering a skill again earns nothing more and takes nothing away.

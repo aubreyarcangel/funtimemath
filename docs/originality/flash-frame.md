@@ -4,7 +4,7 @@ Game: a frame of counters flashes, then hides; the child says how many, then how
 
 The page records two things. **(a) What ours follows of his, and how closely**, in what it teaches and how it plays. Following him is a good thing. **(b) That four things are not reproduced**: his names and titles, his artwork and characters, his written text and worksheet pages copied as they are, and the look of his screens. Each is checked against the page or screenshot named.
 
-What ours shows: a five frame (one row of five wells) or a ten frame (two rows of five), with solid teal counters filling the top row first, on a white panel; two ten frames side by side for teens and 11 to 19; a row of number keys under it; after a right answer an equation strip ("7 + 3 = 10") with the character. The missing stage is a single equation with an empty box. (Code: `src/pictures/layout.ts`, `src/pictures/render.ts`.)
+What ours shows: a five frame (one row of five wells) or a ten frame (two rows of five), with solid teal counters filling the top row first, on a white panel; two ten frames side by side for teens and 11 to 19; ten ten frames in two rows of five for kindergarten quantities past 20 (section below); a row of number keys under it (the tens and ones pad past 20); after a right answer an equation strip ("7 + 3 = 10") with the character. The missing stage is a single equation with an empty box. (Code: `src/pictures/layout.ts`, `src/pictures/render.ts`.)
 
 ## (a) What ours follows
 
@@ -96,6 +96,19 @@ The owner shared four screenshots of this mode: `reference/greg-tang/online-game
 | Look | Two halves: a blue side with the ten frame on a white square, a grey side with ten blue pins in a triangle under a row of lines | One white panel with the frame across the child's world, a row of number keys along the bottom | not reproduced. If answer keys are ever laid out as a triangle of pins, that is his look; the play is allowed, the triangle is not reproduced |
 
 This is the closest of his online games to Flash frame, because the question is the same one. Ours follows the question and is drawn in our own world.
+
+## Quantities to 100 (checked 2026-11-11, issue #13)
+
+Two kindergarten skills: ten ten frames flash with 21 to 99, the child says how many on the tens and ones pad; then the blank, numerals (30 + 7) and missing (30 + ☐ = 37) stages as the teens have them. Code: `src/pictures/frames-to-100.ts`, `src/pictures/frames-to-100-render.ts`, `src/games/flash-frame/`. His side is known only from `transcripts/PD_K-2_Intervention_and_Enrichment_AM_transcript.md` (auto-captions, garbled in places), where he describes his subitizing tool's range setting and flashes 63 and 82 for adults.
+
+| | His, as the transcript describes it | Ours | Verdict |
+| --- | --- | --- | --- |
+| Follows: what the child does | A picture flashed for a time he sets (1 second by the end of kindergarten); his tool's range setting 20 to 50, later 50 to 100 (no grade named, circles in that passage); ten frames in the 63 and 82 flashes shown to adults; "how many", then "how many more" to the next ten; the picture stays up the third time | Ten ten frames flashed (3 s down to 1 s), 21 to 50 then 51 to 100, in kindergarten; "How many?"; the picture comes back and stays after a wrong first try | **follows** (the method, with judgement on the grade and the picture); "how many more" past 20 is not decided by the owner and not built |
+| Name | "subitize", "quick images", his tool's levels ("C") | "Flash frame"; the skills are titled by what they teach | not reproduced |
+| Artwork and characters | Not seen; he says he picks circles | Our round counters in our two colours, our world and character | not reproduced (cannot compare with a screen nobody has seen) |
+| Written text | Not seen | Our own lines, written fresh: "Picture 30 and 7. What number is that?", "30 and 7 make 37." | not reproduced |
+| Look | Not seen: how his frames are arranged is not in the material | Ten full-size frames in two rows of five on our white panel, top row of frames first, the empty frames in view | cannot tell from this material (would be settled by seeing his tool's screen); the arrangement is our judgement, chosen by the owner from our own mock-ups |
+| Shared | Ten frames, full rows read at a glance, tens in one colour and ones in another | The same | the standard tools, and his teaching rules (R38 to R40, R45, R46) |
 
 ## What this page could not check
 

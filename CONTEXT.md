@@ -12,7 +12,7 @@ One child's identity on the shared iPad: a nickname, an avatar, a grade, and tha
 _Avoid_: Account, user, player level
 
 **Grade cap**:
-The hard limit on number range for a profile's grade, set by an adult. Kindergarten is within 10, plus teens as "10 and n". Grade 1 is within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
+The hard limit on number range for a profile's grade, set by an adult. Kindergarten is within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 (never a multiple of ten) on ten frames as tens and ones. Grade 1 is within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
 _Avoid_: Level limit, difficulty setting
 
 **Adult view**:
@@ -34,7 +34,7 @@ How much support a skill is shown with. In order: counters shown, blank frame (v
 _Avoid_: Level, rung, tier
 
 **Speed stage**:
-An extra "fast" stage that applies only within 5 for kindergarten and within 10 for grade 1. Teens (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
+An extra "fast" stage that applies only within 5 for kindergarten and within 10 for grade 1. Teens and quantities past 20 (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
 _Avoid_: Timed mode, race
 
 **First try**:

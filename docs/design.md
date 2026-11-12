@@ -30,7 +30,7 @@ The owner's central goal: children gain more mastery without levelling up too fa
 
 ### Grade caps
 
-- Kindergarten: within 10, plus teens as "10 and n".
+- Kindergarten: within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 at a glance on ten frames, as tens and ones, never a multiple of ten (widened 2026-11-11 by the [ADR 0001](adr/0001-grade-caps-and-depth-stages.md) amendment, when that skill was built: he subitizes to 100 in kindergarten, rules R95). Kindergarten adds and subtracts only within 10.
 - Grade 1: within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
 - An adult sets each profile's grade. Promotion to the next grade is an adult action, never automatic.
 - A grade 1 child starts with a short check of the kindergarten skills.
@@ -39,7 +39,7 @@ The owner's central goal: children gain more mastery without levelling up too fa
 
 Each skill moves through **stages**: counters shown, then blank frame (visualise), then numerals only, then missing part.
 
-The **speed stage** applies only within 5 for kindergarten and within 10 for grade 1. This matches CCSS K.OA.5 and 1.OA.6; "from memory" is an end-of-grade-2 goal (2.OA.2). Teens (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
+The **speed stage** applies only within 5 for kindergarten and within 10 for grade 1. This matches CCSS K.OA.5 and 1.OA.6; "from memory" is an end-of-grade-2 goal (2.OA.2). Teens and quantities past 20 (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
 
 Equal-groups seeing ("two groups of four") appears as an alternative way of seeing inside skills, with no multiplication notation. It is not a tracked skill.
 
@@ -65,10 +65,11 @@ There is one **skill model** per child across all games; games are views onto th
 3. Say how many more make 10.
 4. Split totals to 5, then to 10, into two parts in several ways (speed stage only within 5).
 5. See teen numbers as "10 and n".
+6. See quantities from 21 to 50, then from 51 to 100, at a glance on ten frames, as tens and ones (owner decision, 2026-11-11). Their flash steps down to 1 second, not shorter (his 1 second by the end of kindergarten, rules R95, R116).
 
 ### Skill map: grade 1 (Sparkle)
 
-1. Short check of the five kindergarten skills.
+1. Short check of the six kindergarten skills.
 2. Know all pairs for each total to 10, including the missing part (speed stage within 10).
 3. See numbers to 20 on two ten frames, and say how many more make 20.
 4. Add across 10 by making ten (8 + 6 becomes 10 + 4), splitting the second number first. "Split either number" is a later, deeper stage.
@@ -92,7 +93,7 @@ There is one **skill model** per child across all games; games are views onto th
 - Answers are taps and drags only; no typing.
 - Counters move in groups: one tap places a whole five, drags move chunks, never one at a time.
 - The maths action is the game action: no mazes, walking, steering or timers wrapped around it, and no animation plays on top of a question.
-- Flash timing: the picture's display time shrinks from about 3 seconds toward 0.5 seconds as accuracy holds. The answer itself is never timed. An untimed "show it again" turns a miss into a self-check.
+- Flash timing: the picture's display time shrinks from about 3 seconds toward 0.5 seconds (1 second for kindergarten quantities past 20) as accuracy holds. The answer itself is never timed. An untimed "show it again" turns a miss into a self-check.
 
 ### Wrong answers and slips
 
@@ -167,7 +168,7 @@ Most of the numbers here are design judgement, not research findings. What was a
 - The 9-of-10 threshold.
 - The 1, 3 and 7 day gaps.
 - Any session length or daily cap.
-- Flash exposure durations. His material gives only two numbers: 1 second and half a second, with teen numbers, by the end of kindergarten, and not half a second at the start of the year ([rules](teaching/rules.md) R116). The teacher sets the time (R115). Our 3-second start and the steps between are ours (R118, judgement).
+- Flash exposure durations. His material gives only two numbers: 1 second and half a second, with teen numbers, by the end of kindergarten, and not half a second at the start of the year ([rules](teaching/rules.md) R116). The teacher sets the time (R115). Our 3-second start and the steps between are ours (R118, judgement). For quantities to 100 he gives 1 second by the end of kindergarten (R95), so those stop at 1 second.
 - Predict-then-check at ages 5 to 7. Explain-prompts are shown to help from about age 8, and younger children's explanations are often empty. The Flash prototype is meant to test this.
 - Harm or benefit of timing at this age. The research is contested.
 

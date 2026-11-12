@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill, type Fact, type PlanStep, type QuestionSpec, type SkillId, type Stage } from '../engine';
 import { startSession, step, type RunnerState } from '../session';
-import { LINES, allSampleUtterances, utteranceText } from '../voice';
+import { LINES, allSampleUtterances, offScreenKinds, utteranceText } from '../voice';
 import { gameModule } from './registry';
 
 /** Phrasings to avoid, each with the rule that says so. */
@@ -178,6 +178,25 @@ describe('his forms, for sample facts of every skill and stage', () => {
     expect(said('k-teens', 'numerals', teen)).toContain('A 10 and a 4. What number is that?');
     expect(said('k-teens', 'missing', teen)).toContain(BOND(14, 10));
     expect(said('k-teens', 'missing', teen, [3, 3])).toContain("It's 4. A 10 and a 4 is called 14.");
+  });
+
+  it('Flash frame quantities to 100: "How many?" after the flash, "Picture 30 and 7. What number is that?", the missing part as a bond, "30 and 7 make 37." (expanded form; "is called" is for teens only, R5)', () => {
+    const f = { kind: 'quantity', n: 37 } as const;
+    expect(said('k-see-21-to-50', 'counters', f)).toBe('Look! How many? 30 and 7 make 37.');
+    expect(said('k-see-21-to-50', 'counters', f, [36, 36])).toBe("Look! How many? Let's look together. What number is that? It's 37. 30 and 7 make 37.");
+    expect(said('k-see-21-to-50', 'blank', f)).toBe('Picture 30 and 7. What number is that? 30 and 7 make 37.');
+    expect(said('k-see-21-to-50', 'numerals', f)).toBe('30 and 7. What number is that? 30 and 7 make 37.');
+    expect(said('k-see-21-to-50', 'missing', f)).toBe(`${BOND(37, 30)} 30 and 7 make 37.`);
+    expect(said('k-see-21-to-50', 'missing', f, [6, 6])).toContain(`Let's look together. ${BOND(37, 30)}`);
+    expect(said('k-see-51-to-100', 'blank', { kind: 'quantity', n: 84 })).toBe('Picture 80 and 4. What number is that? 80 and 4 make 84.');
+    const all = factsForSkill('k-see-51-to-100').flatMap((x) => getSkillStages('k-see-51-to-100').flatMap((st) => walks(question('k-see-51-to-100', st, x)))).join(' ');
+    expect(all).not.toMatch(/is called|How many more/);
+    expect(utteranceText(LINES.offScreen('cubes', f))).toBe('Build 30 and 7 with real cubes! What number is that?');
+    // No fingers prompt: 37 does not fit on a child's ten fingers (his "show me with your fingers" for 63 was to adults).
+    expect(offScreenKinds(f)).toEqual(['cubes', 'grown-up']);
+    expect(() => LINES.offScreen('fingers', f)).toThrow();
+    expect(offScreenKinds({ kind: 'teen', ones: 4 })).toEqual(['fingers', 'cubes', 'grown-up']);
+    expect(utteranceText(LINES.offScreen('grown-up', f))).toBe('Tell a grown-up. 30 and 7. What number is that?');
   });
 
   it('Bond builder: every stage asks "The total is 5. One part is 2. What\'s the other part?" (R6, R8)', () => {

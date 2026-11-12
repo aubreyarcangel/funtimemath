@@ -22,6 +22,8 @@ describe('adult summary', () => {
       'k-join-to-10',
       'k-split-to-10',
       'k-teens',
+      'k-see-21-to-50',
+      'k-see-51-to-100',
     ]);
     expect(sum.skills.every((s) => s.rating === 'untouched')).toBe(true);
   });

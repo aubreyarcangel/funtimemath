@@ -24,7 +24,8 @@ function childEvent(play: Play, rng: Rng, now: number, accuracy: number, fix: nu
       const right = q.expected[phase.part]!;
       const pad = play.game === 'bond-builder' ? bond.padFor(q) : padFor(q, phase.part);
       if (rng() < (phase.helped ? fix : accuracy)) return { type: 'tap', value: right, now };
-      const wrong = right === pad.max ? right - 1 : right + 1;
+      const max = typeof pad === 'string' ? 99 : pad.max; // the tens and ones pad goes to 99
+      const wrong = right === max ? right - 1 : right + 1;
       return { type: 'tap', value: wrong, now };
     }
     default:
@@ -115,7 +116,7 @@ describe('Flash frame can present every question the engine plans for it', () =>
         mastered += play.events.filter((e) => e.type === 'skillMastered').length;
         child = play.child;
       }
-      expect([...seen.frames].sort()).toEqual(['five-frame', 'null', 'ten-frame', 'two-ten-frames']);
+      expect([...seen.frames].sort()).toEqual(['five-frame', 'frames-to-100', 'null', 'ten-frame', 'two-ten-frames']);
       expect([...seen.stages].sort()).toEqual(['blank', 'counters', 'fast', 'missing', 'numerals']);
       expect([...seen.parts].sort()).toEqual([1, 2]);
       expect(seen.kinds.has('practice') && seen.kinds.has('check')).toBe(true);

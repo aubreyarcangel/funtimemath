@@ -18,7 +18,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 4. **Our missing-part wording is the phrasing he says to avoid.** He prefers "total six, one part five, what's the other part?" to "five plus what equals six". We said "8 and what make 14?" and "How many and 8 make 14?", and never said "part" or "total" aloud. **Fixed in round 1** (commit 89f5814): every missing part is "The total is 14. One part is 8. What's the other part?", with the total and the parts labelled on screen (R55). "Number bond" is still not said aloud.
 5. **Bond builder never asks two parts for the total, and starts with the missing part.** His order puts two parts to the total first (inferred from "result unknown first" and a K worksheet, R105). **Fixed in round 1** (commit b134f83): a join skill in each range comes before the split skill.
 
-**Things he teaches in K-1 that we don't have.** Comparing two quantities side by side (more, fewer, how many more). Counting sequences and one more or less. "Shift a ten" with number bonds (43 as 40 and 3, then 30 and 13), which is regrouping and not his "Shift left" lessons (section 6). Subtraction within 100 (25 − 6, 84 − 9). Subitizing past 20. Equal groups beyond one celebration line. Word problems (already our planned strand). Real cubes before the screen.
+**Things he teaches in K-1 that we don't have.** Comparing two quantities side by side (more, fewer, how many more). Counting sequences and one more or less. "Shift a ten" with number bonds (43 as 40 and 3, then 30 and 13), which is regrouping and not his "Shift left" lessons (section 6). Subtraction within 100 (25 − 6, 84 − 9). Equal groups beyond one celebration line. Word problems (already our planned strand). Real cubes before the screen.
 
 **He is silent on:** delayed checks, covers, the voice gate, rewards, the hub, play breaks, tap pads, and our 3-second starting flash (he gives only 1 s and 0.5 s for teens by the end of kindergarten, and says half a second is not for the start of the year).
 
@@ -34,7 +34,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | Anchor at 5 then 10 | Everything at five first, then ten (BW, KE; SC "we anchor it five") | Skills run to 5, then 6 to 10, then more to 10 | Matches |
 | "How many" with "how many more" | Starting with the total alone is fine; "you really should be getting to both" (PD) | Every "see" question asks both | Matches the aim |
 | Wording | "What goes with eight?", "Add how many to make 10?", "how many more makes 10" | "How many more make 10?"; "What goes with 8 to make 10?" (was "8 needs how many to make 10?", changed in round 1) | Matches |
-| Flashing | One of a few tools he'd have every class use daily; teacher sets the display time; 1 s and 0.5 s with teens by end of K; K subitizes to 100 over the year (PD, KE) | Display 3 s down to 0.5 s by accuracy; answers never timed; K capped at teens | Matches on principle. Differs on the 3 s start and the range. Our design doc says durations "rest on his practice", which overstates it |
+| Flashing | One of a few tools he'd have every class use daily; teacher sets the display time; 1 s and 0.5 s with teens by end of K; K subitizes to 100 over the year (PD, KE) | Display 3 s down to 0.5 s by accuracy (to 1 s for quantities past 20); answers never timed; K sees quantities to 100 (issue #13, below) | Matches on principle. Partly matches on the range since issue #13 (section 6b). Differs on the 3 s start. Our design doc says durations "rest on his practice", which overstates it |
 | Counting | Fine at the start, then think in groups; counting "10, 11, 12" for 10 and 2 misses the K standard | Structured frames, short flash | Matches |
 | Comparing | "You only build number sense by comparing"; keep 8 and 9 up together (KE, BW) | One quantity at a time | Differs; an omission |
 
@@ -97,9 +97,24 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 
 **Two things called "shift".** He uses the word for two skills. "Shift left" (section 4) is the make-ten within 20, which adding across 10 builds. Shift a ten (above) is regrouping within 100, which nothing builds. That these are two separate skills, linked only by his use of the word "shift", is an inference: he uses the word broadly (PD: "Shifting. So shifting is everything"), and the rule book gives no statement of his that separates them. Reading "Shift left" as the make-ten is also an inference, from what he says while demonstrating. No screens of those lessons have been supplied (rules Q24).
 
+## 6b. Quantities to 100 in kindergarten (issue #13)
+
+Source: one transcript, PD. Its captions are **auto-generated** and garbled in places; the quotes are the captions' words. The ranges come from a custom range setting in his subitizing tool ("where at the C level, what do you notice is the range of numbers 20 to 50? Say it was later in the year ... would've set it to 50 to a hundred"); that passage names no grade, and in it he picks circles, not ten frames. The ten frames and the full top row come from flashes of 63 and 82 shown to the adults in the room. The 82 flash, and "did you know the top row was full?" said of it, come after "It is now later in the year first grade I'd say, can you write me an equation?", so that flash is framed as grade 1 later in the year, not kindergarten. Kindergarten rests on two other passages: "we subitize in K up to 100" and "if that feels like a stretch for K to subitize up to 100 in one second ... you can certainly do it by the end of K". In the same transcript he lists subitizing lessons and says "This is all in grade one and we subitize starting in K." It leaves unclear which grade's lessons hold the 20 to 50 and 50 to 100 ranges, and whether the range setting he shows is a kindergarten one. Details and each stage's support: [the teaching page](../teaching/flash-frame.md#quantities-to-100-issue-13).
+
+| Item | His design (PD) | What we do | Verdict |
+| --- | --- | --- | --- |
+| Range and order | His tool's range setting: "the range of numbers 20 to 50", "later in the year ... 50 to a hundred" (grade not stated); separately, "we subitize in K up to 100", "gradually" | `k-see-21-to-50`, then `k-see-51-to-100`, in kindergarten | Partly matches: the ranges are taken from his tool's setting, whose grade is not stated; placing them in kindergarten is our reading of his kindergarten statements (judgement) |
+| Which numbers | His examples are 63 and 82; he says nothing about multiples of ten | 21 to 49 and 51 to 99, never a multiple of ten | Our judgement |
+| Picture | Ten frames in the 63 and 82 flashes shown to adults, the 82 one framed "later in the year first grade I'd say": "did you know the top row was full?" (80); "if all of them were full" (100). In the range-setting passage he picks circles | Ten ten frames, top row of frames first, empty frames in view; tens colour and ones colour | Partly matches: ten frames from his adult demonstration; his range setting used circles |
+| Arrangement | Not shown anywhere in the reference | Two rows of five frames | Our judgement (owner chose the mock-up) |
+| Display time | "subitize up to 100 in one second", by the end of K | 3 s, 2 s, 1.5 s, then 1 s, never shorter | Matches on the 1 s; the start and the steps are our judgement |
+| Questions | "How many you got?", then "how many more do you need to make? 70?" (as the captions have it) | "How many?" only | Matches on the first; the second is not decided by the owner and is left out |
+| Answer | Expanded form ("Is this teaching expanded form?"), fingers | The tens and ones pad | Matches in thinking |
+| Blank, numerals, missing stages | Not in the material (he writes an equation for what was seen, for grade 1) | As the teens skill does them | Our judgement, from our own teens skill |
+
 ## 7. Sequence
 
-- **Kindergarten**: within 5 and 10, all ways to make 10, teens by the end of the year. We match on those. He also subitizes to 100, compares and counts; we don't.
+- **Kindergarten**: within 5 and 10, all ways to make 10, teens by the end of the year, subitizing to 100. We match on those (subitizing to 100 since issue #13). He also compares and counts; we don't.
 - **Grade 1**: add to 20 with make-ten, subtract across 10, then add and subtract within 100. We match except for subtraction within 100, shift a ten (regrouping) and word problems.
 - **Catching up**: a child behind in kindergarten stays behind. Our grade 1 child starts with a kindergarten placement check, which fits.
 
@@ -151,7 +166,7 @@ Layout cautions, for the originality rule, not as goals:
 | 9 | Introduce "part", "total" and "number bond" aloud | Small to medium | No. **Done for "part" and "total"** (89f5814); "number bond" is not said |
 | 10 | Add total-first equations (14 = 8 + 6) | Small | No |
 | 11 | Subtraction within 100 (R81) and shift a ten, the regrouping of section 6 (R85, R86) | Large | Yes: ADR 0001 caps grade 1 at adding within 100 |
-| 12 | Subitize past 20 in kindergarten | Medium | Yes: ADR 0001 caps kindergarten |
+| 12 | Subitize past 20 in kindergarten | Medium | Was yes; the ADR 0001 amendment widened the kindergarten cap. **Done** (issue #13, branch `feat/13-quantities-to-100`) |
 | 13 | Correct the design doc's claim that flash durations "rest on his practice" | Small | No. **Done** (c67c87b) |
 | 14 | If screens of his "Shift left" lessons are supplied (none are, rules Q24), the owner looks at them to settle the two-frame orientation. The lessons themselves need no change: adding across 10 builds their make-ten (section 4) | Small | No |
 

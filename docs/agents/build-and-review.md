@@ -4,7 +4,8 @@ A **builder** makes the change a ticket asks for, on a feature branch. A **revie
 
 ## Both
 
-- Check out the branch detached: `git checkout --detach origin/<branch>`. Another worktree may hold the branch name, and git refuses to check out a branch that another worktree holds.
+- Work only in your own worktree, however short the round, and leave the primary checkout alone. Others share it, and a command run there (the `code-review` skill checks out) moves it under them.
+- In your worktree, check out the branch detached: `git checkout --detach origin/<branch>`. Another worktree may hold the branch name, and git refuses to check out a branch that another worktree holds.
 
 ## Builders
 

@@ -483,6 +483,8 @@ function presentFives(state: RunnerState, q: QuestionSpec, f: AddFact): Presenta
   const { left } = layout;
   const sum = a + b;
   const s = q.stage;
+  /** The answer said for each part (`answersSaid`). */
+  const said = answersSaid(q, f);
   const picture = (st: FiveAndFiveState): Picture => ({ kind: 'five-and-five', layout, state: st });
   const before = picture({ kind: 'before', bottom: false });
   const made = picture({ kind: 'made' });
@@ -529,10 +531,10 @@ function presentFives(state: RunnerState, q: QuestionSpec, f: AddFact): Presenta
     }
     case 'showAnswer': {
       const prompt: Utterance = bottomRows(phase.part)
-        ? [LINES.itIs(answersSaid(q, f)[phase.part]!), LINES.makes(a - 5, b - 5, left)]
+        ? [LINES.itIs(said[phase.part]!), LINES.makes(a - 5, b - 5, left)]
         : s === 'missing'
-          ? [LINES.itIs(answersSaid(q, f)[phase.part]!), LINES.makes(a, b, sum)]
-          : [LINES.itIs(answersSaid(q, f)[phase.part]!), LINES.tenIsCalled(left)];
+          ? [LINES.itIs(said[phase.part]!), LINES.makes(a, b, sum)]
+          : [LINES.itIs(said[phase.part]!), LINES.tenIsCalled(left)];
       return { ...asked(phase.part), picture: model(phase.part), work: bottomRows(phase.part) ? null : work(null), prompt };
     }
     case 'celebrate':
@@ -568,6 +570,8 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
   const [filled, broken] = way === 'first' ? [b, a] : [a, b];
   const sum = a + b;
   const s = q.stage;
+  /** The answer said for each part (`answersSaid`). */
+  const said = answersSaid(q, f);
   const picture = (state: MakeTenState): Picture => ({ kind: 'make-ten', layout, state });
   const before = picture({ kind: 'before', more: false });
   const made = picture({ kind: 'made' });
@@ -626,10 +630,10 @@ function presentAdd(state: RunnerState, q: QuestionSpec, f: AddFact): Presentati
     }
     case 'showAnswer': {
       const prompt: Utterance = fillsTen(phase.part)
-        ? [LINES.itIs(answersSaid(q, f)[phase.part]!), LINES.makes(filled, toTen, nextTen)]
+        ? [LINES.itIs(said[phase.part]!), LINES.makes(filled, toTen, nextTen)]
         : s === 'missing'
-          ? [LINES.itIs(answersSaid(q, f)[phase.part]!), LINES.makes(a, b, sum)]
-          : [LINES.itIs(answersSaid(q, f)[phase.part]!), teen ? LINES.tenIsCalled(rest) : LINES.makes(nextTen, rest, sum)];
+          ? [LINES.itIs(said[phase.part]!), LINES.makes(a, b, sum)]
+          : [LINES.itIs(said[phase.part]!), teen ? LINES.tenIsCalled(rest) : LINES.makes(nextTen, rest, sum)];
       return { ...asked(phase.part), picture: model(phase.part), work: fillsTen(phase.part) ? null : work(null), prompt };
     }
     case 'celebrate':
@@ -659,6 +663,8 @@ function presentNextTen(state: RunnerState, q: QuestionSpec, f: NextTenFact): Pr
   const target = nextTenOf(n);
   const more = target - n;
   const s = q.stage;
+  /** The answer said for each part (`answersSaid`). */
+  const said = answersSaid(q, f);
   const tens = (layout: TensAndOnesLayout, counters: 'shown' | 'hidden' = 'shown'): Picture => ({ kind: 'tens-and-ones', layout, counters });
   /** As asked: 65 as tens and ones, or (blank) the empty working frame alone. */
   const own: Picture | null = s === 'counters' ? tens(layoutTensAndOnes(n)) : s === 'blank' ? tens(layoutTensAndOnes(n), 'hidden') : null;
@@ -686,7 +692,7 @@ function presentNextTen(state: RunnerState, q: QuestionSpec, f: NextTenFact): Pr
       if (!phase.helped) return { ...asked, prompt: ask, pad: SMALL_PAD };
       return { ...asked, picture: model, prompt: [LINES.lookAtEmptyBoxes(), LINES.howManyMore(target)], pad: SMALL_PAD };
     case 'showAnswer':
-      return { ...asked, picture: model, prompt: [LINES.itIs(answersSaid(q, f)[0]!), LINES.makes(n, more, target)] };
+      return { ...asked, picture: model, prompt: [LINES.itIs(said[0]!), LINES.makes(n, more, target)] };
     case 'celebrate':
       // The working frame filled: 65 and 5 make 70.
       return { ...EMPTY, picture: tens(layoutTensAndOnes(n, more, true)), prompt: [LINES.makes(n, more, target)], celebration: [num(n), plus, num(more), eq, num(target)] };
@@ -850,6 +856,8 @@ function presentShift(state: RunnerState, q: QuestionSpec, f: ShiftFact): Presen
   const tens = n - ones;
   const s = q.stage;
   const parts = shiftParts(n);
+  /** The answer said for each part (`answersSaid`). */
+  const said = answersSaid(q, f);
   const layout = layoutShiftTen(n);
   const picture = (st: ShiftTenState, counters: 'shown' | 'hidden' = 'shown'): Picture => ({ kind: 'shift-ten', layout, state: st, counters });
   const before = picture({ kind: 'before' });
@@ -910,7 +918,7 @@ function presentShift(state: RunnerState, q: QuestionSpec, f: ShiftFact): Presen
   const shown = (part: number): Utterance => {
     const p = parts[part]!;
     const v = values[p.step];
-    const it = LINES.itIs(answersSaid(q, f)[part]!);
+    const it = LINES.itIs(said[part]!);
     return p.role === 'tens' ? [it] : [it, LINES.isAnd(n, v.tens, v.ones)];
   };
   const phase = state.phase;

@@ -169,6 +169,10 @@ describe('a child’s state at a named point', () => {
     expect(() => masteryCreatureAwarded(rex, 'k-see-to-5')).toThrow(/k-see-to-5 is not mastered/);
     const allButSpeed = stagesAt(rex, 'k-see-to-5', SETTLED, NOW, ['counters', 'blank', 'numerals', 'missing']);
     expect(() => masteryCreatureAwarded(allButSpeed, 'k-see-to-5')).toThrow(/k-see-to-5 is not mastered.*\bfast\b/);
+    // Not locked either: a speed stage in practice, or waiting for its last check, is still refused.
+    expect(() => masteryCreatureAwarded(stagesAt(allButSpeed, 'k-see-to-5', { kind: 'open' }, NOW, ['fast']), 'k-see-to-5')).toThrow(/k-see-to-5 is not mastered.*\bfast\b/);
+    const lastCheckWaiting = stagesAt(allButSpeed, 'k-see-to-5', { kind: 'checking', gateDaysAgo: 7, checksPassed: 2, lastCheckDaysAgo: 3, flashIndex: 4 }, NOW, ['fast']);
+    expect(() => masteryCreatureAwarded(lastCheckWaiting, 'k-see-to-5')).toThrow(/k-see-to-5 is not mastered.*\bfast\b/);
     expect(masteryCreatureAwarded(stagesAt(allButSpeed, 'k-see-to-5', SETTLED, NOW, ['fast']), 'k-see-to-5').skills['k-see-to-5']!.masteryAwarded).toBe(true);
   });
 

@@ -1,10 +1,10 @@
 // The identical-pages walk's pure parts (tools/walk/lib.js): which walks there are, how each is answered,
 // and how two records are compared and reported. No page is drawn here.
 import { describe, expect, it } from 'vitest';
-import { SKILLS, buildQuestion, createChildState, factsForSkill, planSession, seededRng } from '../../src/engine';
-import { at, passAllGates } from '../../src/engine/test-helpers';
+import { SKILLS, buildQuestion, factsForSkill } from '../../src/engine';
 import { startSession, step } from '../../src/session';
-import { KINDS, META, diffRecords, excerpt, nextEvent, parseArgs, planWalks, report, stateName, thrownReport, thrownWalks, walkId } from './lib.js';
+import { questionStep } from '../../src/test-support';
+import { diffRecords, excerpt, nextEvent, parseArgs, planWalks, report, stateName, stepRuleFor, thrownReport, thrownWalks, walkId } from './lib.js';
 
 const catalogue = [
   { skill: 'a-one', game: 'g1', stages: ['counters', 'numerals'], facts: [{ kind: 'see', count: 1 }, { kind: 'see', count: 2 }] },
@@ -44,26 +44,24 @@ describe('the walks planned', () => {
   });
 });
 
-describe('the meta of each kind walked', () => {
-  it('is the meta the engine’s planner gives a practice question and a delayed check', () => {
-    // Two checks of k-see-to-5 are due the next day; the session around them is practice.
-    const s = passAllGates(createChildState('rex'), 'k-see-to-5', ['counters', 'blank'], at(2026, 11, 2));
-    const planned = new Map();
-    for (let seed = 0; seed < 20; seed++) {
-      for (const st of planSession(s, 'flash-frame', at(2026, 11, 3), seededRng(seed)).steps) {
-        if (st.type === 'question' && st.meta.droppedFrom === null) planned.set(st.meta.kind, st.meta);
-      }
-    }
-    for (const kind of KINDS) expect(META[kind], kind).toEqual(planned.get(kind));
+describe('the plan-step rule a tree is walked by', () => {
+  const own = () => 'own';
+  const branch = () => 'branch';
+  it('its own test kit’s, so a change to the planner’s rule shows as a difference', () => {
+    expect(stepRuleFor(own, branch)).toBe(own);
+    expect(stepRuleFor(own, null)).toBe(own);
+  });
+  it('this checkout’s, for a tree from before the kit; an error when neither has one', () => {
+    expect(stepRuleFor(null, branch)).toBe(branch);
+    expect(() => stepRuleFor(null, null)).toThrow(/no test kit/);
   });
 });
 
 describe('the answer paths through the real runner', () => {
   const T0 = 1000;
-  const meta = (kind) => ({ kind, hints: kind === 'practice', scored: true, droppedFrom: null });
   /** The names of the states a walk passes, and the taps it gives. */
   function drive(question, kind, path) {
-    let s = startSession({ game: 'match-maker', steps: [{ type: 'question', question, meta: meta(kind) }] }, T0);
+    let s = startSession({ game: 'match-maker', steps: [questionStep(question, kind)] }, T0);
     const names = [stateName(s.phase)];
     const taps = [];
     for (let e = nextEvent(s.phase, question.expected, path, T0); e; e = nextEvent(s.phase, question.expected, path, T0)) {

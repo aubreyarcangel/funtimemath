@@ -10,7 +10,7 @@
  * and `render` (src/app/app.ts calls them the same way).
  */
 import { Window } from 'happy-dom';
-import { SKILLS, buildQuestion, factsForSkill, type AnswerKind, type Fact, type GameId, type PlanStep, type SkillId, type Stage } from '../../src/engine';
+import { SKILLS, buildQuestion, factsForSkill, type AnswerKind, type Fact, type GameId, type PlanStep, type QuestionSpec, type SkillId, type Stage } from '../../src/engine';
 import { gameModule } from '../../src/games/registry';
 import { startSession, step, type Phase, type RunnerEvent } from '../../src/session';
 import { utteranceText } from '../../src/voice';
@@ -49,9 +49,22 @@ export interface Walked {
   readonly error?: string;
 }
 
-/** The pure parts the walker is given by walk.js (tools/walk/lib.js), so a --base ref is walked by the same rules. */
+/** A plan step for a question, built by the planner's own rule: the test kit's `questionStep`. */
+export type QuestionStepRule = (question: QuestionSpec, kind: AnswerKind) => PlanStep;
+
+/**
+ * This checkout's test kit's `questionStep`, or null in a tree from before the kit (src/test-support/).
+ * A glob, not an import, so such a tree still loads; walk.js then gives its walks this checkout's rule.
+ */
+export const questionStep: QuestionStepRule | null =
+  Object.values(import.meta.glob<{ questionStep: QuestionStepRule }>('../../src/test-support/index.ts', { eager: true }))[0]?.questionStep ?? null;
+
+/**
+ * What the walker is given by walk.js: the pure parts (tools/walk/lib.js), so a --base ref is walked by the same
+ * rules, and the plan-step rule its walks are built by.
+ */
 export interface Rules {
-  readonly META: Readonly<Record<string, Extract<PlanStep, { type: 'question' }>['meta']>>;
+  readonly questionStep: QuestionStepRule;
   nextEvent(phase: Phase, expected: readonly number[], path: string, now: number): RunnerEvent | null;
   stateName(phase: Phase): string;
 }
@@ -79,10 +92,7 @@ export function walk(w: Walk, rules: Rules, upTo = Infinity): Walked {
       states.push({ name: 'cannot present', markup: '', speech: '', said: '', maths: 0, answer: '' });
       return { itemKey, states };
     }
-    const meta = rules.META[w.kind];
-    if (!meta) throw new Error(`no kind ${w.kind}`);
-    const st: PlanStep = { type: 'question', question, meta };
-    let s = startSession({ game: w.game, steps: [st] }, T0, mod.presentSteps, mod.partSteps);
+    let s = startSession({ game: w.game, steps: [rules.questionStep(question, w.kind)] }, T0, mod.presentSteps, mod.partSteps);
     let answer = '';
     for (let n = 0; states.length < upTo; n++) {
       if (n > 100) throw new Error('more than 100 states');

@@ -17,8 +17,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { ROOT, UsageError, baseTree, describeCheckout, exitCleanly } from '../measure/tree.js';
-import * as rules from './lib.js';
-import { USAGE, diffRecords, excerpt, parseArgs, planWalks, report, thrownReport, thrownWalks, walkId } from './lib.js';
+import * as lib from './lib.js';
+import { USAGE, diffRecords, excerpt, parseArgs, planWalks, report, stepRuleFor, thrownReport, thrownWalks, walkId } from './lib.js';
 
 const WALKER = 'tools/walk/walker.ts';
 /** Walks between two ends of a task, so happy-dom can let go of the pages drawn (docs/agents/testing.md). */
@@ -50,8 +50,11 @@ async function loadWalker(root, cacheDir, cleanups) {
   return server.ssrLoadModule(`/${WALKER}`);
 }
 
-/** The record of `walks` by `walker`: each state hashed. Calls `progress(n)` every few walks. */
-async function walkAll(walker, walks, progress) {
+/** What `walker` walks by: the pure parts, and its tree's plan-step rule, or the branch walker's for a tree without a kit. */
+const rulesFor = (walker, branch) => ({ ...lib, questionStep: stepRuleFor(walker.questionStep, branch?.questionStep) });
+
+/** The record of `walks` by `walker` with `rules`: each state hashed. Calls `progress(n)` every few walks. */
+async function walkAll(walker, rules, walks, progress) {
   const record = [];
   for (let i = 0; i < walks.length; i++) {
     const w = walks[i];
@@ -77,8 +80,9 @@ async function walkAll(walker, walks, progress) {
 }
 
 /**
- * A worker thread: walks the chunks it is sent ({ root, cacheDir, walks }) with the walker of
- * that checkout (loaded once per checkout), and posts { progress } and then { record }.
+ * A worker thread: walks the chunks it is sent ({ root, cacheDir, branch: { root, cacheDir }, walks }) with the
+ * walker of that checkout (loaded once per checkout; the branch's too when that checkout has no test kit), and
+ * posts { progress } and then { record }.
  */
 async function workerMain() {
   const walkers = new Map();
@@ -90,9 +94,13 @@ async function workerMain() {
       return;
     }
     try {
-      if (!walkers.has(m.root)) walkers.set(m.root, loadWalker(m.root, m.cacheDir, cleanups));
-      const walker = await walkers.get(m.root);
-      const record = await walkAll(walker, m.walks, (n) => parentPort.postMessage({ progress: n }));
+      const load = ({ root, cacheDir }) => {
+        if (!walkers.has(root)) walkers.set(root, loadWalker(root, cacheDir, cleanups));
+        return walkers.get(root);
+      };
+      const walker = await load(m);
+      const rules = rulesFor(walker, walker.questionStep ? null : await load(m.branch));
+      const record = await walkAll(walker, rules, m.walks, (n) => parentPort.postMessage({ progress: n }));
       parentPort.postMessage({ record });
     } catch (e) {
       parentPort.postMessage({ error: String(e?.message ?? e) });
@@ -139,7 +147,8 @@ async function walkTrees(trees, jobs, cleanups, progress) {
                 send();
               }
             });
-            worker.postMessage({ root: c.t.root, cacheDir: c.t.cacheDirs[n], walks: c.walks });
+            const branch = trees.at(-1);
+            worker.postMessage({ root: c.t.root, cacheDir: c.t.cacheDirs[n], branch: { root: branch.root, cacheDir: branch.cacheDirs[n] }, walks: c.walks });
           };
           worker.on('error', reject);
           send();
@@ -154,7 +163,7 @@ function detailOf(d, trees, walksById) {
   if (d.what !== 'markup' && d.what !== 'speech') return null;
   const [base, branch] = trees.map((t) => {
     const w = walksById[t.label].get(d.id);
-    return w ? t.walker.walk(w, rules, d.index + 1).states[d.index] : null;
+    return w ? t.walker.walk(w, t.rules, d.index + 1).states[d.index] : null;
   });
   if (!base || !branch) return null;
   if (d.what === 'speech' && d.base !== d.branch) return null; // the words differ: they are shown as they are
@@ -199,6 +208,7 @@ async function main() {
         throw new UsageError(e.message ?? String(e));
       }
     }
+    for (const t of trees) t.rules = rulesFor(t.walker, trees.at(-1).walker);
     const total = trees.reduce((n, t) => n + t.walks.length, 0);
     let done = 0;
     await walkTrees(trees, jobs, cleanups, (n) => {
@@ -214,6 +224,7 @@ async function main() {
     for (const t of trees) {
       const refused = t.record.filter((r) => r.states[0]?.name === 'cannot present').length;
       console.log(`${t.label === 'base' ? 'Base' : 'Walked'} ${t.ref}: ${count(t.record.length, 'walk')}, ${count(t.states, 'state')}${refused ? `, ${count(refused, 'walk')} of questions the game cannot present` : ''}.`);
+      if (!t.walker.questionStep) console.log('  It has no test kit (src/test-support/): its plan steps were built by the rule of the checkout walked.');
     }
     const branch = trees.at(-1);
     let failing = 0;

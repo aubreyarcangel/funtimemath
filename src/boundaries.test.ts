@@ -103,6 +103,31 @@ describe('module boundaries', () => {
   });
 });
 
+describe('the skill records are the engine’s (issue #75)', () => {
+  // Outside src/engine, product code asks the engine (adultSummary, gradeChangeSummary,
+  // masteryAwardedSkills, …) rather than reading a child's skill records: their placement,
+  // stages and mastery fields can change without breaking a screen.
+  // This catches the record map read by its name: `x.skills[id]`, `x.skills?.[id]`, `x['skills']`
+  // and `Object.keys/values/entries(x.skills)`. It cannot catch the map reached another way: a
+  // destructured or renamed copy (`const { skills } = child`, `const recs = child.skills`), a
+  // record handed over by some function, or a computed key. Reading the adult summary's own
+  // `skills` list (`summary.skills.map(…)`) is allowed: that is the engine's answer.
+  const reads = /\.skills\s*(\?\.)?\[|\[\s*['"]skills['"]\s*\]|Object\.(keys|values|entries)\([^)]*\.skills\b/;
+  const product = ALL.filter((f) => area(f) !== 'engine' && f.endsWith('.ts') && !f.endsWith('.test.ts') && !rel(f).endsWith('test-support.ts'));
+
+  it('scans the grade panel’s words and the app', () => {
+    expect(product.map(rel)).toEqual(expect.arrayContaining(['app/grown-up.ts', 'app/app.ts']));
+    expect(reads.test('state.skills[id]?.placement')).toBe(true);
+    expect(reads.test("Object.entries(cur.child.skills)")).toBe(true);
+    expect(reads.test('summary.skills.filter((s) => s.placement)')).toBe(false);
+  });
+
+  it('outside src/engine, no product code reads a child’s skill records by name', () => {
+    const bad = product.filter((f) => reads.test(readFileSync(f, 'utf8'))).map(rel);
+    expect(bad).toEqual([]);
+  });
+});
+
 describe('product words', () => {
   // Built from parts so this file does not trip its own check.
   const avoided = new RegExp(`\\b(${['lev' + 'el', 'ru' + 'ng', 'lad' + 'der', 'stre' + 'ak'].join('|')})s?\\b`, 'i');

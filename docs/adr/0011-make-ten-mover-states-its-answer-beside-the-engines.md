@@ -13,7 +13,7 @@ An architecture review found two answer rules, engine and game, and proposed tha
 The answer is stated twice, on purpose, and each side states it once:
 
 - The engine names the answer once: `expectedFor` → `q.expected`.
-- The game names the answer it says once: `answersSaid(q, f)` in [make-ten-mover/present.ts](../../src/games/make-ten-mover/present.ts). Every "It's X." line reads it. Which number a part asks is where the game puts its box, which is the game's own knowledge. The parts a picture shows (the part that fills the ten, `toTen`; five and five's bottom rows, `left`; the difference; each shifted bond) come from the game's picture layouts; a sum, and the number asked at the missing stage, come from the fact.
+- The game names the answer it says once: `answersSaid(q, f)` in [make-ten-mover/present.ts](../../src/games/make-ten-mover/present.ts). Every "It's X." line reads it. Which number a part asks is where the game puts its box, which is the game's own knowledge. The parts a picture shows (the part that fills the ten, `toTen`; five and five's bottom rows, `left`; the difference; the boxes to the next ten, `more`; each shifted bond) come from the game's picture layouts; a sum, and the number asked at the missing stage, come from the fact.
 - `canPresent` refuses a question on which the two disagree, part by part or in count. It also refuses one not drawn as its stage says (`shownAs(q) !== q.stage`).
 
 A question refused shows nothing; a question taught wrong marks a child's right answer wrong. A refusal is the better failure.

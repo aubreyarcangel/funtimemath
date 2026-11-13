@@ -281,7 +281,8 @@ function shownAs(q: QuestionSpec): Stage | null {
  * Whether Make-ten mover can present this question: its skill's fact, laid out by the game's pictures, at a
  * stage that does not flash (no Make-ten mover skill has a speed stage) and is shown as that stage, with the answer key the game says
  * (`answersSaid`). Anything else is a bug in the plan, the engine or the game, and is refused rather than
- * taught. src/games/answers.test.ts holds every game to the engine's answer parts (one answer rule, issue #69).
+ * taught. The engine names the answer once (`expected`) and the game says it once (`answersSaid`), so a wrong rule on
+ * either side is refused (issue #69, docs/adr/0011). src/games/answers.test.ts holds every game to the engine's answer parts.
  */
 export function canPresent(q: QuestionSpec): boolean {
   const f = q.fact;

@@ -66,10 +66,12 @@ export function describeCheckout() {
 
 /**
  * Cleanups undone in reverse order on every way out: a normal end, an error,
- * SIGINT, SIGTERM or SIGHUP. Push a function onto `cleanups`; call `cleanup()`
- * in a `finally`. Vite's dev server (and Playwright) add signal handlers that
- * exit at once, before the temporary worktree is removed: call `ownSignals()`
- * after each thing that may add one, and only this script's handler is kept.
+ * SIGINT, SIGTERM or SIGHUP, an uncaught exception or rejection, and a closed
+ * output pipe (`| head`: EPIPE, exit 141 as for SIGPIPE). Push a function onto
+ * `cleanups`; call `cleanup()` in a `finally`. Vite's dev server (and
+ * Playwright) add signal handlers that exit at once, before the temporary
+ * worktree is removed: call `ownSignals()` after each thing that may add one,
+ * and only this script's handler is kept.
  */
 export function exitCleanly() {
   const cleanups = [];
@@ -84,8 +86,9 @@ export function exitCleanly() {
         }
       }
     })());
+  const exitAfterCleanup = (code) => void cleanup().then(() => process.exit(code));
   const SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
-  const onSignal = (signal) => void cleanup().then(() => process.exit(SIGNALS[signal]));
+  const onSignal = (signal) => exitAfterCleanup(SIGNALS[signal]);
   const ownSignals = () => {
     for (const signal of Object.keys(SIGNALS)) {
       for (const l of process.listeners(signal)) if (l !== onSignal) process.removeListener(signal, l);
@@ -93,5 +96,19 @@ export function exitCleanly() {
     }
   };
   ownSignals();
+  // The reader went away: nothing more can be printed, so stop, after the cleanup.
+  const onOutputError = (e) => exitAfterCleanup(e?.code === 'EPIPE' ? 141 : 1);
+  process.stdout.on('error', onOutputError);
+  process.stderr.on('error', onOutputError);
+  const onUncaught = (e) => {
+    try {
+      process.stderr.write(`${e?.stack ?? e}\n`);
+    } catch {
+      // stderr is gone too
+    }
+    exitAfterCleanup(1);
+  };
+  process.on('uncaughtException', onUncaught);
+  process.on('unhandledRejection', onUncaught);
   return { cleanups, cleanup, ownSignals };
 }

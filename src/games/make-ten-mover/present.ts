@@ -237,8 +237,15 @@ function answersSaid(q: QuestionSpec, f: MoverFact): number[] {
     const values = shiftValues(layoutShiftTen(f.n).total);
     return shiftParts(f.n).map((p) => values[p.step][p.role]);
   }
-  if (f.kind === 'subtract') return [missing ? f.take : layoutTakeAcrossTen(f.total, f.take, f.method).difference];
-  if (f.kind === 'subtract-across') return [missing ? f.b : layoutTakeWithin100(f.a, f.b).difference];
+  // Every picture is laid out at every stage, so a fact it cannot draw throws here (and is refused) whatever is asked.
+  if (f.kind === 'subtract') {
+    const { difference } = layoutTakeAcrossTen(f.total, f.take, f.method);
+    return [missing ? f.take : difference];
+  }
+  if (f.kind === 'subtract-across') {
+    const { difference } = layoutTakeWithin100(f.a, f.b);
+    return [missing ? f.b : difference];
+  }
   const sum = f.a + f.b;
   if (splitOf(f) === 'fives') {
     const { left } = layoutFiveAndFive(f.a, f.b);

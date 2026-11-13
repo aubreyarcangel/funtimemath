@@ -267,6 +267,44 @@ describe('Make-ten mover: a check looks and sounds like practice', () => {
 });
 
 describe('Make-ten mover: what it can present', () => {
+  it('a fact its picture cannot lay out is refused at every stage, never accepted and then thrown on (issue #69)', () => {
+    // 13 − 3 does not cross 10, so it has no take-from-ten picture; at the missing stage too.
+    const q = buildQuestion({ skill: 'g1-subtract-from-ten', stage: 'missing', fact: { kind: 'subtract', total: 13, take: 3, method: 'take-from-ten' }, flashMs: 3000 });
+    expect(q.expected).toEqual([3]);
+    expect(canPresent(q)).toBe(false);
+    // Hand-made facts in and just outside each kind's range, under each skill that asks that kind, at every stage.
+    const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    const near: [string, Fact[]][] = [
+      ...(['g1-add-across-10', 'g1-add-across-10-other-way', 'g1-add-across-10-five-and-five'] as const).map((skill): [string, Fact[]] => [
+        skill,
+        range(0, 11).flatMap((a) => range(0, 11).flatMap((b) => [{ kind: 'add', a, b } as const, { kind: 'add', a, b, split: 'first' } as const, { kind: 'add', a, b, split: 'fives' } as const])),
+      ]),
+      ['g1-add-across-next-ten', range(15, 99).flatMap((a) => range(0, 11).map((b) => ({ kind: 'add-across', a, b }) as const))],
+      ...(['g1-subtract-across-10', 'g1-subtract-from-ten', 'g1-subtract-missing-part'] as const).map((skill): [string, Fact[]] => [
+        skill,
+        range(8, 21).flatMap((total) => range(0, 12).flatMap((take) => (['take-to-ten', 'take-from-ten', 'missing-part'] as const).map((method) => ({ kind: 'subtract', total, take, method }) as const))),
+      ]),
+      ['g1-subtract-within-100', range(15, 105).flatMap((a) => range(0, 11).map((b) => ({ kind: 'subtract-across', a, b }) as const))],
+      ['g1-next-ten', range(15, 105).map((n) => ({ kind: 'next-ten', n }) as const)],
+      ['g1-shift-a-ten', range(15, 105).map((n) => ({ kind: 'shift-ten', n }) as const)],
+    ];
+    const thrown: string[] = [];
+    for (const [skill, facts] of near) {
+      for (const fact of facts) {
+        for (const stage of ['counters', 'blank', 'numerals', 'missing'] as const) {
+          const q = buildQuestion({ skill: skill as QuestionSpec['skill'], stage, fact, flashMs: 3000 });
+          if (!canPresent(q)) continue;
+          try {
+            present(runner(q));
+          } catch {
+            thrown.push(`${skill} ${stage} ${q.itemKey}`);
+          }
+        }
+      }
+    }
+    expect(thrown.slice(0, 10), `${thrown.length} accepted, then thrown on`).toEqual([]);
+  });
+
   it('a question shown as its stage: a frame with counters (counters), an empty frame (blank), an equation and no frame (numerals, missing)', () => {
     for (const stage of ['counters', 'blank', 'numerals', 'missing'] as const) expect(canPresent(add(8, 6, stage)), stage).toBe(true);
     const mixed: [string, QuestionSpec][] = [

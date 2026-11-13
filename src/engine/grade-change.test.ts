@@ -1,6 +1,6 @@
 /**
  * What moving a child to the other grade would do (the grown-up's grade setting
- * words this; see docs/engine.md, "Adult summary"). Tested through the barrel.
+ * words this; see docs/engine.md, "Grade change"). Tested through the barrel.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -116,6 +116,21 @@ describe('what moving up to grade 1 would do', () => {
     expect(gradeChangeSummary(setGrade(decided, 'K'), '1', GAMES)).toMatchObject({ placementsWaiting: [K_SKILLS[0]], everyPlacementWaiting: false, placementsPartlyAnswered: false, kindergartenTried: true });
   });
 
+  it('a grade 1 skill counts as open with a stage awaiting its checks or mastered, not only in practice', () => {
+    const raw = JSON.parse(serialize(createChildState('sparkle')));
+    const today = dayNumber(NOW);
+    const see = raw.skills['g1-see-to-20'].stages;
+    for (const st of Object.keys(see)) see[st] = { ...see[st], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 15, checksPassed: 3, masteredDay: today - 5 };
+    const pairs = raw.skills['g1-pairs-to-10'].stages;
+    pairs.counters = { ...pairs.counters, status: 'awaitingChecks', gatePassedEver: true, gatePassedDay: today - 2, checksPassed: 1, lastCheckDay: today - 1 };
+    const down = setGrade(deserialize(JSON.stringify(raw)), 'K');
+    const s = gradeChangeSummary(down, '1', GAMES);
+    expect(s.to === '1' && s.gradeOneOpen).toEqual(G1_SKILLS.filter((id) => isOpen(setGrade(down, '1'), id)));
+    expect(s.to === '1' && s.gradeOneOpen).toEqual(expect.arrayContaining(['g1-pairs-to-10', 'g1-see-to-20']));
+    // Neither has a stage in practice.
+    for (const id of ['g1-pairs-to-10', 'g1-see-to-20'] as SkillId[]) expect(Object.values(down.skills[id]!.stages).some((t) => t.status === 'practice'), id).toBe(false);
+  });
+
   it('only the games the caller can show: none joins, leaves or waits outside `playable`, and joining keeps game order', () => {
     const rex = createChildState('rex');
     expect(gradeChangeSummary(rex, '1', ['flash-frame'])).toMatchObject({ gamesJoining: [], gamesWaiting: [], gamesLeaving: [] });
@@ -155,6 +170,16 @@ describe('what moving back to kindergarten would do', () => {
     });
     const plan = planSession(setGrade(before, 'K'), 'bond-builder', NOW, seededRng(1));
     expect(plan.steps.flatMap((s) => (s.type === 'question' ? [s.meta.kind] : []))).toContain('placement');
+  });
+
+  it('every grade 1 stage mastered, none awaiting its checks: no grade 1 checks wait', () => {
+    const raw = JSON.parse(serialize(createChildState('sparkle')));
+    const today = dayNumber(NOW);
+    for (const id of G1_SKILLS) {
+      const st = raw.skills[id].stages;
+      for (const k of Object.keys(st)) st[k] = { ...st[k], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 15, checksPassed: 3, masteredDay: today - 5 };
+    }
+    expect(gradeChangeSummary(deserialize(JSON.stringify(raw)), 'K', GAMES)).toMatchObject({ to: 'K', gradeOneChecksWaiting: false });
   });
 
   it('some quick questions still waiting: only those skills are named', () => {

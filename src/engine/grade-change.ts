@@ -45,6 +45,8 @@ export type GradeChangeSummary = GradeChangeUp | GradeChangeDown;
 /**
  * What `setGrade(state, to)` would do. `playable` is the games the caller can
  * show (as for `suggestedGame`): no other game is said to join, leave or wait.
+ * The caller passes the other grade than `state.grade`; `to === state.grade` is
+ * not guarded (`setGrade` then changes nothing, and the facts describe no move).
  */
 export function gradeChangeSummary(state: ChildState, to: Grade, playable: readonly GameId[]): GradeChangeSummary {
   const after = setGrade(state, to);

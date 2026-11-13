@@ -24,14 +24,6 @@ function drive(s: RunnerState, taps: number[]): RunnerState {
   return r;
 }
 
-/**
- * Lets the current task end. happy-dom keeps each query's result behind a WeakRef, and a WeakRef keeps what it
- * holds alive until the task that made it ends: a test that draws and searches thousands of pages in one task
- * keeps every one of them. The heavy tests await this after each fact, so each fact's pages are let go.
- */
-export const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
-/** The heavy tests' time limit: thousands of pages drawn, seconds alone, more under a loaded full run. */
-export const HEAVY_MS = 60_000;
 
 /** The parts of n, in the order asked, from the engine (43: 3, 30, 13; or 40, 3, 30, 13 with the first step's two parts). */
 export const parts = (n: number) => shiftParts(n).map((p) => p.value);

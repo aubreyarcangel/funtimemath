@@ -9,7 +9,7 @@ import { buildQuestion, factsForSkill, shiftParts, type AnswerKind, type Fact, t
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
-import { questionStep } from '../../test-support';
+import { nextTask, questionStep } from '../../test-support';
 
 export const T0 = 3_000_000;
 export const STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing'];
@@ -125,13 +125,6 @@ function restOf(html: string): string {
   const g = groupHtml(svg, 'held') ?? groupHtml(svg, 'moving');
   return g ? svg.replace(g, '') : svg;
 }
-
-/**
- * happy-dom keeps each query's result behind a WeakRef, and a WeakRef keeps what it holds alive until the task
- * that made it ends. A sweep run as one task keeps every drawing it ever queried (several renderers query their
- * own drawing): gigabytes. So the sweep lets each fact's task end before the next.
- */
-export const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /**
  * A state's stage drawn without its pad or celebration card (whether a hold has a pad is read from its

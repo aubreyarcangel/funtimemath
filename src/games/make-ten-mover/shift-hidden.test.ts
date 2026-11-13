@@ -11,7 +11,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { factsForSkill } from '../../engine';
-import { HEAVY_MS, SKILL, STAGES, STEP_TWO, WHENS, at, atHold, nextTask, numbersIn, page, parts } from './shift-test-support';
+import { SKILL, STAGES, STEP_TWO, WHENS, at, atHold, numbersIn, page, parts } from './shift-test-support';
+import { HEAVY_MS, nextTask } from '../../test-support';
 
 describe('shifting a ten: the page holds no part before it is given', () => {
   for (const stage of STAGES) {

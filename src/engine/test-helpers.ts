@@ -190,10 +190,20 @@ export function stagesAt(state: ChildState, skill: SkillId, point: StagePoint, n
   return { ...state, skills: { ...state.skills, [skill]: { ...rec, stages: next } } };
 }
 
-/** The state with `skill`'s grade 1 placement passed `daysAgo` days ago with `results`, on the mastered track. */
+/**
+ * The state with `skill`'s placement passed `daysAgo` days ago with `results`, on the mastered track. A placement
+ * is the quick check a grade 1 profile takes on a kindergarten skill, so `skill` is a kindergarten skill.
+ */
 export function placementPassed(state: ChildState, skill: SkillId, now: number, results: readonly boolean[] = [true, true, true, true], daysAgo = 20): ChildState {
   const rec = state.skills[skill];
   if (!rec) throw new Error(`${state.profileId} has no record of ${skill}`);
   const placement = { status: 'passed' as const, results, day: dayNumber(now) - daysAgo, track: 'mastered' as const };
   return { ...state, skills: { ...state.skills, [skill]: { ...rec, placement } } };
+}
+
+/** The state with `skill`'s mastery creature awarded, as the engine records it once every stage is mastered. */
+export function masteryCreatureAwarded(state: ChildState, skill: SkillId): ChildState {
+  const rec = state.skills[skill];
+  if (!rec) throw new Error(`${state.profileId} has no record of ${skill}`);
+  return { ...state, skills: { ...state.skills, [skill]: { ...rec, masteryAwarded: true } } };
 }

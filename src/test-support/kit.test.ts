@@ -9,10 +9,12 @@ import {
   buildQuestion,
   createChildState,
   dayNumber,
+  dayToIsoDate,
   deserialize,
   dueChecks,
   getSkill,
   isStageOffered,
+  masteryAwardedSkills,
   planSession,
   seededRng,
   serialize,
@@ -23,7 +25,7 @@ import {
   type Stage,
 } from '../engine';
 import { gameModule } from '../games/registry';
-import { SETTLED, along, begin, placementPassed, questionStep, stagesAt, walk, walkTo, wrongAt } from '.';
+import { SETTLED, along, begin, masteryCreatureAwarded, placementPassed, questionStep, stagesAt, walk, walkTo, wrongAt } from '.';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const questions = (steps: readonly PlanStep[]) => steps.flatMap((s) => (s.type === 'question' ? [s] : []));
@@ -112,6 +114,19 @@ describe('a child’s state at a named point', () => {
     expect(due.skills['k-see-to-5']!.stages.counters!.flashIndex).toBe(2);
     const today = stagesAt(rex, 'k-see-to-5', { kind: 'checking', gateDaysAgo: 0, checksPassed: 0, lastCheckDaysAgo: 0 }, NOW, ['counters']);
     expect(dueChecks(today, NOW)).toEqual([]);
+  });
+
+  it('checking: the gate day, the checks passed and the last check day are as named, and the adult summary reads them so', () => {
+    const s = stagesAt(rex, 'k-see-to-5', { kind: 'checking', gateDaysAgo: 7, checksPassed: 2, lastCheckDaysAgo: 3 }, NOW, ['counters']);
+    expect(s.skills['k-see-to-5']!.stages.counters).toMatchObject({ status: 'awaitingChecks', gatePassedEver: true, gatePassedDay: dayNumber(NOW) - 7, checksPassed: 2, lastCheckDay: dayNumber(NOW) - 3 });
+    const row = adultSummary(s, NOW).skills.find((k) => k.skill === 'k-see-to-5')!.stages.find((st) => st.stage === 'counters')!;
+    expect(row).toMatchObject({ status: 'awaitingChecks', gatePassedDate: dayToIsoDate(dayNumber(NOW) - 7), checksPassed: 2 });
+  });
+
+  it('a mastery creature awarded: the engine lists the skill, in record order', () => {
+    const s = (['k-teens', 'k-see-to-5'] as const).reduce((st, id) => masteryCreatureAwarded(st, id), createChildState('sparkle'));
+    expect(masteryAwardedSkills(s)).toEqual(['k-see-to-5', 'k-teens']);
+    expect(deserialize(serialize(s)).skills['k-teens']!.masteryAwarded).toBe(true);
   });
 
   it('placement passed: on the mastered track', () => {

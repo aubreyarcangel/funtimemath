@@ -4,8 +4,8 @@
  * - Plan steps built by the engine's own rule (steps.ts).
  * - One walk of a question through the session runner (walk.ts).
  * - A child's state at a named point: a skill stage open, mastered or waiting for checks, a placement
- *   passed. These live with the engine's test helpers, since engine tests import nothing outside
- *   the engine, and are re-exported here.
+ *   passed, a mastery creature awarded. These live with the engine's test helpers, since engine tests
+ *   import nothing outside the engine, and are re-exported here.
  * - For heavy tests: letting each task end, and their time limit (tasks.ts).
  *
  * See docs/agents/testing.md.
@@ -13,4 +13,4 @@
 export { planOf, questionStep } from './steps';
 export { along, begin, drive, offBy, walk, walkTo, wrongAt, type Begin, type Path, type Script, type WalkOptions } from './walk';
 export { HEAVY_MS, nextTask } from './tasks';
-export { SETTLED, placementPassed, stagesAt, type StagePoint } from '../engine/test-helpers';
+export { SETTLED, masteryCreatureAwarded, placementPassed, stagesAt, type StagePoint } from '../engine/test-helpers';

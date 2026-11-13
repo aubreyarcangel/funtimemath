@@ -18,11 +18,15 @@
 export const KINDS = ['practice', 'check'];
 export const PATHS = ['right', 'wrong-right', 'wrong-twice'];
 
-/** A plan step's meta for each kind, as the engine's planner gives them (tested against it): only practice reveals the model after a miss. */
-export const META = {
-  practice: { kind: 'practice', hints: true, scored: true, droppedFrom: null },
-  check: { kind: 'check', hints: false, scored: true, droppedFrom: null },
-};
+/**
+ * The plan-step rule a tree's walks are built by: the tree's own test kit's `questionStep` (`own`), so a change
+ * to the planner's rule shows as a difference; for a tree from before the kit, this checkout's (`branch`).
+ */
+export function stepRuleFor(own, branch) {
+  const rule = own ?? branch;
+  if (!rule) throw new Error('no test kit (src/test-support/) to build plan steps by');
+  return rule;
+}
 
 /**
  * Every walk of the skills in `catalogue` ([{ skill, game, stages, facts }]):

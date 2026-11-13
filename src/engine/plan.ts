@@ -57,7 +57,12 @@ interface SkillStage {
   readonly stage: Stage;
 }
 
-function step(question: QuestionSpec, kind: AnswerKind, droppedFrom: Stage | null = null): QuestionStep {
+/**
+ * A question step with its meta, by the planner's own rule. Exported only for the test kit
+ * (src/test-support/), which imports this module directly; it is not in the barrel, so product
+ * code has no way to build a step (src/boundaries.test.ts).
+ */
+export function step(question: QuestionSpec, kind: AnswerKind, droppedFrom: Stage | null = null): QuestionStep {
   const helped = kind === 'practice' || kind === 'warmup';
   return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom } };
 }

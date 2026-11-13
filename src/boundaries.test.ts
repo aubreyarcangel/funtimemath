@@ -28,6 +28,8 @@ function files(dir: string): string[] {
 const ALL = files(SRC);
 const rel = (p: string) => relative(SRC, p).split('\\').join('/');
 const area = (p: string) => rel(p).split('/')[0]!;
+/** Test support: the test kit (src/test-support/) and a folder's own `…test-support.ts`. Not used by the app. */
+const isTestSupport = (p: string) => /(^|[/-])test-support(\.ts$|\/)/.test(rel(p));
 
 /** Every module specifier in a source text: `from '…'`, side-effect `import '…'`, and `import('…')`. */
 export function importSpecifiers(text: string): string[] {
@@ -64,12 +66,36 @@ describe('module boundaries', () => {
     }
   });
 
-  it('outside src/engine, the engine is imported only through its barrel', () => {
+  it('outside src/engine, the engine is imported only through its barrel (the test kit alone also takes the planner’s step rule and the engine’s test helpers)', () => {
+    const KIT: Record<string, readonly string[]> = { 'test-support/steps.ts': ['engine/plan'], 'test-support/index.ts': ['engine/test-helpers'] };
     const bad = ALL.filter((f) => area(f) !== 'engine').flatMap((f) =>
       imports(f)
-        .filter((i) => i.startsWith('engine/') && i !== 'engine/index')
+        .filter((i) => i.startsWith('engine/') && i !== 'engine/index' && !KIT[rel(f)]?.includes(i))
         .map((i) => `${rel(f)} -> ${i}`),
     );
+    expect(bad).toEqual([]);
+  });
+
+  it('the planner’s step rule is not in the engine’s barrel, so product code cannot build a plan step', () => {
+    const barrel = readFileSync(join(SRC, 'engine/index.ts'), 'utf8');
+    const fromPlan = barrel.match(/export\s*\{([^}]*)\}\s*from\s*'\.\/plan'/)![1]!.split(',').map((n) => n.trim());
+    expect(fromPlan).toContain('planSession');
+    expect(fromPlan).not.toContain('step');
+    expect(barrel).not.toMatch(/export\s*\*\s*from\s*'\.\/plan'/);
+  });
+
+  it('a page never reads meta: outside src/engine, only the session runner reads a step’s meta', () => {
+    // docs/engine.md, "Plan steps: what the UI may read". The runner reads it to send `kind` back, to choose
+    // reveal-and-fix and to skip an unscored answer; games and the app read only the question.
+    const product = ALL.filter((f) => area(f) !== 'engine' && f.endsWith('.ts') && !f.endsWith('.test.ts') && !isTestSupport(f));
+    expect(product.map(rel)).toEqual(expect.arrayContaining(['session/runner.ts', 'app/app.ts', 'games/make-ten-mover/present.ts']));
+    // Code only: comments may say "never the plan step's meta". Catches `x.meta`, `x?.meta`, `x['meta']` and `{ meta }`;
+    // not a step handed to code that reads it under another name.
+    const code = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+    const reads = (t: string) => /(?<!\bimport)\??\.meta\b|\[\s*['"]meta['"]\s*\]|[{,]\s*meta\s*[,}:]/.test(code(t));
+    expect(['st.meta.kind', 's?.meta', "s['meta']", 'const { question, meta } = st'].every(reads)).toBe(true);
+    expect(['// never the plan step\'s meta', '/** the meta */', 'import.meta.url'].some(reads)).toBe(false);
+    const bad = product.filter((f) => rel(f) !== 'session/runner.ts' && reads(readFileSync(f, 'utf8'))).map(rel);
     expect(bad).toEqual([]);
   });
 
@@ -121,7 +147,7 @@ describe('the skill records are the engine’s (issue #75)', () => {
   const isSummary = (receiver: string) => /(^s|S)ummary$/.test(receiver);
   const reads = (text: string) =>
     /\[\s*['"]skills['"]\s*\]/.test(text) || [...text.matchAll(indexed), ...text.matchAll(listed)].some((m) => !isSummary(m[1]!));
-  const product = ALL.filter((f) => area(f) !== 'engine' && f.endsWith('.ts') && !f.endsWith('.test.ts') && !rel(f).endsWith('test-support.ts'));
+  const product = ALL.filter((f) => area(f) !== 'engine' && f.endsWith('.ts') && !f.endsWith('.test.ts') && !isTestSupport(f));
 
   it('scans the grade panel’s words and the app, and tells a record read from the summary’s list', () => {
     expect(product.map(rel)).toEqual(expect.arrayContaining(['app/grown-up.ts', 'app/app.ts']));
@@ -171,7 +197,7 @@ describe('product words', () => {
 
 describe('"break apart" is only ever a verb in a spoken sentence (docs/originality/make-ten-mover.md, Breakapart)', () => {
   it('appears in product code only as the spoken line\'s own name and its one sentence piece, "Break apart the", a verb with its object', () => {
-    const product = ALL.filter((p) => !/\.test\.ts$/.test(p) && !rel(p).endsWith('test-support.ts'));
+    const product = ALL.filter((p) => !/\.test\.ts$/.test(p) && !isTestSupport(p));
     const stripComments = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
     const ALLOWED = ['LINES.breakApart(', 'breakApart: (', "w('break-apart-the', 'Break apart the')"];
     const uses: { file: string; text: string }[] = [];

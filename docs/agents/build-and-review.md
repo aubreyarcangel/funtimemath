@@ -2,10 +2,22 @@
 
 A **builder** makes the change a ticket asks for, on a feature branch. A **reviewer** checks that branch independently before anything merges to `main`. These rules were learned in practice; each carries its reason, so you can apply it to a case it does not name.
 
+## Setup
+
+A brief gives the ticket, the branch and what is particular to the task; the rest is here. Run the `git worktree` commands from the primary checkout.
+
+- Builder: make a new branch from `origin/main` in a folder beside the primary checkout: `git fetch origin main && git worktree add -b <branch> ../<folder> origin/main`.
+- Reviewer: make your own worktree detached at the branch's head: `git fetch origin <branch> && git worktree add --detach ../<folder> origin/<branch>`. Another worktree may hold the branch name, and git refuses to check out a branch another worktree holds.
+- Run `npm ci` in the worktree when the task runs code.
+- Reach GitHub through the GitHub tools; there is no `gh` CLI here.
+- Leave opening the pull request to the orchestrator.
+- Push with a plain `git push`, never with `--force`.
+- At the end, a reviewer removes its worktree (`git worktree remove ../<folder>`); a builder says that its worktree remains.
+- Report the result first, then each check you ran with its result, then what you did not verify.
+
 ## Both
 
 - Work only in your own worktree, however short the round, and leave the primary checkout alone. Others share it, and a command run there (the `code-review` skill checks out) moves it under them.
-- In your worktree, check out the branch detached: `git checkout --detach origin/<branch>`. Another worktree may hold the branch name, and git refuses to check out a branch that another worktree holds.
 
 ## Builders
 

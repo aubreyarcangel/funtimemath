@@ -16,6 +16,7 @@ import {
   isStageOffered,
   masteryAwardedSkills,
   planSession,
+  recordAnswer,
   seededRng,
   serialize,
   type AnswerKind,
@@ -23,6 +24,7 @@ import {
   type PlanStep,
   type QuestionStep,
   type Stage,
+  type StageRecord,
 } from '../engine';
 import { gameModule } from '../games/registry';
 import { SETTLED, along, begin, masteryCreatureAwarded, placementPassed, questionStep, stagesAt, walk, walkTo, wrongAt } from '.';
@@ -112,6 +114,34 @@ describe('a child’s state at a named point', () => {
     expect(row.stages.every((st) => st.status === 'mastered')).toBe(true);
     expect(row.rating).toBe('solid');
     expect(s.skills['k-see-to-5']!.stages.counters).toMatchObject({ gatePassedDay: dayNumber(NOW) - 15, masteredDay: dayNumber(NOW) - 5, checksPassed: 3 });
+  });
+
+  it('mastered: each stage is the one the engine writes on passing its third check, field by field (the answers’ own record aside)', () => {
+    // The engine's way there: every gate passed on one day, each stage's three checks passed on the days they fall due.
+    const skill = 'k-see-to-5';
+    const october = (day: number) => new Date(2026, 9, day, 10).getTime();
+    const right = (stage: Stage, kind: AnswerKind) => ({ skill, stage, itemKey: 'x', firstTryCorrect: true, kind, muted: false, responseMs: 1 }) as const;
+    let engine = rex;
+    for (const stage of getSkill(skill).stages) {
+      for (let i = 0; i < 200 && engine.skills[skill]!.stages[stage]!.status !== 'awaitingChecks'; i++) engine = recordAnswer(engine, right(stage, 'practice'), october(20)).state;
+    }
+    for (const day of [21, 23, 27]) {
+      for (const stage of getSkill(skill).stages) for (let i = 0; i < 6; i++) engine = recordAnswer(engine, right(stage, 'check'), october(day)).state;
+    }
+    const kit = stagesAt(rex, skill, { kind: 'mastered', daysAgo: dayNumber(NOW) - dayNumber(october(27)), gateDaysAgo: dayNumber(NOW) - dayNumber(october(20)) }, NOW);
+
+    // What the answers leave (the window, the flash record, the counts and times) is the record's own: the kit leaves it as given.
+    // So is the flash duration of a stage practised at a flash with no gate on it (here counters); the speed stage's is fixed by its gate.
+    const named = (stage: Stage, rec: StageRecord) => {
+      const { window: _w, flashRecent: _f, scoredAnswers: _s, recentResponseMs: _r, flashIndex, ...rest } = rec;
+      return stage === 'counters' ? rest : { ...rest, flashIndex };
+    };
+    for (const stage of getSkill(skill).stages) {
+      const reached = engine.skills[skill]!.stages[stage]!;
+      expect(reached.status, stage).toBe('mastered');
+      expect(named(stage, kit.skills[skill]!.stages[stage]!), stage).toEqual(named(stage, reached));
+    }
+    expect(kit.skills[skill]!.stages.counters!.flashIndex).toBe(rex.skills[skill]!.stages.counters!.flashIndex);
   });
 
   it('checking: its next check falls due as the engine counts', () => {

@@ -3,6 +3,7 @@
  * re-exports them for tests outside the engine). Not part of the public API.
  */
 import { dayNumber } from './calendar';
+import { SHORTEST_FLASH_INDEX } from './flash';
 import { factsForSkill, factKey, type AnswerKind } from './items';
 import { planSession, type SessionPlan } from './plan';
 import { finishSession, recordAnswer, type Answer, type EngineEvent } from './record';
@@ -138,7 +139,9 @@ export function passAllGates(state: ChildState, skill: SkillId, stages: readonly
  * Where a skill stage stands, with its days counted back from `now`:
  * - `open`: in practice, as a fresh record is (only the status changes);
  * - `mastered`: through its gate and three delayed checks, mastered `daysAgo` days ago (gate passed
- *   `gateDaysAgo` days ago, or the gate day left as it is when omitted);
+ *   `gateDaysAgo` days ago, or the gate day left as it is when omitted), as the engine writes it on passing
+ *   the third check: the last check that day, none in progress, and a speed stage at the shortest flash (its
+ *   gate counts only answers there, and nothing moves the flash after the gate);
  * - `checking`: through its gate `gateDaysAgo` days ago, `checksPassed` checks passed, the last
  *   `lastCheckDaysAgo` days ago, waiting for the next (and at flash duration `flashIndex`, if given).
  */
@@ -150,7 +153,7 @@ export type StagePoint =
 /** Mastered 5 days ago, through the gate 15 days ago: long settled. */
 export const SETTLED: StagePoint = { kind: 'mastered', daysAgo: 5, gateDaysAgo: 15 };
 
-function pointRecord(rec: StageRecord, point: StagePoint, today: number): StageRecord {
+function pointRecord(rec: StageRecord, stage: Stage, point: StagePoint, today: number): StageRecord {
   switch (point.kind) {
     case 'open':
       return { ...rec, status: 'practice' };
@@ -161,7 +164,10 @@ function pointRecord(rec: StageRecord, point: StagePoint, today: number): StageR
         gatePassedEver: true,
         ...(point.gateDaysAgo === undefined ? {} : { gatePassedDay: today - point.gateDaysAgo }),
         checksPassed: 3,
+        lastCheckDay: today - point.daysAgo,
+        checkProgress: null,
         masteredDay: today - point.daysAgo,
+        ...(stage === 'fast' ? { flashIndex: SHORTEST_FLASH_INDEX } : {}),
       };
     case 'checking':
       return {
@@ -185,7 +191,7 @@ export function stagesAt(state: ChildState, skill: SkillId, point: StagePoint, n
   for (const stage of stages) {
     const at = rec.stages[stage];
     if (!at) throw new Error(`${skill} has no ${stage} stage`);
-    next[stage] = pointRecord(at, point, today);
+    next[stage] = pointRecord(at, stage, point, today);
   }
   return { ...state, skills: { ...state.skills, [skill]: { ...rec, stages: next } } };
 }
@@ -201,9 +207,17 @@ export function placementPassed(state: ChildState, skill: SkillId, now: number, 
   return { ...state, skills: { ...state.skills, [skill]: { ...rec, placement } } };
 }
 
-/** The state with `skill`'s mastery creature awarded, as the engine records it once every stage is mastered. */
+/**
+ * The state with `skill`'s mastery creature awarded, as the engine records it once every stage is mastered.
+ * Refuses a skill with a stage not mastered: the engine never awards that one.
+ */
 export function masteryCreatureAwarded(state: ChildState, skill: SkillId): ChildState {
   const rec = state.skills[skill];
   if (!rec) throw new Error(`${state.profileId} has no record of ${skill}`);
+  // The engine's own condition for the award (record.ts, recordCheck).
+  const notMastered = getSkill(skill).stages.filter((s) => rec.stages[s]?.status !== 'mastered');
+  if (notMastered.length > 0) {
+    throw new Error(`${skill} is not mastered in ${state.profileId}'s state (not mastered: ${notMastered.join(', ')}), so the engine would not award its creature`);
+  }
   return { ...state, skills: { ...state.skills, [skill]: { ...rec, masteryAwarded: true } } };
 }

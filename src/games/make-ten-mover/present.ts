@@ -223,9 +223,10 @@ const moveWay = (f: AddFact): 'first' | 'second' => (splitOf(f) === 'first' ? 'f
 const nextTenOf = (n: number) => Math.ceil(n / 10) * 10;
 
 /**
- * What the game says is the answer to each part after a second miss ("It's 2."), read off its pictures: the
- * part of the number broken that fills the ten, the bottom rows, the difference, the boxes to the next ten,
- * each bond's parts. Which number a part asks is where the game puts its box. It is the only place the game
+ * What the game says is the answer to each part after a second miss ("It's 2."). Worked out by the picture's
+ * layout: the part of the number broken that fills the ten, the bottom rows, the difference. Worked out here:
+ * the boxes to the next ten (its layout only range-checks them), each shifted bond's parts (`shiftValues`), a
+ * sum, and the number asked at the missing stage. Which number a part asks is where the game puts its box. It is the only place the game
  * names an answer; the presenters say it, and `canPresent` refuses a question whose answer key (the engine's
  * `expected`, which the runner marks taps against) is not this, part by part (issue #69). Throws if a picture
  * cannot lay the fact out.

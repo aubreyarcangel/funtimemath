@@ -108,22 +108,36 @@ describe('the skill records are the engine’s (issue #75)', () => {
   // masteryAwardedSkills, …) rather than reading a child's skill records: their placement,
   // stages and mastery fields can change without breaking a screen.
   // This catches the record map read by its name: `x.skills[id]`, `x.skills?.[id]`, `x['skills']`
-  // and `Object.keys/values/entries(x.skills)`. It cannot catch the map reached another way: a
-  // destructured or renamed copy (`const { skills } = child`, `const recs = child.skills`), a
-  // record handed over by some function, or a computed key. Reading the adult summary's own
-  // `skills` list (`summary.skills.map(…)`) is allowed: that is the engine's answer.
-  const reads = /\.skills\s*(\?\.)?\[|\[\s*['"]skills['"]\s*\]|Object\.(keys|values|entries)\([^)]*\.skills\b/;
+  // and `Object.keys/values/entries(… x.skills)`, including inside one level of call there
+  // (`Object.entries(clone(state).skills)`). The adult summary's own `skills` list is the engine's
+  // answer, so a receiver named `summary` or `…Summary` (`summary.skills[0]`) is allowed: the
+  // check goes by that name, not by type.
+  // It cannot catch the map reached another way: a destructured or renamed copy
+  // (`const { skills } = child`, `const recs = child.skills`), a record handed over by some
+  // function, a computed key, or `Object.*` over calls nested two levels deep. It flags a call's
+  // result read directly (`adultSummary(c, now).skills[0]`) even though that is the summary: name it first.
+  const indexed = /([\w$]*)\s*\.skills\s*(?:\?\.)?\[/g;
+  const listed = /Object\.(?:keys|values|entries)\((?:[^()]|\([^()]*\))*?([\w$]*)\s*\.skills\b/g;
+  const isSummary = (receiver: string) => /(^s|S)ummary$/.test(receiver);
+  const reads = (text: string) =>
+    /\[\s*['"]skills['"]\s*\]/.test(text) || [...text.matchAll(indexed), ...text.matchAll(listed)].some((m) => !isSummary(m[1]!));
   const product = ALL.filter((f) => area(f) !== 'engine' && f.endsWith('.ts') && !f.endsWith('.test.ts') && !rel(f).endsWith('test-support.ts'));
 
-  it('scans the grade panel’s words and the app', () => {
+  it('scans the grade panel’s words and the app, and tells a record read from the summary’s list', () => {
     expect(product.map(rel)).toEqual(expect.arrayContaining(['app/grown-up.ts', 'app/app.ts']));
-    expect(reads.test('state.skills[id]?.placement')).toBe(true);
-    expect(reads.test("Object.entries(cur.child.skills)")).toBe(true);
-    expect(reads.test('summary.skills.filter((s) => s.placement)')).toBe(false);
+    for (const read of ['state.skills[id]?.placement', 'after.skills?.[id]', "child['skills']", 'Object.entries(cur.child.skills)', 'Object.values(clone(state).skills)', 'Object.keys(a, b(c).skills)']) {
+      expect(reads(read), read).toBe(true);
+    }
+    for (const fine of ['summary.skills.filter((s) => s.placement)', 'summary.skills[0]', 'adultSummary.skills[0]', 'Object.values(summary.skills)', 'f.gradeOneSkills', 'const skills = tryOutChoices(games)']) {
+      expect(reads(fine), fine).toBe(false);
+    }
+    // What it cannot catch, as the comment says.
+    expect(reads('const { skills } = child; skills[id]')).toBe(false);
+    expect(reads('Object.values(a(b(c)).skills)')).toBe(false);
   });
 
   it('outside src/engine, no product code reads a child’s skill records by name', () => {
-    const bad = product.filter((f) => reads.test(readFileSync(f, 'utf8'))).map(rel);
+    const bad = product.filter((f) => reads(readFileSync(f, 'utf8'))).map(rel);
     expect(bad).toEqual([]);
   });
 });

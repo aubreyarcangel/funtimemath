@@ -163,8 +163,9 @@ describe('the report', () => {
 });
 
 describe('the options', () => {
-  it('reads --base, --games, --skills, --limit and --help', () => {
-    expect(parseArgs([])).toMatchObject({ base: null, games: null, skills: null, limit: 40, help: false });
+  it('reads --base, --games, --skills, --limit, --jobs and --help', () => {
+    expect(parseArgs([])).toMatchObject({ base: null, games: null, skills: null, limit: 40, jobs: null, help: false });
+    expect(parseArgs(['--jobs', '2']).jobs).toBe(2);
     expect(parseArgs(['--base', 'origin/main', '--games', 'flash-frame,match-maker', '--skills', 'k-teens', '--limit', 'all'])).toMatchObject({
       base: 'origin/main',
       games: ['flash-frame', 'match-maker'],
@@ -177,6 +178,7 @@ describe('the options', () => {
   it('a bad option is one sentence', () => {
     expect(() => parseArgs(['--base'])).toThrow(/--base needs a value/);
     expect(() => parseArgs(['--limit', '0'])).toThrow(/--limit/);
+    expect(() => parseArgs(['--jobs', '1.5'])).toThrow(/--jobs/);
     expect(() => parseArgs(['--games', ','])).toThrow(/empty/);
     expect(() => parseArgs(['--nope'])).toThrow(/unknown option --nope/);
   });

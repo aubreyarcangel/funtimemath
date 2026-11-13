@@ -204,6 +204,7 @@ Options:
   --games a,b        only these games (flash-frame, bond-builder, make-ten-mover, match-maker)
   --skills a,b       only these skills
   --limit n|all      differences printed in full (default 40); the counts cover all of them
+  --jobs n           worker threads walking at once (default: up to 4)
   --help
 
 Each question (skill, stage, fact) is walked in practice and in a check, by three
@@ -215,7 +216,7 @@ not a commit or cannot be walked.`;
 
 /** Parses argv into options; throws an Error with a one-line message on a bad option. */
 export function parseArgs(argv) {
-  const opts = { base: null, games: null, skills: null, limit: 40, help: false };
+  const opts = { base: null, games: null, skills: null, limit: 40, jobs: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = () => {
@@ -244,6 +245,10 @@ export function parseArgs(argv) {
         if (!(opts.limit === Infinity || (Number.isInteger(opts.limit) && opts.limit >= 1))) throw new Error('--limit is a whole number of 1 or more, or all');
         break;
       }
+      case '--jobs':
+        opts.jobs = Number(value());
+        if (!Number.isInteger(opts.jobs) || opts.jobs < 1) throw new Error('--jobs is a whole number of 1 or more');
+        break;
       case '--help':
       case '-h':
         opts.help = true;

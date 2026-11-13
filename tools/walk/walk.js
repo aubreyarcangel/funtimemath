@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { ROOT, UsageError, baseTree, describeCheckout, exitCleanly } from '../measure/tree.js';
 import * as rules from './lib.js';
 import { USAGE, diffRecords, excerpt, parseArgs, planWalks, report, walkId } from './lib.js';
@@ -26,11 +27,16 @@ const PER_TASK = 10;
 const hash = (s) => createHash('sha1').update(s).digest('base64url');
 const nextTask = () => new Promise((resolve) => setImmediate(resolve));
 
-/** The walker of the checkout at `root`, loaded with Vite (removed by `cleanups`). */
-async function loadWalker(root, cleanups) {
+/** A folder for one Vite server's cache, removed by `cleanups`. */
+function cacheDirFor(cleanups) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-vite-'));
+  cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+/** The walker of the checkout at `root`, loaded with Vite; the server is closed by `cleanups`. */
+async function loadWalker(root, cacheDir, cleanups) {
   const { createServer } = await import('vite');
-  const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-vite-'));
-  cleanups.push(() => fs.rmSync(cacheDir, { recursive: true, force: true }));
   const server = await createServer({
     root,
     configFile: false,
@@ -44,14 +50,12 @@ async function loadWalker(root, cleanups) {
   return server.ssrLoadModule(`/${WALKER}`);
 }
 
-/** One tree's record: every walk, each state hashed. Reports progress on a terminal. */
-async function walkTree(tree, walks, progress) {
+/** The record of `walks` by `walker`: each state hashed. Calls `progress(n)` every few walks. */
+async function walkAll(walker, walks, progress) {
   const record = [];
-  let states = 0;
   for (let i = 0; i < walks.length; i++) {
     const w = walks[i];
-    const r = tree.walker.walk(w, rules);
-    states += r.states.length;
+    const r = walker.walk(w, rules);
     record.push({
       id: walkId(w, r.itemKey),
       game: w.game,
@@ -65,10 +69,84 @@ async function walkTree(tree, walks, progress) {
     });
     if (i % PER_TASK === PER_TASK - 1) {
       await nextTask();
-      progress(i + 1);
+      progress(PER_TASK);
     }
   }
-  return { record, states };
+  progress(walks.length % PER_TASK);
+  return record;
+}
+
+/**
+ * A worker thread: walks the chunks it is sent ({ root, cacheDir, walks }) with the walker of
+ * that checkout (loaded once per checkout), and posts { progress } and then { record }.
+ */
+async function workerMain() {
+  const walkers = new Map();
+  const cleanups = [];
+  parentPort.on('message', async (m) => {
+    if (m === 'close') {
+      for (const c of cleanups.reverse()) await c();
+      parentPort.close();
+      return;
+    }
+    try {
+      if (!walkers.has(m.root)) walkers.set(m.root, loadWalker(m.root, m.cacheDir, cleanups));
+      const walker = await walkers.get(m.root);
+      const record = await walkAll(walker, m.walks, (n) => parentPort.postMessage({ progress: n }));
+      parentPort.postMessage({ record });
+    } catch (e) {
+      parentPort.postMessage({ error: String(e?.message ?? e) });
+    }
+  });
+}
+
+/**
+ * Every tree's record, the walks split into chunks walked by `jobs` worker threads at once.
+ * `progress(n)` is called as walks are done.
+ */
+async function walkTrees(trees, jobs, cleanups, progress) {
+  const chunks = [];
+  for (const t of trees) {
+    t.record = [];
+    t.cacheDirs = Array.from({ length: jobs }, () => cacheDirFor(cleanups));
+    const size = Math.max(1, Math.ceil(t.walks.length / (jobs * 4)));
+    for (let i = 0; i < t.walks.length; i += size) chunks.push({ t, walks: t.walks.slice(i, i + size) });
+  }
+  const parts = new Map();
+  const workers = Array.from({ length: Math.min(jobs, chunks.length) }, (_, n) => {
+    const worker = new Worker(new URL(import.meta.url));
+    cleanups.push(() => worker.terminate());
+    return { worker, n };
+  });
+  let next = 0;
+  await Promise.all(
+    workers.map(
+      ({ worker, n }) =>
+        new Promise((resolve, reject) => {
+          const send = () => {
+            const c = chunks[next++];
+            if (!c) {
+              worker.postMessage('close');
+              resolve();
+              return;
+            }
+            worker.removeAllListeners('message');
+            worker.on('message', (m) => {
+              if (m.progress !== undefined) progress(m.progress);
+              else if (m.error !== undefined) reject(new Error(m.error));
+              else {
+                parts.set(c, m.record);
+                send();
+              }
+            });
+            worker.postMessage({ root: c.t.root, cacheDir: c.t.cacheDirs[n], walks: c.walks });
+          };
+          worker.on('error', reject);
+          send();
+        }),
+    ),
+  );
+  for (const c of chunks) c.t.record.push(...parts.get(c));
 }
 
 /** Both sides of a difference, where the record holds only hashes: the walk redrawn to that state on each side. */
@@ -100,6 +178,7 @@ async function main() {
   }
   const started = Date.now();
   const { cleanups, cleanup, ownSignals } = exitCleanly();
+  const jobs = opts.jobs ?? Math.max(1, Math.min(4, os.cpus().length));
   try {
     const trees = [{ label: 'branch', root: ROOT, ref: describeCheckout() }];
     if (opts.base) {
@@ -109,7 +188,7 @@ async function main() {
     const walksById = {};
     for (const t of trees) {
       try {
-        t.walker = await loadWalker(t.root, cleanups);
+        t.walker = await loadWalker(t.root, cacheDirFor(cleanups), cleanups);
         ownSignals();
         const cat = t.walker.catalogue();
         // A game or skill only one side has is walked on that side, and reported as a walk the other has not.
@@ -122,16 +201,13 @@ async function main() {
     }
     const total = trees.reduce((n, t) => n + t.walks.length, 0);
     let done = 0;
+    await walkTrees(trees, jobs, cleanups, (n) => {
+      done += n;
+      if (process.stderr.isTTY) process.stderr.write(`\r${done}/${total} walks`);
+    });
     for (const t of trees) {
-      const before = done;
-      const r = await walkTree(t, t.walks, (n) => {
-        done = before + n;
-        if (process.stderr.isTTY) process.stderr.write(`\r${done}/${total} walks`);
-      });
-      done = before + t.walks.length;
-      t.record = r.record;
-      t.states = r.states;
-      walksById[t.label] = new Map(t.walks.map((w, i) => [r.record[i].id, w]));
+      t.states = t.record.reduce((n, r) => n + r.states.length, 0);
+      walksById[t.label] = new Map(t.walks.map((w, i) => [t.record[i].id, w]));
     }
     if (process.stderr.isTTY) process.stderr.write('\n');
 
@@ -167,7 +243,8 @@ async function main() {
   }
 }
 
-main().then(
+if (!isMainThread) workerMain();
+else main().then(
   (code) => process.exit(code),
   (e) => {
     console.error(e.message ?? e);

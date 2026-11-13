@@ -6,6 +6,7 @@ import { buildQuestion, createMemoryStorage, deserialize, serialize, type Answer
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS } from '../games/make-ten-mover';
 import { PAD_GUARD_MS } from './pad-guard';
 import { addQuestion, click, mountApp, padButton, pageMarkup, passCounters, planOf, questionStep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
+import { stagesAt } from '../test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';
@@ -21,12 +22,8 @@ function sparkle(open: SkillId[] = [], passed: SkillId[] = []) {
   const storage = createMemoryStorage();
   let state = deserialize(sparkleWithMakeTen());
   for (const skill of passed) state = passCounters(state, skill, NOW);
-  const raw = JSON.parse(serialize(state));
-  for (const skill of open) {
-    const counters = raw.skills[skill].stages.counters;
-    raw.skills[skill].stages.counters = { ...counters, status: 'practice' };
-  }
-  storage.setItem('funtimemath:profile:sparkle', JSON.stringify(raw));
+  for (const skill of open) state = stagesAt(state, skill, { kind: 'open' }, NOW, ['counters']);
+  storage.setItem('funtimemath:profile:sparkle', serialize(state));
   return storage;
 }
 const saved = (storage: ReturnType<typeof createMemoryStorage>) => deserialize(storage.getItem('funtimemath:profile:sparkle')!);

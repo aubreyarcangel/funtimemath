@@ -5,11 +5,10 @@
  * behaves as in a browser: a line cut off by `cancel()` gets an error event.
  */
 import {
-  SKILLS,
   buildQuestion,
   createChildState,
   createMemoryStorage,
-  dayNumber,
+  getSkill,
   recordAnswer,
   serialize,
   type ChildState,
@@ -21,7 +20,7 @@ import {
   type SkillId,
 } from '../engine';
 import { createDeviceSpeaker, utteranceText, type SpeakResult, type Speaker, type SpeechLike, type UtteranceLike } from '../voice';
-import { questionStep } from '../test-support';
+import { SETTLED, placementPassed, questionStep, stagesAt } from '../test-support';
 import { createApp } from './app';
 
 export interface SpokenLine {
@@ -250,39 +249,28 @@ export function rexMidway(now: number): ChildState {
 
 /** Sparkle with adding across 10 open at the counters stage, so Make-ten mover is unlocked. */
 export function sparkleWithMakeTen(): string {
-  const raw = JSON.parse(serialize(createChildState('sparkle')));
-  const counters = raw.skills['g1-add-across-10'].stages.counters;
-  raw.skills['g1-add-across-10'].stages.counters = { ...counters, status: 'practice' };
-  return JSON.stringify(raw);
+  return serialize(withMakeTen());
 }
+const withMakeTen = () => stagesAt(createChildState('sparkle'), 'g1-add-across-10', { kind: 'open' }, 0, ['counters']);
 
 /**
  * Sparkle with every skill of the other two games mastered (placements passed),
  * and adding across 10 open at the counters stage: the planner suggests Make-ten mover.
  */
 export function sparkleReadyForMakeTen(now: number): string {
-  const raw = JSON.parse(sparkleWithMakeTen());
-  const today = dayNumber(now);
-  for (const [id, skill] of Object.entries(raw.skills) as [string, { stages: Record<string, object>; placement?: unknown }][]) {
-    if (SKILLS.some((d) => d.id === id && d.game === 'make-ten-mover')) continue;
-    if (id.startsWith('k-')) skill.placement = { status: 'passed', results: [true, true, true, true, true], day: today - 20, track: 'mastered' };
-    for (const stage of Object.keys(skill.stages)) {
-      skill.stages[stage] = { ...skill.stages[stage], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 15, checksPassed: 3, masteredDay: today - 5 };
-    }
+  let s = withMakeTen();
+  for (const id of Object.keys(s.skills) as SkillId[]) {
+    if (getSkill(id).game === 'make-ten-mover') continue;
+    if (id.startsWith('k-')) s = placementPassed(s, id, now, [true, true, true, true, true]);
+    s = stagesAt(s, id, SETTLED, now);
   }
-  return JSON.stringify(raw);
+  return serialize(s);
 }
 
 /** Rex with every stage of k-see-to-5 mastered except the speed stage, whose third check is due today. */
 export function rexOneCheckFromMastery(now: number): string {
-  const raw = JSON.parse(serialize(createChildState('rex')));
-  const today = dayNumber(now);
-  const stages = raw.skills['k-see-to-5'].stages;
-  for (const stage of ['counters', 'blank', 'numerals', 'missing']) {
-    stages[stage] = { ...stages[stage], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 9, checksPassed: 3, masteredDay: today - 2 };
-  }
-  stages.fast = { ...stages.fast, status: 'awaitingChecks', gatePassedEver: true, gatePassedDay: today - 7, checksPassed: 2, lastCheckDay: today - 3, flashIndex: 4 };
-  return JSON.stringify(raw);
+  const mastered = stagesAt(createChildState('rex'), 'k-see-to-5', { kind: 'mastered', daysAgo: 2, gateDaysAgo: 9 }, now, ['counters', 'blank', 'numerals', 'missing']);
+  return serialize(stagesAt(mastered, 'k-see-to-5', { kind: 'checking', gateDaysAgo: 7, checksPassed: 2, lastCheckDaysAgo: 3, flashIndex: 4 }, now, ['fast']));
 }
 
 /** Six fast-stage check questions on k-see-to-5. */

@@ -8,6 +8,7 @@ import { BUILT_GAMES, gameModule } from '../games/registry';
 import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
 import { hubGames } from './hub';
 import { click, mountApp, passCounters, rexMidway, setHidden, sparkleReadyForMakeTen } from './test-support';
+import { stagesAt } from '../test-support';
 import { GROWN_UP_HOLD_MS } from './tryout';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
@@ -175,13 +176,8 @@ describe('the progress screen is read only', () => {
   });
 
   it('shows plainly when the grade is complete, and a note for a child who has not played', async () => {
-    const raw = JSON.parse(serialize(createChildState('rex')));
-    for (const def of skillsForGrade('K')) {
-      for (const st of Object.keys(raw.skills[def.id].stages)) {
-        raw.skills[def.id].stages[st] = { ...raw.skills[def.id].stages[st], status: 'mastered', gatePassedEver: true, checksPassed: 3, masteredDay: dayNumber(NOW) - 1 };
-      }
-    }
-    const { root } = open('rex', JSON.stringify(raw));
+    const rex = skillsForGrade('K').reduce((s, def) => stagesAt(s, def.id, { kind: 'mastered', daysAgo: 1 }, NOW), createChildState('rex'));
+    const { root } = open('rex', serialize(rex));
     await openMenu(root);
     go(root, 'progress');
     expect(text(root.querySelector('.gu-banner'))).toBe('Kindergarten complete: every skill is solid. You can move Rex up to grade 1 from the grown-up menu.');

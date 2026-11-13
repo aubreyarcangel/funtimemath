@@ -5,7 +5,6 @@ import {
   factsForSkill,
   adultSummary,
   createChildState,
-  dayNumber,
   deserialize,
   recordAnswer,
   serialize,
@@ -26,6 +25,7 @@ import {
   progressView,
 } from './grown-up';
 import { passCounters, rexMidway as rexMidwayAt, sparkleReadyForMakeTen } from './test-support';
+import { SETTLED, placementPassed, stagesAt } from '../test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime(); // Wednesday 11 November 2026
 const DAY = 24 * 60 * 60 * 1000;
@@ -38,16 +38,12 @@ const G1_COUNT = SKILLS.filter((d) => d.grade === '1').length;
 
 /** Every stage of every skill of the profile's grade mastered (and placements passed). */
 function allMastered(state: ChildState, now = NOW): ChildState {
-  const raw = JSON.parse(serialize(state));
-  const today = dayNumber(now);
+  let s = state;
   for (const def of skillsForGrade(state.grade)) {
-    const skill = raw.skills[def.id];
-    if (state.grade === '1' && def.grade === 'K') skill.placement = { status: 'passed', results: [true, true, true, true], day: today - 20, track: 'mastered' };
-    for (const stage of Object.keys(skill.stages)) {
-      skill.stages[stage] = { ...skill.stages[stage], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 15, checksPassed: 3, masteredDay: today - 5 };
-    }
+    if (state.grade === '1' && def.grade === 'K') s = placementPassed(s, def.id, now);
+    s = stagesAt(s, def.id, SETTLED, now);
   }
-  return deserialize(JSON.stringify(raw));
+  return deserialize(serialize(s));
 }
 
 describe('the words for parents', () => {
@@ -124,12 +120,9 @@ describe('the progress screen’s rows: only what adultSummary returns', () => {
   });
 
   it('a stage waiting for its checks is "checking"; a solid skill has all steps done', () => {
-    const raw = JSON.parse(serialize(createChildState('rex')));
-    const today = dayNumber(NOW);
-    const st = raw.skills['k-see-to-5'].stages;
-    for (const k of ['counters', 'blank', 'numerals']) st[k] = { ...st[k], status: 'mastered', gatePassedEver: true, checksPassed: 3, masteredDay: today - 1 };
-    st.missing = { ...st.missing, status: 'awaitingChecks', gatePassedEver: true, gatePassedDay: today - 2, checksPassed: 1, lastCheckDay: today - 1 };
-    const r = progressView(adultSummary(deserialize(JSON.stringify(raw)), NOW), 'K', 'Rex').groups[0]!.rows[0]!;
+    const mastered = stagesAt(createChildState('rex'), 'k-see-to-5', { kind: 'mastered', daysAgo: 1 }, NOW, ['counters', 'blank', 'numerals']);
+    const checking = stagesAt(mastered, 'k-see-to-5', { kind: 'checking', gateDaysAgo: 2, checksPassed: 1, lastCheckDaysAgo: 1 }, NOW, ['missing']);
+    const r = progressView(adultSummary(deserialize(serialize(checking)), NOW), 'K', 'Rex').groups[0]!.rows[0]!;
     expect(r.workingOn).toEqual({ stage: 'Missing number', how: 'checking' });
     const done = progressView(adultSummary(allMastered(createChildState('rex')), NOW), 'K', 'Rex');
     for (const x of done.groups[0]!.rows) {

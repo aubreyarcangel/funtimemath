@@ -9,15 +9,16 @@
  * shown). A check moves on after the first wrong try, so both wrong paths end there.
  *
  * A record is one entry per walk: { id, game, skill, stage, fact (its item key),
- * kind, path, states, error? }, each state { name, markup, speech, said, maths }:
- * hashes of the page markup and of the spoken prompt, the prompt's words, and
- * how many pieces of maths the screen shows.
+ * kind, path, states, error? }, each state { name, markup, speech, said, maths, answer }:
+ * hashes of the page markup and of the spoken prompt, the prompt's words, how
+ * many pieces of maths the screen shows, and the answer the runner recorded on
+ * the step into this state (as JSON; empty when it recorded none).
  */
 
 export const KINDS = ['practice', 'check'];
 export const PATHS = ['right', 'wrong-right', 'wrong-twice'];
 
-/** A plan step's meta for each kind, as the engine plans them: only practice reveals the model after a miss. */
+/** A plan step's meta for each kind, as the engine's planner gives them (tested against it): only practice reveals the model after a miss. */
 export const META = {
   practice: { kind: 'practice', hints: true, scored: true, droppedFrom: null },
   check: { kind: 'check', hints: false, scored: true, droppedFrom: null },
@@ -94,6 +95,7 @@ const COMPARED = [
   { what: 'markup', key: 'markup', shown: 'markup' },
   { what: 'speech', key: 'speech', shown: 'said' },
   { what: 'maths', key: 'maths', shown: 'maths' },
+  { what: 'answer', key: 'answer', shown: 'answer' },
 ];
 
 const where = (r) => ({ id: r.id, game: r.game, skill: r.skill, stage: r.stage, fact: r.fact, kind: r.kind, path: r.path });
@@ -101,7 +103,8 @@ const where = (r) => ({ id: r.id, game: r.game, skill: r.skill, stage: r.stage, 
 /**
  * Every difference between two records: [{ id, game, skill, stage, fact, kind,
  * path, state, index, what, base, branch }], `what` one of walk, error, state,
- * markup, speech, maths. Within a walk the states are compared in order; where
+ * markup, speech, maths, answer. A walk that throws the same on both sides is
+ * no difference here: list those with `thrownWalks`. Within a walk the states are compared in order; where
  * their names part, that is one `state` difference and the rest of the walk is
  * not compared.
  */
@@ -134,6 +137,20 @@ export function diffRecords(base, branch) {
     if ((ra.error ?? null) !== (rb.error ?? null)) out.push({ ...where(ra), state: '-', index: -1, what: 'error', base: ra.error ?? '-', branch: rb.error ?? '-' });
   }
   return out;
+}
+
+/** Every walk that threw, side by side: [{ label, id, after (states walked), error }]. `trees`: [{ label, record }]. */
+export function thrownWalks(trees) {
+  return trees.flatMap((t) => t.record.filter((r) => r.error).map((r) => ({ label: t.label, id: r.id, after: r.states.length, error: r.error })));
+}
+
+/** The report of `thrown` (from thrownWalks), up to `limit` of them. */
+export function thrownReport(thrown, limit) {
+  if (thrown.length === 0) return 'No walk throws.';
+  const lines = [`${plural(thrown.length, 'walk')} threw:`];
+  for (const t of thrown.slice(0, limit)) lines.push(`  ${t.label}: ${t.id} · after ${plural(t.after, 'state')} · ${t.error}`);
+  if (thrown.length > limit) lines.push(`  … ${thrown.length - limit} more not shown (--limit all shows every one).`);
+  return lines.join('\n');
 }
 
 /**
@@ -196,7 +213,7 @@ export function report(diffs, { limit }) {
 }
 
 export const USAGE = `Walks every question of the four games through the session runner, and compares two builds:
-the page markup, the spoken prompt and the maths shown at every runner state.
+the page markup, the spoken prompt, the maths shown and the answer recorded at every runner state.
 
   npm run walk -- [options]
 
@@ -211,7 +228,7 @@ Options:
 Each question (skill, stage, fact) is walked in practice and in a check, by three
 paths on every part: right; wrong then right; wrong twice.
 
-Exit code: 0 when nothing differs (without --base: when no walk throws); 1 when
+Exit code: 0 when nothing differs and no walk throws, on either side; 1 when
 anything differs or a walk throws; 2 for a usage error, or a --base ref that is
 not a commit or cannot be walked.`;
 

@@ -1,9 +1,10 @@
 // The identical-pages walk's pure parts (tools/walk/lib.js): which walks there are, how each is answered,
 // and how two records are compared and reported. No page is drawn here.
 import { describe, expect, it } from 'vitest';
-import { SKILLS, buildQuestion, factsForSkill } from '../../src/engine';
+import { SKILLS, buildQuestion, createChildState, factsForSkill, planSession, seededRng } from '../../src/engine';
+import { at, passAllGates } from '../../src/engine/test-helpers';
 import { startSession, step } from '../../src/session';
-import { diffRecords, excerpt, nextEvent, parseArgs, planWalks, report, stateName, walkId } from './lib.js';
+import { KINDS, META, diffRecords, excerpt, nextEvent, parseArgs, planWalks, report, stateName, thrownReport, thrownWalks, walkId } from './lib.js';
 
 const catalogue = [
   { skill: 'a-one', game: 'g1', stages: ['counters', 'numerals'], facts: [{ kind: 'see', count: 1 }, { kind: 'see', count: 2 }] },
@@ -40,6 +41,20 @@ describe('the walks planned', () => {
     expect(new Set(walks.map((w) => w.skill)).size).toBe(SKILLS.length);
     const questions = SKILLS.reduce((n, s) => n + s.stages.length * factsForSkill(s.id).length, 0);
     expect(walks).toHaveLength(questions * 6);
+  });
+});
+
+describe('the meta of each kind walked', () => {
+  it('is the meta the engine’s planner gives a practice question and a delayed check', () => {
+    // Two checks of k-see-to-5 are due the next day; the session around them is practice.
+    const s = passAllGates(createChildState('rex'), 'k-see-to-5', ['counters', 'blank'], at(2026, 11, 2));
+    const planned = new Map();
+    for (let seed = 0; seed < 20; seed++) {
+      for (const st of planSession(s, 'flash-frame', at(2026, 11, 3), seededRng(seed)).steps) {
+        if (st.type === 'question' && st.meta.droppedFrom === null) planned.set(st.meta.kind, st.meta);
+      }
+    }
+    for (const kind of KINDS) expect(META[kind], kind).toEqual(planned.get(kind));
   });
 });
 
@@ -96,7 +111,7 @@ describe('the answer paths through the real runner', () => {
 });
 
 describe('comparing two records', () => {
-  const st = (name, markup = 'm', speech = 's', said = 'Said.', maths = 1) => ({ name, markup, speech, said, maths });
+  const st = (name, markup = 'm', speech = 's', said = 'Said.', maths = 1, answer = '') => ({ name, markup, speech, said, maths, answer });
   const rec = (path, states, error) => ({ id: walkId({ game: 'g1', skill: 'a-one', stage: 'counters', kind: 'practice', path }, 'see:1/5'), game: 'g1', skill: 'a-one', stage: 'counters', fact: 'see:1/5', kind: 'practice', path, states, ...(error ? { error } : {}) });
 
   it('the same record has no difference', () => {
@@ -104,17 +119,21 @@ describe('comparing two records', () => {
     expect(diffRecords(a, structuredClone(a))).toEqual([]);
   });
 
-  it('markup, speech and maths are each reported at their state, with both sides', () => {
-    const base = [rec('right', [st('part 1 asked'), st('celebrate')])];
-    const branch = [rec('right', [st('part 1 asked', 'm2'), st('celebrate', 'm', 's2', 'Said too.', 2)])];
+  it('markup, speech, maths and the answer recorded are each reported at their state, with both sides', () => {
+    const right = '{"firstTryCorrect":true}';
+    const wrong = '{"firstTryCorrect":false}';
+    const base = [rec('right', [st('part 1 asked'), st('celebrate', 'm', 's', 'Said.', 1, right)])];
+    const branch = [rec('right', [st('part 1 asked', 'm2'), st('celebrate', 'm', 's2', 'Said too.', 2, wrong)])];
     const d = diffRecords(base, branch);
     expect(d.map((x) => [x.state, x.index, x.what])).toEqual([
       ['part 1 asked', 0, 'markup'],
       ['celebrate', 1, 'speech'],
       ['celebrate', 1, 'maths'],
+      ['celebrate', 1, 'answer'],
     ]);
     expect(d[1]).toMatchObject({ base: 'Said.', branch: 'Said too.', game: 'g1', skill: 'a-one', fact: 'see:1/5', stage: 'counters', kind: 'practice', path: 'right' });
     expect(d[2]).toMatchObject({ base: 1, branch: 2 });
+    expect(d[3]).toMatchObject({ base: right, branch: wrong });
   });
 
   it('a different state, a missing walk, a walk that throws on one side', () => {
@@ -127,6 +146,20 @@ describe('comparing two records', () => {
       'wrong-twice walk not walked walked',
       'wrong-twice error - boom',
     ]);
+  });
+
+  it('walks that throw, on either side or both, are listed by side', () => {
+    const base = [rec('right', [st('part 1 asked')], 'boom'), rec('wrong-right', [])];
+    const branch = [rec('right', [st('part 1 asked')], 'boom'), rec('wrong-right', [], 'bang')];
+    // Both sides throw the same on `right`: no difference, but both are listed.
+    expect(diffRecords(base, branch).map((x) => `${x.path} ${x.what}`)).toEqual(['wrong-right error']);
+    const thrown = thrownWalks([{ label: 'base', record: base }, { label: 'branch', record: branch }]);
+    expect(thrown.map((t) => `${t.label} ${t.id.split(' ').at(-1)} ${t.after} ${t.error}`)).toEqual(['base right 1 boom', 'branch right 1 boom', 'branch wrong-right 0 bang']);
+    const text = thrownReport(thrown, 2);
+    expect(text).toContain('3 walks threw:');
+    expect(text).toContain('  base: g1 a-one counters see:1/5 practice right · after 1 state · boom');
+    expect(text).toContain('1 more not shown');
+    expect(thrownReport([], 2)).toBe('No walk throws.');
   });
 
   it('a walk one side ends early: the states after are reported once', () => {

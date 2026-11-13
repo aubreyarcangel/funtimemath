@@ -1,7 +1,7 @@
 /**
  * The grown-up screens' words, worked out from the engine (pure, no DOM):
  * the progress screen's rows from `adultSummary`, and the grade panel's
- * "stays" and "changes" lines from the real skill model and `setGrade`.
+ * "stays" and "changes" lines from `gradeChangeSummary`.
  *
  * The progress screen shows only what `adultSummary` returns. "Working on" and
  * "Next check" are worked out here from its stages. Internal numbers (flash
@@ -10,9 +10,7 @@
 import {
   DEFAULTS,
   SKILLS,
-  setGrade,
-  skillsForGrade,
-  unlockedGames,
+  gradeChangeSummary,
   type AdultSummary,
   type ChildState,
   type GameId,
@@ -178,30 +176,23 @@ export interface GradeChange {
 }
 
 const names = (ids: readonly SkillId[]) => ids.map((id) => PARENT_SKILLS[id].name).join(', ');
-const isOpen = (state: ChildState, id: SkillId) => Object.values(state.skills[id]?.stages ?? {}).some((t) => t.status !== 'locked');
 
 /**
- * What the grade panel says. Every line is worked out from `state` and from
- * `setGrade(state, to)` itself, so it says what the change will really do.
+ * What the grade panel says: the engine's `gradeChangeSummary`, worded. The
+ * engine works every fact out from the state and from `setGrade` itself, so
+ * the panel says what the change will really do.
  */
 export function gradeChange(state: ChildState, nick: string, built: readonly GameId[], gameName: (g: GameId) => string): GradeChange {
-  const to: Grade = state.grade === 'K' ? '1' : 'K';
-  const after = setGrade(state, to);
-  const kSkills = skillsForGrade('K').map((d) => d.id);
-  const g1Skills = SKILLS.filter((d) => d.grade === '1').map((d) => d.id);
-  const gamesBefore = unlockedGames(state).filter((g) => built.includes(g));
-  const gamesAfter = unlockedGames(after).filter((g) => built.includes(g));
-  const leaving = gamesBefore.filter((g) => !gamesAfter.includes(g)).map((g) => `${gameName(g)} leaves the games.`);
-  const joining = gamesAfter.filter((g) => !gamesBefore.includes(g)).map((g) => `${gameName(g)} joins the games now.`);
-  const pendingAfter = kSkills.filter((id) => after.skills[id]?.placement?.status === 'pending');
+  const f = gradeChangeSummary(state, state.grade === 'K' ? '1' : 'K', built);
+  const leaving = f.gamesLeaving.map((g) => `${gameName(g)} leaves the games.`);
+  const joining = f.gamesJoining.map((g) => `${gameName(g)} joins the games now.`);
+  const pendingAfter = f.placementsWaiting;
   const eggs = `Eggs and creatures ${nick} has earned.`;
 
-  if (to === '1') {
-    const placedNow = kSkills.filter((id) => state.skills[id]?.placement == null && after.skills[id]?.placement?.status === 'pending');
-    const added = g1Skills.every((id) => !state.skills[id]);
-    const opened = g1Skills.filter((id) => isOpen(after, id));
-    const n = g1Skills.length;
-    let g1Line = added ? `${n} grade 1 skills are added.` : `${n} grade 1 skills come back where ${nick} left them.`;
+  if (f.to === '1') {
+    const opened = f.gradeOneOpen;
+    const n = f.gradeOneSkills;
+    let g1Line = f.gradeOneComesBack ? `${n} grade 1 skills come back where ${nick} left them.` : `${n} grade 1 skills are added.`;
     // A skill can be played once each skill it builds on has passed its accuracy gate at the stage its
     // definition asks for (counters, unless `prerequisiteStage` says otherwise): the gate, not mastery.
     const rule = 'as the skills they build on are going well.';
@@ -209,23 +200,19 @@ export function gradeChange(state: ChildState, nick: string, built: readonly Gam
     else if (opened.length < n) g1Line += ` ${opened.length} can be played now (${names(opened)}); the others follow one by one, ${rule}`;
 
     const q = DEFAULTS.placementLength;
-    const partly = pendingAfter.some((id) => (after.skills[id]!.placement!.results.length ?? 0) > 0);
-    const qs = `${partly ? 'up to ' : ''}${q} quick questions`;
+    const qs = `${f.placementsPartlyAnswered ? 'up to ' : ''}${q} quick questions`;
     let quick: string | null = null;
-    if (pendingAfter.length === kSkills.length) quick = `${nick} has not tried any kindergarten skill yet: each starts with ${qs}, to see what ${nick} knows already.`;
+    if (f.everyPlacementWaiting) quick = `${nick} has not tried any kindergarten skill yet: each starts with ${qs}, to see what ${nick} knows already.`;
     else if (pendingAfter.length === 1) quick = `1 kindergarten skill ${nick} has not tried yet starts with ${qs}, to see if ${nick} knows it already (${names(pendingAfter)}).`;
     else if (pendingAfter.length > 1)
       quick = `${pendingAfter.length} kindergarten skills ${nick} has not tried yet start with ${qs}, to see if ${nick} knows them already (${names(pendingAfter)}).`;
 
-    const tried = kSkills.some((id) => !placedNow.includes(id) && state.skills[id]?.placement?.status !== 'pending');
-    const notYet = built
-      .filter((g) => !gamesAfter.includes(g) && SKILLS.some((d) => d.game === g && d.grade === '1'))
-      .map((g) => `${gameName(g)} joins the games once its first skill can be played.`);
+    const notYet = f.gamesWaiting.map((g) => `${gameName(g)} joins the games once its first skill can be played.`);
     return {
-      to,
+      to: f.to,
       title: `Move ${nick} up to grade 1?`,
       lead: `You can move ${nick} back at any time.`,
-      stays: [`Everything ${nick} has done so far.`, ...(tried ? [`Kindergarten skills ${nick} has tried carry on as they are.`] : []), eggs],
+      stays: [`Everything ${nick} has done so far.`, ...(f.kindergartenTried ? [`Kindergarten skills ${nick} has tried carry on as they are.`] : []), eggs],
       changes: [g1Line, ...(quick ? [quick] : []), ...joining, ...notYet, ...leaving, 'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.'],
       after: null,
       confirm: 'Yes, move up',
@@ -235,12 +222,11 @@ export function gradeChange(state: ChildState, nick: string, built: readonly Gam
   const waiting =
     pendingAfter.length === 0
       ? ''
-      : pendingAfter.length === kSkills.length
+      : f.everyPlacementWaiting
         ? `, including the quick questions still waiting on all ${pendingAfter.length} of them`
         : `, including the quick questions still waiting on ${pendingAfter.length} of them (${names(pendingAfter)})`;
-  const g1Checks = g1Skills.some((id) => Object.values(state.skills[id]?.stages ?? {}).some((t) => t.status === 'awaitingChecks'));
   return {
-    to,
+    to: f.to,
     title: `Move ${nick} back to kindergarten?`,
     lead: `You can move ${nick} up again at any time.`,
     stays: [`Everything ${nick} has done, in both grades. Nothing is deleted.`, `Kindergarten skills carry on as they are${waiting}.`, eggs],
@@ -248,7 +234,7 @@ export function gradeChange(state: ChildState, nick: string, built: readonly Gam
       'Grade 1 skills are put away: not asked, and not shown on the progress screen.',
       ...leaving,
       ...joining,
-      ...(g1Checks ? [`Grade 1 checks wait until ${nick} moves up again.`] : []),
+      ...(f.gradeOneChecksWaiting ? [`Grade 1 checks wait until ${nick} moves up again.`] : []),
     ],
     after: `Moving up again brings grade 1 back where ${nick} left it.`,
     confirm: 'Yes, move back',

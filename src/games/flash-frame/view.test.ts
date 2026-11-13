@@ -18,7 +18,6 @@ const base: QuestionSpec = {
   equation: 'none',
   expected: [3, 2],
   needsHearing: false,
-  makeTen: null,
 };
 const QUESTIONS: QuestionSpec[] = [
   base,

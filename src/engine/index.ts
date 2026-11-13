@@ -32,7 +32,6 @@ export {
   type CompareAsk,
   type CompareChoice,
   type Fact,
-  type MakeTenSplit,
   type QuestionSpec,
   type SubtractMethod,
 } from './items';

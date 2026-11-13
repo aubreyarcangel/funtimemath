@@ -14,7 +14,6 @@ function numbersIn(q: QuestionSpec): number[] {
   };
   walk(q.fact);
   walk(q.expected);
-  walk(q.makeTen);
   return out;
 }
 
@@ -111,16 +110,16 @@ describe('grade caps', () => {
 });
 
 describe('item generators', () => {
-  it('make-ten items split the second addend first', () => {
+  it('make-ten items split the second addend first: the first part asked is how many of the second fill the first\'s ten, and some of the second is left', () => {
+    // The split itself (toTen and rest) is the picture's: src/pictures/make-ten.test.ts lays out every fact.
     for (const skill of ['g1-add-across-10', 'g1-add-across-next-ten'] as const) {
       for (const fact of factsForSkill(skill)) {
         const q = generateQuestion(skill, 'counters', () => 0, 3000, fact);
         if (fact.kind !== 'add' && fact.kind !== 'add-across') throw new Error('wrong fact kind');
-        expect(q.makeTen?.split).toBe('second');
+        expect(fact).not.toHaveProperty('split');
         const toTen = 10 - (fact.a % 10);
-        expect(q.makeTen?.toTen).toBe(toTen);
-        expect(q.makeTen?.rest).toBe(fact.b - toTen);
-        expect(q.makeTen!.rest).toBeGreaterThan(0);
+        expect(q.expected[0]).toBe(toTen);
+        expect(fact.b - toTen).toBeGreaterThan(0);
       }
     }
   });
@@ -182,7 +181,10 @@ describe('item generators', () => {
             // How many fill the ten, worked out here rather than taken from the question.
             const toTen = 10 - (fact.a % 10);
             expect(q.expected).toEqual([toTen, fact.a + fact.b]);
-            expect(q.expected[0]! + q.makeTen!.rest).toBe(fact.b);
+            // The part that fills the ten is part of the second number, with some of it left. That it and the
+            // rest make the second number (toTen + rest = b) is the picture's, for every fact: checkLayout in
+            // src/pictures/make-ten.test.ts; Make-ten mover refuses a key whose first part is not that toTen.
+            expect(q.expected[0]!).toBeLessThan(fact.b);
           } else if (stage === 'missing') {
             expect(q.expected).toEqual([fact.b]);
           } else {

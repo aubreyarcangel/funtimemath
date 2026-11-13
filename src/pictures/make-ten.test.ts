@@ -32,7 +32,7 @@ const acrossFacts = factsForSkill('g1-add-across-next-ten') as readonly Extract<
 function checkLayout(a: number, b: number): MakeTenLayout {
   const l = layoutMakeTen(a, b);
   const ones = a % 10;
-  // The engine's make-ten split (`MakeTenSplit`): toTen = 10 − a's ones, rest = b − toTen.
+  // The make-ten split: toTen = 10 − a's ones (the engine's first answer part at the counters stage), rest = b − toTen.
   const toTen = 10 - ones;
   expect(l).toMatchObject({ a, b, toTen, rest: b - toTen, nextTen: a + toTen, tens: Math.floor(a / 10) });
 

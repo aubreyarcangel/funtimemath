@@ -18,7 +18,6 @@ function bond(total: number, part: number, over: Partial<QuestionSpec> = {}): Qu
     equation: 'none',
     expected: [total - part],
     needsHearing: false,
-    makeTen: null,
     ...over,
   };
 }

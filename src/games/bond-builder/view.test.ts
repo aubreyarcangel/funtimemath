@@ -18,7 +18,6 @@ const base: QuestionSpec = {
   equation: 'none',
   expected: [5],
   needsHearing: false,
-  makeTen: null,
 };
 
 function runner(question: QuestionSpec): RunnerState {

@@ -42,6 +42,9 @@ describe('which questions it presents', () => {
     expect(canPresent(buildQuestion({ skill: 'g1-subtract-across-10', stage: 'counters', fact: { kind: 'subtract-across', a: 25, b: 6 }, flashMs: 3000 }))).toBe(false);
     // Outside the owner's range: no ten crossed, a multiple of ten, past 100.
     for (const [a, b] of [[27, 4], [30, 6], [103, 8]]) expect(canPresent(sub(a!, b!)), `${a} − ${b}`).toBe(false);
+    // An answer key the game would not say: the number taken where the difference is asked, and back.
+    expect(canPresent({ ...sub(25, 6), expected: [6] })).toBe(false);
+    expect(canPresent({ ...sub(25, 6, 'missing'), expected: [19] })).toBe(false);
   });
 });
 

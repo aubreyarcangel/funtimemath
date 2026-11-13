@@ -16,7 +16,6 @@ const flashed: QuestionSpec = {
   equation: 'none',
   expected: [7, 3],
   needsHearing: false,
-  makeTen: null,
 };
 
 /** A one-part question with nothing flashed: the blank stage. */
@@ -236,7 +235,6 @@ describe('session runner: presentation steps a game declares', () => {
     equation: 'none',
     expected: [3],
     needsHearing: false,
-    makeTen: null,
   };
   const steps = (question: QuestionSpec) => (question.stage === 'counters' && question.flashMs === null ? [{ kind: 'tap' } as const, { kind: 'wait', ms: 500 } as const] : []);
   const presented = (now: number): RunnerEvent => ({ type: 'presented', now });
@@ -307,7 +305,6 @@ describe('session runner: presentation steps between the parts of a question', (
     equation: 'none',
     expected: [2, 14],
     needsHearing: false,
-    makeTen: { split: 'second', toTen: 2, rest: 4 },
   };
   /** Nothing before the question; the group moves before the second part. */
   const steps = (_question: QuestionSpec, part: number) => (part === 1 ? [{ kind: 'wait', ms: 600 } as const] : []);

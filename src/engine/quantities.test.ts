@@ -60,7 +60,7 @@ describe('the two skills', () => {
   it('shows each stage as the teens skill does: counters flash and ask the number, blank and numerals ask it, missing asks the ones', () => {
     const fact = { kind: 'quantity', n: 37 } as const;
     const q = (stage: Stage) => buildQuestion({ skill: TO_50, stage, fact, flashMs: 2000 });
-    expect(q('counters')).toMatchObject({ itemKey: 'quantity:37', frame: 'frames-to-100', showCounters: true, flashMs: 2000, equation: 'none', expected: [37], needsHearing: false, makeTen: null });
+    expect(q('counters')).toMatchObject({ itemKey: 'quantity:37', frame: 'frames-to-100', showCounters: true, flashMs: 2000, equation: 'none', expected: [37], needsHearing: false });
     expect(q('blank')).toMatchObject({ frame: 'frames-to-100', showCounters: false, flashMs: null, equation: 'none', expected: [37], needsHearing: true });
     expect(q('numerals')).toMatchObject({ frame: null, showCounters: false, flashMs: null, equation: 'numerals', expected: [37], needsHearing: false });
     expect(q('missing')).toMatchObject({ frame: null, showCounters: false, flashMs: null, equation: 'missing-part', expected: [7], needsHearing: false });

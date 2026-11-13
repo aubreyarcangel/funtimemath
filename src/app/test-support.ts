@@ -184,7 +184,6 @@ export function seeQuestion(over: Partial<QuestionSpec> & { count: number; targe
     equation: 'none',
     expected: [count, target - count],
     needsHearing: false,
-    makeTen: null,
     ...rest,
   };
 }
@@ -207,7 +206,6 @@ export function bondQuestion(over: Partial<QuestionSpec> & { total: number; part
     equation: 'none',
     expected: [total - part],
     needsHearing: false,
-    makeTen: null,
     ...rest,
   };
 }

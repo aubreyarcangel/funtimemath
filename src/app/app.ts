@@ -349,6 +349,7 @@ export function createApp(deps: AppDeps): void {
         'h1',
         { class: 'title', 'aria-label': "Who's playing?" },
         h(doc, 'span', { class: 'title-top', 'aria-hidden': 'true' }, 'Who’s'),
+        // oxlint-disable-next-line typescript/no-misused-spread -- plain ASCII: each code point is one letter
         h(doc, 'span', { class: 'title-big', 'aria-hidden': 'true' }, ...[...'playing?'].map((ch, i) => h(doc, 'span', { style: `--i:${i}` }, ch))),
       ),
       h(doc, 'div', { class: 'cards' }, ...cards),
@@ -570,7 +571,7 @@ export function createApp(deps: AppDeps): void {
       if (!live()) return;
       play = advancePlay(play, e, now(), playDeps);
       cur.child = play.child;
-      update();
+      void update();
     };
 
     const renderBreak = () => {
@@ -735,9 +736,9 @@ export function createApp(deps: AppDeps): void {
       if (!live()) return;
       const before = play.runner;
       dispatch({ type: 'interrupted' }); // a flash not yet answered goes back to ready, with fresh effects
-      if (play.runner === before) update(true); // otherwise run the current state's effects again, once
+      if (play.runner === before) void update(true); // otherwise run the current state's effects again, once
     };
-    update();
+    void update();
   }
 
   function saveCollection(cur: Current) {

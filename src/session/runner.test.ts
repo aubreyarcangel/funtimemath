@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { AnswerKind, PlanStep, QuestionSpec, SessionPlan } from '../engine';
+import type { PlanStep, QuestionSpec, SessionPlan } from '../engine';
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from './runner';
+import { questionStep } from '../test-support';
 
 const T0 = 1_000_000;
 
@@ -28,10 +29,7 @@ const blank: QuestionSpec = {
   needsHearing: true,
 };
 
-function q(question: QuestionSpec, kind: AnswerKind = 'practice'): PlanStep {
-  const helped = kind === 'practice' || kind === 'warmup';
-  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
-}
+const q = questionStep;
 
 function plan(...steps: PlanStep[]): SessionPlan {
   return { game: 'flash-frame', steps };

@@ -8,7 +8,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { factsForSkill } from '../../engine';
-import { HEAVY_MS, SKILL, WHENS, at, masked, nextTask, page, parts, said } from './shift-test-support';
+import { SKILL, WHENS, at, masked, page, parts, said } from './shift-test-support';
+import { HEAVY_MS, nextTask } from '../../test-support';
 
 describe('shifting a ten: with every number masked, the page is the same for every fact', () => {
   for (const stage of ['blank', 'numerals', 'missing'] as const) {

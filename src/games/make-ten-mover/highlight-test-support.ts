@@ -5,10 +5,11 @@
  * the three parts run side by side; each draws thousands of pages). Not part of the app.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildQuestion, factsForSkill, shiftParts, type AnswerKind, type Fact, type PlanStep, type QuestionSpec, type SkillId, type Stage } from '../../engine';
-import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { buildQuestion, factsForSkill, shiftParts, type AnswerKind, type Fact, type QuestionSpec, type SkillId, type Stage } from '../../engine';
+import { currentPresentStep, type RunnerState } from '../../session';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
+import { along, begin, nextTask, walk, type Path } from '../../test-support';
 
 export const T0 = 3_000_000;
 export const STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing'];
@@ -18,46 +19,22 @@ export const MOVING: readonly SkillId[] = ['g1-add-across-10', 'g1-add-across-10
 export const STILL: readonly SkillId[] = ['g1-add-across-10-five-and-five', 'g1-subtract-missing-part', 'g1-next-ten'];
 
 export const question = (skill: SkillId, fact: Fact, stage: Stage): QuestionSpec => buildQuestion({ skill, stage, fact, flashMs: 3000 });
-export function runner(q: QuestionSpec, kind: AnswerKind): RunnerState {
-  const helped = kind === 'practice' || kind === 'warmup';
-  const s: PlanStep = { type: 'question', question: q, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
-  return startSession({ game: 'make-ten-mover', steps: [s] }, T0, presentSteps, partSteps);
-}
+export const runner = (q: QuestionSpec, kind: AnswerKind): RunnerState => begin(q, { kind, now: T0, presentSteps, partSteps });
 export const render = (s: RunnerState) => renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
 /** The part asked first after the move: the total when adding; when shifting, the first part after the shift. */
 export const afterMove = (q: QuestionSpec) => (q.fact.kind === 'shift-ten' ? shiftParts(q.fact.n).findIndex((p) => p.step === 1) : 1);
 export const HOLD = { kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true } as const;
 export const MOVE = { kind: 'wait', ms: GROUP_MOVE_MS } as const;
 
-/** How each answer part is tried on a walk: right first time, wrong then right, or wrong twice. */
-export type Path = 'right' | 'fixed' | 'wrong';
 export interface Seen {
   readonly state: RunnerState;
   readonly page: HTMLElement;
 }
-/** Walks one question to its end, answering every part along `path`, and gives every state it passed through. */
+/** Walks one question to its end, answering every part along `path`, and gives every state it passed through before the session finished. */
 export function walkStates(q: QuestionSpec, kind: AnswerKind, path: Path): RunnerState[] {
-  let s = runner(q, kind);
-  const seen: RunnerState[] = [];
-  const tried = new Map<number, number>();
-  for (let n = 0; n < 60 && s.phase.kind !== 'finished'; n++) {
-    seen.push(s);
-    const ph = s.phase;
-    let e: RunnerEvent;
-    if (ph.kind === 'present') e = { type: 'presented', now: T0 };
-    else if (ph.kind === 'ready') e = { type: 'show' } as RunnerEvent;
-    else if (ph.kind === 'answer') {
-      const right = q.expected[ph.part]!;
-      const t = tried.get(ph.part) ?? 0;
-      tried.set(ph.part, t + 1);
-      const ok = path === 'right' || (path === 'fixed' && t > 0);
-      e = { type: 'tap', value: ok ? right : right === 0 ? 1 : right - 1, now: T0 };
-    } else e = { type: 'next', now: T0 };
-    s = step(s, e).state;
-  }
-  return seen;
+  return walk(runner(q, kind), along(path), { stopAt: ['finished'], now: T0 }).filter((s) => s.phase.kind !== 'finished');
 }
-export const walk = (q: QuestionSpec, kind: AnswerKind, path: Path): Seen[] => walkStates(q, kind, path).map((state) => ({ state, page: render(state) }));
+export const walkPages = (q: QuestionSpec, kind: AnswerKind, path: Path): Seen[] => walkStates(q, kind, path).map((state) => ({ state, page: render(state) }));
 
 export const tiles = (el: Element) => [...el.querySelectorAll('[data-highlight]')];
 /** The drawn counters of an element, as "cx,cy,fill", with a group offset applied. */
@@ -125,13 +102,6 @@ function restOf(html: string): string {
   const g = groupHtml(svg, 'held') ?? groupHtml(svg, 'moving');
   return g ? svg.replace(g, '') : svg;
 }
-
-/**
- * happy-dom keeps each query's result behind a WeakRef, and a WeakRef keeps what it holds alive until the task
- * that made it ends. A sweep run as one task keeps every drawing it ever queried (several renderers query their
- * own drawing): gigabytes. So the sweep lets each fact's task end before the next.
- */
-export const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /**
  * A state's stage drawn without its pad or celebration card (whether a hold has a pad is read from its

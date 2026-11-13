@@ -5,23 +5,19 @@
  * follow the teens' pattern. A hidden picture holds no answer in the page.
  */
 import { describe, expect, it } from 'vitest';
-import { buildQuestion, type AnswerKind, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
+import { buildQuestion, type AnswerKind, type QuestionSpec, type Stage } from '../../engine';
 import { layoutFramesTo100 } from '../../pictures';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { TENS_ONES, canPresent, padFor, present, type Presentation } from './present';
 import { renderFlashFrame } from './view';
+import { begin, drive } from '../../test-support';
 
 const T0 = 5_000_000;
 const q = (n: number, stage: Stage, skill: 'k-see-21-to-50' | 'k-see-51-to-100' = n < 50 ? 'k-see-21-to-50' : 'k-see-51-to-100') =>
   buildQuestion({ skill, stage, fact: { kind: 'quantity', n }, flashMs: 2000 });
 
-function runner(question: QuestionSpec, kind: AnswerKind = 'practice'): RunnerState {
-  const helped = kind === 'practice' || kind === 'warmup';
-  const st: PlanStep = { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
-  return startSession({ game: 'flash-frame', steps: [st] }, T0);
-}
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (question: QuestionSpec, kind: AnswerKind = 'practice'): RunnerState => begin(question, { kind, now: T0 });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 const SHOW: RunnerEvent = { type: 'show' };
 const FLASHED: RunnerEvent = { type: 'flashEnded', now: T0 };

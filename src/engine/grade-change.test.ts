@@ -8,7 +8,6 @@ import {
   SKILLS,
   adultSummary,
   createChildState,
-  dayNumber,
   deserialize,
   gradeChangeSummary,
   masteryAwardedSkills,
@@ -22,7 +21,7 @@ import {
   type ChildState,
   type SkillId,
 } from './index';
-import { answer, at, passGate } from './test-helpers';
+import { SETTLED, answer, at, masteryCreatureAwarded, passGate, placementPassed, stagesAt } from './test-helpers';
 
 const NOW = at(2026, 11, 11);
 const K_SKILLS = skillsForGrade('K').map((d) => d.id);
@@ -38,16 +37,14 @@ function rexMidway(): ChildState {
 
 /** Sparkle with every skill outside Make-ten mover mastered (placements passed), and adding across 10 through its counters gate. */
 function sparkleMidway(): ChildState {
-  const raw = JSON.parse(serialize(createChildState('sparkle')));
-  const today = dayNumber(NOW);
+  let s = createChildState('sparkle');
   for (const def of SKILLS) {
     if (def.game === 'make-ten-mover') continue;
-    const skill = raw.skills[def.id];
-    if (def.grade === 'K') skill.placement = { status: 'passed', results: [true, true, true, true], day: today - 20, track: 'mastered' };
-    for (const st of Object.keys(skill.stages)) skill.stages[st] = { ...skill.stages[st], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 15, checksPassed: 3, masteredDay: today - 5 };
+    if (def.grade === 'K') s = placementPassed(s, def.id, NOW);
+    s = stagesAt(s, def.id, SETTLED, NOW);
   }
-  raw.skills['g1-add-across-10'].stages.counters.status = 'practice';
-  return passGate(deserialize(JSON.stringify(raw)), 'g1-add-across-10', 'counters', NOW);
+  s = stagesAt(s, 'g1-add-across-10', { kind: 'open' }, NOW, ['counters']);
+  return passGate(deserialize(serialize(s)), 'g1-add-across-10', 'counters', NOW);
 }
 
 /** One placement answer on each of these kindergarten skills. */
@@ -117,13 +114,9 @@ describe('what moving up to grade 1 would do', () => {
   });
 
   it('a grade 1 skill counts as open with a stage awaiting its checks or mastered, not only in practice', () => {
-    const raw = JSON.parse(serialize(createChildState('sparkle')));
-    const today = dayNumber(NOW);
-    const see = raw.skills['g1-see-to-20'].stages;
-    for (const st of Object.keys(see)) see[st] = { ...see[st], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 15, checksPassed: 3, masteredDay: today - 5 };
-    const pairs = raw.skills['g1-pairs-to-10'].stages;
-    pairs.counters = { ...pairs.counters, status: 'awaitingChecks', gatePassedEver: true, gatePassedDay: today - 2, checksPassed: 1, lastCheckDay: today - 1 };
-    const down = setGrade(deserialize(JSON.stringify(raw)), 'K');
+    const see = stagesAt(createChildState('sparkle'), 'g1-see-to-20', SETTLED, NOW);
+    const pairs = stagesAt(see, 'g1-pairs-to-10', { kind: 'checking', gateDaysAgo: 2, checksPassed: 1, lastCheckDaysAgo: 1 }, NOW, ['counters']);
+    const down = setGrade(deserialize(serialize(pairs)), 'K');
     const s = gradeChangeSummary(down, '1', GAMES);
     expect(s.to === '1' && s.gradeOneOpen).toEqual(G1_SKILLS.filter((id) => isOpen(setGrade(down, '1'), id)));
     expect(s.to === '1' && s.gradeOneOpen).toEqual(expect.arrayContaining(['g1-pairs-to-10', 'g1-see-to-20']));
@@ -173,13 +166,8 @@ describe('what moving back to kindergarten would do', () => {
   });
 
   it('every grade 1 stage mastered, none awaiting its checks: no grade 1 checks wait', () => {
-    const raw = JSON.parse(serialize(createChildState('sparkle')));
-    const today = dayNumber(NOW);
-    for (const id of G1_SKILLS) {
-      const st = raw.skills[id].stages;
-      for (const k of Object.keys(st)) st[k] = { ...st[k], status: 'mastered', gatePassedEver: true, gatePassedDay: today - 15, checksPassed: 3, masteredDay: today - 5 };
-    }
-    expect(gradeChangeSummary(deserialize(JSON.stringify(raw)), 'K', GAMES)).toMatchObject({ to: 'K', gradeOneChecksWaiting: false });
+    const mastered = G1_SKILLS.reduce((s, id) => stagesAt(s, id, SETTLED, NOW), createChildState('sparkle'));
+    expect(gradeChangeSummary(deserialize(serialize(mastered)), 'K', GAMES)).toMatchObject({ to: 'K', gradeOneChecksWaiting: false });
   });
 
   it('some quick questions still waiting: only those skills are named', () => {
@@ -196,10 +184,8 @@ describe('what moving back to kindergarten would do', () => {
 describe('the skills whose mastery creature was awarded', () => {
   it('lists every skill the model awarded, in either grade, in record order', () => {
     expect(masteryAwardedSkills(createChildState('rex'))).toEqual([]);
-    const raw = JSON.parse(serialize(createChildState('sparkle')));
     const awarded: SkillId[] = ['g1-add-across-10', 'k-teens', 'k-see-to-5'];
-    for (const id of awarded) raw.skills[id].masteryAwarded = true;
-    const s = deserialize(JSON.stringify(raw));
+    const s = deserialize(serialize(awarded.reduce(masteryCreatureAwarded, createChildState('sparkle'))));
     // Record order is the order the app restores lost creatures in, as it always has.
     const inRecordOrder = (Object.keys(s.skills) as SkillId[]).filter((id) => awarded.includes(id));
     expect(inRecordOrder).toEqual(['k-see-to-5', 'k-teens', 'g1-add-across-10']);

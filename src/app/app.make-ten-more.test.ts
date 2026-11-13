@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, deserialize, serialize, type AnswerKind, type QuestionSpec, type SkillId } from '../engine';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS } from '../games/make-ten-mover';
 import { PAD_GUARD_MS } from './pad-guard';
-import { addQuestion, click, mountApp, padButton, pageMarkup, passCounters, planOf, qstep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
+import { addQuestion, click, mountApp, padButton, pageMarkup, passCounters, planOf, questionStep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
+import { stagesAt } from '../test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';
@@ -21,12 +22,8 @@ function sparkle(open: SkillId[] = [], passed: SkillId[] = []) {
   const storage = createMemoryStorage();
   let state = deserialize(sparkleWithMakeTen());
   for (const skill of passed) state = passCounters(state, skill, NOW);
-  const raw = JSON.parse(serialize(state));
-  for (const skill of open) {
-    const counters = raw.skills[skill].stages.counters;
-    raw.skills[skill].stages.counters = { ...counters, status: 'practice' };
-  }
-  storage.setItem('funtimemath:profile:sparkle', JSON.stringify(raw));
+  for (const skill of open) state = stagesAt(state, skill, { kind: 'open' }, NOW, ['counters']);
+  storage.setItem('funtimemath:profile:sparkle', serialize(state));
   return storage;
 }
 const saved = (storage: ReturnType<typeof createMemoryStorage>) => deserialize(storage.getItem('funtimemath:profile:sparkle')!);
@@ -39,7 +36,7 @@ async function open(questions: QuestionSpec[], options: { kind?: AnswerKind; red
     lineMs: options.lineMs ?? 400,
     reducedMotion: options.reducedMotion ?? false,
     games: ['flash-frame', 'bond-builder', GAME],
-    plan: () => ({ game, steps: questions.map((q) => qstep(q, options.kind ?? 'practice')) }),
+    plan: () => ({ game, steps: questions.map((q) => questionStep(q, options.kind ?? 'practice')) }),
   });
   click(app.root.querySelector('.card.sparkle'));
   await vi.advanceTimersByTimeAsync(3000);
@@ -392,7 +389,7 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
 
     it('Flash frame: a double tap on "how many" does not answer "how many more"', async () => {
       const storage = createMemoryStorage();
-      const app = mountApp({ storage, lineMs: 300, plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: 1000 }))) });
+      const app = mountApp({ storage, lineMs: 300, plan: () => planOf(questionStep(seeQuestion({ count: 3, flashMs: 1000 }))) });
       click(app.root.querySelector('.card.rex'));
       await vi.advanceTimersByTimeAsync(3000);
       click(app.root.querySelector('.tile[data-game="flash-frame"]'));

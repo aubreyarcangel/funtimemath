@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createChildState, createMemoryStorage, deserialize, serialize, type QuestionSpec, type SkillId } from '../engine';
 import { GUARD_AT_MOST_MS, PAD_GUARD_MS } from './pad-guard';
-import { bondQuestion, click, mountApp, padButton, passCounters, planOf, qstep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
+import { bondQuestion, click, mountApp, padButton, passCounters, planOf, questionStep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 
@@ -53,7 +53,7 @@ async function open(game: Game, questions: QuestionSpec[]) {
     lineMs: 300,
     reducedMotion: true,
     games: ['flash-frame', 'bond-builder', 'make-ten-mover'],
-    plan: () => planOf(...questions.map((q) => qstep(q))),
+    plan: () => planOf(...questions.map((q) => questionStep(q))),
   });
   click(app.root.querySelector(`.card.${who}`));
   await vi.advanceTimersByTimeAsync(3000);

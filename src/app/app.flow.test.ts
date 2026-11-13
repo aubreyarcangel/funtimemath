@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, deserialize, type QuestionSpec, type Stage, type SubtractMethod } from '../engine';
 import { createSilentSpeaker, spokenMsEstimate, utteranceText, type Speaker } from '../voice';
 import { CELEBRATION_HOLD_MS, HOLD_PER_PIECE_MS, SHOW_ANSWER_MS } from './rest';
-import { addQuestion, click, countersVisible, fakeSpeech, mountApp, padButton, planOf, qstep, quietSpeech, seeQuestion, sparkleWithMakeTen } from './test-support';
+import { addQuestion, click, countersVisible, fakeSpeech, mountApp, padButton, planOf, questionStep, quietSpeech, seeQuestion, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
@@ -47,7 +47,7 @@ const until = async (cond: () => boolean, limit = 20_000) => {
   throw new Error('never happened');
 };
 
-const twoFlashes = () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 })), qstep(seeQuestion({ count: 1, flashMs: 500 })));
+const twoFlashes = () => planOf(questionStep(seeQuestion({ count: 3, flashMs: 500 })), questionStep(seeQuestion({ count: 1, flashMs: 500 })));
 
 /** Flash frame, 3 on a five frame: answer both parts right; returns when the celebration has begun. */
 async function flashCelebration(speaker: Speaker, reducedMotion = false) {
@@ -70,7 +70,7 @@ async function makeTenCelebration(speaker: Speaker, question: QuestionSpec, answ
   const rec = recording(speaker);
   const storage = createMemoryStorage();
   storage.setItem('funtimemath:profile:sparkle', sparkleWithMakeTen());
-  const { root } = mountApp({ storage, speaker: rec.speaker, plan: () => ({ game: 'make-ten-mover', steps: [qstep(question), qstep(question)] }) });
+  const { root } = mountApp({ storage, speaker: rec.speaker, plan: () => ({ game: 'make-ten-mover', steps: [questionStep(question), questionStep(question)] }) });
   click(root.querySelector('.card.sparkle'));
   await vi.advanceTimersByTimeAsync(3000);
   click(root.querySelector('.tile[data-game="make-ten-mover"]'));
@@ -199,7 +199,7 @@ describe('how long a celebration stays (issue #33)', () => {
     // The celebration of the session's last question: a late next() would finish the session (an egg).
     const rec = recording(VOICES.heard(300));
     const storage = createMemoryStorage();
-    const { root } = mountApp({ storage, speaker: rec.speaker, plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 }))) });
+    const { root } = mountApp({ storage, speaker: rec.speaker, plan: () => planOf(questionStep(seeQuestion({ count: 3, flashMs: 500 }))) });
     click(root.querySelector('.card.rex'));
     await vi.advanceTimersByTimeAsync(5000);
     click(root.querySelector('.tile'));
@@ -266,7 +266,7 @@ describe('how long a shown answer stays after a second miss (issue #33)', () => 
   /** 3 on a five frame, wrong then wrong again on "how many": the answer is shown, then the question goes on. */
   async function shownAnswer(speaker: Speaker) {
     const rec = recording(speaker);
-    const { root } = mountApp({ speaker: rec.speaker, plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 }))) });
+    const { root } = mountApp({ speaker: rec.speaker, plan: () => planOf(questionStep(seeQuestion({ count: 3, flashMs: 500 }))) });
     click(root.querySelector('.card.rex'));
     await vi.advanceTimersByTimeAsync(5000);
     click(root.querySelector('.tile'));
@@ -299,7 +299,7 @@ describe('how long a shown answer stays after a second miss (issue #33)', () => 
       const storage = createMemoryStorage();
       storage.setItem('funtimemath:profile:sparkle', sparkleWithMakeTen());
       const q = sub(12, 6, 'take-to-ten', 'numerals');
-      const { root } = mountApp({ storage, speaker: rec.speaker, plan: () => ({ game: 'make-ten-mover', steps: [qstep(q), qstep(q)] }) });
+      const { root } = mountApp({ storage, speaker: rec.speaker, plan: () => ({ game: 'make-ten-mover', steps: [questionStep(q), questionStep(q)] }) });
       click(root.querySelector('.card.sparkle'));
       await vi.advanceTimersByTimeAsync(3000);
       click(root.querySelector('.tile[data-game="make-ten-mover"]'));

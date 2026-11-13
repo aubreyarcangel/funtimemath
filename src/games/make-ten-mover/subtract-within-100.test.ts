@@ -4,19 +4,18 @@
  * See docs/teaching/make-ten-mover.md, "Subtracting within 100".
  */
 import { describe, expect, it } from 'vitest';
-import { buildQuestion, factsForSkill, type AnswerKind, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
-import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { buildQuestion, factsForSkill, type AnswerKind, type QuestionSpec, type Stage } from '../../engine';
+import { currentPresentStep, type RunnerEvent } from '../../session';
 import { utteranceText } from '../../voice';
 import type { Token, Work } from '../shared/view';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, TENS_ONES, canPresent, mathsShown, partSteps, present, presentSteps, type Presentation } from './present';
+import { begin, drive } from '../../test-support';
 
 const T0 = 9_000_000;
 const SKILL = 'g1-subtract-within-100';
 const STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing'];
 const sub = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: SKILL, stage, fact: { kind: 'subtract-across', a, b }, flashMs: 3000 });
-const stepOf = (question: QuestionSpec, kind: AnswerKind): PlanStep => ({ type: 'question', question, meta: { kind, hints: kind === 'practice', scored: true, droppedFrom: null } });
-const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'make-ten-mover', steps: [stepOf(q, kind)] }, T0, presentSteps, partSteps);
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => begin(q, { kind, now: T0, presentSteps, partSteps });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 const done: RunnerEvent = { type: 'presented', now: T0 + 2 };
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);

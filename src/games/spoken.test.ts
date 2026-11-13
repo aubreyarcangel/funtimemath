@@ -7,10 +7,10 @@
  * with its rule numbers), and sample facts of every skill and stage say his forms.
  */
 import { describe, expect, it } from 'vitest';
-import { SKILLS, buildQuestion, factsForSkill, type Fact, type PlanStep, type QuestionSpec, type SkillId, type Stage } from '../engine';
-import { startSession, step, type RunnerState } from '../session';
+import { SKILLS, buildQuestion, factsForSkill, type Fact, type QuestionSpec, type SkillId, type Stage } from '../engine';
 import { LINES, allSampleUtterances, offScreenKinds, utteranceText } from '../voice';
 import { gameModule } from './registry';
+import { begin, offBy, walk } from '../test-support';
 
 /** A teen named with "make" ("10 and 4 make 14", "A 10 and a 4 make 14"): it is "is called" (R5). */
 export const TEEN_MAKE = /\b10 and (?:an? )?[1-9] make 1[1-9]\b/i;
@@ -44,34 +44,19 @@ export const AVOID: readonly (readonly [rule: string, pattern: RegExp])[] = [
 /** Walks one question: every state's prompt, answering with `answers` in turn. */
 function spoken(q: QuestionSpec, answers: number[]): string[] {
   const mod = gameModule(SKILLS.find((s) => s.id === q.skill)!.game)!;
-  const st: PlanStep = { type: 'question', question: q, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
-  let s: RunnerState = startSession({ game: mod.id, steps: [st] }, 0, mod.presentSteps, mod.partSteps);
-  const out: string[] = [];
-  const queue = [...answers];
-  for (let i = 0; i < 40; i++) {
+  return walk(begin(q, { game: mod.id, presentSteps: mod.presentSteps, partSteps: mod.partSteps }), answers).flatMap((s) => {
     const p = mod.prompt(s);
-    if (p) out.push(utteranceText(p));
-    const ph = s.phase;
-    if (ph.kind === 'present') s = step(s, { type: 'presented', now: 0 }).state;
-    else if (ph.kind === 'ready') s = step(s, { type: 'show' }).state;
-    else if (ph.kind === 'flash') s = step(s, { type: 'flashEnded', now: 0 }).state;
-    else if (ph.kind === 'answer') {
-      const v = queue.shift();
-      if (v === undefined) break;
-      s = step(s, { type: 'tap', value: v, now: 1 }).state;
-    } else break;
-  }
-  return out;
+    return p ? [utteranceText(p)] : [];
+  });
 }
 
-/** Right first time on every part; wrong then right; wrong then wrong. */
+/** Right first time on every part; wrong then right; wrong then wrong (the answer is shown, and the walk stops there). */
 function walks(q: QuestionSpec): string[] {
   const right = q.expected;
-  const off = (v: number) => (v === 0 ? 1 : v - 1);
   return [
     ...spoken(q, [...right]),
-    ...spoken(q, right.flatMap((v) => [off(v), v])),
-    ...spoken(q, right.flatMap((v) => [off(v), off(v)])),
+    ...spoken(q, right.flatMap((v) => [offBy(v), v])),
+    ...spoken(q, [offBy(right[0]!), offBy(right[0]!)]),
   ];
 }
 

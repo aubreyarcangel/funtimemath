@@ -3,8 +3,9 @@
 // top rows; issue #18), played through, its work of two bonds and three steps, a hidden picture that
 // gives nothing away, and the grown-up's try-out reaching it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildQuestion, createMemoryStorage, deserialize, type AnswerKind, type QuestionSpec } from '../engine';
-import { click, mountApp, padButton, pageMarkup, qstep, sparkleWithMakeTen } from './test-support';
+import { buildQuestion, createMemoryStorage, deserialize, serialize, type AnswerKind, type QuestionSpec } from '../engine';
+import { click, mountApp, padButton, pageMarkup, questionStep, sparkleWithMakeTenState } from './test-support';
+import { stagesAt } from '../test-support';
 import { GROWN_UP_HOLD_MS } from './tryout';
 
 const NOW = new Date(2026, 10, 12, 10).getTime();
@@ -16,15 +17,13 @@ const fives = (a: number, b: number, stage: QuestionSpec['stage'] = 'counters') 
 /** Sparkle with five and five open at counters (the first way open too, so the game is in the hub). */
 function sparkle() {
   const storage = createMemoryStorage();
-  const raw = JSON.parse(sparkleWithMakeTen());
-  raw.skills[SKILL].stages.counters = { ...raw.skills[SKILL].stages.counters, status: 'practice' };
-  storage.setItem('funtimemath:profile:sparkle', JSON.stringify(raw));
+  storage.setItem('funtimemath:profile:sparkle', serialize(stagesAt(sparkleWithMakeTenState(), SKILL, { kind: 'open' }, NOW, ['counters'])));
   return storage;
 }
 
 async function open(questions: QuestionSpec[], kind: AnswerKind = 'practice') {
   const storage = sparkle();
-  const app = mountApp({ storage, lineMs: 400, games: ['flash-frame', 'bond-builder', GAME], plan: () => ({ game: GAME, steps: questions.map((q) => qstep(q, kind)) }) });
+  const app = mountApp({ storage, lineMs: 400, games: ['flash-frame', 'bond-builder', GAME], plan: () => ({ game: GAME, steps: questions.map((q) => questionStep(q, kind)) }) });
   click(app.root.querySelector('.card.sparkle'));
   await vi.advanceTimersByTimeAsync(3000);
   const before = app.speech.log.length;

@@ -17,10 +17,11 @@
  * "It's X." line, which reads `expected` itself, so only its restatement and celebration are independent.
  */
 import { describe, expect, it } from 'vitest';
-import { SKILLS, buildQuestion, factsForSkill, type PlanStep, type QuestionSpec } from '../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../session';
+import { SKILLS, buildQuestion, factsForSkill, type QuestionSpec } from '../engine';
+import { type RunnerState } from '../session';
 import { LINES, lineText, type Line, type Utterance } from '../voice';
 import { gameModule, type GameModule } from './registry';
+import { begin, walk, wrongAt } from '../test-support';
 
 const T0 = 7_000_000;
 
@@ -32,25 +33,11 @@ interface Walked {
 }
 
 /** Walks a question, answering each part right until part `wrongAt`, which is missed twice; stops at the first showAnswer or celebrate. */
-function walk(mod: GameModule, q: QuestionSpec, wrongAt: number | null): Walked {
-  const st: PlanStep = { type: 'question', question: q, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
-  let s: RunnerState = startSession({ game: mod.id, steps: [st] }, T0, mod.presentSteps, mod.partSteps);
-  const asked: number[] = [];
-  for (let n = 0; n < 60; n++) {
-    const ph = s.phase;
-    if (ph.kind === 'showAnswer' || ph.kind === 'celebrate' || ph.kind === 'moveOn' || ph.kind === 'finished') break;
-    let e: RunnerEvent;
-    if (ph.kind === 'present') e = { type: 'presented', now: T0 };
-    else if (ph.kind === 'ready') e = { type: 'show' };
-    else if (ph.kind === 'flash') e = { type: 'flashEnded', now: T0 };
-    else if (ph.kind === 'answer') {
-      if (!ph.helped && mod.prompt(s)?.some((l) => l.end === '?')) asked.push(ph.part);
-      const right = q.expected[ph.part]!;
-      e = { type: 'tap', value: ph.part === wrongAt ? (right === 0 ? 1 : right - 1) : right, now: T0 };
-    } else e = { type: 'next', now: T0 };
-    s = step(s, e).state;
-  }
-  return { state: s, said: mod.prompt(s), asked };
+function walkOne(mod: GameModule, q: QuestionSpec, wrong: number | null): Walked {
+  const states = walk(begin(q, { game: mod.id, now: T0, presentSteps: mod.presentSteps, partSteps: mod.partSteps }), wrongAt(wrong), { now: T0 });
+  const asked = states.flatMap((s) => (s.phase.kind === 'answer' && !s.phase.helped && mod.prompt(s)?.some((l) => l.end === '?') ? [s.phase.part] : []));
+  const state = states.at(-1)!;
+  return { state, said: mod.prompt(state), asked };
 }
 
 /** "You have 10 already." (and no more): it says that none more are needed, 0. */
@@ -113,7 +100,7 @@ describe('every game says the engine’s answer parts', () => {
             wrong.push(`${at}: cannot present ${JSON.stringify(q.expected)}`);
             continue;
           }
-          const done = walk(mod, q, null);
+          const done = walkOne(mod, q, null);
           if (done.state.phase.kind !== 'celebrate' || !done.said) {
             wrong.push(`${at}: right answers ${JSON.stringify(q.expected)} reach ${done.state.phase.kind}`);
             continue;
@@ -126,7 +113,7 @@ describe('every game says the engine’s answer parts', () => {
           });
           q.expected.forEach((value, part) => {
             if (isChoice(q, part)) return;
-            const { state, said } = walk(mod, q, part);
+            const { state, said } = walkOne(mod, q, part);
             const ph = state.phase;
             if (ph.kind !== 'showAnswer' || ph.part !== part || !said) {
               wrong.push(`${at}: part ${part} missed twice reaches ${ph.kind}`);

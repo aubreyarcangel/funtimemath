@@ -10,7 +10,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import * as engine from './engine';
 import { GAMES } from './engine';
+// The planner's step rule itself, to look for it in the barrel by identity.
+import { step as plannerStep } from './engine/plan';
 
 /** Every game has a folder of its own under src/games. */
 const GAME_FOLDERS: readonly string[] = GAMES;
@@ -28,6 +31,8 @@ function files(dir: string): string[] {
 const ALL = files(SRC);
 const rel = (p: string) => relative(SRC, p).split('\\').join('/');
 const area = (p: string) => rel(p).split('/')[0]!;
+/** Test support: the test kit (src/test-support/) and a folder's own `…test-support.ts`. Not used by the app. */
+const isTestSupport = (p: string) => /(^|[/-])test-support(\.ts$|\/)/.test(rel(p));
 
 /** Every module specifier in a source text: `from '…'`, side-effect `import '…'`, and `import('…')`. */
 export function importSpecifiers(text: string): string[] {
@@ -64,12 +69,87 @@ describe('module boundaries', () => {
     }
   });
 
-  it('outside src/engine, the engine is imported only through its barrel', () => {
+  it('outside src/engine, the engine is imported only through its barrel (the test kit alone also takes the planner’s step rule and the engine’s test helpers)', () => {
+    const KIT: Record<string, readonly string[]> = { 'test-support/steps.ts': ['engine/plan'], 'test-support/index.ts': ['engine/test-helpers'], 'boundaries.test.ts': ['engine/plan'] };
     const bad = ALL.filter((f) => area(f) !== 'engine').flatMap((f) =>
       imports(f)
-        .filter((i) => i.startsWith('engine/') && i !== 'engine/index')
+        .filter((i) => i.startsWith('engine/') && i !== 'engine/index' && !KIT[rel(f)]?.includes(i))
         .map((i) => `${rel(f)} -> ${i}`),
     );
+    expect(bad).toEqual([]);
+  });
+
+  it('the planner’s step rule is not in the engine’s barrel, under any name, so product code cannot build a plan step', () => {
+    // By identity: no value the barrel exports is the planner's step function, whatever it is called.
+    expect(Object.entries(engine).filter(([, v]) => (v as unknown) === plannerStep).map(([k]) => k)).toEqual([]);
+    expect(engine.planSession).toBeTypeOf('function');
+  });
+
+  it('outside src/engine/plan.ts, only tests and test support name the planner’s step: no import of `step`, no namespace import, no `export *`', () => {
+    // The class of ways to pass `step` on: import it (under any name) to wrap or re-export it, or take the whole
+    // module (`import * as`, `export *`, `import()`). Any of these in product code is refused, so nothing it
+    // exports, at any depth, can be the planner's step.
+    const takesStep = (text: string, from: string) => {
+      const toPlan = (spec: string) => spec.startsWith('.') && rel(resolve(dirname(from), spec)) === 'engine/plan';
+      const statements = [...text.matchAll(/\b(?:import|export)\s+(?:type\s+)?([^;'"]*?)\s*from\s*['"]([^'"]+)['"]/g)];
+      const dynamic = [...text.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g)].some((m) => toPlan(m[1]!));
+      return dynamic || statements.some(([, clause, spec]) => {
+        if (!toPlan(spec!)) return false;
+        if (/\*/.test(clause!)) return true;
+        const named = clause!.match(/\{([^}]*)\}/)?.[1] ?? '';
+        return named.split(',').some((n) => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0] === 'step');
+      });
+    };
+    const at = join(SRC, 'engine/x.ts');
+    for (const bad of ["import { step } from './plan';", "import { planSession, step as make } from './plan';", "export { step } from './plan';", "import * as planNs from './plan';", "export * from './plan';", "export * as p from './plan';", "const p = await import('./plan');"]) {
+      expect(takesStep(bad, at), bad).toBe(true);
+    }
+    for (const fine of ["import { planSession, type PlanStep } from './plan';", "import { step } from '../session';", "export { stepOf } from './plan';"]) {
+      expect(takesStep(fine, at), fine).toBe(false);
+    }
+    const product = ALL.filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !isTestSupport(f) && rel(f) !== 'engine/plan.ts');
+    expect(product.map(rel)).toEqual(expect.arrayContaining(['engine/index.ts', 'engine/grade-change.ts']));
+    expect(product.filter((f) => takesStep(readFileSync(f, 'utf8'), f)).map(rel)).toEqual([]);
+  });
+
+  it('product code imports no test support: not the test kit, a folder’s test support, the engine’s test helpers, nor the planner’s step rule', () => {
+    // Product code is every file that is neither a test nor test support. The barrel is the only way into the engine.
+    const product = ALL.filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !isTestSupport(f));
+    const forbidden = (i: string, from: string) =>
+      /(^|[/-])test-support(\/|$)/.test(i) || i === 'engine/test-helpers' || (i === 'engine/plan' && area(from) !== 'engine');
+    const bad = product.flatMap((f) => imports(f).filter((i) => forbidden(i, f)).map((i) => `${rel(f)} -> ${i}`));
+    expect(bad).toEqual([]);
+  });
+
+  it('nothing the app loads is test support or a test: every file reached by imports from src/main.ts', () => {
+    // A product file named like test support would escape the scans above; reached from main.ts, it fails here.
+    const seen = new Set<string>();
+    const resolveFile = (p: string) => [`${p}.ts`, `${p}/index.ts`, p].find((c) => ALL.some((f) => rel(f) === c));
+    const visit = (r: string) => {
+      if (seen.has(r)) return;
+      seen.add(r);
+      for (const i of imports(join(SRC, r))) {
+        const next = resolveFile(i);
+        if (next?.endsWith('.ts')) visit(next);
+      }
+    };
+    visit('main.ts');
+    expect([...seen]).toEqual(expect.arrayContaining(['app/app.ts', 'engine/plan.ts', 'games/make-ten-mover/present.ts']));
+    expect([...seen].filter((r) => r.endsWith('.test.ts') || isTestSupport(join(SRC, r)) || r === 'engine/test-helpers.ts')).toEqual([]);
+  });
+
+  it('a page never reads meta: outside src/engine, only the session runner reads a step’s meta', () => {
+    // docs/engine.md, "Plan steps: what the UI may read". The runner reads it to send `kind` back, to choose
+    // reveal-and-fix and to skip an unscored answer; games and the app read only the question.
+    const product = ALL.filter((f) => area(f) !== 'engine' && f.endsWith('.ts') && !f.endsWith('.test.ts') && !isTestSupport(f));
+    expect(product.map(rel)).toEqual(expect.arrayContaining(['session/runner.ts', 'app/app.ts', 'games/make-ten-mover/present.ts']));
+    // Code only: comments may say "never the plan step's meta". Catches `x.meta`, `x?.meta`, `x['meta']` and `{ meta }`;
+    // not a step handed to code that reads it under another name.
+    const code = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+    const reads = (t: string) => /(?<!\bimport)\??\.meta\b|\[\s*['"]meta['"]\s*\]|[{,]\s*meta\s*[,}:]/.test(code(t));
+    expect(['st.meta.kind', 's?.meta', "s['meta']", 'const { question, meta } = st'].every(reads)).toBe(true);
+    expect(['// never the plan step\'s meta', '/** the meta */', 'import.meta.url'].some(reads)).toBe(false);
+    const bad = product.filter((f) => rel(f) !== 'session/runner.ts' && reads(readFileSync(f, 'utf8'))).map(rel);
     expect(bad).toEqual([]);
   });
 
@@ -121,7 +201,7 @@ describe('the skill records are the engine’s (issue #75)', () => {
   const isSummary = (receiver: string) => /(^s|S)ummary$/.test(receiver);
   const reads = (text: string) =>
     /\[\s*['"]skills['"]\s*\]/.test(text) || [...text.matchAll(indexed), ...text.matchAll(listed)].some((m) => !isSummary(m[1]!));
-  const product = ALL.filter((f) => area(f) !== 'engine' && f.endsWith('.ts') && !f.endsWith('.test.ts') && !rel(f).endsWith('test-support.ts'));
+  const product = ALL.filter((f) => area(f) !== 'engine' && f.endsWith('.ts') && !f.endsWith('.test.ts') && !isTestSupport(f));
 
   it('scans the grade panel’s words and the app, and tells a record read from the summary’s list', () => {
     expect(product.map(rel)).toEqual(expect.arrayContaining(['app/grown-up.ts', 'app/app.ts']));
@@ -171,7 +251,7 @@ describe('product words', () => {
 
 describe('"break apart" is only ever a verb in a spoken sentence (docs/originality/make-ten-mover.md, Breakapart)', () => {
   it('appears in product code only as the spoken line\'s own name and its one sentence piece, "Break apart the", a verb with its object', () => {
-    const product = ALL.filter((p) => !/\.test\.ts$/.test(p) && !rel(p).endsWith('test-support.ts'));
+    const product = ALL.filter((p) => !/\.test\.ts$/.test(p) && !isTestSupport(p));
     const stripComments = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
     const ALLOWED = ['LINES.breakApart(', 'breakApart: (', "w('break-apart-the', 'Break apart the')"];
     const uses: { file: string; text: string }[] = [];

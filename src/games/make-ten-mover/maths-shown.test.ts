@@ -1,29 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuestion, factsForSkill, type PlanStep, type QuestionSpec, type SkillId, type Stage } from '../../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { buildQuestion, factsForSkill, type QuestionSpec, type SkillId, type Stage } from '../../engine';
+import type { RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { mathsShown, partSteps, present, presentSteps } from './present';
+import { begin, walkTo } from '../../test-support';
 
 const T0 = 9_000_000;
 const STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing'];
-const stepOf = (question: QuestionSpec): PlanStep => ({ type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } });
-const runner = (q: QuestionSpec) => startSession({ game: 'make-ten-mover', steps: [stepOf(q)] }, T0, presentSteps, partSteps);
-const drive = (s: RunnerState, e: RunnerEvent) => step(s, e).state;
-const presented: RunnerEvent = { type: 'presented', now: T0 + 2 };
-
+const runner = (q: QuestionSpec) => begin(q, { now: T0, presentSteps, partSteps });
 /** Every presentation step done, then `answers` tapped in turn (with any steps between parts done too). */
-function play(q: QuestionSpec, answers: readonly number[]): RunnerState {
-  let s = runner(q);
-  const settle = () => {
-    for (let i = 0; i < 10 && s.phase.kind === 'present'; i++) s = drive(s, presented);
-  };
-  settle();
-  for (const value of answers) {
-    s = drive(s, { type: 'tap', value, now: T0 + 1 });
-    settle();
-  }
-  return s;
-}
+const play = (q: QuestionSpec, answers: readonly number[]): RunnerState => walkTo(runner(q), answers, { now: T0 + 1 });
 
 const question = (skill: SkillId, stage: Stage) => buildQuestion({ skill, stage, fact: factsForSkill(skill)[0]!, flashMs: 3000 });
 

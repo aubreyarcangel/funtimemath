@@ -2,14 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, type AnswerKind, type QuestionSpec } from '../engine';
 import { padFor, total } from '../games/flash-frame/present';
-import { click, countersVisible, mountApp, pageMarkup, planOf, qstep, seeQuestion, setHidden } from './test-support';
+import { click, countersVisible, mountApp, pageMarkup, planOf, questionStep, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 const FLASH_MS = 3000;
 
 /** Mount the app, pick Rex, start the game and begin the question (a flash of three, unless given another), at the start of its flash. */
 async function startFlashQuestion(question: QuestionSpec = seeQuestion({ count: 3, flashMs: FLASH_MS }), kind: AnswerKind = 'practice') {
-  const app = mountApp({ lineMs: 300, plan: () => planOf(qstep(question, kind)) });
+  const app = mountApp({ lineMs: 300, plan: () => planOf(questionStep(question, kind)) });
   click(app.root.querySelector('.card.rex'));
   await vi.advanceTimersByTimeAsync(2000);
   click(app.root.querySelector('.tile'));

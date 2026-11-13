@@ -7,7 +7,7 @@ import {
   mountApp,
   padButton,
   planOf,
-  qstep,
+  questionStep,
   rexOneCheckFromMastery,
   seeQuestion,
 } from './test-support';
@@ -20,7 +20,7 @@ const savedCollection = (storage: ReturnType<typeof createMemoryStorage>) =>
 /** Plans the six mastering checks first, then a one-question session. */
 function planner() {
   let n = 0;
-  return (): SessionPlan => (n++ === 0 ? planOf(...fastChecks()) : planOf(qstep(seeQuestion({ count: 2, flashMs: 500 }))));
+  return (): SessionPlan => (n++ === 0 ? planOf(...fastChecks()) : planOf(questionStep(seeQuestion({ count: 2, flashMs: 500 }))));
 }
 
 /** Answer every part right, in order, as the pad appears; stop after `taps` taps. */

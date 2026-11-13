@@ -83,15 +83,33 @@ describe('module boundaries', () => {
     // By identity: no value the barrel exports is the planner's step function, whatever it is called.
     expect(Object.entries(engine).filter(([, v]) => (v as unknown) === plannerStep).map(([k]) => k)).toEqual([]);
     expect(engine.planSession).toBeTypeOf('function');
-    // And by text, over every export statement that names ./plan: `step`, `step as …` and `export *` are all refused.
-    const barrel = readFileSync(join(SRC, 'engine/index.ts'), 'utf8');
-    const fromPlan = [...barrel.matchAll(/export\s+(?:type\s+)?(\*(?:\s+as\s+\w+)?|\{[^}]*\})\s*from\s*['"]\.\/plan['"]/g)].map((m) => m[1]!);
-    expect(fromPlan.length).toBeGreaterThan(0);
-    for (const list of fromPlan) {
-      expect(list, 'export * from ./plan').not.toMatch(/^\*/);
-      const names = list.slice(1, -1).split(',').map((n) => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]);
-      expect(names, list).not.toContain('step');
+  });
+
+  it('outside src/engine/plan.ts, only tests and test support name the planner’s step: no import of `step`, no namespace import, no `export *`', () => {
+    // The class of ways to pass `step` on: import it (under any name) to wrap or re-export it, or take the whole
+    // module (`import * as`, `export *`, `import()`). Any of these in product code is refused, so nothing it
+    // exports, at any depth, can be the planner's step.
+    const takesStep = (text: string, from: string) => {
+      const toPlan = (spec: string) => spec.startsWith('.') && rel(resolve(dirname(from), spec)) === 'engine/plan';
+      const statements = [...text.matchAll(/\b(?:import|export)\s+(?:type\s+)?([^;'"]*?)\s*from\s*['"]([^'"]+)['"]/g)];
+      const dynamic = [...text.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g)].some((m) => toPlan(m[1]!));
+      return dynamic || statements.some(([, clause, spec]) => {
+        if (!toPlan(spec!)) return false;
+        if (/\*/.test(clause!)) return true;
+        const named = clause!.match(/\{([^}]*)\}/)?.[1] ?? '';
+        return named.split(',').some((n) => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0] === 'step');
+      });
+    };
+    const at = join(SRC, 'engine/x.ts');
+    for (const bad of ["import { step } from './plan';", "import { planSession, step as make } from './plan';", "export { step } from './plan';", "import * as planNs from './plan';", "export * from './plan';", "export * as p from './plan';", "const p = await import('./plan');"]) {
+      expect(takesStep(bad, at), bad).toBe(true);
     }
+    for (const fine of ["import { planSession, type PlanStep } from './plan';", "import { step } from '../session';", "export { stepOf } from './plan';"]) {
+      expect(takesStep(fine, at), fine).toBe(false);
+    }
+    const product = ALL.filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !isTestSupport(f) && rel(f) !== 'engine/plan.ts');
+    expect(product.map(rel)).toEqual(expect.arrayContaining(['engine/index.ts', 'engine/grade-change.ts']));
+    expect(product.filter((f) => takesStep(readFileSync(f, 'utf8'), f)).map(rel)).toEqual([]);
   });
 
   it('product code imports no test support: not the test kit, a folder’s test support, the engine’s test helpers, nor the planner’s step rule', () => {

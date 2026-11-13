@@ -82,8 +82,14 @@ describe('Flash frame keeps the pad’s room the same size through a whole quest
     const out: (string | null)[] = [];
     const see = () => out.push(render(s).querySelector('.pad')!.getAttribute('data-size'));
     see();
-    if (s.phase.kind === 'ready') (s = drive(s, [{ type: 'show' }])), see();
-    if (s.phase.kind === 'flash') (s = drive(s, [{ type: 'flashEnded', now: T0 }])), see();
+    if (s.phase.kind === 'ready') {
+      s = drive(s, [{ type: 'show' }]);
+      see();
+    }
+    if (s.phase.kind === 'flash') {
+      s = drive(s, [{ type: 'flashEnded', now: T0 }]);
+      see();
+    }
     for (const value of answers) {
       s = drive(s, [{ type: 'tap', value, now: T0 }]);
       see();

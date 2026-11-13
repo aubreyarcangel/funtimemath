@@ -3,7 +3,7 @@
 // moments around the group move (leaving, hiding, speech), and the guard against a repeat tap.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, deserialize, serialize, type AnswerKind, type QuestionSpec, type SkillId } from '../engine';
-import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS } from '../games/make-ten-mover';
+import { GROUP_MOVE_MS } from '../games/make-ten-mover';
 import { PAD_GUARD_MS } from './pad-guard';
 import { addQuestion, click, mountApp, padButton, pageMarkup, passCounters, planOf, questionStep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
 import { stagesAt } from '../test-support';

@@ -43,7 +43,6 @@ const coveredCount = (s: TakeScene) => s.covers.reduce((n, c) => n + c.count, 0)
 
 // The three methods are three skills now (rules R76 to R79); together they are every fact each way.
 const subtractFacts = (['g1-subtract-across-10', 'g1-subtract-from-ten', 'g1-subtract-missing-part'] as const).flatMap((s) => factsForSkill(s)) as readonly Extract<Fact, { kind: 'subtract' }>[];
-const METHODS: readonly SubtractMethod[] = ['take-to-ten', 'take-from-ten', 'missing-part'];
 
 /** What must hold of every subtraction layout. */
 function checkLayout(total: number, take: number, method: SubtractMethod): TakeAcrossTenLayout {

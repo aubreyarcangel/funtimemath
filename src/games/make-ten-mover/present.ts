@@ -223,9 +223,10 @@ const moveWay = (f: AddFact): 'first' | 'second' => (splitOf(f) === 'first' ? 'f
 const nextTenOf = (n: number) => Math.ceil(n / 10) * 10;
 
 /**
- * What the game says is the answer to each part after a second miss ("It's 2."), read off its pictures: the
- * part of the number broken that fills the ten, the bottom rows, the difference, the boxes to the next ten,
- * each bond's parts. Which number a part asks is where the game puts its box. It is the only place the game
+ * What the game says is the answer to each part after a second miss ("It's 2."). Worked out by the picture's
+ * layout: the part of the number broken that fills the ten, the bottom rows, the difference. Worked out here:
+ * the boxes to the next ten (its layout only range-checks them), each shifted bond's parts (`shiftValues`), a
+ * sum, and the number asked at the missing stage. Which number a part asks is where the game puts its box. It is the only place the game
  * names an answer; the presenters say it, and `canPresent` refuses a question whose answer key (the engine's
  * `expected`, which the runner marks taps against) is not this, part by part (issue #69). Throws if a picture
  * cannot lay the fact out.
@@ -281,7 +282,8 @@ function shownAs(q: QuestionSpec): Stage | null {
  * Whether Make-ten mover can present this question: its skill's fact, laid out by the game's pictures, at a
  * stage that does not flash (no Make-ten mover skill has a speed stage) and is shown as that stage, with the answer key the game says
  * (`answersSaid`). Anything else is a bug in the plan, the engine or the game, and is refused rather than
- * taught. src/games/answers.test.ts holds every game to the engine's answer parts (one answer rule, issue #69).
+ * taught. The engine names the answer once (`expected`) and the game says it once (`answersSaid`), so a wrong rule on
+ * either side is refused (issue #69, docs/adr/0011). src/games/answers.test.ts holds every game to the engine's answer parts.
  */
 export function canPresent(q: QuestionSpec): boolean {
   const f = q.fact;

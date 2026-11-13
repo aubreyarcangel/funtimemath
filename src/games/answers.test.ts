@@ -1,5 +1,6 @@
 /**
- * One answer rule (issue #69): the engine alone computes a question's answer parts (`expected`). This sweep
+ * The engine names a question's answer parts once (`expected`); each game says them, and Make-ten mover and
+ * Bond builder refuse a question whose `expected` they disagree with (issue #69, docs/adr/0011). This sweep
  * holds every game to them, for every skill, every fact and every stage the engine builds, through what the
  * game says (its spoken lines), part by part:
  *
@@ -99,7 +100,7 @@ describe('the sweep’s own checks catch what they are for', () => {
   });
 });
 
-describe('one answer rule: every game says the engine’s answer parts', () => {
+describe('every game says the engine’s answer parts', () => {
   for (const skill of SKILLS) {
     it(`${skill.id}: every fact, every stage`, () => {
       const mod = gameModule(skill.game)!;

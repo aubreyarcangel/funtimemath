@@ -16,6 +16,7 @@ Owner's standing instruction:
 - Measure every visual change with `npm run measure`, against `main` with `--base` ([docs/agents/measuring.md](docs/agents/measuring.md)).
 - Before writing or changing a test that draws many pages in happy-dom (the shift and highlight tests are examples), read [docs/agents/testing.md](docs/agents/testing.md).
 - Give every game a page in [docs/teaching/](docs/teaching/README.md), with sources labelled by how they were checked.
+- Before building or reviewing a branch, read [docs/agents/build-and-review.md](docs/agents/build-and-review.md).
 - Get an independent review before anything merges to `main`. `main` deploys to Vercel.
 - Work on a feature branch and open a pull request.
 - Push to the feature branch without asking, once the tests, typecheck and build pass and the push conflicts with nothing (owner, 2026-11-11). Say what was pushed. Opening a pull request and merging to `main` still need the owner's go, an independent review, and the originality and fidelity records.

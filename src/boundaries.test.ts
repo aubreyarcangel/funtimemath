@@ -10,7 +10,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import * as engine from './engine';
 import { GAMES } from './engine';
+// The planner's step rule itself, to look for it in the barrel by identity.
+import { step as plannerStep } from './engine/plan';
 
 /** Every game has a folder of its own under src/games. */
 const GAME_FOLDERS: readonly string[] = GAMES;
@@ -67,7 +70,7 @@ describe('module boundaries', () => {
   });
 
   it('outside src/engine, the engine is imported only through its barrel (the test kit alone also takes the planner’s step rule and the engine’s test helpers)', () => {
-    const KIT: Record<string, readonly string[]> = { 'test-support/steps.ts': ['engine/plan'], 'test-support/index.ts': ['engine/test-helpers'] };
+    const KIT: Record<string, readonly string[]> = { 'test-support/steps.ts': ['engine/plan'], 'test-support/index.ts': ['engine/test-helpers'], 'boundaries.test.ts': ['engine/plan'] };
     const bad = ALL.filter((f) => area(f) !== 'engine').flatMap((f) =>
       imports(f)
         .filter((i) => i.startsWith('engine/') && i !== 'engine/index' && !KIT[rel(f)]?.includes(i))
@@ -76,12 +79,45 @@ describe('module boundaries', () => {
     expect(bad).toEqual([]);
   });
 
-  it('the planner’s step rule is not in the engine’s barrel, so product code cannot build a plan step', () => {
+  it('the planner’s step rule is not in the engine’s barrel, under any name, so product code cannot build a plan step', () => {
+    // By identity: no value the barrel exports is the planner's step function, whatever it is called.
+    expect(Object.entries(engine).filter(([, v]) => (v as unknown) === plannerStep).map(([k]) => k)).toEqual([]);
+    expect(engine.planSession).toBeTypeOf('function');
+    // And by text, over every export statement that names ./plan: `step`, `step as …` and `export *` are all refused.
     const barrel = readFileSync(join(SRC, 'engine/index.ts'), 'utf8');
-    const fromPlan = barrel.match(/export\s*\{([^}]*)\}\s*from\s*'\.\/plan'/)![1]!.split(',').map((n) => n.trim());
-    expect(fromPlan).toContain('planSession');
-    expect(fromPlan).not.toContain('step');
-    expect(barrel).not.toMatch(/export\s*\*\s*from\s*'\.\/plan'/);
+    const fromPlan = [...barrel.matchAll(/export\s+(?:type\s+)?(\*(?:\s+as\s+\w+)?|\{[^}]*\})\s*from\s*['"]\.\/plan['"]/g)].map((m) => m[1]!);
+    expect(fromPlan.length).toBeGreaterThan(0);
+    for (const list of fromPlan) {
+      expect(list, 'export * from ./plan').not.toMatch(/^\*/);
+      const names = list.slice(1, -1).split(',').map((n) => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]);
+      expect(names, list).not.toContain('step');
+    }
+  });
+
+  it('product code imports no test support: not the test kit, a folder’s test support, the engine’s test helpers, nor the planner’s step rule', () => {
+    // Product code is every file that is neither a test nor test support. The barrel is the only way into the engine.
+    const product = ALL.filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !isTestSupport(f));
+    const forbidden = (i: string, from: string) =>
+      /(^|[/-])test-support(\/|$)/.test(i) || i === 'engine/test-helpers' || (i === 'engine/plan' && area(from) !== 'engine');
+    const bad = product.flatMap((f) => imports(f).filter((i) => forbidden(i, f)).map((i) => `${rel(f)} -> ${i}`));
+    expect(bad).toEqual([]);
+  });
+
+  it('nothing the app loads is test support or a test: every file reached by imports from src/main.ts', () => {
+    // A product file named like test support would escape the scans above; reached from main.ts, it fails here.
+    const seen = new Set<string>();
+    const resolveFile = (p: string) => [`${p}.ts`, `${p}/index.ts`, p].find((c) => ALL.some((f) => rel(f) === c));
+    const visit = (r: string) => {
+      if (seen.has(r)) return;
+      seen.add(r);
+      for (const i of imports(join(SRC, r))) {
+        const next = resolveFile(i);
+        if (next?.endsWith('.ts')) visit(next);
+      }
+    };
+    visit('main.ts');
+    expect([...seen]).toEqual(expect.arrayContaining(['app/app.ts', 'engine/plan.ts', 'games/make-ten-mover/present.ts']));
+    expect([...seen].filter((r) => r.endsWith('.test.ts') || isTestSupport(join(SRC, r)) || r === 'engine/test-helpers.ts')).toEqual([]);
   });
 
   it('a page never reads meta: outside src/engine, only the session runner reads a step’s meta', () => {

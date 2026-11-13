@@ -139,7 +139,7 @@ describe('collection saves', () => {
 
   it('treats a present but malformed collection as corrupt, rather than emptying it', () => {
     const c = applyEvents(emptyCollection('rex'), [finished(), mastered('k-teens')], roster).collection;
-    const breakages: ((raw: Record<string, unknown[] | unknown>) => void)[] = [
+    const breakages: ((raw: Record<string, unknown>) => void)[] = [
       (raw) => void (raw.hatchlings = 'junk'),
       (raw) => void (raw.mastery = { a: 1 }),
       (raw) => void (raw.hatchlings as unknown[]).push('junk'),

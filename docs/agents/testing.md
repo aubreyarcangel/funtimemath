@@ -60,3 +60,7 @@ it(`${stage}: before each part, in practice, in a check and after an unhelped mi
 ## Prove every new test
 
 Prove a new test before you rely on it: break the code it guards, run the test and see it go red, then put the code back and see it go green.
+
+## Workers
+
+Outside CI, `npm test` runs on half the cores (`vite.config.ts`), so two or three runs can share a machine without timing out a test. A run with the machine to itself goes about a fifth faster with `npm test -- --maxWorkers=3` on 4 cores.

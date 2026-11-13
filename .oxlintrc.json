@@ -1,0 +1,61 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Rules that catch mistakes, not style: oxlint's correctness rules, plus the rest of
+  // typescript-eslint's recommended type-checked set. Type-aware rules run on typescript-go (oxlint-tsgolint),
+  // the compiler `npm run typecheck` uses; typescript-eslint does not support TypeScript 7.
+  "categories": { "correctness": "error" },
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "rules": {
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-enum-comparison": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/restrict-plus-operands": "error",
+
+    // Off: an async function with no await is how a fake or silent speaker returns a promise.
+    "typescript/require-await": "off",
+    // Off: copying a set before a loop that changes it is deliberate (app.ts, pauseWaits); the fix would break it.
+    "unicorn/no-useless-spread": "off",
+    // Off: style; a regex test and startsWith/endsWith are equally right.
+    "unicorn/prefer-string-starts-ends-with": "off"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts"],
+      "rules": {
+        // Off in tests: they read parsed JSON and the DOM as untyped values on purpose.
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off",
+        // Off in tests: a test that sorts in the wrong order fails; it cannot pass wrongly.
+        "typescript/require-array-sort-compare": "off",
+        // Off in tests: a spy keeps the original prototype method to call it with .call(this).
+        "typescript/unbound-method": "off"
+      }
+    },
+    {
+      // Off in the measure and walk scripts: untyped JavaScript run by hand, where these rules mostly see `any`.
+      "files": ["tools/**/*.js"],
+      "rules": {
+        "typescript/no-floating-promises": "off",
+        "typescript/no-misused-promises": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/restrict-template-expressions": "off"
+      }
+    }
+  ]
+}

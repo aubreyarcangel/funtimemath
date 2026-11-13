@@ -9,7 +9,6 @@
     "typescript/ban-ts-comment": "error",
     "typescript/no-explicit-any": "error",
     "typescript/no-misused-promises": "error",
-    "typescript/no-unnecessary-type-assertion": "error",
     "typescript/no-unsafe-argument": "error",
     "typescript/no-unsafe-assignment": "error",
     "typescript/no-unsafe-call": "error",
@@ -20,6 +19,8 @@
     "typescript/prefer-promise-reject-errors": "error",
     "typescript/restrict-plus-operands": "error",
 
+    // Off: it flags assertions the compiler needs (persistence.ts, a value narrowed before a loop that reassigns it).
+    "typescript/no-unnecessary-type-assertion": "off",
     // Off: an async function with no await is how a fake or silent speaker returns a promise.
     "typescript/require-await": "off",
     // Off: copying a set before a loop that changes it is deliberate (app.ts, pauseWaits); the fix would break it.

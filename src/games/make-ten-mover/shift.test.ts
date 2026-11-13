@@ -31,7 +31,7 @@ const shift = (n: number, stage: Stage = 'counters'): QuestionSpec => buildQuest
 const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => begin(q, { kind, now: T0, presentSteps, partSteps });
 const moved: RunnerEvent = { type: 'presented', now: T0 + 2 };
 /** Taps in turn; a group's move or a shown answer between them is walked through. Stops right after the last tap. */
-const drive = (s: RunnerState, taps: number[]): RunnerState => walkTo(s, taps, { stopAt: ['celebrate', 'moveOn', 'finished'], settle: false, now: T0 + 1 });
+const tapThrough = (s: RunnerState, taps: number[]): RunnerState => walkTo(s, taps, { stopAt: ['celebrate', 'moveOn', 'finished'], settle: false, now: T0 + 1 });
 /** Through any steps left: the ten's highlight and its move (R49, R131). */
 const settle = (s: RunnerState): RunnerState => walkTo(s, [], { now: T0 + 2 });
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
@@ -48,7 +48,7 @@ const values = (n: number) => shiftParts(n).map((p) => p.value);
 /** The index of the first part after the shift, where the ten moves. */
 const STEP_TWO = PARTS.findIndex((p) => p.step === 1);
 /** Every part given right up to (not including) part `i`, then settled: the moment part `i` is asked. */
-const before = (n: number, stage: Stage, i: number, kind: AnswerKind = 'practice') => settle(drive(runner(shift(n, stage), kind), values(n).slice(0, i)));
+const before = (n: number, stage: Stage, i: number, kind: AnswerKind = 'practice') => settle(tapThrough(runner(shift(n, stage), kind), values(n).slice(0, i)));
 /** A wrong answer to part `i`, on that part's pad. */
 function wrong(n: number, i: number): number {
   const p = shiftParts(n)[i]!;
@@ -159,7 +159,7 @@ describe('shifting a ten: the counters stage', () => {
   });
 
   it('the first bond given: the ten is highlighted, then moves over as one group, with nothing asked, and only then', () => {
-    const held = drive(runner(shift(43)), values(43).slice(0, STEP_TWO));
+    const held = tapThrough(runner(shift(43)), values(43).slice(0, STEP_TWO));
     expect(currentPresentStep(held)).toEqual({ kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true });
     expect(present(held).picture).toMatchObject({ kind: 'shift-ten', state: { kind: 'highlighted', ms: GROUP_MOVE_MS } });
     expect(present(held).prompt).toBeNull();
@@ -175,7 +175,7 @@ describe('shifting a ten: the counters stage', () => {
   });
 
   it('every part right: the celebration says the two bonds are the same (R20), and its card shows the bond and both ways of writing 43', () => {
-    const p = present(drive(runner(shift(43)), values(43)));
+    const p = present(tapThrough(runner(shift(43)), values(43)));
     expect(said(p)).toBe('40 and 3 is the same as 30 and 13.');
     expect(pic(p)).toEqual({ state: 'shifted', counters: 'shown', total: 43 });
     const c = p.celebration as unknown as { bond: { total: unknown; parts: unknown[] }; steps: { kind: string; value?: number; text?: string }[][] };
@@ -186,7 +186,7 @@ describe('shifting a ten: the counters stage', () => {
 
   it('help after a wrong part, on each part: no "wrong", the step\'s picture as the model, the question again on the same pad', () => {
     for (let i = 0; i < PARTS.length; i++) {
-      const p = present(drive(before(43, 'counters', i), [wrong(43, i)]));
+      const p = present(tapThrough(before(43, 'counters', i), [wrong(43, i)]));
       expect(said(p), `part ${i}`).toBe(helpFor(43, 'counters', i));
       expect([pic(p), p.pad], `part ${i}`).toEqual([{ state: PARTS[i]!.step === 0 ? 'before' : 'shifted', counters: 'shown', total: 43 }, padOf(PARTS[i]!)]);
     }
@@ -195,7 +195,7 @@ describe('shifting a ten: the counters stage', () => {
 
   it('a wrong fix says the answer: a tens part alone ("It\'s 30."), a ones part with its bond ("It\'s 13. 43 is 30 and 13."); then the question goes on', () => {
     for (let i = 0; i < PARTS.length; i++) {
-      const s = drive(before(43, 'counters', i), [wrong(43, i), wrong(43, i)]);
+      const s = tapThrough(before(43, 'counters', i), [wrong(43, i), wrong(43, i)]);
       expect(said(present(s)), `part ${i}`).toBe(fixFor(43, i));
       if (i + 1 < PARTS.length) expect(said(present(settle(step(s, { type: 'next', now: T0 + 3 }).state))), `after part ${i}`).toBe(askFor(43, 'counters', i + 1));
     }
@@ -205,7 +205,7 @@ describe('shifting a ten: the counters stage', () => {
 
   it('an unhelped miss (a check) on any part reveals nothing and moves nothing: "Next one."', () => {
     for (let i = 0; i < PARTS.length; i++) {
-      const p = present(drive(before(43, 'counters', i, 'check'), [wrong(43, i)]));
+      const p = present(tapThrough(before(43, 'counters', i, 'check'), [wrong(43, i)]));
       expect(said(p), `part ${i}`).toBe('Next one.');
       expect(pic(p), `part ${i}`).toEqual({ state: PARTS[i]!.step === 0 ? 'before' : 'shifted', counters: 'shown', total: 43 });
     }
@@ -220,12 +220,12 @@ describe('shifting a ten: the blank stage', () => {
       expect(pic(p), `part ${i}`).toEqual({ state: PARTS[i]!.step === 0 ? 'before' : 'shifted', counters: 'hidden', total: 43 });
       expect(said(p), `part ${i}`).toBe(askFor(43, 'blank', i));
     }
-    expect(currentPresentStep(drive(runner(shift(43, 'blank')), values(43).slice(0, STEP_TWO)))).toBeNull();
+    expect(currentPresentStep(tapThrough(runner(shift(43, 'blank')), values(43).slice(0, STEP_TWO)))).toBeNull();
   });
 
   it('a helped wrong part shows the picture as the model', () => {
     for (let i = 0; i < PARTS.length; i++) {
-      expect(pic(present(drive(before(43, 'blank', i), [wrong(43, i)]))), `part ${i}`).toEqual({ state: PARTS[i]!.step === 0 ? 'before' : 'shifted', counters: 'shown', total: 43 });
+      expect(pic(present(tapThrough(before(43, 'blank', i), [wrong(43, i)]))), `part ${i}`).toEqual({ state: PARTS[i]!.step === 0 ? 'before' : 'shifted', counters: 'shown', total: 43 });
     }
   });
 });
@@ -260,9 +260,9 @@ describe('shifting a ten: the numerals stage shows the bond, written over in pla
   });
 
   it('a shown answer is written in, unringed; help shows the tens and ones picture beside the bond', () => {
-    const shown = present(drive(before(43, 'numerals', STEP_TWO), [20, 20]));
+    const shown = present(tapThrough(before(43, 'numerals', STEP_TWO), [20, 20]));
     expect(shown.shiftBond).toEqual({ total: 43, tens: { kind: 'num', value: 30 }, ones: { kind: 'unknown' }, was: { tens: 40, ones: 3 } });
-    const p = present(drive(before(43, 'numerals', PARTS.length - 1), [12]));
+    const p = present(tapThrough(before(43, 'numerals', PARTS.length - 1), [12]));
     expect(pic(p)).toEqual({ state: 'shifted', counters: 'shown', total: 43 });
     expect(p.shiftBond).not.toBeNull();
   });

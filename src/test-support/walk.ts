@@ -47,7 +47,8 @@ export interface WalkOptions {
   readonly stopAt?: readonly Phase['kind'][];
   /**
    * After the script's last tap, go on through what follows until something stops the walk (default);
-   * false stops right after the last tap, and an empty script stops at once.
+   * false stops right after the last tap, and an empty script stops at once. Only for a list: a function
+   * script has no last tap, and false with one is an error.
    */
   readonly settle?: boolean;
   /** The clock for every event. Defaults to 0. */
@@ -77,12 +78,20 @@ export function wrongAt(wrong: number | null): Script {
   return (part, _tries, q) => (part === wrong ? offBy(q.expected[part]!) : q.expected[part]!);
 }
 
-/** Walks from `start` along `script`. Gives every state passed through; the last is where it stopped. */
+/**
+ * Walks from `start` along `script`. Gives every state passed through; the last is where it stopped.
+ * A list with taps left when the walk stops is an error: the test scripted more than the question takes.
+ */
 export function walk(start: RunnerState, script: Script, options: WalkOptions = {}): RunnerState[] {
   const stopAt = options.stopAt ?? QUESTION_ENDS;
   const now = options.now ?? 0;
   const settle = options.settle ?? true;
   const queue = typeof script === 'function' ? null : [...script];
+  if (!settle && !queue) throw new Error('settle: false needs a list of taps, not a function script');
+  const stop = (seen: RunnerState[]): RunnerState[] => {
+    if (queue?.length) throw new Error(`the walk stopped at ${seen.at(-1)!.phase.kind} with ${queue.length} tap${queue.length === 1 ? '' : 's'} left`);
+    return seen;
+  };
   const tries = new Map<number, number>();
   let s = start;
   const seen: RunnerState[] = [];
@@ -90,21 +99,21 @@ export function walk(start: RunnerState, script: Script, options: WalkOptions = 
   for (let n = 0; n < (options.limit ?? 200); n++) {
     seen.push(s);
     const ph = s.phase;
-    if (stopAt.includes(ph.kind)) return seen;
+    if (stopAt.includes(ph.kind)) return stop(seen);
     let e: RunnerEvent;
     if (ph.kind === 'present') e = { type: 'presented', now };
     else if (ph.kind === 'ready') e = { type: 'show' };
     else if (ph.kind === 'flash') e = { type: 'flashEnded', now };
     else if (ph.kind === 'answer') {
       const st = s.step;
-      if (st?.type !== 'question') return seen;
+      if (st?.type !== 'question') return stop(seen);
       const t = tries.get(ph.part) ?? 0;
       const value = queue ? queue.shift() : (script as Exclude<Script, readonly number[]>)(ph.part, t, st.question);
       if (value === undefined) return seen;
       tries.set(ph.part, t + 1);
       e = { type: 'tap', value, now };
       if (!settle && queue?.length === 0) return [...seen, step(s, e).state];
-    } else if (ph.kind === 'finished') return seen;
+    } else if (ph.kind === 'finished') return stop(seen);
     else e = { type: 'next', now };
     s = step(s, e).state;
   }

@@ -50,13 +50,13 @@ function spoken(q: QuestionSpec, answers: number[]): string[] {
   });
 }
 
-/** Right first time on every part; wrong then right; wrong then wrong. */
+/** Right first time on every part; wrong then right; wrong then wrong (the answer is shown, and the walk stops there). */
 function walks(q: QuestionSpec): string[] {
   const right = q.expected;
   return [
     ...spoken(q, [...right]),
     ...spoken(q, right.flatMap((v) => [offBy(v), v])),
-    ...spoken(q, right.flatMap((v) => [offBy(v), offBy(v)])),
+    ...spoken(q, [offBy(right[0]!), offBy(right[0]!)]),
   ];
 }
 

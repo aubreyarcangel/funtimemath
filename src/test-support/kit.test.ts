@@ -89,6 +89,12 @@ describe('one walk through the runner', () => {
     expect(walkTo(start(), [2], { settle: false }).phase.kind).toBe('present');
     expect(walk(start(), [], { settle: false })).toHaveLength(1);
   });
+
+  it('a script with more taps than the question takes is an error, as is settle: false with a function script', () => {
+    expect(() => walk(start(), [2, 14, 9])).toThrow(/1 tap left/);
+    expect(() => walk(start('check'), [1, 2])).toThrow(/1 tap left/);
+    expect(() => walk(start(), along('right'), { settle: false })).toThrow(/settle: false/);
+  });
 });
 
 describe('a child’s state at a named point', () => {

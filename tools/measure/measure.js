@@ -8,13 +8,12 @@
  * Needs the globally installed Playwright and its Chromium; they are not a
  * dependency of the app, and CI does not run this.
  */
-import { execFileSync, execSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { CONTROLS, GAME_BOXES, KEYS, SKILL_GAMES } from './games.js';
 import {
   USAGE,
@@ -35,15 +34,11 @@ import {
   textTable,
   unsteady,
 } from './lib.js';
+import { ROOT, UsageError, baseTree, describeCheckout, exitCleanly, git } from './tree.js';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '../..');
-const HARNESS = ['harness.html', 'harness.ts'];
+const HARNESS = ['tools/measure/harness.html', 'tools/measure/harness.ts'];
 /** Longest wait on the Node side for the page's next state; the page gives up on its own after 20 s. */
 const NEXT_MS = 45000;
-
-/** A mistake in how the script was called, or a setup it cannot run on: one sentence, exit code 2. */
-class UsageError extends Error {}
 
 /** Resolves as `p` does, or rejects after `ms` with `what` in the message. */
 function within(p, ms, what) {
@@ -71,8 +66,6 @@ function loadPlaywright() {
   }
   return null;
 }
-
-const git = (args, cwd = ROOT) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 const freePort = () =>
   new Promise((resolve, reject) => {
@@ -102,50 +95,6 @@ async function serve(root, cleanups) {
   cleanups.push(() => server.close());
   await server.listen();
   return { url: `http://127.0.0.1:${port}` };
-}
-
-/**
- * A temporary git worktree of `ref`, with this checkout's node_modules and harness.
- * Its removal is registered in `cleanups` before anything is put in it.
- */
-function baseTree(ref, cleanups) {
-  let sha;
-  try {
-    sha = git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).trim();
-  } catch {
-    throw new UsageError(`--base ${ref} is not a commit in this repository.`);
-  }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'measure-base-'));
-  cleanups.push(() => {
-    try {
-      git(['worktree', 'remove', '--force', dir]);
-    } catch {
-      // not added, or already gone: remove what is left and forget it
-    }
-    fs.rmSync(dir, { recursive: true, force: true });
-    try {
-      git(['worktree', 'prune']);
-    } catch {
-      // nothing to prune
-    }
-  });
-  git(['worktree', 'add', '--detach', '--quiet', dir, sha]);
-  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
-  fs.mkdirSync(path.join(dir, 'tools/measure'), { recursive: true });
-  for (const f of HARNESS) fs.copyFileSync(path.join(HERE, f), path.join(dir, 'tools/measure', f));
-  return { dir, sha };
-}
-
-/** What this checkout is, for the report: its branch (or commit), and whether it has changes not committed. */
-function describeCheckout() {
-  try {
-    const branch = git(['rev-parse', '--abbrev-ref', 'HEAD']).trim();
-    const name = branch === 'HEAD' ? git(['rev-parse', '--short', 'HEAD']).trim() : branch;
-    const dirty = git(['status', '--porcelain']).trim() !== '';
-    return `this checkout (${name}${dirty ? ', with changes not committed' : ''})`;
-  } catch {
-    return 'this checkout';
-  }
 }
 
 /** Runs in the page: the boxes, keys and counter of the screen as it is now. Self-contained (it is serialised). */
@@ -405,33 +354,11 @@ async function main() {
   }
   const jobs = planJobs(opts);
   // Undone in reverse order on every way out: a normal end, an error, SIGINT or SIGTERM.
-  const cleanups = [];
-  let cleaning = null;
-  const cleanup = () =>
-    (cleaning ??= (async () => {
-      while (cleanups.length) {
-        try {
-          await cleanups.pop()();
-        } catch {
-          // carry on with the rest
-        }
-      }
-    })());
-  const SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
-  const onSignal = (signal) => void cleanup().then(() => process.exit(SIGNALS[signal]));
-  // Vite's dev server adds handlers that exit at once, before the temporary worktree is removed:
-  // after each thing that may add one, only this script's handler is kept.
-  const ownSignals = () => {
-    for (const signal of Object.keys(SIGNALS)) {
-      for (const l of process.listeners(signal)) if (l !== onSignal) process.removeListener(signal, l);
-      if (!process.listeners(signal).includes(onSignal)) process.on(signal, onSignal);
-    }
-  };
-  ownSignals();
+  const { cleanups, cleanup, ownSignals } = exitCleanly();
   try {
     const trees = [{ label: 'branch', root: ROOT, ref: describeCheckout() }];
     if (opts.base) {
-      const base = baseTree(opts.base, cleanups);
+      const base = baseTree(opts.base, cleanups, { prefix: 'measure-base-', copy: HARNESS });
       trees.unshift({ label: 'base', root: base.dir, ref: `${opts.base} (${base.sha.slice(0, 7)})` });
     }
     for (const t of trees) {

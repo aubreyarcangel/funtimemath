@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "measure": "node tools/measure/measure.js"
+    "measure": "node tools/measure/measure.js",
+    "walk": "node tools/walk/walk.js"
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",

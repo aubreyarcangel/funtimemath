@@ -139,9 +139,10 @@ export function diffRecords(base, branch) {
 /**
  * Where two texts first differ, as a stretch of each around that place with
  * `context` characters before and after (and ends marked …); null when equal.
+ * A differing stretch longer than `most` characters is cut at that length.
  * `at`: the index of the first character that differs.
  */
-export function excerpt(a, b, context = 80) {
+export function excerpt(a, b, context = 80, most = 4 * context) {
   if (a === b) return null;
   let at = 0;
   while (at < a.length && at < b.length && a[at] === b[at]) at++;
@@ -154,7 +155,7 @@ export function excerpt(a, b, context = 80) {
   }
   const cut = (s, end) => {
     const from = Math.max(0, at - context);
-    const to = Math.min(s.length, end + context);
+    const to = Math.min(s.length, end + context, at + most);
     return `${from > 0 ? '…' : ''}${s.slice(from, to)}${to < s.length ? '…' : ''}`;
   };
   return { at, base: cut(a, ea), branch: cut(b, eb) };

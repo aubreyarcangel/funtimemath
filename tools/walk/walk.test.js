@@ -145,6 +145,10 @@ describe('the report', () => {
     expect(e.branch).toBe('…xxxxxxx<b>9</b>yyyyyy…');
     expect(e.at).toBe(203);
     expect(excerpt('same', 'same', 10)).toBeNull();
+    // A long stretch that differs is cut.
+    const long = excerpt(`ab${'c'.repeat(1000)}`, `ab${'d'.repeat(1000)}`, 10);
+    expect(long.base).toBe(`ab${'c'.repeat(40)}…`);
+    expect(long.branch).toBe(`ab${'d'.repeat(40)}…`);
   });
 
   it('counts by game and skill, then each difference by where it is, up to the limit', () => {

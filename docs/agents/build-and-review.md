@@ -17,7 +17,7 @@ A brief gives the ticket, the branch and what is particular to the task; the res
 
 ## Both
 
-- Work only in your own worktree, however short the round, and leave the primary checkout alone. Others share it, and a command run there (the `code-review` skill checks out) moves it under them.
+- Work only in your own worktree, however short the round, and leave the primary checkout alone. Others share it, and a command run there moves it under them.
 
 ## Builders
 
@@ -28,8 +28,8 @@ A brief gives the ticket, the branch and what is particular to the task; the res
 ## Reviewers
 
 - Use the built-in `code-review` skill in every review round, whatever the diff's size; `mattpocock-skills:code-review` shares the name but is a different skill. A small diff can still hide a bug, and a round without the skill misses what it would have caught.
-- After running the skill, confirm `HEAD` is still the branch tip (`git rev-parse HEAD` against `origin/<branch>`). The skill has left `HEAD` on `origin/main`, and a review of `main` passes a branch it never saw.
-- When the skill reports nothing to review, compare its answer with `git diff --stat origin/main...HEAD`; if that lists changes, pass the branch name as the skill's target (after the effort level, if you give one) or review the diff by hand. The skill once reported `HEAD` identical to `origin/main` and found nothing, on a branch two files away from `main`: it had looked at the wrong tree.
+- Give the skill a commit-id range, `<base-id>..<tip-id>`, after the effort level if you give one. The tip is `git rev-parse origin/<branch>`; the base is `git merge-base origin/main origin/<branch>` in round one, then the last commit already reviewed. The skill likely runs its git in the primary checkout, so no target, a target built on `HEAD` or a path reviews the wrong thing.
+- The skill does not say what it reviewed, so a "(none)" tells you nothing. Your own reading of the diff and your own breaks are the review.
 - Verify each of the skill's findings before you report it: open the lines, run the case. Its findings have often been wrong (bad line numbers, claims that do not hold); the real findings came from reviewers running their own tests.
 - Prove every new test yourself, by breaking the code it guards ([testing.md](testing.md#prove-every-new-test)). Do your own breaks rather than trust the builder's, because an independent review checks the builder's claims.
 - Report findings and leave the branch as you found it: no edits, commits or pushes. The builder owns the branch; a reviewer's change is a change nobody reviewed.

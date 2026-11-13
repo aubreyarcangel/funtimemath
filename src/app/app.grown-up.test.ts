@@ -14,7 +14,6 @@ import { GROWN_UP_HOLD_MS } from './tryout';
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const key = (id: ProfileId) => `funtimemath:profile:${id}`;
 const colKey = (id: ProfileId) => `funtimemath:collection:${id}`;
-const NICK: Record<ProfileId, string> = { rex: 'Rex', sparkle: 'Sparkle' };
 const gameName = (g: Parameters<typeof gameModule>[0]) => gameModule(g)!.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
 /** A collection with an egg hatched and a mastery creature, saved as the rewards module saves it. */
 const COLLECTION = (id: ProfileId) =>

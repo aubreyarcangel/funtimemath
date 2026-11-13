@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryStorage, deserialize, type AnswerKind, type QuestionSpec } from '../engine';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS } from '../games/make-ten-mover';
-import { addQuestion, click, mountApp, padButton, planOf, questionStep, sparkleWithMakeTen } from './test-support';
+import { addQuestion, click, mountApp, padButton, questionStep, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';

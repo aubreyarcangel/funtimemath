@@ -34,6 +34,8 @@ Narrow a run while iterating: `--games make-ten-mover`, `--skills g1-add-across-
 
 `tools/walk/walker.ts` is loaded with Vite from the checkout being walked; for `--base` it is copied into a temporary worktree of that ref (`tools/measure/tree.js`, shared with `measure`), removed however the run ends, piped to `head` included. The walks are split across worker threads. The pure parts (the walks planned, the event for each state, the comparison and the report) are in `tools/walk/lib.js`, tested by `npm test`.
 
+Each walk's plan step is built by the test kit's `questionStep` ([testing.md](testing.md#the-test-kit)), the planner's own rule, taken from the tree being walked: a change to that rule shows as a difference. A base from before the kit (#84, merged as `e3bb997`) has no `src/test-support/`; its walks are built by this checkout's rule, and the report says so under the base's counts. Such a base cannot show a change to the step rule itself; `kit.test.ts` still holds the rule to the planner.
+
 ## What it does not prove
 
 - Layout, colours, motion and anything a stylesheet decides: use `measure` and its screenshots.

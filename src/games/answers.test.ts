@@ -20,6 +20,7 @@ import { SKILLS, buildQuestion, factsForSkill, type PlanStep, type QuestionSpec 
 import { startSession, step, type RunnerEvent, type RunnerState } from '../session';
 import { LINES, lineText, type Line, type Utterance } from '../voice';
 import { gameModule, type GameModule } from './registry';
+import { questionStep } from '../test-support';
 
 const T0 = 7_000_000;
 
@@ -32,7 +33,7 @@ interface Walked {
 
 /** Walks a question, answering each part right until part `wrongAt`, which is missed twice; stops at the first showAnswer or celebrate. */
 function walk(mod: GameModule, q: QuestionSpec, wrongAt: number | null): Walked {
-  const st: PlanStep = { type: 'question', question: q, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
+  const st: PlanStep = questionStep(q);
   let s: RunnerState = startSession({ game: mod.id, steps: [st] }, T0, mod.presentSteps, mod.partSteps);
   const asked: number[] = [];
   for (let n = 0; n < 60; n++) {

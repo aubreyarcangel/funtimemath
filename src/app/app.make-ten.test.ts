@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryStorage, deserialize, type AnswerKind, type QuestionSpec } from '../engine';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS } from '../games/make-ten-mover';
-import { addQuestion, click, mountApp, padButton, planOf, qstep, sparkleWithMakeTen } from './test-support';
+import { addQuestion, click, mountApp, padButton, planOf, questionStep, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';
@@ -15,7 +15,7 @@ function sparkle() {
 
 async function openMakeTen(questions: QuestionSpec[], kind: AnswerKind = 'practice', options: { reducedMotion?: boolean } = {}) {
   const storage = sparkle();
-  const app = mountApp({ storage, lineMs: 400, games: ['flash-frame', 'bond-builder', GAME], plan: () => ({ game: GAME, steps: questions.map((q) => qstep(q, kind)) }), ...options });
+  const app = mountApp({ storage, lineMs: 400, games: ['flash-frame', 'bond-builder', GAME], plan: () => ({ game: GAME, steps: questions.map((q) => questionStep(q, kind)) }), ...options });
   click(app.root.querySelector('.card.sparkle'));
   await vi.advanceTimersByTimeAsync(3000);
   const before = app.speech.log.length;

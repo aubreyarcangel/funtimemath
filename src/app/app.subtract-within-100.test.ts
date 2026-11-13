@@ -3,7 +3,7 @@
 // stage from the tap to the celebration on the tens and ones pad, and a hidden picture holding no answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, type QuestionSpec, type Stage } from '../engine';
-import { click, mountApp, pageMarkup, qstep, sparkleWithMakeTen } from './test-support';
+import { click, mountApp, pageMarkup, questionStep, sparkleWithMakeTen } from './test-support';
 import { GROWN_UP_HOLD_MS } from './tryout';
 
 const NOW = new Date(2026, 10, 12, 10).getTime();
@@ -14,7 +14,7 @@ const sub = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => b
 async function open(questions: QuestionSpec[]) {
   const storage = createMemoryStorage();
   storage.setItem('funtimemath:profile:sparkle', sparkleWithMakeTen());
-  const app = mountApp({ storage, lineMs: 400, plan: () => ({ game: GAME, steps: questions.map((q) => qstep(q, 'practice')) }) });
+  const app = mountApp({ storage, lineMs: 400, plan: () => ({ game: GAME, steps: questions.map((q) => questionStep(q, 'practice')) }) });
   click(app.root.querySelector('.card.sparkle'));
   await vi.advanceTimersByTimeAsync(3000);
   const before = app.speech.log.length;

@@ -9,6 +9,7 @@ import { buildQuestion, factsForSkill, shiftParts, type AnswerKind, type Fact, t
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
+import { questionStep } from '../../test-support';
 
 export const T0 = 3_000_000;
 export const STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing'];
@@ -19,8 +20,7 @@ export const STILL: readonly SkillId[] = ['g1-add-across-10-five-and-five', 'g1-
 
 export const question = (skill: SkillId, fact: Fact, stage: Stage): QuestionSpec => buildQuestion({ skill, stage, fact, flashMs: 3000 });
 export function runner(q: QuestionSpec, kind: AnswerKind): RunnerState {
-  const helped = kind === 'practice' || kind === 'warmup';
-  const s: PlanStep = { type: 'question', question: q, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
+  const s: PlanStep = questionStep(q, kind);
   return startSession({ game: 'make-ten-mover', steps: [s] }, T0, presentSteps, partSteps);
 }
 export const render = (s: RunnerState) => renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });

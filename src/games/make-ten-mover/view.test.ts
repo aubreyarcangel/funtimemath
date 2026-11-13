@@ -7,11 +7,12 @@ import { buildQuestion, type PlanStep, type QuestionSpec, type Stage } from '../
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
+import { questionStep } from '../../test-support';
 
 const T0 = 1_000;
 const add = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
 function runner(question: QuestionSpec): RunnerState {
-  const s: PlanStep = { type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
+  const s: PlanStep = questionStep(question);
   return startSession({ game: 'make-ten-mover', steps: [s] }, T0, presentSteps, partSteps);
 }
 const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);

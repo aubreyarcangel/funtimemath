@@ -11,14 +11,14 @@ import { startSession, step, type RunnerEvent, type RunnerState } from '../../se
 import { utteranceText } from '../../voice';
 import { TENS_ONES, canPresent, padFor, present, type Presentation } from './present';
 import { renderFlashFrame } from './view';
+import { questionStep } from '../../test-support';
 
 const T0 = 5_000_000;
 const q = (n: number, stage: Stage, skill: 'k-see-21-to-50' | 'k-see-51-to-100' = n < 50 ? 'k-see-21-to-50' : 'k-see-51-to-100') =>
   buildQuestion({ skill, stage, fact: { kind: 'quantity', n }, flashMs: 2000 });
 
 function runner(question: QuestionSpec, kind: AnswerKind = 'practice'): RunnerState {
-  const helped = kind === 'practice' || kind === 'warmup';
-  const st: PlanStep = { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
+  const st: PlanStep = questionStep(question, kind);
   return startSession({ game: 'flash-frame', steps: [st] }, T0);
 }
 const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);

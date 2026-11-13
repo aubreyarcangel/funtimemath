@@ -11,7 +11,7 @@ import { applyEvents, createCollectionStore } from '../rewards';
 import { drawCreature, findCreature, type Theme } from '../theme';
 import { dinosaurs, unicorns } from '../theme/themes';
 import { rosterFor } from './profiles';
-import { click, mountApp, planOf, qstep, seeQuestion } from './test-support';
+import { click, mountApp, planOf, questionStep, seeQuestion } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
@@ -115,7 +115,7 @@ describe('on the rest card', () => {
   it('a child with every earlier hatchling meets the first new creature next', async () => {
     const storage = createMemoryStorage();
     storage.setItem('funtimemath:collection:rex', savedBefore('rex', 16));
-    const plan = (): SessionPlan => planOf(qstep(seeQuestion({ count: 2, flashMs: 500 })));
+    const plan = (): SessionPlan => planOf(questionStep(seeQuestion({ count: 2, flashMs: 500 })));
     const { root } = mountApp({ storage, plan });
     click(root.querySelector('.card.rex'));
     await vi.advanceTimersByTimeAsync(2000);

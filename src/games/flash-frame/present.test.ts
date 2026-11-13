@@ -1,10 +1,11 @@
 // Rule book (docs/teaching/rules.md), held in this file: R35: visualise (the blank stage), then check against the real picture; R117: after a first miss the picture comes back and stays.
 import { describe, expect, it } from 'vitest';
-import type { AnswerKind, PlanStep, QuestionSpec } from '../../engine';
+import type { AnswerKind, QuestionSpec } from '../../engine';
 import { layoutFrame } from '../../pictures';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { canPresent, padFor, present, type Presentation } from './present';
+import { questionStep } from '../../test-support';
 
 const T0 = 5_000_000;
 
@@ -37,13 +38,9 @@ const teen = spec({
 });
 const teenMissing = spec({ ...teen, stage: 'missing', frame: null, showCounters: false, flashMs: null, equation: 'missing-part', expected: [4] });
 
-function stepOf(question: QuestionSpec, kind: AnswerKind): PlanStep {
-  const helped = kind === 'practice' || kind === 'warmup';
-  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
-}
 
 const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') =>
-  startSession({ game: 'flash-frame', steps: [stepOf(q, kind)] }, T0);
+  startSession({ game: 'flash-frame', steps: [questionStep(q, kind)] }, T0);
 
 function drive(s: RunnerState, events: RunnerEvent[]): RunnerState {
   return events.reduce((acc, e) => step(acc, e).state, s);

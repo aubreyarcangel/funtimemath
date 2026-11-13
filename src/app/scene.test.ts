@@ -10,7 +10,7 @@ import { dinosaurs, unicorns } from '../theme/themes';
 import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
 import { CONFETTI, poseFor } from './scene';
 import { buildQuestion, createMemoryStorage, type QuestionSpec } from '../engine';
-import { click, mountApp, padButton, pageMarkup, planOf, qstep, seeQuestion, sparkleWithMakeTen } from './test-support';
+import { click, mountApp, padButton, pageMarkup, planOf, questionStep, seeQuestion, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
@@ -49,7 +49,7 @@ describe('the scene on screen', () => {
   });
 
   it('the character stays calm while a question is asked and answered, and cheers with the celebration', async () => {
-    const { root } = mountApp({ plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 })), qstep(seeQuestion({ count: 1, flashMs: 500 }))) });
+    const { root } = mountApp({ plan: () => planOf(questionStep(seeQuestion({ count: 3, flashMs: 500 })), questionStep(seeQuestion({ count: 1, flashMs: 500 }))) });
     click(root.querySelector('.card.rex'));
     await vi.advanceTimersByTimeAsync(3000);
     click(root.querySelector('.tile'));
@@ -81,7 +81,7 @@ describe('the scene on screen', () => {
   });
 
   it('no screen has two elements with one id, and every gradient a drawing uses is its own', async () => {
-    const plan = () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 })), { type: 'playBreak' }, qstep(seeQuestion({ count: 1, flashMs: 500 })));
+    const plan = () => planOf(questionStep(seeQuestion({ count: 3, flashMs: 500 })), { type: 'playBreak' }, questionStep(seeQuestion({ count: 1, flashMs: 500 })));
     const { root } = mountApp({ plan });
     const check = (where: string) => {
       const ids = [...root.querySelectorAll('[id]')].map((e) => e.id);
@@ -129,7 +129,7 @@ describe('the scene on screen', () => {
   });
 
   it('the play break stands in the child’s world, and its floaters are stickers that move with no filter (issue #19)', async () => {
-    const plan = () => planOf(qstep(seeQuestion({ count: 3, flashMs: 500 })), { type: 'playBreak' }, qstep(seeQuestion({ count: 1, flashMs: 500 })));
+    const plan = () => planOf(questionStep(seeQuestion({ count: 3, flashMs: 500 })), { type: 'playBreak' }, questionStep(seeQuestion({ count: 1, flashMs: 500 })));
     const { root } = mountApp({ plan });
     click(root.querySelector('.card.rex'));
     click(root.querySelector('.tile'));
@@ -200,7 +200,7 @@ describe('the scene on screen', () => {
       [buildQuestion({ skill: 'k-see-21-to-50', stage: 'counters', fact: { kind: 'quantity', n: 34 }, flashMs: 500 }), null],
     ];
     for (const [q, answers] of flash) {
-      const { root } = mountApp({ plan: () => planOf(qstep(q)) });
+      const { root } = mountApp({ plan: () => planOf(questionStep(q)) });
       click(root.querySelector('.card.rex'));
       click(root.querySelector('.tile'));
       await follow(root, 'rex', answers);
@@ -209,7 +209,7 @@ describe('the scene on screen', () => {
     const storage = createMemoryStorage();
     storage.setItem('funtimemath:profile:sparkle', sparkleWithMakeTen());
     const add = buildQuestion({ skill: 'g1-add-across-10', stage: 'counters', fact: { kind: 'add', a: 8, b: 5 }, flashMs: 500 });
-    const { root } = mountApp({ storage, games: ['flash-frame', 'bond-builder', 'make-ten-mover'], plan: () => ({ game: 'make-ten-mover', steps: [qstep(add)] }) });
+    const { root } = mountApp({ storage, games: ['flash-frame', 'bond-builder', 'make-ten-mover'], plan: () => ({ game: 'make-ten-mover', steps: [questionStep(add)] }) });
     click(root.querySelector('.card.sparkle'));
     click(root.querySelector('.tile[data-game="make-ten-mover"]'));
     await follow(root, 'sparkle', [2, 12, 13]);

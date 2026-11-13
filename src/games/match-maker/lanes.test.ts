@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, mountApp, passCounters } from '../../app/test-support';
 import { buildQuestion, createChildState, createMemoryStorage, serialize, type SkillId } from '../../engine';
+import { questionStep } from '../../test-support';
 
 const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
 
@@ -192,7 +193,7 @@ function walk(skill: SkillId, top: number, bottom: number) {
   const storage = createMemoryStorage();
   storage.setItem('funtimemath:profile:sparkle', serialize(passCounters(createChildState('sparkle'), 'k-see-to-5', NOW)));
   const question = buildQuestion({ skill, stage: 'counters', fact: { kind: 'compare', top, bottom, ask: 'more' }, flashMs: 3000 });
-  const { root } = mountApp({ storage, lineMs: 50, plan: () => ({ game: 'match-maker', steps: [{ type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } }] }) });
+  const { root } = mountApp({ storage, lineMs: 50, plan: () => ({ game: 'match-maker', steps: [questionStep(question)] }) });
   const until = (ok: () => boolean) => {
     for (let i = 0; i < 400 && !ok(); i++) vi.advanceTimersByTime(25);
     if (!ok()) throw new Error('the question did not reach the state');

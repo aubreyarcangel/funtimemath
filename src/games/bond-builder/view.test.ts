@@ -5,6 +5,7 @@ import type { PlanStep, QuestionSpec } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { present, presentSteps } from './present';
 import { renderBondBuilder } from './view';
+import { questionStep } from '../../test-support';
 
 const T0 = 1_000;
 const base: QuestionSpec = {
@@ -21,7 +22,7 @@ const base: QuestionSpec = {
 };
 
 function runner(question: QuestionSpec): RunnerState {
-  const s: PlanStep = { type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
+  const s: PlanStep = questionStep(question);
   return startSession({ game: 'bond-builder', steps: [s] }, T0, presentSteps);
 }
 const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);

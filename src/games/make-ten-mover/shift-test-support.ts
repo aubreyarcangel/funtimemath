@@ -2,19 +2,17 @@
  * Test support for shifting a ten's hidden-picture checks (shift-hidden.test.ts, shift-masked.test.ts):
  * a question walked to the moment before a part is answered, and the page drawn then. Not part of the app.
  */
-import { buildQuestion, shiftParts, type AnswerKind, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
+import { buildQuestion, shiftParts, type AnswerKind, type QuestionSpec, type Stage } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
+import { questionStep } from '../../test-support';
 
 const T0 = 7_000_000;
 export const SKILL = 'g1-shift-a-ten';
 export const STAGES = ['counters', 'blank', 'numerals', 'missing'] as const;
 const shift = (n: number, stage: Stage): QuestionSpec => buildQuestion({ skill: SKILL, stage, fact: { kind: 'shift-ten', n }, flashMs: 3000 });
-function stepOf(question: QuestionSpec, kind: AnswerKind): PlanStep {
-  return { type: 'question', question, meta: { kind, hints: kind === 'practice', scored: true, droppedFrom: null } };
-}
 const moved: RunnerEvent = { type: 'presented', now: T0 + 2 };
 function drive(s: RunnerState, taps: number[]): RunnerState {
   let r = s;
@@ -42,7 +40,7 @@ export const STEP_TWO = shiftParts(43).findIndex((p) => p.step === 1);
 
 /** The runner while the ten is highlighted before it shifts (the counters stage): every part of the first step given right. */
 export function atHold(n: number, kind: AnswerKind): RunnerState {
-  let r = startSession({ game: 'make-ten-mover', steps: [stepOf(shift(n, 'counters'), kind)] }, T0, presentSteps, partSteps);
+  let r = startSession({ game: 'make-ten-mover', steps: [questionStep(shift(n, 'counters'), kind)] }, T0, presentSteps, partSteps);
   for (const v of parts(n).slice(0, STEP_TWO)) r = step(r, { type: 'tap', value: v, now: T0 + 1 }).state;
   return r;
 }
@@ -64,7 +62,7 @@ export function at(n: number, stage: Stage, w: When): RunnerState {
   const right = parts(n).slice(0, w.before);
   const p = shiftParts(n)[w.before]!;
   const wrong = p.role === 'tens' ? (p.value === 90 ? 80 : p.value + 10) : p.value + 1;
-  const s = startSession({ game: 'make-ten-mover', steps: [stepOf(shift(n, stage), w.kind)] }, T0, presentSteps, partSteps);
+  const s = startSession({ game: 'make-ten-mover', steps: [questionStep(shift(n, stage), w.kind)] }, T0, presentSteps, partSteps);
   return drive(s, w.missed ? [...right, wrong] : right);
 }
 

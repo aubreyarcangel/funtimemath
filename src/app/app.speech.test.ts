@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, deserialize, serialize } from '../engine';
-import { blankQuestion, click, countersVisible, mountApp, padButton, passCounters, planOf, qstep, quietSpeech, seeQuestion, setHidden } from './test-support';
+import { blankQuestion, click, countersVisible, mountApp, padButton, passCounters, planOf, questionStep, quietSpeech, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
@@ -49,7 +49,7 @@ describe('speech and the voice gate in the app', () => {
 
   it('a repeat tapped mid-prompt does not mute the question: a blank-stage answer is still scored', async () => {
     const storage = rexWithBlank();
-    const { root, speech } = mountApp({ storage, lineMs: 1500, plan: () => planOf(qstep(blankQuestion(2))) });
+    const { root, speech } = mountApp({ storage, lineMs: 1500, plan: () => planOf(questionStep(blankQuestion(2))) });
     click(root.querySelector('.card.rex'));
     await vi.advanceTimersByTimeAsync(2000);
     click(root.querySelector('.tile'));
@@ -64,7 +64,7 @@ describe('speech and the voice gate in the app', () => {
 
   it('the app’s own stop when the page is hidden does not mute the question', async () => {
     const storage = rexWithBlank();
-    const { root } = mountApp({ storage, lineMs: 1500, plan: () => planOf(qstep(blankQuestion(2))) });
+    const { root } = mountApp({ storage, lineMs: 1500, plan: () => planOf(questionStep(blankQuestion(2))) });
     click(root.querySelector('.card.rex'));
     await vi.advanceTimersByTimeAsync(2000);
     click(root.querySelector('.tile'));
@@ -88,7 +88,7 @@ describe('speech and the voice gate in the app', () => {
     it(`a blank-stage prompt said by a voice that ${voice}: the answer is ${scored ? '' : 'not '}scored`, async () => {
       const storage = rexWithBlank();
       const quiet = quietSpeech(1500, speaks);
-      const { root } = mountApp({ storage, speaker: quiet.speaker, plan: () => planOf(qstep(blankQuestion(2))) });
+      const { root } = mountApp({ storage, speaker: quiet.speaker, plan: () => planOf(questionStep(blankQuestion(2))) });
       click(root.querySelector('.card.rex'));
       await vi.advanceTimersByTimeAsync(2000);
       click(root.querySelector('.tile'));
@@ -102,7 +102,7 @@ describe('speech and the voice gate in the app', () => {
 
   it('a prompt that genuinely fails is muted: the blank-stage answer is not scored', async () => {
     const storage = rexWithBlank();
-    const { root, speech } = mountApp({ storage, lineMs: 1500, plan: () => planOf(qstep(blankQuestion(2))) });
+    const { root, speech } = mountApp({ storage, lineMs: 1500, plan: () => planOf(questionStep(blankQuestion(2))) });
     click(root.querySelector('.card.rex'));
     await vi.advanceTimersByTimeAsync(2000);
     speech.setFailing(true);
@@ -114,7 +114,7 @@ describe('speech and the voice gate in the app', () => {
   });
 
   it('a repeat tapped during "Look!" delays the flash until the repeated "Look!" has finished', async () => {
-    const { root, speech } = mountApp({ lineMs: 1000, plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: 3000 }))) });
+    const { root, speech } = mountApp({ lineMs: 1000, plan: () => planOf(questionStep(seeQuestion({ count: 3, flashMs: 3000 }))) });
     click(root.querySelector('.card.rex'));
     await vi.advanceTimersByTimeAsync(2000);
     click(root.querySelector('.tile'));
@@ -131,7 +131,7 @@ describe('speech and the voice gate in the app', () => {
 
   it('a repeat that fails after the prompt was heard does not mute the question', async () => {
     const storage = rexWithBlank();
-    const { root, speech } = mountApp({ storage, lineMs: 500, plan: () => planOf(qstep(blankQuestion(2))) });
+    const { root, speech } = mountApp({ storage, lineMs: 500, plan: () => planOf(questionStep(blankQuestion(2))) });
     click(root.querySelector('.card.rex'));
     await vi.advanceTimersByTimeAsync(2000);
     click(root.querySelector('.tile'));

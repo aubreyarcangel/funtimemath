@@ -12,7 +12,6 @@ import {
   dayNumber,
   recordAnswer,
   serialize,
-  type AnswerKind,
   type ChildState,
   type GameId,
   type KeyValueStorage,
@@ -22,6 +21,7 @@ import {
   type SkillId,
 } from '../engine';
 import { createDeviceSpeaker, utteranceText, type SpeakResult, type Speaker, type SpeechLike, type UtteranceLike } from '../voice';
+import { questionStep } from '../test-support';
 import { createApp } from './app';
 
 export interface SpokenLine {
@@ -220,10 +220,7 @@ export function splitVisible(root: HTMLElement): boolean {
   return root.querySelector('[data-group="part"]')?.getAttribute('visibility') === 'visible';
 }
 
-export function qstep(question: QuestionSpec, kind: AnswerKind = 'practice'): PlanStep {
-  const helped = kind === 'practice' || kind === 'warmup';
-  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
-}
+export { questionStep };
 
 export function planOf(...steps: PlanStep[]): SessionPlan {
   return { game: 'flash-frame', steps };
@@ -290,7 +287,7 @@ export function rexOneCheckFromMastery(now: number): string {
 
 /** Six fast-stage check questions on k-see-to-5. */
 export function fastChecks(): PlanStep[] {
-  return [1, 2, 3, 4, 2, 3].map((count) => qstep(seeQuestion({ count, stage: 'fast', flashMs: 500 }), 'check'));
+  return [1, 2, 3, 4, 2, 3].map((count) => questionStep(seeQuestion({ count, stage: 'fast', flashMs: 500 }), 'check'));
 }
 
 /**

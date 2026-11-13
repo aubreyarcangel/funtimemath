@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, deserialize, type AnswerKind, type QuestionSpec } from '../engine';
-import { blankQuestion, click, mountApp, padButton, planOf, qstep, seeQuestion } from './test-support';
+import { blankQuestion, click, mountApp, padButton, planOf, questionStep, seeQuestion } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
@@ -23,7 +23,7 @@ const QUESTIONS: Record<string, QuestionSpec> = {
 
 /** Everything the child could see or hear up to (not including) the first answer, tick by tick. */
 async function traceBeforeAnswer(question: QuestionSpec, kind: AnswerKind): Promise<string[]> {
-  const { root, speech } = mountApp({ lineMs: 400, plan: () => planOf(qstep(question, kind)) });
+  const { root, speech } = mountApp({ lineMs: 400, plan: () => planOf(questionStep(question, kind)) });
   click(root.querySelector('.card.rex'));
   await vi.advanceTimersByTimeAsync(3000);
   const spokenBefore = speech.log.length;
@@ -83,7 +83,7 @@ describe('in the running app', () => {
   it('a warm-up is played, helped, and never recorded', async () => {
     const storage = createMemoryStorage();
     const warm = seeQuestion({ count: 3, flashMs: 500 });
-    const { root } = mountApp({ storage, plan: () => planOf(qstep(warm, 'warmup')) });
+    const { root } = mountApp({ storage, plan: () => planOf(questionStep(warm, 'warmup')) });
     click(root.querySelector('.card.sparkle'));
     await vi.advanceTimersByTimeAsync(3000);
     click(root.querySelector('.tile'));

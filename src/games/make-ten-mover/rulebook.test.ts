@@ -9,6 +9,7 @@ import { SKILLS, buildQuestion, factsForSkill, type PlanStep } from '../../engin
 import { startSession, step, type RunnerState } from '../../session';
 import { partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
+import { questionStep } from '../../test-support';
 
 const skills = SKILLS.filter((s) => s.game === 'make-ten-mover');
 
@@ -17,7 +18,7 @@ function celebration(skillId: string, factIndex: number): Element {
   const skill = skills.find((s) => s.id === skillId)!;
   const facts = factsForSkill(skill.id);
   const q = buildQuestion({ skill: skill.id, stage: 'counters', fact: facts[factIndex % facts.length]!, flashMs: 3000 });
-  const st: PlanStep = { type: 'question', question: q, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
+  const st: PlanStep = questionStep(q);
   let s: RunnerState = startSession({ game: 'make-ten-mover', steps: [st] }, 0, presentSteps, partSteps);
   const queue = [...q.expected];
   for (let i = 0; i < 40; i++) {

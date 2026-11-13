@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, deserialize, serialize, suggestedGame, type AnswerKind, type QuestionSpec, type SkillId } from '../engine';
 import { SPLIT_MOVE_MS } from '../games/bond-builder/present';
-import { bondQuestion, click, mountApp, padButton, passCounters, planOf, qstep, setHidden, splitVisible } from './test-support';
+import { bondQuestion, click, mountApp, padButton, passCounters, planOf, questionStep, setHidden, splitVisible } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
@@ -17,7 +17,7 @@ function rexWithBond(...passed: SkillId[]) {
 
 async function openBond(question: QuestionSpec, kind: AnswerKind = 'practice', options: { lineMs?: number; storage?: ReturnType<typeof createMemoryStorage> } = {}) {
   const storage = options.storage ?? rexWithBond();
-  const app = mountApp({ storage, lineMs: options.lineMs ?? 400, plan: () => planOf(qstep(question, kind)) });
+  const app = mountApp({ storage, lineMs: options.lineMs ?? 400, plan: () => planOf(questionStep(question, kind)) });
   click(app.root.querySelector('.card.rex'));
   await vi.advanceTimersByTimeAsync(3000);
   const before = app.speech.log.length;
@@ -131,7 +131,7 @@ describe('Bond builder in the running app', () => {
 
     it('when speech fails, the tap is open at once', async () => {
       const storage = rexWithBond();
-      const app = mountApp({ storage, lineMs: 1000, plan: () => planOf(qstep(bondQuestion({ total: 5, part: 2 }))) });
+      const app = mountApp({ storage, lineMs: 1000, plan: () => planOf(questionStep(bondQuestion({ total: 5, part: 2 }))) });
       click(app.root.querySelector('.card.rex'));
       await vi.advanceTimersByTimeAsync(3000);
       app.speech.setFailing(true);
@@ -193,7 +193,7 @@ describe('Bond builder in the running app', () => {
 
     it('with reduced motion the split appears in place and the question is asked at once', async () => {
       const storage = rexWithBond();
-      const app = mountApp({ storage, lineMs: 400, reducedMotion: true, plan: () => planOf(qstep(bondQuestion({ total: 5, part: 2 }))) });
+      const app = mountApp({ storage, lineMs: 400, reducedMotion: true, plan: () => planOf(questionStep(bondQuestion({ total: 5, part: 2 }))) });
       click(app.root.querySelector('.card.rex'));
       await vi.advanceTimersByTimeAsync(3000);
       const before = app.speech.log.length;

@@ -5,6 +5,7 @@ import { startSession, step, type RunnerEvent, type RunnerState } from '../../se
 import { utteranceText } from '../../voice';
 import { present } from './present';
 import { renderFlashFrame } from './view';
+import { questionStep } from '../../test-support';
 
 const T0 = 1_000;
 const base: QuestionSpec = {
@@ -27,8 +28,7 @@ const QUESTIONS: QuestionSpec[] = [
 ];
 
 function runner(question: QuestionSpec, kind: AnswerKind): RunnerState {
-  const helped = kind === 'practice';
-  const s: PlanStep = { type: 'question', question, meta: { kind, hints: helped, scored: true, droppedFrom: null } };
+  const s: PlanStep = questionStep(question, kind);
   return startSession({ game: 'flash-frame', steps: [s] }, T0);
 }
 const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);

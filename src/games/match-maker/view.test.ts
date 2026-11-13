@@ -4,6 +4,7 @@ import { COMPARE_CHOICE, buildQuestion, type AnswerKind, type CompareAsk, type P
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { present } from './present';
 import { renderMatchMaker } from './view';
+import { questionStep } from '../../test-support';
 
 const T0 = 1_000;
 const { same: SAME, top: TOP, bottom: BOTTOM } = COMPARE_CHOICE;
@@ -11,7 +12,7 @@ const q = (skill: SkillId, top: number, bottom: number, ask: CompareAsk = 'more'
   buildQuestion({ skill, stage: 'counters', fact: { kind: 'compare', top, bottom, ask }, flashMs: 3000 });
 const k10 = (top: number, bottom: number, ask: CompareAsk = 'more') => q('k-compare-to-10', top, bottom, ask);
 function runner(question: QuestionSpec, kind: AnswerKind = 'practice'): RunnerState {
-  const s: PlanStep = { type: 'question', question, meta: { kind, hints: kind === 'practice', scored: true, droppedFrom: null } };
+  const s: PlanStep = questionStep(question, kind);
   return startSession({ game: 'match-maker', steps: [s] }, T0);
 }
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 });

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuestion, factsForSkill, type PlanStep, type QuestionSpec, type SkillId, type Stage } from '../../engine';
+import { buildQuestion, factsForSkill, type QuestionSpec, type SkillId, type Stage } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { mathsShown, partSteps, present, presentSteps } from './present';
+import { questionStep } from '../../test-support';
 
 const T0 = 9_000_000;
 const STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing'];
-const stepOf = (question: QuestionSpec): PlanStep => ({ type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } });
-const runner = (q: QuestionSpec) => startSession({ game: 'make-ten-mover', steps: [stepOf(q)] }, T0, presentSteps, partSteps);
+const runner = (q: QuestionSpec) => startSession({ game: 'make-ten-mover', steps: [questionStep(q)] }, T0, presentSteps, partSteps);
 const drive = (s: RunnerState, e: RunnerEvent) => step(s, e).state;
 const presented: RunnerEvent = { type: 'presented', now: T0 + 2 };
 

@@ -6,7 +6,7 @@ import { dinosaurs } from '../theme/themes';
 import { rosterFor } from './profiles';
 import { HATCH_MS } from './rest';
 import type { Speaker } from '../voice';
-import { click, hidingSpeaker, mountApp, planOf, qstep, rexOneCheckFromMastery, seeQuestion, setHidden } from './test-support';
+import { click, hidingSpeaker, mountApp, planOf, questionStep, rexOneCheckFromMastery, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 const LINE_MS = 300;
@@ -169,7 +169,7 @@ describe('what is said again on return', () => {
 
   it('a second visibilitychange does not restart a prompt already being said again', async () => {
     const numerals = seeQuestion({ count: 2, stage: 'numerals', frame: null, showCounters: false, flashMs: null, equation: 'numerals', expected: [3] });
-    const { root, speech } = mountApp({ lineMs: 1000, plan: () => planOf(qstep(numerals)) });
+    const { root, speech } = mountApp({ lineMs: 1000, plan: () => planOf(questionStep(numerals)) });
     click(root.querySelector('.card.rex'));
     await vi.advanceTimersByTimeAsync(3000);
     const before = speech.log.length;

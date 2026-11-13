@@ -16,22 +16,19 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { SHIFT_FIRST_STEP_BOTH_PARTS, buildQuestion, factsForSkill, getSkill, shiftParts, type AnswerKind, type PlanStep, type QuestionSpec, type ShiftPart, type Stage } from '../../engine';
+import { SHIFT_FIRST_STEP_BOTH_PARTS, buildQuestion, factsForSkill, getSkill, shiftParts, type AnswerKind, type QuestionSpec, type ShiftPart, type Stage } from '../../engine';
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { allSampleUtterances, utteranceText } from '../../voice';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, TENS_PAD, canPresent, mathsShown, padFor, partSteps, present, presentSteps, type Presentation } from './present';
 import { renderMakeTenMover } from './view';
+import { questionStep } from '../../test-support';
 
 const T0 = 7_000_000;
 const SKILL = 'g1-shift-a-ten';
 const STAGES = ['counters', 'blank', 'numerals', 'missing'] as const;
 type Shape = (typeof STAGES)[number];
 const shift = (n: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: SKILL, stage, fact: { kind: 'shift-ten', n }, flashMs: 3000 });
-function stepOf(question: QuestionSpec, kind: AnswerKind): PlanStep {
-  const helped = kind === 'practice' || kind === 'warmup';
-  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
-}
-const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'make-ten-mover', steps: [stepOf(q, kind)] }, T0, presentSteps, partSteps);
+const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'make-ten-mover', steps: [questionStep(q, kind)] }, T0, presentSteps, partSteps);
 const moved: RunnerEvent = { type: 'presented', now: T0 + 2 };
 /** Taps in turn; a group's move or a shown answer between them is walked through, and so is a move left at the end. */
 function drive(s: RunnerState, taps: number[]): RunnerState {

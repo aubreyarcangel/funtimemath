@@ -11,6 +11,7 @@ import { SKILLS, buildQuestion, factsForSkill, type Fact, type PlanStep, type Qu
 import { startSession, step, type RunnerState } from '../session';
 import { LINES, allSampleUtterances, offScreenKinds, utteranceText } from '../voice';
 import { gameModule } from './registry';
+import { questionStep } from '../test-support';
 
 /** A teen named with "make" ("10 and 4 make 14", "A 10 and a 4 make 14"): it is "is called" (R5). */
 export const TEEN_MAKE = /\b10 and (?:an? )?[1-9] make 1[1-9]\b/i;
@@ -44,7 +45,7 @@ export const AVOID: readonly (readonly [rule: string, pattern: RegExp])[] = [
 /** Walks one question: every state's prompt, answering with `answers` in turn. */
 function spoken(q: QuestionSpec, answers: number[]): string[] {
   const mod = gameModule(SKILLS.find((s) => s.id === q.skill)!.game)!;
-  const st: PlanStep = { type: 'question', question: q, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
+  const st: PlanStep = questionStep(q);
   let s: RunnerState = startSession({ game: mod.id, steps: [st] }, 0, mod.presentSteps, mod.partSteps);
   const out: string[] = [];
   const queue = [...answers];

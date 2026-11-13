@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuestion, type AnswerKind, type PlanStep, type QuestionSpec } from '../../engine';
+import { buildQuestion, type AnswerKind, type QuestionSpec } from '../../engine';
 import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { SPLIT_MOVE_MS, canPresent, padFor, present, presentSteps, type Presentation } from './present';
+import { questionStep } from '../../test-support';
 
 const T0 = 5_000_000;
 
@@ -27,11 +28,7 @@ const missing = (t: number, p: number) => bond(t, p, { stage: 'missing', frame: 
 const fast = (t: number, p: number) => bond(t, p, { stage: 'fast', flashMs: 1000 });
 const pairs = (t: number, p: number, over: Partial<QuestionSpec> = {}) => bond(t, p, { skill: 'g1-pairs-to-10', frame: 'ten-frame', ...over });
 
-function stepOf(question: QuestionSpec, kind: AnswerKind): PlanStep {
-  const helped = kind === 'practice' || kind === 'warmup';
-  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
-}
-const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'bond-builder', steps: [stepOf(q, kind)] }, T0, presentSteps);
+const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'bond-builder', steps: [questionStep(q, kind)] }, T0, presentSteps);
 const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 const presented: RunnerEvent = { type: 'presented', now: T0 };

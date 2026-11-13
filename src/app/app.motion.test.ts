@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage } from '../engine';
 import { createApp } from './app';
-import { click, fakeSpeech, qstep, sparkleWithMakeTen } from './test-support';
+import { click, fakeSpeech, questionStep, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const question = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'counters', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }, flashMs: 3000 });
@@ -24,7 +24,7 @@ async function open() {
     speaker: speech.speaker,
     now: () => Date.now(),
     rng: Math.random,
-    plan: () => ({ game: 'make-ten-mover', steps: [qstep(question)] }),
+    plan: () => ({ game: 'make-ten-mover', steps: [questionStep(question)] }),
   });
   click(root.querySelector('.card.sparkle'));
   await vi.advanceTimersByTimeAsync(3000);

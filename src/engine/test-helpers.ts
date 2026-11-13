@@ -207,9 +207,17 @@ export function placementPassed(state: ChildState, skill: SkillId, now: number, 
   return { ...state, skills: { ...state.skills, [skill]: { ...rec, placement } } };
 }
 
-/** The state with `skill`'s mastery creature awarded, as the engine records it once every stage is mastered. */
+/**
+ * The state with `skill`'s mastery creature awarded, as the engine records it once every stage is mastered.
+ * Refuses a skill with a stage not mastered: the engine never awards that one.
+ */
 export function masteryCreatureAwarded(state: ChildState, skill: SkillId): ChildState {
   const rec = state.skills[skill];
   if (!rec) throw new Error(`${state.profileId} has no record of ${skill}`);
+  // The engine's own condition for the award (record.ts, recordCheck).
+  const notMastered = getSkill(skill).stages.filter((s) => rec.stages[s]?.status !== 'mastered');
+  if (notMastered.length > 0) {
+    throw new Error(`${skill} is not mastered in ${state.profileId}'s state (not mastered: ${notMastered.join(', ')}), so the engine would not award its creature`);
+  }
   return { ...state, skills: { ...state.skills, [skill]: { ...rec, masteryAwarded: true } } };
 }

@@ -160,9 +160,16 @@ describe('a child’s state at a named point', () => {
   });
 
   it('a mastery creature awarded: the engine lists the skill, in record order', () => {
-    const s = (['k-teens', 'k-see-to-5'] as const).reduce((st, id) => masteryCreatureAwarded(st, id), createChildState('sparkle'));
+    const s = (['k-teens', 'k-see-to-5'] as const).reduce((st, id) => masteryCreatureAwarded(stagesAt(st, id, SETTLED, NOW), id), createChildState('sparkle'));
     expect(masteryAwardedSkills(s)).toEqual(['k-see-to-5', 'k-teens']);
     expect(deserialize(serialize(s)).skills['k-teens']!.masteryAwarded).toBe(true);
+  });
+
+  it('a mastery creature is refused for a skill with a stage not mastered, as the engine awards it only once every stage is', () => {
+    expect(() => masteryCreatureAwarded(rex, 'k-see-to-5')).toThrow(/k-see-to-5 is not mastered/);
+    const allButSpeed = stagesAt(rex, 'k-see-to-5', SETTLED, NOW, ['counters', 'blank', 'numerals', 'missing']);
+    expect(() => masteryCreatureAwarded(allButSpeed, 'k-see-to-5')).toThrow(/k-see-to-5 is not mastered.*\bfast\b/);
+    expect(masteryCreatureAwarded(stagesAt(allButSpeed, 'k-see-to-5', SETTLED, NOW, ['fast']), 'k-see-to-5').skills['k-see-to-5']!.masteryAwarded).toBe(true);
   });
 
   it('placement passed: on the mastered track', () => {

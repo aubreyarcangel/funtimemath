@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GAMES,
   SKILLS,
+  adultSummary,
   createChildState,
   dayNumber,
   deserialize,
@@ -137,6 +138,7 @@ describe('what moving back to kindergarten would do', () => {
     });
     const after = setGrade(before, 'K');
     expect(after.skills).toEqual(before.skills); // nothing deleted, nothing changed
+    expect(adultSummary(after, NOW).skills.map((s) => s.skill)).toEqual(K_SKILLS); // grade 1 put away: not shown
     expect(setGrade(after, '1')).toEqual(before); // back up again: grade 1 exactly where it was left
   });
 
@@ -170,10 +172,12 @@ describe('the skills whose mastery creature was awarded', () => {
   it('lists every skill the model awarded, in either grade, in record order', () => {
     expect(masteryAwardedSkills(createChildState('rex'))).toEqual([]);
     const raw = JSON.parse(serialize(createChildState('sparkle')));
-    raw.skills['g1-add-across-10'].masteryAwarded = true;
-    raw.skills['k-see-to-5'].masteryAwarded = true;
+    const awarded: SkillId[] = ['g1-add-across-10', 'k-teens', 'k-see-to-5'];
+    for (const id of awarded) raw.skills[id].masteryAwarded = true;
     const s = deserialize(JSON.stringify(raw));
-    const inRecordOrder = (Object.keys(s.skills) as SkillId[]).filter((id) => id === 'k-see-to-5' || id === 'g1-add-across-10');
+    // Record order is the order the app restores lost creatures in, as it always has.
+    const inRecordOrder = (Object.keys(s.skills) as SkillId[]).filter((id) => awarded.includes(id));
+    expect(inRecordOrder).toEqual(['k-see-to-5', 'k-teens', 'g1-add-across-10']);
     expect(masteryAwardedSkills(s)).toEqual(inRecordOrder);
     // A grade 1 award is still listed on a profile moved back to kindergarten (the adult summary leaves it out).
     expect(masteryAwardedSkills(setGrade(s, 'K'))).toEqual(inRecordOrder);

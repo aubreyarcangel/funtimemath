@@ -29,13 +29,17 @@ export interface Walk {
   readonly path: string;
 }
 
-/** One runner state as a child meets it: the page markup, the prompt (its pieces, as JSON), its words, the maths shown. */
+/**
+ * One runner state as a child meets it: the page markup, the prompt (its pieces, as JSON), its words, the maths
+ * shown; and the answer the runner recorded on the step into this state, which feeds mastery (JSON; '' for none).
+ */
 export interface Drawn {
   readonly name: string;
   readonly markup: string;
   readonly speech: string;
   readonly said: string;
   readonly maths: number;
+  readonly answer: string;
 }
 
 export interface Walked {
@@ -72,13 +76,14 @@ export function walk(w: Walk, rules: Rules, upTo = Infinity): Walked {
     itemKey = question.itemKey;
     if (!mod) throw new Error(`no game ${w.game}`);
     if (!mod.canPresent(question)) {
-      states.push({ name: 'cannot present', markup: '', speech: '', said: '', maths: 0 });
+      states.push({ name: 'cannot present', markup: '', speech: '', said: '', maths: 0, answer: '' });
       return { itemKey, states };
     }
     const meta = rules.META[w.kind];
     if (!meta) throw new Error(`no kind ${w.kind}`);
     const st: PlanStep = { type: 'question', question, meta };
     let s = startSession({ game: w.game, steps: [st] }, T0, mod.presentSteps, mod.partSteps);
+    let answer = '';
     for (let n = 0; states.length < upTo; n++) {
       if (n > 100) throw new Error('more than 100 states');
       const prompt = mod.prompt(s);
@@ -88,10 +93,13 @@ export function walk(w: Walk, rules: Rules, upTo = Infinity): Walked {
         speech: prompt ? JSON.stringify(prompt) : '',
         said: prompt ? utteranceText(prompt) : '(nothing said)',
         maths: mod.mathsShown?.(s) ?? 1,
+        answer,
       });
       const e = rules.nextEvent(s.phase, question.expected, w.path, T0);
       if (!e) break;
-      s = step(s, e).state;
+      const next = step(s, e);
+      s = next.state;
+      answer = next.answer ? JSON.stringify(next.answer) : '';
     }
     return { itemKey, states };
   } catch (e) {

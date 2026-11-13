@@ -18,7 +18,7 @@ import path from 'node:path';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { ROOT, UsageError, baseTree, describeCheckout, exitCleanly } from '../measure/tree.js';
 import * as rules from './lib.js';
-import { USAGE, diffRecords, excerpt, parseArgs, planWalks, report, walkId } from './lib.js';
+import { USAGE, diffRecords, excerpt, parseArgs, planWalks, report, thrownReport, thrownWalks, walkId } from './lib.js';
 
 const WALKER = 'tools/walk/walker.ts';
 /** Walks between two ends of a task, so happy-dom can let go of the pages drawn (docs/agents/testing.md). */
@@ -64,7 +64,7 @@ async function walkAll(walker, walks, progress) {
       fact: r.itemKey,
       kind: w.kind,
       path: w.path,
-      states: r.states.map((s) => ({ name: s.name, markup: hash(s.markup), speech: hash(s.speech), said: s.said, maths: s.maths })),
+      states: r.states.map((s) => ({ name: s.name, markup: hash(s.markup), speech: hash(s.speech), said: s.said, maths: s.maths, answer: s.answer })),
       ...(r.error ? { error: r.error } : {}),
     });
     if (i % PER_TASK === PER_TASK - 1) {
@@ -216,7 +216,7 @@ async function main() {
       console.log(`${t.label === 'base' ? 'Base' : 'Walked'} ${t.ref}: ${count(t.record.length, 'walk')}, ${count(t.states, 'state')}${refused ? `, ${count(refused, 'walk')} of questions the game cannot present` : ''}.`);
     }
     const branch = trees.at(-1);
-    let failing;
+    let failing = 0;
     if (opts.base) {
       if (trees[0].record.length > 0 && trees[0].record.every((r) => r.error && r.states.length === 0)) {
         throw new UsageError(`${trees[0].ref} cannot be walked (${trees[0].record[0].error}); choose a later --base.`);
@@ -229,13 +229,12 @@ async function main() {
       console.log('');
       console.log(report(diffs, { limit: opts.limit }));
       failing = diffs.length;
-    } else {
-      const thrown = branch.record.filter((r) => r.error);
-      console.log(thrown.length === 0 ? 'No walk throws.' : `${count(thrown.length, 'walk')} threw:`);
-      for (const r of thrown.slice(0, opts.limit)) console.log(`  ${r.id} · after ${r.states.length} states · ${r.error}`);
-      if (thrown.length > opts.limit) console.log(`  … ${thrown.length - opts.limit} more not shown (--limit all shows every one).`);
-      failing = thrown.length;
     }
+    // A walk that throws fails the run on either side, even where both throw the same and nothing differs.
+    const thrown = thrownWalks(trees);
+    console.log('');
+    console.log(thrownReport(thrown, opts.limit));
+    failing += thrown.length;
     console.log(`\n${((Date.now() - started) / 1000).toFixed(1)} s.`);
     return failing > 0 ? 1 : 0;
   } finally {

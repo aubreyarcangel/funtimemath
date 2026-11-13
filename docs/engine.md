@@ -298,6 +298,16 @@ The summary is `{ gradeComplete, skills }`, with the skills above in `skills`. `
 - A new profile is not complete.
 - It is worked out each time the summary is computed. Nothing is saved, and planning and unlocking do not read it.
 
+### Grade change
+
+`gradeChangeSummary(state, to, playable)` says what `setGrade(state, to)` would do, for the **adult view**'s grade setting (issue [#75](https://github.com/aubreyarcangel/funtimemath/issues/75)). It gives facts, never words; the app words them ([app.md](app/49-the-grown-up-menu-progress-screen-and-grade.md), Interpretation 49). Every fact is worked out from the state and from `setGrade` itself, so it is true of the change. `playable` is the games the caller can show, as for `suggestedGame`: no other game is said to join, leave or wait.
+
+- Both ways: `gamesJoining` and `gamesLeaving` (in game order), `placementsWaiting` (the kindergarten skills whose placement is pending after the change, in skill order), `everyPlacementWaiting` (that is every kindergarten skill) and `placementsPartlyAnswered` (one of them already has an answer, so it asks fewer than `DEFAULTS.placementLength` questions).
+- Up to grade 1 (`to: '1'`): `gamesWaiting` (playable games with a grade 1 skill that stay closed, in `playable` order), `kindergartenTried` (some kindergarten skill is neither placed now nor waiting, so it carries on as it is), `gradeOneSkills` (how many grade 1 skills there are), `gradeOneComesBack` (the profile already holds grade 1 records, which come back as they were left) and `gradeOneOpen` (grade 1 skills with an open stage after the change).
+- Back to kindergarten (`to: 'K'`): `gradeOneChecksWaiting` (some grade 1 stage is awaiting its delayed checks; they wait until the profile moves up again).
+
+`masteryAwardedSkills(state)` lists every skill whose mastery creature the model has awarded, in either grade, in record order. The app restores a creature a failed collection save lost from it (mastery is awarded at most once per skill). Neither function saves anything.
+
 ### Persistence
 
 - A save is the `ChildState` as JSON with `version: 1`.

@@ -40,6 +40,7 @@ export {
   PROFILES,
   createChildState,
   isStageOffered,
+  masteryAwardedSkills,
   setGrade,
   type ChildState,
   type ItemDrop,
@@ -64,6 +65,7 @@ export {
 } from './plan';
 export { tryOutState } from './tryout';
 export { adultSummary, type AdultSummary, type SkillRating, type SkillSummary, type StageSummary } from './summary';
+export { gradeChangeSummary, type GradeChangeDown, type GradeChangeSummary, type GradeChangeUp } from './grade-change';
 export {
   MIGRATIONS,
   SaveLoadError,

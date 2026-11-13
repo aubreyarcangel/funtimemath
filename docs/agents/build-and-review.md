@@ -4,14 +4,14 @@ A **builder** makes the change a ticket asks for, on a feature branch. A **revie
 
 ## Setup
 
-A brief gives the ticket, the branch and what is particular to the task; the rest is here. Run the `git worktree` commands from the primary checkout.
+A brief gives the ticket, the branch and what is particular to the task; the rest is here. Run the `git worktree` commands from the primary checkout; they leave its files and branch as they are. Put the worktree beside the primary checkout, in the folder the brief names or else `wt-<ticket>` (builder) or `wt-<ticket>-review` (reviewer).
 
-- Builder: make a new branch from `origin/main` in a folder beside the primary checkout: `git fetch origin main && git worktree add -b <branch> ../<folder> origin/main`.
+- Builder: make a new branch from `origin/main`, with `--no-track` so it pushes to its own name and never to `main`: `git fetch origin main && git worktree add --no-track -b <branch> ../<folder> origin/main`. Push first with `git push -u origin <branch>`, then with `git push`.
 - Reviewer: make your own worktree detached at the branch's head: `git fetch origin <branch> && git worktree add --detach ../<folder> origin/<branch>`. Another worktree may hold the branch name, and git refuses to check out a branch another worktree holds.
 - Run `npm ci` in the worktree when the task runs code.
-- Reach GitHub through the GitHub tools; there is no `gh` CLI here.
+- Reach GitHub through the GitHub tools.
 - Leave opening the pull request to the orchestrator.
-- Push with a plain `git push`, never with `--force`.
+- Push without `--force`: add commits on top of what is already pushed.
 - At the end, a reviewer removes its worktree (`git worktree remove ../<folder>`); a builder says that its worktree remains.
 - Report the result first, then each check you ran with its result, then what you did not verify.
 

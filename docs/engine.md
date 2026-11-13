@@ -72,6 +72,8 @@ A plan step is either `{ type: 'playBreak' }` or `{ type: 'question', question, 
 
 Each game also refuses, in `canPresent`, a question it disagrees with, so a wrong rule here shows no question rather than teaching a wrong answer. In Make-ten mover the answer is stated twice, by design: the engine names it once (`expected`), and the game names the answer it says once (`answersSaid`). The game's statement repeats the engine's rules for which part each stage asks, because where the answer box sits is the game's own knowledge; only the part that fills the ten (`toTen`), five and five's bottom rows (`left`) and the shifted bonds are read off its pictures. `canPresent` refuses a question on which the two disagree, part by part or in count, and the sweep checks every question the engine builds. Bond builder's `canPresent` still recomputes its one part (its own sum or difference) and compares; Flash frame's and Match maker's check only how many parts there are.
 
+Why the answer is stated twice, and why "only the engine computes the answer" was tried and dropped: [ADR 0011](adr/0011-make-ten-mover-states-its-answer-beside-the-engines.md).
+
 Nothing in `question` says whether it is practice, a delayed check or placement. A check question equals a practice question of the same skill, stage and fact (tested).
 
 `meta` is bookkeeping and is never rendered. It holds `kind`, `hints`, `scored` and `droppedFrom`. The UI may read it only to:

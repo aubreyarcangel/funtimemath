@@ -38,6 +38,10 @@ Multi-context repo (presence of `CONTEXT-MAP.md` at the root):
         └── docs/adr/
 ```
 
+## Architecture reviews
+
+A candidate's evidence is confirmed by a second agent before it is called strong: the second agent checks both the duplication and what it protects ([ADR 0011](../adr/0011-make-ten-mover-states-its-answer-beside-the-engines.md)).
+
 ## Use the glossary's vocabulary
 
 When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in `CONTEXT.md`. Don't drift to synonyms the glossary explicitly avoids.

@@ -216,6 +216,15 @@ export function setGrade(state: ChildState, grade: Grade): ChildState {
   return ensureSkills({ ...state, grade });
 }
 
+/**
+ * Every skill whose mastery creature the model has awarded, in either grade, in
+ * record order. Mastery is awarded at most once per skill, so this is the record
+ * a lost reward can be restored from.
+ */
+export function masteryAwardedSkills(state: ChildState): SkillId[] {
+  return (Object.keys(state.skills) as SkillId[]).filter((id) => state.skills[id]!.masteryAwarded);
+}
+
 export function stageRecord(state: ChildState, skill: SkillId, stage: Stage): StageRecord | undefined {
   return state.skills[skill]?.stages[stage];
 }

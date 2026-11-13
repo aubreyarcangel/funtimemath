@@ -6,7 +6,7 @@ import { dinosaurs } from '../theme/themes';
 import { rosterFor } from './profiles';
 import { HATCH_MS } from './rest';
 import type { Speaker } from '../voice';
-import { click, hidingSpeaker, mountApp, planOf, questionStep, rexOneCheckFromMastery, seeQuestion, setHidden } from './test-support';
+import { click, hidingSpeaker, mountApp, planOf, questionStep, rexJustMastered, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 const LINE_MS = 300;
@@ -76,10 +76,7 @@ describe('nothing on a speaking screen moves on while the page is hidden', () =>
 
   it('hidden before the mastery reveal: the creature is not shown or marked shown until the page is back', async () => {
     const storage = createMemoryStorage();
-    const raw = JSON.parse(rexOneCheckFromMastery(NOW));
-    raw.skills['k-see-to-5'].stages.fast.status = 'mastered';
-    raw.skills['k-see-to-5'].masteryAwarded = true;
-    storage.setItem('funtimemath:profile:rex', JSON.stringify(raw));
+    storage.setItem('funtimemath:profile:rex', rexJustMastered(NOW));
     const earned = applyEvents(emptyCollection('rex'), [{ type: 'skillMastered', skill: 'k-see-to-5', day: 1 }], rosterFor(dinosaurs));
     storage.setItem('funtimemath:collection:rex', serializeCollection(earned.collection));
     const shown = () => JSON.parse(storage.getItem('funtimemath:collection:rex')!).mastery[0].shown;
@@ -217,10 +214,7 @@ describe('a collection from a newer app', () => {
 
   it('gets nothing restored into it and shows nothing from it, and is left alone', async () => {
     const storage = createMemoryStorage();
-    const raw = JSON.parse(rexOneCheckFromMastery(NOW));
-    raw.skills['k-see-to-5'].stages.fast.status = 'mastered';
-    raw.skills['k-see-to-5'].masteryAwarded = true;
-    storage.setItem('funtimemath:profile:rex', JSON.stringify(raw));
+    storage.setItem('funtimemath:profile:rex', rexJustMastered(NOW));
     const newer = JSON.stringify({ version: 99, profileId: 'rex' });
     storage.setItem('funtimemath:collection:rex', newer);
     const { root } = await openRestCard(storage);
@@ -243,10 +237,7 @@ describe('a collection whose storage cannot be reached', () => {
 
   it('gets no mastery creatures restored from the skill model, so none is shown again on every rest card', async () => {
     const inner = createMemoryStorage();
-    const raw = JSON.parse(rexOneCheckFromMastery(NOW));
-    raw.skills['k-see-to-5'].stages.fast.status = 'mastered';
-    raw.skills['k-see-to-5'].masteryAwarded = true;
-    inner.setItem('funtimemath:profile:rex', JSON.stringify(raw));
+    inner.setItem('funtimemath:profile:rex', rexJustMastered(NOW));
     const blocked = (key: string) => key.startsWith('funtimemath:collection:');
     const touched: string[] = [];
     const storage: KeyValueStorage = {

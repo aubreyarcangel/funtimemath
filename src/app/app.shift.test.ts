@@ -2,9 +2,10 @@
 // Shifting a ten in the running app (issue #11 part A, issue #49): the parts in turn, the move between the
 // steps, help on each part, the celebration, and a page that gives no part away before it is given.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildQuestion, createMemoryStorage, deserialize, shiftParts, type AnswerKind, type QuestionSpec, type ShiftPart } from '../engine';
+import { buildQuestion, createMemoryStorage, deserialize, shiftParts, serialize, type AnswerKind, type QuestionSpec, type ShiftPart } from '../engine';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS } from '../games/make-ten-mover';
-import { click, mountApp, padButton, questionStep, sparkleWithMakeTen } from './test-support';
+import { click, mountApp, padButton, questionStep, sparkleWithMakeTenState } from './test-support';
+import { stagesAt } from '../test-support';
 
 const NOW = new Date(2026, 10, 12, 10).getTime();
 const GAME = 'make-ten-mover';
@@ -14,9 +15,7 @@ const shift = (n: number, stage: QuestionSpec['stage'] = 'counters') => buildQue
 function sparkle() {
   const storage = createMemoryStorage();
   // Shifting a ten open at counters, as the next ten's counters gate opens it.
-  const raw = JSON.parse(sparkleWithMakeTen());
-  raw.skills[SKILL].stages.counters = { ...raw.skills[SKILL].stages.counters, status: 'practice' };
-  storage.setItem('funtimemath:profile:sparkle', JSON.stringify(raw));
+  storage.setItem('funtimemath:profile:sparkle', serialize(stagesAt(sparkleWithMakeTenState(), SKILL, { kind: 'open' }, NOW, ['counters'])));
   return storage;
 }
 const saved = (storage: ReturnType<typeof createMemoryStorage>) => deserialize(storage.getItem('funtimemath:profile:sparkle')!);

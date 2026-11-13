@@ -21,7 +21,7 @@ import {
   type ChildState,
   type SkillId,
 } from './index';
-import { SETTLED, answer, at, passGate, placementPassed, stagesAt } from './test-helpers';
+import { SETTLED, answer, at, masteryCreatureAwarded, passGate, placementPassed, stagesAt } from './test-helpers';
 
 const NOW = at(2026, 11, 11);
 const K_SKILLS = skillsForGrade('K').map((d) => d.id);
@@ -184,10 +184,8 @@ describe('what moving back to kindergarten would do', () => {
 describe('the skills whose mastery creature was awarded', () => {
   it('lists every skill the model awarded, in either grade, in record order', () => {
     expect(masteryAwardedSkills(createChildState('rex'))).toEqual([]);
-    const raw = JSON.parse(serialize(createChildState('sparkle')));
     const awarded: SkillId[] = ['g1-add-across-10', 'k-teens', 'k-see-to-5'];
-    for (const id of awarded) raw.skills[id].masteryAwarded = true;
-    const s = deserialize(JSON.stringify(raw));
+    const s = deserialize(serialize(awarded.reduce(masteryCreatureAwarded, createChildState('sparkle'))));
     // Record order is the order the app restores lost creatures in, as it always has.
     const inRecordOrder = (Object.keys(s.skills) as SkillId[]).filter((id) => awarded.includes(id));
     expect(inRecordOrder).toEqual(['k-see-to-5', 'k-teens', 'g1-add-across-10']);

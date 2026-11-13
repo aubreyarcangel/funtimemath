@@ -4,7 +4,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, deserialize, serialize, type AnswerKind, type QuestionSpec } from '../engine';
 import { GROUP_MOVE_MS } from '../games/make-ten-mover';
-import { click, mountApp, padButton, questionStep, sparkleWithMakeTen } from './test-support';
+import { click, mountApp, padButton, questionStep, sparkleWithMakeTen, sparkleWithMakeTenState } from './test-support';
+import { stagesAt } from '../test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';
@@ -15,9 +16,7 @@ const other = (a: number, b: number, stage: QuestionSpec['stage'] = 'counters') 
 /** Sparkle with the other way open at counters (the first way open too, so the game is in the hub). */
 function sparkle() {
   const storage = createMemoryStorage();
-  const raw = JSON.parse(sparkleWithMakeTen());
-  raw.skills[SKILL].stages.counters = { ...raw.skills[SKILL].stages.counters, status: 'practice' };
-  storage.setItem('funtimemath:profile:sparkle', JSON.stringify(raw));
+  storage.setItem('funtimemath:profile:sparkle', serialize(stagesAt(sparkleWithMakeTenState(), SKILL, { kind: 'open' }, NOW, ['counters'])));
   return storage;
 }
 

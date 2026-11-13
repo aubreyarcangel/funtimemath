@@ -20,7 +20,7 @@ import {
   type SkillId,
 } from '../engine';
 import { createDeviceSpeaker, utteranceText, type SpeakResult, type Speaker, type SpeechLike, type UtteranceLike } from '../voice';
-import { SETTLED, placementPassed, questionStep, stagesAt } from '../test-support';
+import { SETTLED, masteryCreatureAwarded, placementPassed, questionStep, stagesAt } from '../test-support';
 import { createApp } from './app';
 
 export interface SpokenLine {
@@ -249,16 +249,17 @@ export function rexMidway(now: number): ChildState {
 
 /** Sparkle with adding across 10 open at the counters stage, so Make-ten mover is unlocked. */
 export function sparkleWithMakeTen(): string {
-  return serialize(withMakeTen());
+  return serialize(sparkleWithMakeTenState());
 }
-const withMakeTen = () => stagesAt(createChildState('sparkle'), 'g1-add-across-10', { kind: 'open' }, 0, ['counters']);
+/** The same Sparkle, as a skill model. */
+export const sparkleWithMakeTenState = (): ChildState => stagesAt(createChildState('sparkle'), 'g1-add-across-10', { kind: 'open' }, 0, ['counters']);
 
 /**
  * Sparkle with every skill of the other two games mastered (placements passed),
  * and adding across 10 open at the counters stage: the planner suggests Make-ten mover.
  */
 export function sparkleReadyForMakeTen(now: number): string {
-  let s = withMakeTen();
+  let s = sparkleWithMakeTenState();
   for (const id of Object.keys(s.skills) as SkillId[]) {
     if (getSkill(id).game === 'make-ten-mover') continue;
     if (id.startsWith('k-')) s = placementPassed(s, id, now, [true, true, true, true, true]);
@@ -269,8 +270,17 @@ export function sparkleReadyForMakeTen(now: number): string {
 
 /** Rex with every stage of k-see-to-5 mastered except the speed stage, whose third check is due today. */
 export function rexOneCheckFromMastery(now: number): string {
+  return serialize(oneCheckFromMastery(now));
+}
+function oneCheckFromMastery(now: number): ChildState {
   const mastered = stagesAt(createChildState('rex'), 'k-see-to-5', { kind: 'mastered', daysAgo: 2, gateDaysAgo: 9 }, now, ['counters', 'blank', 'numerals', 'missing']);
-  return serialize(stagesAt(mastered, 'k-see-to-5', { kind: 'checking', gateDaysAgo: 7, checksPassed: 2, lastCheckDaysAgo: 3, flashIndex: 4 }, now, ['fast']));
+  return stagesAt(mastered, 'k-see-to-5', { kind: 'checking', gateDaysAgo: 7, checksPassed: 2, lastCheckDaysAgo: 3, flashIndex: 4 }, now, ['fast']);
+}
+
+/** The same Rex just after that check: k-see-to-5 mastered today, its mastery creature awarded. */
+export function rexJustMastered(now: number): string {
+  const mastered = stagesAt(oneCheckFromMastery(now), 'k-see-to-5', { kind: 'mastered', daysAgo: 0 }, now, ['fast']);
+  return serialize(masteryCreatureAwarded(mastered, 'k-see-to-5'));
 }
 
 /** Six fast-stage check questions on k-see-to-5. */

@@ -1,10 +1,10 @@
 // Rule book (docs/teaching/rules.md), held in this file: R48: both numbers stay in view; R97: the words more and fewer are asked.
 import { describe, expect, it } from 'vitest';
 import { COMPARE_CHOICE, buildQuestion, factsForSkill, type AnswerKind, type CompareAsk, type QuestionSpec, type SkillId } from '../../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { step, type RunnerEvent } from '../../session';
 import { allSampleUtterances, utteranceText } from '../../voice';
 import { canPresent, padFor, present, type Presentation } from './present';
-import { questionStep } from '../../test-support';
+import { begin, drive } from '../../test-support';
 
 const T0 = 5_000_000;
 const { same: SAME, top: TOP, bottom: BOTTOM } = COMPARE_CHOICE;
@@ -15,8 +15,7 @@ const q = (skill: SkillId, top: number, bottom: number, ask: CompareAsk = 'more'
   buildQuestion({ skill, stage: 'counters', fact: { kind: 'compare', top, bottom, ask }, flashMs: 3000 });
 const k10 = (top: number, bottom: number, ask: CompareAsk = 'more') => q('k-compare-to-10', top, bottom, ask);
 
-const runner = (question: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'match-maker', steps: [questionStep(question, kind)] }, T0);
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (question: QuestionSpec, kind: AnswerKind = 'practice') => begin(question, { kind, now: T0 });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 const next: RunnerEvent = { type: 'next', now: T0 + 2 };
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);

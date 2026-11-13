@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildQuestion, factsForSkill, type AnswerKind, type QuestionSpec, type Stage, type SubtractMethod } from '../../engine';
-import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { currentPresentStep, type RunnerEvent } from '../../session';
 import { utteranceText } from '../../voice';
 import type { Token, Work } from '../shared/view';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, canPresent, padFor, partSteps, present, presentSteps, type Presentation } from './present';
-import { questionStep } from '../../test-support';
+import { begin, drive } from '../../test-support';
 
 const T0 = 9_000_000;
 const SKILL = 'g1-subtract-across-10';
@@ -17,8 +17,7 @@ const STAGES = ['counters', 'blank', 'numerals', 'missing'] as const;
 const sub = (total: number, take: number, method: SubtractMethod, stage: Stage = 'counters'): QuestionSpec =>
   buildQuestion({ skill: SKILL_OF[method], stage, fact: { kind: 'subtract', total, take, method }, flashMs: 3000 });
 
-const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'make-ten-mover', steps: [questionStep(q, kind)] }, T0, presentSteps, partSteps);
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => begin(q, { kind, now: T0, presentSteps, partSteps });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 /** A presentation step done: the child's tap on the picture, or a group that has landed. */
 const done: RunnerEvent = { type: 'presented', now: T0 + 2 };

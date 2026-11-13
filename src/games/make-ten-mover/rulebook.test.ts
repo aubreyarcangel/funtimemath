@@ -5,11 +5,10 @@
  * the work drawn in its subtraction pictures), one fact of every skill that writes steps.
  */
 import { describe, expect, it } from 'vitest';
-import { SKILLS, buildQuestion, factsForSkill, type PlanStep } from '../../engine';
-import { startSession, step, type RunnerState } from '../../session';
+import { SKILLS, buildQuestion, factsForSkill } from '../../engine';
 import { partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
-import { questionStep } from '../../test-support';
+import { begin, walkTo } from '../../test-support';
 
 const skills = SKILLS.filter((s) => s.game === 'make-ten-mover');
 
@@ -18,17 +17,7 @@ function celebration(skillId: string, factIndex: number): Element {
   const skill = skills.find((s) => s.id === skillId)!;
   const facts = factsForSkill(skill.id);
   const q = buildQuestion({ skill: skill.id, stage: 'counters', fact: facts[factIndex % facts.length]!, flashMs: 3000 });
-  const st: PlanStep = questionStep(q);
-  let s: RunnerState = startSession({ game: 'make-ten-mover', steps: [st] }, 0, presentSteps, partSteps);
-  const queue = [...q.expected];
-  for (let i = 0; i < 40; i++) {
-    const ph = s.phase;
-    if (ph.kind === 'present') s = step(s, { type: 'presented', now: 0 }).state;
-    else if (ph.kind === 'ready') s = step(s, { type: 'show' }).state;
-    else if (ph.kind === 'flash') s = step(s, { type: 'flashEnded', now: 0 }).state;
-    else if (ph.kind === 'answer') s = step(s, { type: 'tap', value: queue.shift()!, now: 1 }).state;
-    else break;
-  }
+  const s = walkTo(begin(q, { presentSteps, partSteps }), q.expected);
   return renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
 }
 

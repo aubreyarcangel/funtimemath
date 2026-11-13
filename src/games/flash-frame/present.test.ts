@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import type { AnswerKind, QuestionSpec } from '../../engine';
 import { layoutFrame } from '../../pictures';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { type RunnerEvent } from '../../session';
 import { utteranceText } from '../../voice';
 import { canPresent, padFor, present, type Presentation } from './present';
-import { questionStep } from '../../test-support';
+import { begin, drive } from '../../test-support';
 
 const T0 = 5_000_000;
 
@@ -40,11 +40,8 @@ const teenMissing = spec({ ...teen, stage: 'missing', frame: null, showCounters:
 
 
 const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') =>
-  startSession({ game: 'flash-frame', steps: [questionStep(q, kind)] }, T0);
+  begin(q, { kind, now: T0 });
 
-function drive(s: RunnerState, events: RunnerEvent[]): RunnerState {
-  return events.reduce((acc, e) => step(acc, e).state, s);
-}
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
 const shownCells = (p: Presentation) =>

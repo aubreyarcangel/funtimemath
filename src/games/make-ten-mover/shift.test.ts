@@ -17,35 +17,23 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SHIFT_FIRST_STEP_BOTH_PARTS, buildQuestion, factsForSkill, getSkill, shiftParts, type AnswerKind, type QuestionSpec, type ShiftPart, type Stage } from '../../engine';
-import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { currentPresentStep, step, type RunnerEvent, type RunnerState } from '../../session';
 import { allSampleUtterances, utteranceText } from '../../voice';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, TENS_PAD, canPresent, mathsShown, padFor, partSteps, present, presentSteps, type Presentation } from './present';
 import { renderMakeTenMover } from './view';
-import { questionStep } from '../../test-support';
+import { begin, walk, walkTo } from '../../test-support';
 
 const T0 = 7_000_000;
 const SKILL = 'g1-shift-a-ten';
 const STAGES = ['counters', 'blank', 'numerals', 'missing'] as const;
 type Shape = (typeof STAGES)[number];
 const shift = (n: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: SKILL, stage, fact: { kind: 'shift-ten', n }, flashMs: 3000 });
-const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'make-ten-mover', steps: [questionStep(q, kind)] }, T0, presentSteps, partSteps);
+const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => begin(q, { kind, now: T0, presentSteps, partSteps });
 const moved: RunnerEvent = { type: 'presented', now: T0 + 2 };
-/** Taps in turn; a group's move or a shown answer between them is walked through, and so is a move left at the end. */
-function drive(s: RunnerState, taps: number[]): RunnerState {
-  let r = s;
-  for (const v of taps) {
-    if (r.phase.kind === 'showAnswer') r = step(r, { type: 'next', now: T0 + 1 }).state;
-    while (r.phase.kind === 'present') r = step(r, moved).state;
-    r = step(r, { type: 'tap', value: v, now: T0 + 1 }).state;
-  }
-  return r;
-}
+/** Taps in turn; a group's move or a shown answer between them is walked through. Stops right after the last tap. */
+const drive = (s: RunnerState, taps: number[]): RunnerState => walkTo(s, taps, { stopAt: ['celebrate', 'moveOn', 'finished'], settle: false, now: T0 + 1 });
 /** Through any steps left: the ten's highlight and its move (R49, R131). */
-function settle(s: RunnerState): RunnerState {
-  let r = s;
-  while (r.phase.kind === 'present') r = step(r, moved).state;
-  return r;
-}
+const settle = (s: RunnerState): RunnerState => walkTo(s, [], { now: T0 + 2 });
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
 const pic = (p: Presentation) => (p.picture?.kind === 'shift-ten' ? { state: p.picture.state.kind, counters: p.picture.counters, total: p.picture.layout.total } : p.picture);
 const tokens = (p: Presentation) =>
@@ -328,31 +316,21 @@ describe('the voice catalogue’s sample covers every line shifting a ten says',
   /** Every prompt, walking every fact and stage: every part right, and on each part a helped wrong then right, a wrong fix, and an unhelped miss. */
   function everyLine(): Set<string> {
     const lines = new Set<string>();
-    const walk = (s0: RunnerState, taps: number[]) => {
-      let s = s0;
-      const queue = [...taps];
-      for (let k = 0; k < 40 && s.step !== null; k++) {
-        const p = present(s);
-        if (p.prompt) lines.add(utteranceText(p.prompt));
-        const ph = s.phase.kind;
-        if (ph === 'present') s = step(s, moved).state;
-        else if (ph === 'answer') {
-          const v = queue.shift();
-          if (v === undefined) break;
-          s = step(s, { type: 'tap', value: v, now: T0 + 1 }).state;
-        } else if (ph === 'showAnswer') s = step(s, { type: 'next', now: T0 + 1 }).state;
-        else break;
+    const walkLines = (s0: RunnerState, taps: number[]) => {
+      for (const s of walk(s0, taps, { stopAt: ['celebrate', 'moveOn', 'finished'], now: T0 + 1 })) {
+        const p = s.step === null ? null : present(s);
+        if (p?.prompt) lines.add(utteranceText(p.prompt));
       }
     };
     for (const f of factsForSkill(SKILL)) {
       const n = f.kind === 'shift-ten' ? f.n : NaN;
       const right = values(n);
       for (const stage of STAGES) {
-        walk(runner(shift(n, stage)), right);
+        walkLines(runner(shift(n, stage)), right);
         for (let i = 0; i < right.length; i++) {
-          walk(runner(shift(n, stage)), right.flatMap((v, j) => (j === i ? [wrong(n, i), v] : [v])));
-          walk(runner(shift(n, stage)), right.flatMap((v, j) => (j === i ? [wrong(n, i), wrong(n, i)] : [v])));
-          walk(runner(shift(n, stage), 'check'), [...right.slice(0, i), wrong(n, i)]);
+          walkLines(runner(shift(n, stage)), right.flatMap((v, j) => (j === i ? [wrong(n, i), v] : [v])));
+          walkLines(runner(shift(n, stage)), right.flatMap((v, j) => (j === i ? [wrong(n, i), wrong(n, i)] : [v])));
+          walkLines(runner(shift(n, stage), 'check'), [...right.slice(0, i), wrong(n, i)]);
         }
       }
     }

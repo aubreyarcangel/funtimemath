@@ -3,19 +3,15 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildQuestion, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { buildQuestion, type QuestionSpec, type Stage } from '../../engine';
+import { type RunnerEvent, type RunnerState } from '../../session';
 import { partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
-import { questionStep } from '../../test-support';
+import { begin, drive } from '../../test-support';
 
 const T0 = 1_000;
 const add = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
-function runner(question: QuestionSpec): RunnerState {
-  const s: PlanStep = questionStep(question);
-  return startSession({ game: 'make-ten-mover', steps: [s] }, T0, presentSteps, partSteps);
-}
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (question: QuestionSpec): RunnerState => begin(question, { now: T0, presentSteps, partSteps });
 const render = (s: RunnerState) => renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 });
 const moved: RunnerEvent = { type: 'presented', now: T0 };

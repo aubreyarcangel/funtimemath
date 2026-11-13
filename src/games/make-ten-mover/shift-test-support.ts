@@ -3,27 +3,17 @@
  * a question walked to the moment before a part is answered, and the page drawn then. Not part of the app.
  */
 import { buildQuestion, shiftParts, type AnswerKind, type QuestionSpec, type Stage } from '../../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
-import { questionStep } from '../../test-support';
+import { begin, drive, walkTo } from '../../test-support';
 
 const T0 = 7_000_000;
 export const SKILL = 'g1-shift-a-ten';
 export const STAGES = ['counters', 'blank', 'numerals', 'missing'] as const;
 const shift = (n: number, stage: Stage): QuestionSpec => buildQuestion({ skill: SKILL, stage, fact: { kind: 'shift-ten', n }, flashMs: 3000 });
-const moved: RunnerEvent = { type: 'presented', now: T0 + 2 };
-function drive(s: RunnerState, taps: number[]): RunnerState {
-  let r = s;
-  for (const v of taps) {
-    while (r.phase.kind === 'present') r = step(r, moved).state;
-    r = step(r, { type: 'tap', value: v, now: T0 + 1 }).state;
-  }
-  while (r.phase.kind === 'present') r = step(r, moved).state;
-  return r;
-}
-
+const start = (n: number, stage: Stage, kind: AnswerKind): RunnerState => begin(shift(n, stage), { kind, now: T0, presentSteps, partSteps });
 
 /** The parts of n, in the order asked, from the engine (43: 3, 30, 13; or 40, 3, 30, 13 with the first step's two parts). */
 export const parts = (n: number) => shiftParts(n).map((p) => p.value);
@@ -32,9 +22,7 @@ export const STEP_TWO = shiftParts(43).findIndex((p) => p.step === 1);
 
 /** The runner while the ten is highlighted before it shifts (the counters stage): every part of the first step given right. */
 export function atHold(n: number, kind: AnswerKind): RunnerState {
-  let r = startSession({ game: 'make-ten-mover', steps: [questionStep(shift(n, 'counters'), kind)] }, T0, presentSteps, partSteps);
-  for (const v of parts(n).slice(0, STEP_TWO)) r = step(r, { type: 'tap', value: v, now: T0 + 1 }).state;
-  return r;
+  return drive(start(n, 'counters', kind), parts(n).slice(0, STEP_TWO).map((value) => ({ type: 'tap', value, now: T0 + 1 })));
 }
 
 /** When a page is looked at: before part `before` is answered, in practice or a check, or after an unhelped miss on it. */
@@ -54,8 +42,7 @@ export function at(n: number, stage: Stage, w: When): RunnerState {
   const right = parts(n).slice(0, w.before);
   const p = shiftParts(n)[w.before]!;
   const wrong = p.role === 'tens' ? (p.value === 90 ? 80 : p.value + 10) : p.value + 1;
-  const s = startSession({ game: 'make-ten-mover', steps: [questionStep(shift(n, stage), w.kind)] }, T0, presentSteps, partSteps);
-  return drive(s, w.missed ? [...right, wrong] : right);
+  return walkTo(start(n, stage, w.kind), w.missed ? [...right, wrong] : right, { now: T0 + 1 });
 }
 
 export const said = (s: RunnerState) => {

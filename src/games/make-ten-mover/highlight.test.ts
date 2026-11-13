@@ -11,7 +11,7 @@ import { factsForSkill, type Fact, type SkillId } from '../../engine';
 import { PAD_GUARD_MS } from '../../app/pad-guard';
 import { HIGHLIGHT_EDGE, HIGHLIGHT_FILL, ONES_COLOUR, TENS_COLOUR } from '../../pictures/render';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, partSteps, present, presentSteps } from './present';
-import { HOLD, MOVE, STAGES, STILL, afterMove, isHold, question, tiles, walk } from './highlight-test-support';
+import { HOLD, MOVE, STAGES, STILL, afterMove, isHold, question, tiles, walkPages } from './highlight-test-support';
 
 describe('every group move is highlighted, held still, then moved (R49, R131)', () => {
   it('one hold, 500 ms, then the 600 ms move: the only place the hold is set', () => {
@@ -52,7 +52,7 @@ describe('every group move is highlighted, held still, then moved (R49, R131)', 
     for (const skill of STILL)
       for (const fact of factsForSkill(skill).slice(0, 12))
         for (const stage of STAGES)
-          for (const path of ['right', 'wrong'] as const) for (const { page } of walk(question(skill, fact, stage), 'practice', path)) expect(tiles(page), `${skill} ${stage}`).toEqual([]);
+          for (const path of ['right', 'wrong'] as const) for (const { page } of walkPages(question(skill, fact, stage), 'practice', path)) expect(tiles(page), `${skill} ${stage}`).toEqual([]);
   }, 60_000);
 });
 
@@ -70,7 +70,7 @@ describe('the highlight is gold square tiles under the group, far from the tens 
   });
 
   it('8 + 6: after "2", the 2 stand on two gold squares where they are, raised; then they travel on them; then the total is asked with no tile', () => {
-    const seen = walk(question('g1-add-across-10', { kind: 'add', a: 8, b: 6 }, 'counters'), 'practice', 'right');
+    const seen = walkPages(question('g1-add-across-10', { kind: 'add', a: 8, b: 6 }, 'counters'), 'practice', 'right');
     const held = seen.find((x) => isHold(x.state))!;
     const ts = tiles(held.page);
     expect(ts).toHaveLength(2);
@@ -91,7 +91,7 @@ describe('the highlight is gold square tiles under the group, far from the tens 
   });
 
   it('47: the small ten stands on one gold tile before it shifts, nothing crossed out yet; the crossing-out comes with the move', () => {
-    const seen = walk(question('g1-shift-a-ten', { kind: 'shift-ten', n: 47 }, 'counters'), 'practice', 'right');
+    const seen = walkPages(question('g1-shift-a-ten', { kind: 'shift-ten', n: 47 }, 'counters'), 'practice', 'right');
     const held = seen.find((x) => isHold(x.state))!;
     expect(tiles(held.page)).toHaveLength(1);
     expect(held.page.querySelector('.held [data-small-ten]')).not.toBeNull();
@@ -102,7 +102,7 @@ describe('the highlight is gold square tiles under the group, far from the tens 
   });
 
   it('25 − 6: the 5, then the small ten that comes down (one tile under it in the row), then the 1 from under the cover', () => {
-    const seen = walk(question('g1-subtract-within-100', { kind: 'subtract-across', a: 25, b: 6 }, 'counters'), 'practice', 'right');
+    const seen = walkPages(question('g1-subtract-within-100', { kind: 'subtract-across', a: 25, b: 6 }, 'counters'), 'practice', 'right');
     const held = seen.filter((x) => isHold(x.state));
     expect(held.map((x) => tiles(x.page).length)).toEqual([5, 1, 1]);
     expect(held[1]!.page.querySelector('.held [data-small-ten]')).not.toBeNull();

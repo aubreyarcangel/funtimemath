@@ -6,10 +6,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildQuestion, factsForSkill, type AnswerKind, type Fact, type QuestionSpec, type Stage } from '../../engine';
-import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { currentPresentStep, step, type RunnerEvent } from '../../session';
 import { utteranceText } from '../../voice';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, canPresent, padFor, partSteps, present, type Presentation } from './present';
-import { questionStep } from '../../test-support';
+import { begin, drive } from '../../test-support';
 
 const T0 = 7_000_000;
 const SKILL = 'g1-add-across-10-other-way';
@@ -19,8 +19,7 @@ const STAGES = ['counters', 'blank', 'numerals', 'missing'] as const;
 const other = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: SKILL, stage, fact: { kind: 'add', a, b, split: 'first' }, flashMs: 3000 });
 const first = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
 
-const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'make-ten-mover', steps: [questionStep(q, kind)] }, T0, undefined, partSteps);
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => begin(q, { kind, now: T0, partSteps });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 const moved: RunnerEvent = { type: 'presented', now: T0 + 2 };
 /** The group's highlight held, then its move: two steps (rules R49, R131). */

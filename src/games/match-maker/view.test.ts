@@ -1,22 +1,19 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { COMPARE_CHOICE, buildQuestion, type AnswerKind, type CompareAsk, type PlanStep, type QuestionSpec, type SkillId } from '../../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { COMPARE_CHOICE, buildQuestion, type AnswerKind, type CompareAsk, type QuestionSpec, type SkillId } from '../../engine';
+import { type RunnerEvent, type RunnerState } from '../../session';
 import { present } from './present';
 import { renderMatchMaker } from './view';
-import { questionStep } from '../../test-support';
+import { begin, drive } from '../../test-support';
 
 const T0 = 1_000;
 const { same: SAME, top: TOP, bottom: BOTTOM } = COMPARE_CHOICE;
 const q = (skill: SkillId, top: number, bottom: number, ask: CompareAsk = 'more'): QuestionSpec =>
   buildQuestion({ skill, stage: 'counters', fact: { kind: 'compare', top, bottom, ask }, flashMs: 3000 });
 const k10 = (top: number, bottom: number, ask: CompareAsk = 'more') => q('k-compare-to-10', top, bottom, ask);
-function runner(question: QuestionSpec, kind: AnswerKind = 'practice'): RunnerState {
-  const s: PlanStep = questionStep(question, kind);
-  return startSession({ game: 'match-maker', steps: [s] }, T0);
-}
+const runner = (question: QuestionSpec, kind: AnswerKind = 'practice'): RunnerState => begin(question, { kind, now: T0 });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 });
-const at = (question: QuestionSpec, taps: number[], kind: AnswerKind = 'practice') => taps.reduce((s, v) => step(s, tap(v)).state, runner(question, kind));
+const at = (question: QuestionSpec, taps: number[], kind: AnswerKind = 'practice') => drive(runner(question, kind), taps.map(tap));
 const render = (s: RunnerState) => renderMatchMaker(document, present(s), { cheer: (d: Document) => d.createElement('span') });
 /** Every element that answers when tapped, with the value it sends. */
 const answers = (el: Element) => [...el.querySelectorAll<HTMLElement>('.num-btn')].map((b) => Number(b.dataset.value));

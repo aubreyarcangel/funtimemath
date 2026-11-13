@@ -6,10 +6,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildQuestion, factsForSkill, type AnswerKind, type Fact, type QuestionSpec, type Stage } from '../../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { step, type RunnerEvent } from '../../session';
 import { utteranceText } from '../../voice';
 import { canPresent, mathsShown, padFor, partSteps, present, type Presentation } from './present';
-import { questionStep } from '../../test-support';
+import { begin, drive } from '../../test-support';
 
 const T0 = 7_000_000;
 const SKILL = 'g1-add-across-10-five-and-five';
@@ -19,8 +19,7 @@ const fives = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec =>
 const other = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10-other-way', stage, fact: { kind: 'add', a, b, split: 'first' }, flashMs: 3000 });
 const first = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
 
-const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'make-ten-mover', steps: [questionStep(q, kind)] }, T0, undefined, partSteps);
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => begin(q, { kind, now: T0, partSteps });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 const next: RunnerEvent = { type: 'next', now: T0 + 3 };
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);

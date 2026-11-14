@@ -115,7 +115,8 @@ export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor)
     h(
       doc,
       'div',
-      { class: cls },
+      // The stage it is at, which a phone layout reads to give the picture its room (src/app/phone.css).
+      p.stage ? { class: cls, 'data-stage': p.stage } : { class: cls },
       p.picture ? picture(doc, p.picture) : p.modelPlace ? place(doc, p.modelPlace) : null,
       p.numerals || p.shiftBond || p.work || p.workPlace ? written(doc, p) : null,
       p.celebration ? renderCelebration(doc, p.celebration, decor) : null,

@@ -168,6 +168,8 @@ export interface Presentation {
   readonly room: Pad | null;
   /** Whether the question is written in numerals (the numerals and missing stages), in every state of it. */
   readonly written: boolean;
+  /** The question's stage, in every state of it (null with no question): the stage element is marked with it. */
+  readonly stage: Stage | null;
   /** On a written question, in every state of it: the model's picture, empty, its place kept until the model is shown. */
   readonly modelPlace: Picture | null;
   /** Shifting a ten, the numerals stage: the bond, in the equation's place (owner decision, 2026-11-12). */
@@ -375,7 +377,7 @@ export const presentSteps: PresentSteps = (q) => {
   return [{ kind: 'tap' }, ...moves];
 };
 
-const EMPTY: Presentation = { picture: null, numerals: null, work: null, workPlace: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, shiftBond: null, celebration: null };
+const EMPTY: Presentation = { picture: null, numerals: null, work: null, workPlace: null, prompt: null, pad: null, room: null, written: false, stage: null, modelPlace: null, shiftBond: null, celebration: null };
 
 /**
  * How many pieces of maths a presentation shows: the equation, and each bond and written step of
@@ -413,7 +415,7 @@ export function present(state: RunnerState): Presentation {
             : { kind: 'make-ten', layout: layoutMakeTen(f.a, f.b, moveWay(f)), state: { kind: 'empty' } };
   const adding = f.kind === 'add' || f.kind === 'add-across';
   const kept = adding ? (splitOf(f) === 'fives' ? fivesWork(q, f, null) : addWork(q, f, null)) : f.kind === 'subtract-across' ? takeWork(q, f, null) : null;
-  return { ...shown, room, written, modelPlace, workPlace: written && shown.numerals !== null ? kept : null };
+  return { ...shown, room, written, stage: q.stage, modelPlace, workPlace: written && shown.numerals !== null ? kept : null };
 }
 
 /**

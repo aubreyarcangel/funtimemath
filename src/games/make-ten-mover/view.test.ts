@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildQuestion, type QuestionSpec, type Stage } from '../../engine';
+import { buildQuestion, type Fact, type QuestionSpec, type SkillId, type Stage } from '../../engine';
 import { type RunnerEvent, type RunnerState } from '../../session';
 import { partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
-import { begin, drive } from '../../test-support';
+import { along, begin, drive, walk } from '../../test-support';
 
 const T0 = 1_000;
 const add = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
@@ -133,6 +133,28 @@ describe('Make-ten mover view', () => {
     for (const s of ['counters', 'blank', 'numerals', 'missing'] as const) {
       expect(stage(buildQuestion({ skill: 'g1-add-across-next-ten', stage: s, fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 })), s).toBe(true);
       expect(stage(buildQuestion({ skill: 'g1-next-ten', stage: s, fact: { kind: 'next-ten', n: 65 }, flashMs: 3000 })), s).toBe(true);
+    }
+  });
+
+  it('the stage element says which stage the question is at, in every state of it, so a phone layout can give each stage its room', () => {
+    const facts: [SkillId, Fact][] = [
+      ['g1-add-across-10', { kind: 'add', a: 8, b: 6 }],
+      ['g1-add-across-10-five-and-five', { kind: 'add', a: 9, b: 6, split: 'fives' }],
+      ['g1-subtract-across-10', { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }],
+      ['g1-add-across-next-ten', { kind: 'add-across', a: 87, b: 7 }],
+      ['g1-shift-a-ten', { kind: 'shift-ten', n: 43 }],
+      ['g1-subtract-within-100', { kind: 'subtract-across', a: 25, b: 6 }],
+    ];
+    for (const [skill, fact] of facts) {
+      for (const stage of ['counters', 'blank', 'numerals', 'missing'] as const) {
+        const q = buildQuestion({ skill, stage, fact, flashMs: 3000 });
+        for (const path of ['right', 'fixed', 'wrong'] as const) {
+          for (const s of walk(runner(q), along(path), { now: T0 })) {
+            const marks = [...render(s).querySelectorAll('[data-stage]')].map((m) => [m.className.split(' ')[0], m.getAttribute('data-stage')]);
+            expect(marks, `${skill} ${stage} ${path} ${s.phase.kind}`).toEqual([['mtm-stage', stage]]);
+          }
+        }
+      }
     }
   });
 

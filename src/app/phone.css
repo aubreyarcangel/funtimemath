@@ -1,7 +1,8 @@
 /*
- * PROTOTYPE: question screens on a phone. Two layouts, each entirely inside one media query, so the iPad
- * (styles.css) is untouched: phone upright (portrait, at most 600 px wide) and phone sideways (landscape,
- * at most 500 px high). Layout only: no new motion, no new colours, type or sticker style.
+ * Every screen on a phone (issue #102). Two layouts, every rule inside a phone media query (phone.test.ts),
+ * so no iPad size matches one and styles.css alone draws the iPad: upright (portrait, at most 600 px wide)
+ * and sideways (landscape, at most 500 px high). Layout only: the same pieces, colours, type and stickers;
+ * the one animation added is Bond builder's part sliding up out of a stacked split (scene.test.ts).
  *
  * Shared ideas:
  *  - The pad's height keeps the one formula (--pad-top + --rows × --key-h + gaps); only --rows and --key-h
@@ -69,12 +70,12 @@
   .session .tens-ones-pad .ones-row .num-btn[aria-pressed="true"] { box-shadow: 0 4px 0 var(--ones-edge); }
   .session .tens-ones-readout { border-radius: 16px; }
 
-  /* ROUND 2: a stacked split's part moves up out of the frame, under its place (split.ts sets --split-from-y).
+  /* A stacked split's part moves up out of the frame, under its place (split.ts sets --split-from-y).
      Only a stacked picture has the class; reduced motion stops it as every animation (styles.css). */
   .picture.stacked .split .moving { animation-name: split-out-y; }
   @keyframes split-out-y { from { transform: translateY(var(--split-from-y)); } to { transform: translateY(0); } }
 
-  /* ROUND 3: a written question's work, digits as wide as the figure spaces of its kept place, so the work
+  /* A written question's work, digits as wide as the figure spaces of its kept place, so the work
      shown is the place's size and the panel does not change when it comes. */
   .screen.session .main .mtm-stage.written .numerals .work { font-variant-numeric: tabular-nums; }
 }
@@ -164,7 +165,7 @@
     --fit-h: calc(100cqh - var(--pw) - var(--same) - var(--gap) - 96px);
   }
 
-  /* ---- ROUND 2: stacked pictures (src/pictures/arrangement.ts; the views add `.stacked` and --r upright).
+  /* ---- Stacked pictures (src/pictures/arrangement.ts; the views add `.stacked` and --r upright).
      A stacked picture is tall, so the stage's height limits it as often as its width. The stage keeps no
      strip for the character's corner; instead the picture takes the larger of two sizes:
        A: the stage's full height, narrow enough to stand clear of the character on its left (--clear);
@@ -212,7 +213,7 @@
   .screen.session .mtm-stage.written:has(.picture.stacked) { --band-top: 104px; }
   .screen.session .main .mtm-stage.written:has(.picture.take-across-ten.stacked) { --band-top: 128px; }
 
-  /* ---- ROUND 3: Make-ten mover's written questions (the numerals and missing stages) fit the screen's width.
+  /* ---- Make-ten mover's written questions (the numerals and missing stages) fit the screen's width.
      The equation alone (the next ten, a shift) at 46 px with less padding, so the widest (43 = 40 + □, and the
      labelled 65 + □ = 70) fits a 375 px screen. With its work, two lines: the equation on top, the work (its
      kept place from the start) centred under it, so the panel is as wide as the wider of the two, never both. */
@@ -333,7 +334,7 @@
   .screen.session .main .mtm-stage .numerals { font-size: 38px; min-height: 0; height: 70px; padding: 0 0.4em; }
   .screen.session .main .mtm-stage .celebrate { height: 70px; }
 
-  /* ---- ROUND 3: written questions (the numerals and missing stages) sideways.
+  /* ---- Written questions (the numerals and missing stages) sideways.
      Flash frame, and Bond builder's equation: the equation in the top band, as Make-ten mover's, where the card
      takes its place; the picture's place fills the stage under it and never moves. */
   .screen.session .main .ff-stage.written, .screen.session .main .bb-stage.written:not(.written-bond) {

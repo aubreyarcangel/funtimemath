@@ -195,8 +195,8 @@ const harness: MeasureHarness = {
 (window as unknown as { __measure: MeasureHarness }).__measure = harness;
 
 /**
- * PROTOTYPE: the phone layout's stylesheet, after the app's own, when this checkout has one. It is loaded
- * through a glob so the harness (copied into a --base tree) still starts on a ref without it.
+ * The phone layouts' stylesheet, after the app's own as src/main.ts loads it, when this checkout has one. It
+ * is loaded through a glob so the harness (copied into a --base tree) still starts on a ref without it.
  */
 const PHONE_CSS = import.meta.glob('../../src/app/phone.css');
 

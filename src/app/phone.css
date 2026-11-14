@@ -1,5 +1,5 @@
 /*
- * Every screen on a phone (issue #102). Two layouts, every rule inside a phone media query (phone.test.ts),
+ * Every screen on a phone (Interpretation 61; issue #102). Two layouts, every rule inside a phone media query (phone.test.ts),
  * so no iPad size matches one and styles.css alone draws the iPad: upright (portrait, at most 600 px wide)
  * and sideways (landscape, at most 500 px high). Layout only: the same pieces, colours, type and stickers;
  * the one animation added is Bond builder's part sliding up out of a stacked split (scene.test.ts).

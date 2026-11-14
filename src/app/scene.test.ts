@@ -15,7 +15,7 @@ import { click, mountApp, padButton, pageMarkup, planOf, questionStep, seeQuesti
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
 const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8');
-/** The phone layouts (issue #102): held to the same motion rules as the app's own stylesheet. */
+/** The phone layouts (app.md Interpretation 61): held to the same motion rules as the app's own stylesheet. */
 const phoneCss = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'phone.css'), 'utf8');
 
 describe('the character’s pose', () => {

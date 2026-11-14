@@ -96,7 +96,7 @@ describe('the pad’s place is exactly as tall as the pad, shown or hidden', () 
 });
 
 /*
- * On a phone (src/app/phone.css; issue #102): upright, the pads stand in rows of five lined up
+ * On a phone (src/app/phone.css; app.md Interpretation 61): upright, the pads stand in rows of five lined up
  * like a ten frame (0 1 2 3 4 5 over 6 7 8 9 10, 6 under 1); sideways, one row of up to eleven beside the
  * character. Read from the stylesheet itself, at the phone's sizes.
  */

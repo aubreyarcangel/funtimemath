@@ -1,5 +1,5 @@
 /**
- * The phone layouts (phone.css; issue #102) touch no iPad: every rule of the stylesheet stands
+ * The phone layouts (phone.css; app.md Interpretation 61) touch no iPad: every rule of the stylesheet stands
  * inside a phone media query, and neither query matches any iPad size, held either way.
  * Plain text; no DOM.
  */

@@ -385,11 +385,13 @@
  * smaller, so nothing leaves the screen, no text is clipped and every button can be reached.
  */
 @media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
-  /* Compact top bars on the picker, the hub and the grown-up screens (the session's are above). */
-  .picker .topbar, .hub .topbar, .grown-ups .topbar { min-height: 0; gap: 10px; }
-  .picker .topbar .icon-btn, .hub .topbar .icon-btn, .grown-ups .topbar .icon-btn { width: 52px; height: 52px; border-radius: 17px; border-width: 4px; box-shadow: 0 4px 0 var(--sticker-ink); }
-  .picker .topbar .icon-btn svg, .hub .topbar .icon-btn svg, .grown-ups .topbar .icon-btn svg { width: 32px; height: 32px; }
-  .hub .topbar .who, .grown-ups .topbar .who { font-size: 20px; padding: 2px 14px; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  /* Compact top bars on the picker, the hub, ask-a-grown-up and the grown-up screens (the session's are above). */
+  .picker .topbar, .hub .topbar, .grown-up .topbar, .grown-ups .topbar { min-height: 0; gap: 10px; }
+  .picker .topbar .icon-btn, .hub .topbar .icon-btn, .grown-up .topbar .icon-btn, .grown-ups .topbar .icon-btn { width: 52px; height: 52px; border-radius: 17px; border-width: 4px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .picker .topbar .icon-btn svg, .hub .topbar .icon-btn svg, .grown-up .topbar .icon-btn svg, .grown-ups .topbar .icon-btn svg { width: 32px; height: 32px; }
+  .hub .topbar .who, .grown-up .topbar .who, .grown-ups .topbar .who { font-size: 20px; padding: 2px 14px; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  /* A grown-up screen's top bar keeps its height, so the panel under it never rides up over its buttons. */
+  .grown-ups .topbar { flex: none; }
 
   /* Picker: the name always inside its pill. */
   .picker .card .nick { font-size: 24px; padding: 0 .5em .04em; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
@@ -437,6 +439,9 @@
   .gu-item .gu-t { font-size: 15px; }
   .gu-item .gu-chev { width: 24px; height: 24px; }
   .gu-menu-panel .gu-foot { font-size: 14px; }
+  /* The menu's pieces keep their height; when they are taller than the screen the panel scrolls (as it does
+     on the iPad), so no item is squeezed until its words leave it. */
+  .gu-menu-panel > * { flex: none; }
   .gu-veil { padding: calc(10px + var(--pad-t)) calc(10px + var(--pad-r)) calc(10px + var(--pad-b)) calc(10px + var(--pad-l)); }
   .gu-panel { padding: 16px; border-radius: 22px; }
   .gu-panel h2 { font-size: 24px; }
@@ -519,8 +524,15 @@
   .rest .hatch { max-width: 230px; }
   .rest .rest-card .hatch-row .character { height: 104px; }
   .rest-card .art { width: 112px; height: 112px; }
-  .rest-card .art.mastery { width: 76px; height: 76px; }
+  .rest-card .art.mastery { width: 64px; height: 64px; }
+  /* With a mastery creature among the friends the right column is the tallest: a little tighter, so at 852×283
+     the whole card fits without scrolling. */
+  .rest-card { row-gap: 6px; }
+  .rest .rest-actions .big-btn { min-height: 56px; }
 
   .gu-menu-panel { margin-top: 6px; }
   .gu-menu-panel h1 { font-size: 22px; }
+
+  /* Ask a grown-up: the disc as large as the height under the top bar allows. */
+  .grown-up .bubble { width: clamp(150px, 100vh - 100px, 200px); height: clamp(150px, 100vh - 100px, 200px); }
 }

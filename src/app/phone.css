@@ -192,12 +192,14 @@
   .screen.session .ff-stage:has(.picture.stacked), .screen.session .bb-stage:has(.picture.stacked), .screen.session .mtm-stage:has(.picture.stacked) { padding-bottom: 0; }
 
   /* Flash frame: the card's strip at the top (the stage's padding); the picture centred under it. Written,
-     the numerals under the picture's place, a little smaller so the widest (10 + □ = 14, labelled) fits the
-     screen, and above the character's corner. */
+     the equation stands in that strip and the card takes its place, as sideways, so the picture has the rest
+     of the stage: the strip is as tall as the labelled equation (about 88 px), and the equation a little
+     smaller so the widest (10 + □ = 14, labelled) fits the screen. */
   .screen.session .ff-stage:not(.written):has(.picture.stacked) { justify-content: center; }
-  .screen.session .ff-stage.written:has(.picture.stacked) { --band-bottom: calc(100px + var(--char-pb)); }
-  .screen.session .ff-stage.written:has(.picture.stacked) .numerals { font-size: 46px; }
-  .session .ff-stage.written .picture.stacked { --cpb: 0px; margin-bottom: 0; }
+  .screen.session .main .ff-stage.written:has(.picture.stacked) { padding-top: calc(var(--card-h) + 30px); justify-content: center; }
+  .screen.session .main .ff-stage.written:has(.picture.stacked) > .numerals {
+    font-size: 46px; position: absolute; top: 0; left: 50%; translate: -50% 0; margin: 0; z-index: 3;
+  }
 
   /* Bond builder: the bond (or the card, or the numerals) above the picture. */
   .screen.session .bb-stage:has(.picture.stacked) { --band-top: calc(clamp(110px, 17vh, 170px) + 32px); }

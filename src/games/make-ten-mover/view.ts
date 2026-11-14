@@ -8,14 +8,23 @@
  * nothing picked; the app listens to it (attachTensOnesPad) and starts it
  * afresh for a fix and for the next question.
  */
-import { renderFiveAndFive, renderMakeTen, renderShiftBond, renderShiftTen, renderTakeAcrossTen, renderTakeWithin100, renderTensAndOnes } from '../../pictures';
+import { renderFiveAndFive, renderMakeTen, renderShiftBond, renderShiftTen, renderTakeAcrossTen, renderTakeWithin100, renderTensAndOnes, type Arrangement } from '../../pictures';
 import { h } from '../../ui/dom';
+import { panelAttrs, pictureArrangement, within100Arrangement } from '../shared/arrangement';
 import { NO_PICK } from '../shared/tens-ones-pad';
 import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
 import { renderCelebration, renderPad, renderToken, renderWork, type Decor } from '../shared/view';
 import { TENS_ONES, type Picture, type Presentation } from './present';
 
-function svgOf(doc: Document, p: Picture): SVGSVGElement {
+function svgOf(doc: Document, p: Picture, arrangement: Arrangement): SVGSVGElement {
+  if (arrangement !== 'wide') {
+    if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state, arrangement);
+    if (p.kind === 'shift-ten') return renderShiftTen(doc, p.layout, { counters: p.counters, state: p.state, arrangement });
+    if (p.kind === 'take-within-100') return renderTakeWithin100(doc, p.layout, p.state, arrangement);
+    if (p.kind === 'five-and-five') return renderFiveAndFive(doc, p.layout, p.state, arrangement);
+    if (p.kind === 'tens-and-ones') return renderTensAndOnes(doc, p.layout, { counters: p.counters, arrangement });
+    if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state, arrangement);
+  }
   if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state);
   if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state);
   if (p.kind === 'shift-ten') return renderShiftTen(doc, p.layout, { counters: p.counters, state: p.state });
@@ -24,8 +33,24 @@ function svgOf(doc: Document, p: Picture): SVGSVGElement {
   return renderTensAndOnes(doc, p.layout, { counters: p.counters });
 }
 
+/**
+ * PROTOTYPE: the arrangement a picture is drawn in (src/games/shared/arrangement.ts). Within 100 a picture
+ * with a second place (87 + 7, 25 − 6, a shift) is stacked only on a tall enough phone; the tens and ones
+ * picture alone (the next ten) always stacks upright.
+ */
+function arrangementOf(doc: Document, p: Picture): Arrangement {
+  const placed = p.kind === 'shift-ten' || p.kind === 'take-within-100' || (p.kind === 'make-ten' && p.layout.tens > 0);
+  return placed ? within100Arrangement(doc) : pictureArrangement(doc);
+}
+
+function panel(doc: Document, p: Picture, cls: string): HTMLElement {
+  const arrangement = arrangementOf(doc, p);
+  const svg = svgOf(doc, p, arrangement);
+  return h(doc, 'div', panelAttrs(cls, svg, arrangement), svg);
+}
+
 function picture(doc: Document, p: Picture): HTMLElement {
-  const drawn = h(doc, 'div', { class: `picture ${p.kind}` }, svgOf(doc, p));
+  const drawn = panel(doc, p, `picture ${p.kind}`);
   // Subtracting: the whole is tapped to start, as in Bond builder; one big target, the picture itself.
   return (p.kind === 'take-across-ten' || p.kind === 'take-within-100') && p.tap
     ? h(doc, 'button', { class: 'split-tap', type: 'button', 'data-present': '', 'aria-label': 'Start' }, drawn)
@@ -34,7 +59,9 @@ function picture(doc: Document, p: Picture): HTMLElement {
 
 /** The model's place, kept hidden and empty while the model is not shown. */
 function place(doc: Document, p: Picture): HTMLElement {
-  return h(doc, 'div', { class: `picture ${p.kind} room`, 'aria-hidden': 'true' }, svgOf(doc, p));
+  const drawn = panel(doc, p, `picture ${p.kind} room`);
+  drawn.setAttribute('aria-hidden', 'true');
+  return drawn;
 }
 
 /**

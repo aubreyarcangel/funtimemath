@@ -68,6 +68,11 @@
   .session .tens-ones-pad .tens-row .num-btn[aria-pressed="true"] { box-shadow: 0 4px 0 var(--tens-edge); }
   .session .tens-ones-pad .ones-row .num-btn[aria-pressed="true"] { box-shadow: 0 4px 0 var(--ones-edge); }
   .session .tens-ones-readout { border-radius: 16px; }
+
+  /* ROUND 2: a stacked split's part moves up out of the frame, under its place (split.ts sets --split-from-y).
+     Only a stacked picture has the class; reduced motion stops it as every animation (styles.css). */
+  .picture.stacked .split .moving { animation-name: split-out-y; }
+  @keyframes split-out-y { from { transform: translateY(var(--split-from-y)); } to { transform: translateY(0); } }
 }
 
 /* ======================================================================================= phone upright */
@@ -154,7 +159,62 @@
     --fit-w: calc(100cqw - var(--pw));
     --fit-h: calc(100cqh - var(--pw) - var(--same) - var(--gap) - 96px);
   }
+
+  /* ---- ROUND 2: stacked pictures (src/pictures/arrangement.ts; the views add `.stacked` and --r upright).
+     A stacked picture is tall, so the stage's height limits it as often as its width. The stage keeps no
+     strip for the character's corner; instead the picture takes the larger of two sizes:
+       A: the stage's full height, narrow enough to stand clear of the character on its left (--clear);
+       B: the stage's full width, short enough to stand above the character's corner (--cpb).
+     Its bottom margin keeps a B picture above the corner, and its left margin keeps an A picture clear of the
+     character (centred when there is room, else pushed right just enough). --band-top and --band-bottom are
+     the stage's room kept for what stands above or below the picture (the bond, the equation, the work, the
+     card), so the picture keeps one size and place in every state of a question. */
+  .session { --clear: calc(0.8 * var(--char-h) + 2px); }
+  .screen.session .main .picture.stacked > svg { max-height: none; width: var(--w); }
+  .session .picture.stacked {
+    --cpb: var(--char-pb);
+    --H: calc(100cqh - var(--band-top, 0px) - var(--band-bottom, 0px));
+    --A: min(calc(100cqw - var(--clear) - var(--pw)), calc((var(--H) - var(--pw)) * var(--r)));
+    --B: min(calc(100cqw - var(--pw)), calc((var(--H) - var(--cpb) - var(--pw)) * var(--r)));
+    --w: max(var(--A), var(--B));
+    --P: calc(var(--w) + var(--pw));
+    align-self: flex-start; flex: none;
+    margin-left: clamp(0px, max((100cqw - var(--P)) / 2, var(--clear)), 100cqw - var(--P));
+    margin-bottom: clamp(0px, var(--H) - var(--w) / var(--r) - var(--pw), var(--cpb));
+  }
+  /* The tap target around a picture: the stage's width, so the picture inside it is placed as above. */
+  .session .split-tap:has(> .picture.stacked) { align-self: stretch; display: flex; flex-direction: column; flex: none; }
+  .screen.session .ff-stage:has(.picture.stacked), .screen.session .bb-stage:has(.picture.stacked), .screen.session .mtm-stage:has(.picture.stacked) { padding-bottom: 0; }
+
+  /* Flash frame: the card's strip at the top (the stage's padding); the picture centred under it. Written,
+     the numerals under the picture's place, a little smaller so the widest (10 + □ = 14, labelled) fits the
+     screen, and above the character's corner. */
+  .screen.session .ff-stage:not(.written):has(.picture.stacked) { justify-content: center; }
+  .screen.session .ff-stage.written:has(.picture.stacked) { --band-bottom: calc(100px + var(--char-pb)); }
+  .screen.session .ff-stage.written:has(.picture.stacked) .numerals { font-size: 46px; }
+  .session .ff-stage.written .picture.stacked { --cpb: 0px; margin-bottom: 0; }
+
+  /* Bond builder: the bond (or the card, or the numerals) above the picture. */
+  .screen.session .bb-stage:has(.picture.stacked) { --band-top: calc(clamp(110px, 17vh, 170px) + 32px); }
+
+  /* Make-ten mover: the equation, the work or the card above the picture. */
+  .screen.session .mtm-stage:has(.picture.stacked) { --band-top: 84px; }
+  /* Five and five's work is two bonds beside three steps: a taller panel. */
+  .screen.session .mtm-stage:has(.picture.five-and-five.stacked) { --band-top: 92px; }
+  /* Subtracting across 10 draws its work in the picture: only the card (or the equation) stands above it. */
+  .screen.session .mtm-stage:has(.picture.take-across-ten.stacked) { --band-top: 76px; }
+  /* A written question (the numerals and missing stages): the labelled equation with its work, or a shift's
+     bond, about 90 px; subtracting's labelled equation 116 px. */
+  .screen.session .mtm-stage.written:has(.picture.stacked) { --band-top: 104px; }
+  .screen.session .main .mtm-stage.written:has(.picture.take-across-ten.stacked) { --band-top: 128px; }
+
+  /* The 0 to 20 pad under a stacked picture within 20 (two ten frames, 8 + 6, five and five): shorter keys, so
+     the picture has more height. Within 100 the 0 to 20 pad keeps the tens and ones pad's height, as before. */
+  .screen.session:has(.pad[data-size="21"]):has(.picture.stacked):not(:has(.mtm-stage.tall, .picture.frames-to-100)) {
+    --kh21: clamp(48px, 7.3vh, 62px);
+  }
 }
+
 
 /* ======================================================================================= phone sideways */
 @media (orientation: landscape) and (max-height: 500px) {

@@ -37,6 +37,7 @@
  *
  * The picture uses no ids, so any number of copies can share a page.
  */
+import { STACK_GAP, type Arrangement } from './arrangement';
 import { drawBond, drawStep, layoutBond, stepWidth, type PictureWork } from './bond';
 import { FRAME_LINE, ONES_COLOUR, RIM_WIDTH, TENS_COLOUR, board, counter, highlightTile, well } from './render';
 import { COVER_COLOUR } from './split';
@@ -104,7 +105,25 @@ export const TAKE_ACROSS_TEN_GEOMETRY = {
 
 const G = TAKE_ACROSS_TEN_GEOMETRY;
 type Region = TakeFrame | 'taken';
-const ORIGIN: Readonly<Record<Region, { x: number; y: number }>> = { first: G.first, second: G.second, taken: G.place };
+type Origins = Readonly<Record<Region, { x: number; y: number }>>;
+const WIDE: Origins = { first: G.first, second: G.second, taken: G.place };
+
+/**
+ * PROTOTYPE, stacked (phone upright): one column, one ten frame wide: the work's room on top (a little lower
+ * than a frame), the taken counters' place under it, the first frame (the ten) under the place, and the
+ * second frame (the ones) under the first. A group leaving the ten still goes straight up; the ones' group
+ * goes straight up too, over the covered ten, as it goes up and to the left today.
+ */
+const STACKED_WORK_H = 150;
+const STACKED_PLACE_Y = PAD + STACKED_WORK_H + STACK_GAP;
+const STACKED: Origins = {
+  taken: { x: PAD, y: STACKED_PLACE_Y },
+  first: { x: PAD, y: STACKED_PLACE_Y + FRAME_H + STACK_GAP },
+  second: { x: PAD, y: STACKED_PLACE_Y + 2 * (FRAME_H + STACK_GAP) },
+};
+const STACKED_SIZE = { width: PAD + FRAME_W + PAD, height: STACKED_PLACE_Y + 3 * FRAME_H + 2 * STACK_GAP + PAD };
+// The origins this render draws with: set for one synchronous render by renderTakeAcrossTen (prototype shortcut).
+let ORIGIN: Origins = WIDE;
 
 function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
   const node = doc.createElementNS(SVG_NS, tag);
@@ -180,7 +199,7 @@ function frames(doc: Document, svg: SVGSVGElement): void {
     svg.appendChild(frame);
   }
   svg.appendChild(
-    el(doc, 'rect', { 'data-place': '', x: G.place.x, y: G.place.y, width: FRAME_W, height: FRAME_H, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 22 }),
+    el(doc, 'rect', { 'data-place': '', x: ORIGIN.taken.x, y: ORIGIN.taken.y, width: FRAME_W, height: FRAME_H, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 22 }),
   );
 }
 
@@ -252,7 +271,7 @@ const STEP_FONT = 40;
  * under the other, in order (R57, R58). Nothing in it moves; it never covers a
  * counter or a frame (tested).
  */
-function drawWork(doc: Document, svg: SVGSVGElement, work: PictureWork): void {
+function drawWork(doc: Document, svg: SVGSVGElement, work: PictureWork, WORK_ROOM: { x: number; y: number; width: number; height: number }): void {
   const g = el(doc, 'g', { 'data-work': '' });
   const geo = layoutBond(work.bond.labels);
   const scale = Math.min(WORK_ROOM.height / geo.height, 0.9);
@@ -266,14 +285,22 @@ function drawWork(doc: Document, svg: SVGSVGElement, work: PictureWork): void {
   svg.appendChild(g);
 }
 
-export function renderTakeAcrossTen(doc: Document, layout: TakeAcrossTenLayout, state: TakeAcrossTenState): SVGSVGElement {
-  const svg = draw(doc, layout, state);
-  if ((state.kind === 'covered' || state.kind === 'uncovered' || state.kind === 'empty') && state.work) drawWork(doc, svg, state.work);
-  return svg;
+/** `arrangement` (PROTOTYPE, phone upright): `stacked` (or `rows`) draws the one column above (STACKED). Default `wide`. */
+export function renderTakeAcrossTen(doc: Document, layout: TakeAcrossTenLayout, state: TakeAcrossTenState, arrangement: Arrangement = 'wide'): SVGSVGElement {
+  const stacked = arrangement !== 'wide';
+  ORIGIN = stacked ? STACKED : WIDE;
+  try {
+    const svg = draw(doc, layout, state, stacked);
+    const room = stacked ? { x: PAD, y: PAD, width: FRAME_W, height: STACKED_WORK_H } : WORK_ROOM;
+    if ((state.kind === 'covered' || state.kind === 'uncovered' || state.kind === 'empty') && state.work) drawWork(doc, svg, state.work, room);
+    return svg;
+  } finally {
+    ORIGIN = WIDE;
+  }
 }
 
-function draw(doc: Document, layout: TakeAcrossTenLayout, state: TakeAcrossTenState): SVGSVGElement {
-  const svg = el(doc, 'svg', { viewBox: `0 0 ${G.width} ${G.height}`, role: 'img', class: 'take-across-ten' });
+function draw(doc: Document, layout: TakeAcrossTenLayout, state: TakeAcrossTenState, stacked: boolean): SVGSVGElement {
+  const svg = el(doc, 'svg', { viewBox: stacked ? `0 0 ${STACKED_SIZE.width} ${STACKED_SIZE.height}` : `0 0 ${G.width} ${G.height}`, role: 'img', class: 'take-across-ten' });
   svg.setAttribute('aria-hidden', 'true');
   frames(doc, svg);
   switch (state.kind) {

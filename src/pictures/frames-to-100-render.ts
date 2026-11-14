@@ -36,8 +36,17 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
   return node;
 }
 
+/**
+ * PROTOTYPE, stacked (phone upright): five rows of two frames, the two rows of five turned on their side.
+ * The first five frames fill the left column, top to bottom, and the next five the right column, so a
+ * full column is fifty as a full top row is (the grouping by fives of tens is kept).
+ */
+const STACKED_W = 2 * PAD + 2 * FRAME_W + GAP;
+const STACKED_H = 2 * PAD + 5 * FRAME_H + 4 * ROW_GAP;
+
 export function renderFramesTo100(doc: Document, layout: FramesTo100Layout, options: RenderOptions): SVGSVGElement {
-  const svg = el(doc, 'svg', { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', class: 'frames frames-to-100' });
+  const stacked = (options.arrangement ?? 'wide') !== 'wide';
+  const svg = el(doc, 'svg', { viewBox: stacked ? `0 0 ${STACKED_W} ${STACKED_H}` : `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', class: 'frames frames-to-100' });
   svg.setAttribute('aria-hidden', 'true');
   const boxes = el(doc, 'g', { 'data-boxes': '' });
   const shown = options.counters === 'shown';
@@ -45,8 +54,9 @@ export function renderFramesTo100(doc: Document, layout: FramesTo100Layout, opti
   const group = el(doc, 'g', { 'data-counters': '', visibility: shown ? 'visible' : 'hidden' });
   layout.frameRows.forEach((row, r) => {
     row.forEach((f, c) => {
-      const x0 = PAD + c * (FRAME_W + GAP);
-      const y0 = PAD + r * (FRAME_H + ROW_GAP);
+      // Stacked: frame f in column ⌊f / 5⌋, row f mod 5.
+      const x0 = PAD + (stacked ? Math.floor(f / 5) : c) * (FRAME_W + GAP);
+      const y0 = PAD + (stacked ? f % 5 : r) * (FRAME_H + ROW_GAP);
       const frame = el(doc, 'g', { 'data-frame': f });
       frame.appendChild(board(doc, x0, y0, FRAME_W, FRAME_H));
       layout.frames[f]!.forEach((cells, cr) => {

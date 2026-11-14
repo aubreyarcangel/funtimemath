@@ -205,7 +205,7 @@ describe('options and screens', () => {
     expect(skippedStages(opts)).toEqual([{ skill: 'k-compare-to-10', stages: ['blank', 'numerals', 'missing'] }]);
     expect(skippedLine(skippedStages(opts))).toBe('Skipped, a stage the skill does not have: k-compare-to-10 (blank, numerals, missing).');
     expect(skippedLine(skippedStages(parseArgs(['--stages', 'counters,numerals'])))).toBe(
-      'Skipped, a stage the skill does not have: k-see-to-5 (numerals)'.replace(/.*/, (x) => x) && skippedLine(skippedStages(parseArgs(['--stages', 'counters,numerals']))),
+      'Skipped, a stage the skill does not have: k-compare-to-10 (numerals); g1-compare-to-20 (numerals).',
     );
     expect(skippedLine([])).toBe(null);
     expect(parseArgs(['--stages', 'numerals,numerals']).stages).toEqual(['numerals']);

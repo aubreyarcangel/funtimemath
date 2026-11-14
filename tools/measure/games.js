@@ -27,7 +27,7 @@ export const CONTROLS = '.screen.session > .topbar > :not(.spacer)';
 
 /**
  * Per game: its boxes, the lanes drawn as a `::before` inside a box, the counter
- * whose diameter is reported, the boxes that must not change between the states
+ * whose diameter is reported (and a small ten's, where the game draws small tens), the boxes that must not change between the states
  * of one question, and names for the answer parts (part 2 onwards).
  */
 export const GAME_BOXES = {
@@ -57,6 +57,8 @@ export const GAME_BOXES = {
       work: '.mtm-stage > .numerals .work:not(.place)',
     },
     counter: '.mtm-stage .picture [data-cell]:not([data-cell="more"])',
+    // Within 100 the small tens come first in the drawing: a counter inside one is reported apart.
+    smallTen: '[data-small-ten]',
     steady: ['panel', 'drawing', 'written', 'pad'],
   },
   'match-maker': {
@@ -85,33 +87,44 @@ export const GAME_DERIVED = {
   'match-maker': (b) => (b.laneTop && b.laneBottom ? { band: b.laneBottom.y - (b.laneTop.y + b.laneTop.h) } : {}),
 };
 
+/** The stages `--stages all` measures, in order of fading support (`fast` is asked by name only). */
+export const STAGES = ['counters', 'blank', 'numerals', 'missing'];
+/** Every stage a skill can have (src/engine/skills.ts). */
+export const KNOWN_STAGES = [...STAGES, 'fast'];
+const WITH_FAST = [...STAGES, 'fast'];
+
 /**
- * The question each skill is measured on (its counters stage unless --stage says
+ * The question each skill is measured on (at its counters stage unless --stages says
  * otherwise), and any further questions (`also`): a same pair for Match maker.
- * `wrong` overrides --wrong for that question.
+ * `wrong` overrides --wrong for that question. `stages`: the skill's stages, when they
+ * are not the four of STAGES (measure.test.js checks them against the engine); a stage
+ * asked that the skill does not have is skipped.
  */
 export const SKILL_PLANS = {
-  'k-see-to-5': { fact: { kind: 'see', count: 3, target: 5 } },
+  'k-see-to-5': { fact: { kind: 'see', count: 3, target: 5 }, stages: WITH_FAST },
   'k-see-6-to-10': { fact: { kind: 'see', count: 7, target: 10 } },
   'k-more-to-10': { fact: { kind: 'see', count: 6, target: 10 } },
   'k-join-to-5': { fact: { kind: 'join', a: 3, b: 1 } },
-  'k-split-to-5': { fact: { kind: 'bond', total: 5, part: 3 } },
+  'k-split-to-5': { fact: { kind: 'bond', total: 5, part: 3 }, stages: WITH_FAST },
   'k-join-to-10': { fact: { kind: 'join', a: 6, b: 3 } },
   'k-split-to-10': { fact: { kind: 'bond', total: 8, part: 5 } },
   'k-teens': { fact: { kind: 'teen', ones: 4 } },
   'k-see-21-to-50': { fact: { kind: 'quantity', n: 37 } },
   'k-see-51-to-100': { fact: { kind: 'quantity', n: 68 } },
   'k-compare-to-5': {
+    stages: ['counters'],
     fact: { kind: 'compare', top: 4, bottom: 2, ask: 'more' },
     also: [{ name: 'same', fact: { kind: 'compare', top: 3, bottom: 3, ask: 'more' }, wrong: 'none' }],
   },
   'k-compare-to-10': {
+    stages: ['counters'],
     fact: { kind: 'compare', top: 7, bottom: 4, ask: 'more' },
     also: [{ name: 'same', fact: { kind: 'compare', top: 6, bottom: 6, ask: 'more' }, wrong: 'none' }],
   },
-  'g1-pairs-to-10': { fact: { kind: 'bond', total: 7, part: 5 } },
+  'g1-pairs-to-10': { fact: { kind: 'bond', total: 7, part: 5 }, stages: WITH_FAST },
   'g1-see-to-20': { fact: { kind: 'see', count: 14, target: 20 } },
   'g1-compare-to-20': {
+    stages: ['counters'],
     fact: { kind: 'compare', top: 13, bottom: 9, ask: 'more' },
     also: [{ name: 'same', fact: { kind: 'compare', top: 12, bottom: 12, ask: 'more' }, wrong: 'none' }],
   },
@@ -179,7 +192,28 @@ export const SIZES = [
   { w: 744, h: 1133 },
 ];
 
-/** Bottom safe-area insets tried by default: 0 everywhere, and 20 and 34 px at 1024×768 (as Interpretation 60 did). */
-export const DEFAULT_INSETS = { '1024x768': [0, 20, 34] };
+/**
+ * The four phone sizes (`--phone`), in CSS px: an iPhone 16 upright in Safari and opened from the
+ * Home Screen, and sideways, without and with Safari's tab bar (issue #102).
+ */
+export const PHONE_SIZES = [
+  { w: 393, h: 659 },
+  { w: 393, h: 852 },
+  { w: 852, h: 393 },
+  { w: 852, h: 283 },
+];
+
+/**
+ * Bottom safe-area insets tried at a size unless --insets says otherwise (0 at any size not
+ * listed): 20 and 34 px at 1024×768 (as Interpretation 60 did), and a phone's own, 34 px
+ * upright and 21 px sideways.
+ */
+export const DEFAULT_INSETS = {
+  '1024x768': [0, 20, 34],
+  '393x659': [0, 34],
+  '393x852': [0, 34],
+  '852x393': [0, 21],
+  '852x283': [0, 21],
+};
 
 export const WORLDS = ['rex', 'sparkle'];

@@ -6,7 +6,7 @@
  * A box is { x, y, w, h } in CSS px, as getBoundingClientRect gives it.
  */
 import path from 'node:path';
-import { COMMON_BOXES, DEFAULT_INSETS, DEFAULT_SKILLS, GAME_BOXES, GAME_DERIVED, SIZES, SKILL_GAMES, SKILL_PLANS, WORLDS } from './games.js';
+import { COMMON_BOXES, DEFAULT_INSETS, DEFAULT_SKILLS, GAME_BOXES, GAME_DERIVED, KNOWN_STAGES, PHONE_SIZES, SIZES, SKILL_GAMES, SKILL_PLANS, STAGES, WORLDS } from './games.js';
 
 /** Overlaps or edges within this many px are not counted: sub-pixel rounding, and boxes that only touch. */
 export const SLACK = 0.5;
@@ -121,7 +121,7 @@ export const round = (n) => Math.round(n * 100) / 100;
 
 /**
  * What differs between two runs, screen by screen: [{ id, what, base, branch }].
- * Boxes, keys (by key), the counter's diameter and the derived figures are compared;
+ * Boxes, keys (by key), the counters' diameters and the derived figures are compared;
  * a difference of `tol` px or less is not one.
  */
 export function diffRuns(base, branch, tol) {
@@ -148,7 +148,9 @@ export function diffRuns(base, branch, tol) {
       const y = kb.get(key) ?? null;
       if (boxesDiffer(x, y, tol)) out.push({ id, what: `key ${key}`, base: fmtBox(x), branch: fmtBox(y) });
     }
-    if (numbersDiffer(sa.counter, sb.counter, tol)) out.push({ id, what: 'counter', base: fmtNum(sa.counter), branch: fmtNum(sb.counter) });
+    for (const what of COUNTERS) {
+      if (numbersDiffer(sa[what], sb[what], tol)) out.push({ id, what, base: fmtNum(sa[what]), branch: fmtNum(sb[what]) });
+    }
     const da = sa.derived ?? {};
     const db = sb.derived ?? {};
     for (const k of new Set([...Object.keys(da), ...Object.keys(db)])) {
@@ -185,26 +187,72 @@ export function stateName(reached, parts = []) {
   return reached.kind;
 }
 
-export const sizeKey = (s) => `${s.w}x${s.h}`;
-export const jobId = (j) => `${j.skill}|${j.scenario.name}|${sizeKey(j.size)}|i${j.inset}|${j.world}`;
+/** The counters whose diameters a screen reports: one counter (within 100, the working frame's), and a small ten's. */
+export const COUNTERS = ['counter', 'smallTenCounter'];
 
-/** Every page to open: skill × question × size × inset × world. */
+/**
+ * The counters' diameters from the counters drawn, in drawing order ([{ width, smallTen }]: whether
+ * it stands in a small ten): `counter` is the first one drawn that is not in a small ten, and
+ * `smallTenCounter` the first in one, for a game that draws small tens (`hasSmallTens`).
+ */
+export function counterSizes(cells, hasSmallTens) {
+  const first = (keep) => cells.find((c) => c.width > 0 && keep(c))?.width ?? null;
+  const out = { counter: first((c) => !c.smallTen) };
+  if (hasSmallTens) out.smallTenCounter = first((c) => c.smallTen);
+  return out;
+}
+
+export const sizeKey = (s) => `${s.w}x${s.h}`;
+export const jobId = (j) => `${j.skill}|${j.question}|${sizeKey(j.size)}|i${j.inset}|${j.world}`;
+
+/** A question's name in the report: its scenario's, with the stage after an @ when it is not counters. */
+export const questionName = (scenario, stage) => (stage === 'counters' ? scenario.name : `${scenario.name}@${stage}`);
+
+/** The stages a skill has. */
+export const stagesOf = (skill) => SKILL_PLANS[skill].stages ?? STAGES;
+
+/** Every page to open: skill × stage it has × question × size × inset × world. */
 export function planJobs(opts) {
   const jobs = [];
   for (const skill of opts.skills) {
     const plan = SKILL_PLANS[skill];
     const fact = opts.fact ? { ...plan.fact, ...opts.fact } : plan.fact;
     const scenarios = [{ name: 'question', fact, wrong: opts.wrong },...(opts.fact ? [] : (plan.also ?? []).map((s) => ({ wrong: opts.wrong, ...s })))];
-    for (const scenario of scenarios) {
-      for (const size of opts.sizes) {
-        const insets = opts.insets ?? DEFAULT_INSETS[sizeKey(size)] ?? [0];
-        for (const inset of insets) {
-          for (const world of opts.worlds) jobs.push({ skill, game: SKILL_GAMES[skill], stage: opts.stage, scenario, size, inset, world });
+    for (const stage of opts.stages.filter((st) => stagesOf(skill).includes(st))) {
+      for (const scenario of scenarios) {
+        for (const size of opts.sizes) {
+          const insets = opts.insets ?? DEFAULT_INSETS[sizeKey(size)] ?? [0];
+          for (const inset of insets) {
+            for (const world of opts.worlds) jobs.push({ skill, game: SKILL_GAMES[skill], stage, scenario, question: questionName(scenario, stage), size, inset, world });
+          }
         }
       }
     }
   }
   return jobs;
+}
+
+/** The stages asked that a skill does not have: [{ skill, stages }], one entry per skill with any. */
+export function skippedStages(opts) {
+  return opts.skills.map((skill) => ({ skill, stages: opts.stages.filter((st) => !stagesOf(skill).includes(st)) })).filter((s) => s.stages.length > 0);
+}
+
+/** The one line that names what was skipped, or null when nothing was. */
+export function skippedLine(skipped) {
+  if (skipped.length === 0) return null;
+  return `Skipped, a stage the skill does not have: ${skipped.map((s) => `${s.skill} (${s.stages.join(', ')})`).join('; ')}.`;
+}
+
+/**
+ * The report's order of screens: by skill, then stage (in STAGES order), then question id;
+ * within one question, the states stay in the order they were reached (sort is stable).
+ */
+export function screenOrder(a, b) {
+  if (a.skill !== b.skill) return a.skill < b.skill ? -1 : 1;
+  const sa = KNOWN_STAGES.indexOf(a.stage);
+  const sb = KNOWN_STAGES.indexOf(b.stage);
+  if (sa !== sb) return sa - sb;
+  return a.job < b.job ? -1 : a.job > b.job ? 1 : 0;
 }
 
 const problemText = (p) => [p.id, p.rule, p.what, p.detail].join('|');
@@ -256,10 +304,10 @@ export function sheetRows(runs) {
 /** The selectors the page measures for one game. */
 export function selectorsFor(game) {
   const g = GAME_BOXES[game];
-  return { boxes: { ...COMMON_BOXES, ...g.boxes }, lanes: g.lanes ?? {}, counter: g.counter };
+  return { boxes: { ...COMMON_BOXES, ...g.boxes }, lanes: g.lanes ?? {}, counter: g.counter, smallTen: g.smallTen ?? null };
 }
 
-export const USAGE = `Measures the real app in Chromium at iPad sizes, and compares two builds.
+export const USAGE = `Measures the real app in Chromium at iPad (or phone) sizes, and compares two builds.
 
   npm run measure -- [options]
 
@@ -267,9 +315,13 @@ Options:
   --skills a,b,c     skills to measure (default: ${DEFAULT_SKILLS.join(', ')})
   --all              all ${Object.keys(SKILL_PLANS).length} skills
   --sizes 1180x820,… sizes in CSS px (default: ${SIZES.map(sizeKey).join(', ')})
-  --insets 0,20,34   bottom safe-area insets for every size (default: 0, and 0, 20, 34 at 1024x768)
+  --phone            the phone sizes instead: ${PHONE_SIZES.map(sizeKey).join(', ')}
+  --insets 0,20,34   bottom safe-area insets for every size (default: 0, and 0, 20, 34 at 1024x768,
+                     0, 34 at the phone held upright and 0, 21 sideways)
   --worlds rex,sparkle
-  --stage counters   the stage asked (default counters)
+  --stages a,b|all   the stages asked (default counters; all: ${STAGES.join(', ')}); a skill
+                     without one is skipped and named in one line
+  --stage counters   one stage (the same as --stages with one)
   --fact JSON        fields to change in each skill's question, e.g. '{"top":4,"bottom":7}'
   --wrong all|first|none   which parts get one wrong try before the right one (default all)
   --base <git ref>   also measure that ref (in a temporary git worktree) and print only what differs,
@@ -282,10 +334,11 @@ Options:
   --jobs n           pages measured at once (default: up to 4)
   --help
 
-Exit code: 0 when nothing is wrong; 1 when a screen has a problem or a state is
-not reached (with --base, only problems not already on base count), or with
---fail-on-diff anything differs from base; 2 for a usage error, a --base ref
-that is not a commit, or one the measuring harness cannot run on.`;
+Exit code: 0 when nothing is wrong (a skipped stage is not a problem); 1 when a
+screen has a problem or a state is not reached (with --base, only problems not
+already on base count), or with --fail-on-diff anything differs from base; 2 for
+a usage error, a --base ref that is not a commit, or one the measuring harness
+cannot run on.`;
 
 /** Parses argv into options; throws an Error with a one-line message on a bad option. */
 export function parseArgs(argv) {
@@ -294,7 +347,7 @@ export function parseArgs(argv) {
     sizes: SIZES,
     insets: null,
     worlds: WORLDS,
-    stage: 'counters',
+    stages: ['counters'],
     fact: null,
     wrong: 'all',
     base: null,
@@ -306,6 +359,8 @@ export function parseArgs(argv) {
     jobs: null,
     help: false,
   };
+  let phone = false;
+  let sizes = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = () => {
@@ -326,6 +381,7 @@ export function parseArgs(argv) {
         opts.skills = Object.keys(SKILL_PLANS);
         break;
       case '--sizes':
+        sizes = true;
         opts.sizes = list(value()).map((s) => {
           const m = /^(\d+)x(\d+)$/.exec(s);
           if (!m) throw new Error(`a size is WIDTHxHEIGHT, not ${s}`);
@@ -340,7 +396,16 @@ export function parseArgs(argv) {
         opts.worlds = list(value());
         break;
       case '--stage':
-        opts.stage = value();
+        opts.stages = [value()];
+        break;
+      case '--stages': {
+        const v = value();
+        opts.stages = v === 'all' ? STAGES : [...new Set(list(v))];
+        break;
+      }
+      case '--phone':
+        phone = true;
+        opts.sizes = PHONE_SIZES;
         break;
       case '--fact':
         try {
@@ -389,6 +454,8 @@ export function parseArgs(argv) {
   }
   for (const s of opts.skills) if (!SKILL_PLANS[s]) throw new Error(`unknown skill ${s} (see --help)`);
   for (const w of opts.worlds) if (!WORLDS.includes(w)) throw new Error(`unknown world ${w}`);
+  for (const st of opts.stages) if (!KNOWN_STAGES.includes(st)) throw new Error(`unknown stage ${st} (the stages are ${KNOWN_STAGES.join(', ')}, or all)`);
+  if (phone && sizes) throw new Error('--phone and --sizes both choose the sizes: give one');
   if (opts.fact) {
     for (const s of opts.skills) {
       const own = SKILL_PLANS[s].fact;
@@ -401,6 +468,6 @@ export function parseArgs(argv) {
   }
   if (opts.failOnDiff && !opts.base) throw new Error('--fail-on-diff needs --base: there is nothing to differ from');
   opts.warnings = opts.table && opts.base ? ['--table is ignored with --base: only differences are printed'] : [];
-  if (!opts.help && planJobs(opts).length === 0) throw new Error('nothing to measure');
+  if (!opts.help && planJobs(opts).length === 0) throw new Error(`nothing to measure${skippedStages(opts).length > 0 ? `: ${skippedLine(skippedStages(opts))}` : ''}`);
   return opts;
 }

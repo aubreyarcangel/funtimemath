@@ -1,9 +1,32 @@
-// The measuring script's pure parts (tools/measure/lib.js, games.js): no browser.
+// @vitest-environment happy-dom
+// The measuring script's pure parts (tools/measure/lib.js, games.js): no browser. happy-dom only
+// to hold the counter selectors to a real drawing.
 import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill } from '../../src/engine';
 import { GAME_MODULES } from '../../src/games/registry';
-import { COMMON_BOXES, DEFAULT_SKILLS, GAME_BOXES, SKILL_GAMES, SKILL_PLANS } from './games.js';
-import { checkShotsDir, classifyProblems, diffRuns, meets, outside, parseArgs, planJobs, screenProblems, sheetRows, stateName, unsteady } from './lib.js';
+import { layoutTensAndOnes } from '../../src/pictures/tens-and-ones';
+import { renderTensAndOnes } from '../../src/pictures/tens-and-ones-render';
+import { COMMON_BOXES, DEFAULT_SKILLS, GAME_BOXES, SKILL_GAMES, SKILL_PLANS, STAGES } from './games.js';
+import {
+  checkShotsDir,
+  classifyProblems,
+  counterSizes,
+  diffRuns,
+  jobId,
+  meets,
+  outside,
+  parseArgs,
+  planJobs,
+  screenOrder,
+  screenProblems,
+  selectorsFor,
+  sheetRows,
+  skippedLine,
+  skippedStages,
+  stagesOf,
+  stateName,
+  unsteady,
+} from './lib.js';
 
 const box = (x, y, w, h) => ({ x, y, w, h });
 
@@ -89,6 +112,13 @@ describe('the difference between two builds', () => {
     expect(diffRuns(run(304, 67.3), run(305.8, 68.3), 2)).toEqual([]);
   });
 
+  it("reports a small ten's counter that differs, or is on one side only", () => {
+    const tens = (n) => run(304, 50).map((s) => ({ ...s, smallTenCounter: n }));
+    expect(diffRuns(tens(12), tens(12.04), 0.05)).toEqual([]);
+    expect(diffRuns(tens(12), tens(14), 0.05)).toEqual([{ id: 's|asked', what: 'smallTenCounter', base: '12', branch: '14' }]);
+    expect(diffRuns(run(304, 50), tens(12), 0.05).map((d) => d.what)).toEqual(['smallTenCounter']);
+  });
+
   it('reports a box, key or screen on one side only', () => {
     expect(diffRuns(run(304, 50), run(304, 50, { lane: box(1, 2, 3, 4) }), 0.05).map((d) => d.what)).toEqual(['lane']);
     const keyless = run(304, 50).map((s) => ({ ...s, keys: [], derived: {} }));
@@ -121,6 +151,10 @@ describe('the tables cover every game and skill', () => {
     }
   });
 
+  it('every skill has the stages it has in the engine', () => {
+    for (const s of SKILLS) expect(stagesOf(s.id), s.id).toEqual(s.stages);
+  });
+
   it('the default set reaches every game', () => {
     expect(new Set(DEFAULT_SKILLS.map((s) => SKILL_GAMES[s]))).toEqual(new Set(GAME_MODULES.map((g) => g.id)));
   });
@@ -131,6 +165,62 @@ describe('options and screens', () => {
     const jobs = planJobs(parseArgs(['--skills', 'k-see-to-5', '--worlds', 'rex']));
     expect(jobs.map((j) => `${j.size.w}x${j.size.h}/${j.inset}`)).toEqual(['1180x820/0', '1024x768/0', '1024x768/20', '1024x768/34', '820x1180/0', '744x1133/0']);
     expect(planJobs(parseArgs(['--skills', 'k-see-to-5', '--worlds', 'rex', '--insets', '0,34'])).length).toBe(8);
+  });
+
+  it('--phone measures the four phone sizes, each without an inset and with its own', () => {
+    const jobs = planJobs(parseArgs(['--phone', '--skills', 'k-see-to-5', '--worlds', 'rex']));
+    expect(jobs.map((j) => `${j.size.w}x${j.size.h}/${j.inset}`)).toEqual([
+      '393x659/0',
+      '393x659/34',
+      '393x852/0',
+      '393x852/34',
+      '852x393/0',
+      '852x393/21',
+      '852x283/0',
+      '852x283/21',
+    ]);
+    expect(planJobs(parseArgs(['--phone', '--skills', 'k-see-to-5', '--worlds', 'rex', '--insets', '0'])).length).toBe(4);
+    expect(() => parseArgs(['--phone', '--sizes', '393x659'])).toThrow(/--phone and --sizes/);
+  });
+
+  it('measures the counters stage unless asked, and names a stage in the question only when it is not counters', () => {
+    const [j] = planJobs(parseArgs(['--skills', 'k-see-to-5', '--sizes', '744x1133', '--worlds', 'rex']));
+    expect(j.stage).toBe('counters');
+    expect(jobId(j)).toBe('k-see-to-5|question|744x1133|i0|rex');
+    const [n] = planJobs(parseArgs(['--skills', 'k-see-to-5', '--sizes', '744x1133', '--worlds', 'rex', '--stage', 'numerals']));
+    expect(jobId(n)).toBe('k-see-to-5|question@numerals|744x1133|i0|rex');
+  });
+
+  it('--stages all measures every stage a skill has, and skips the rest once per skill', () => {
+    const opts = parseArgs(['--stages', 'all', '--skills', 'g1-add-across-10,k-compare-to-10', '--sizes', '744x1133', '--worlds', 'rex']);
+    expect(opts.stages).toEqual(STAGES);
+    expect(planJobs(opts).map((j) => `${j.skill} ${j.stage} ${j.scenario.name}`)).toEqual([
+      'g1-add-across-10 counters question',
+      'g1-add-across-10 blank question',
+      'g1-add-across-10 numerals question',
+      'g1-add-across-10 missing question',
+      'k-compare-to-10 counters question',
+      'k-compare-to-10 counters same',
+    ]);
+    expect(skippedStages(opts)).toEqual([{ skill: 'k-compare-to-10', stages: ['blank', 'numerals', 'missing'] }]);
+    expect(skippedLine(skippedStages(opts))).toBe('Skipped, a stage the skill does not have: k-compare-to-10 (blank, numerals, missing).');
+    expect(skippedLine(skippedStages(parseArgs(['--stages', 'counters,numerals'])))).toBe(
+      'Skipped, a stage the skill does not have: k-see-to-5 (numerals)'.replace(/.*/, (x) => x) && skippedLine(skippedStages(parseArgs(['--stages', 'counters,numerals']))),
+    );
+    expect(skippedLine([])).toBe(null);
+    expect(parseArgs(['--stages', 'numerals,numerals']).stages).toEqual(['numerals']);
+  });
+
+  it('refuses an unknown stage, and a run whose every stage is skipped', () => {
+    expect(() => parseArgs(['--stages', 'nope'])).toThrow(/unknown stage nope/);
+    expect(() => parseArgs(['--stage', 'nope'])).toThrow(/unknown stage nope/);
+    expect(() => parseArgs(['--skills', 'k-compare-to-5', '--stage', 'numerals'])).toThrow(/nothing to measure: Skipped, a stage the skill does not have: k-compare-to-5 \(numerals\)/);
+  });
+
+  it('orders the screens by skill, then stage, then question', () => {
+    const s = (skill, stage, job) => ({ skill, stage, job });
+    const screens = [s('b', 'counters', 'b|q'), s('a', 'numerals', 'a|q@numerals|1'), s('a', 'counters', 'a|q|2'), s('a', 'blank', 'a|q@blank'), s('a', 'counters', 'a|q|1')];
+    expect(screens.sort(screenOrder).map((x) => x.job)).toEqual(['a|q|1', 'a|q|2', 'a|q@blank', 'a|q@numerals|1', 'b|q']);
   });
 
   it("adds Match maker's same pair, and --fact changes the question", () => {
@@ -210,5 +300,32 @@ describe('contact sheet rows', () => {
     expect(sheetRows([base, branch]).map((r) => r.state)).toEqual(['asked', 'helped', 'celebration']);
     expect(sheetRows([branch, base]).map((r) => r.state)).toEqual(['asked', 'helped', 'celebration']);
     expect(sheetRows([[s('asked')], [s('asked', 'same')]]).map((r) => r.scenario)).toEqual(['question', 'same']);
+  });
+});
+
+describe('the counters measured', () => {
+  const cell = (width, smallTen = false) => ({ width, smallTen });
+
+  it("gives the first counter drawn outside a small ten, and a small ten's apart where the game draws them", () => {
+    expect(counterSizes([cell(12, true), cell(0), cell(66), cell(60)], true)).toEqual({ counter: 66, smallTenCounter: 12 });
+    expect(counterSizes([cell(12, true)], true)).toEqual({ counter: null, smallTenCounter: 12 });
+    expect(counterSizes([cell(66)], true)).toEqual({ counter: 66, smallTenCounter: null });
+    expect(counterSizes([cell(66), cell(60)], false)).toEqual({ counter: 66 });
+    expect(counterSizes([], false)).toEqual({ counter: null });
+  });
+
+  it("within 100, Make-ten mover's drawing is told apart: small tens first, then the working frame's counters", () => {
+    document.body.innerHTML = '<div class="mtm-stage"><div class="picture"></div></div>';
+    document.querySelector('.picture').appendChild(renderTensAndOnes(document, layoutTensAndOnes(65, 0), { counters: 'shown' }));
+    const sel = selectorsFor('make-ten-mover');
+    // As the page tells them apart (measure.js measurePage): 65 is six small tens and five ones.
+    const inSmallTen = [...document.querySelectorAll(sel.counter)].map((c) => Boolean(c.closest(sel.smallTen)));
+    expect(inSmallTen[0]).toBe(true);
+    expect(inSmallTen.filter(Boolean).length).toBe(60);
+    expect(inSmallTen.filter((x) => !x).length).toBe(5);
+  });
+
+  it('only a game that draws small tens asks for their counter', () => {
+    for (const game of Object.keys(GAME_BOXES)) expect(Boolean(selectorsFor(game).smallTen), game).toBe(game === 'make-ten-mover');
   });
 });

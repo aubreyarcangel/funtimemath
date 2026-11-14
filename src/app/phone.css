@@ -159,7 +159,7 @@
   .session .mm-row { --same: 64px; --gap: 12px; flex-direction: column; }
   .session .mm-row .same-key { border-radius: 20px; padding-bottom: 6px; box-shadow: 0 4px 0 var(--quiet-edge); }
   .session .picture.compare {
-    min-height: 150px; --lane-in: 6px;
+    min-height: min(150px, calc(100cqh - var(--same) - var(--gap) - 79px)); --lane-in: 6px;
     --fit-w: calc(100cqw - var(--pw));
     --fit-h: calc(100cqh - var(--pw) - var(--same) - var(--gap) - 96px);
   }

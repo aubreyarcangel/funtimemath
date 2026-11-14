@@ -73,6 +73,10 @@
      Only a stacked picture has the class; reduced motion stops it as every animation (styles.css). */
   .picture.stacked .split .moving { animation-name: split-out-y; }
   @keyframes split-out-y { from { transform: translateY(var(--split-from-y)); } to { transform: translateY(0); } }
+
+  /* ROUND 3: a written question's work, digits as wide as the figure spaces of its kept place, so the work
+     shown is the place's size and the panel does not change when it comes. */
+  .screen.session .main .mtm-stage.written .numerals .work { font-variant-numeric: tabular-nums; }
 }
 
 /* ======================================================================================= phone upright */
@@ -208,6 +212,28 @@
   .screen.session .mtm-stage.written:has(.picture.stacked) { --band-top: 104px; }
   .screen.session .main .mtm-stage.written:has(.picture.take-across-ten.stacked) { --band-top: 128px; }
 
+  /* ---- ROUND 3: Make-ten mover's written questions (the numerals and missing stages) fit the screen's width.
+     The equation alone (the next ten, a shift) at 46 px with less padding, so the widest (43 = 40 + □, and the
+     labelled 65 + □ = 70) fits a 375 px screen. With its work, two lines: the equation on top, the work (its
+     kept place from the start) centred under it, so the panel is as wide as the wider of the two, never both. */
+  .screen.session .main .mtm-stage.written .numerals { flex: none; font-size: 46px; padding-left: 0.3em; padding-right: 0.3em; }
+  /* A shift's bond in the panel (the numerals stage): 130 px tall, kept above a stacked picture with its room. */
+  .screen.session .main .mtm-stage.written .shift-bond-panel svg.shift-bond { height: 130px; }
+  .screen.session .main .mtm-stage.written:has(.picture.shift-ten.stacked) { --band-top: 160px; }
+  .screen.session .main .mtm-stage.written .numerals.with-work {
+    display: block; flex: none; text-align: center; white-space: nowrap; font-size: 42px; padding: 0.06em 0.25em 0.14em;
+  }
+  .screen.session .main .mtm-stage.written .numerals.with-work > .tok { display: inline-block; vertical-align: middle; margin: 0 0.12em; }
+  .screen.session .main .mtm-stage.written .numerals.with-work > .work-slot { display: grid; justify-content: center; margin: 0.06em 0 0; }
+  .screen.session .main .mtm-stage.written .numerals.with-work.labelled > .work-slot { margin-top: 0.4em; }
+  .screen.session .main .mtm-stage.written .numerals.with-work .work.labels { margin-bottom: 0; }
+  /* The stacked picture's room above it (--band-top, above) is that taller panel and the gap under it. */
+  /* Chosen by the picture, and by the pad, not by the panel, so the room is the same when the card replaces the
+     panel: the missing stage (the labelled equation, its labelled work) asks for a part, on the 0 to 10 pad. */
+  .screen.session .main .mtm-stage.written:has(.picture.make-ten.stacked, .picture.take-within-100.stacked) { --band-top: 148px; }
+  .screen.session .main .mtm-stage.written:has(.picture.five-and-five.stacked) { --band-top: 158px; }
+  .screen.session:has(.pad[data-size="11"]) .main .mtm-stage.written:has(.picture.make-ten.stacked, .picture.take-within-100.stacked, .picture.five-and-five.stacked) { --band-top: 186px; }
+
   /* The 0 to 20 pad under a stacked picture within 20 (two ten frames, 8 + 6, five and five): shorter keys, so
      the picture has more height. Within 100 the 0 to 20 pad keeps the tens and ones pad's height, as before. */
   .screen.session:has(.pad[data-size="21"]):has(.picture.stacked):not(:has(.mtm-stage.tall, .picture.frames-to-100)) {
@@ -294,6 +320,41 @@
   }
   .screen.session .main .mtm-stage .numerals { font-size: 38px; min-height: 0; height: 70px; padding: 0 0.4em; }
   .screen.session .main .mtm-stage .celebrate { height: 70px; }
+
+  /* ---- ROUND 3: written questions (the numerals and missing stages) sideways.
+     Flash frame, and Bond builder's equation: the equation in the top band, as Make-ten mover's, where the card
+     takes its place; the picture's place fills the stage under it and never moves. */
+  .screen.session .main .ff-stage.written, .screen.session .main .bb-stage.written:not(.written-bond) {
+    --top-band: 76px; justify-content: center; padding: var(--top-band) 0 6px;
+  }
+  .screen.session .main .ff-stage.written > .numerals, .screen.session .main .ff-stage.written > .celebrate,
+  .screen.session .main .bb-stage.written:not(.written-bond) > .numerals, .screen.session .main .bb-stage.written:not(.written-bond) > .celebrate {
+    position: absolute; top: 0; bottom: auto; left: 50%; translate: -50% 0; transform: none; margin: 0; z-index: 3;
+  }
+  .screen.session .main .ff-stage.written > .numerals, .screen.session .main .bb-stage.written:not(.written-bond) > .numerals {
+    font-size: 38px; min-height: 0; height: 70px; box-sizing: border-box; padding: 0 0.4em;
+  }
+  .screen.session .main .ff-stage.written > .numerals.labelled, .screen.session .main .bb-stage.written:not(.written-bond) > .numerals.labelled { padding-bottom: 0.42em; }
+  .screen.session .main .ff-stage.written > .celebrate, .screen.session .main .bb-stage.written:not(.written-bond) > .celebrate { height: 70px; }
+  /* Make-ten mover, the missing stage (asked on the 0 to 10 pad, so the band is the same when the card comes):
+     the labelled work's bond (its parts labelled "part") is taller, so a taller band and panel hold it. Five and
+     five's work, two bonds and three steps, is the widest: 34 px, so the panel stays clear of the name tag. */
+  .screen.session:has(.pad[data-size="11"]) .main .mtm-stage.written:has(.picture.make-ten, .picture.five-and-five, .picture.take-within-100) { --top-band: 90px; }
+  .screen.session .main .mtm-stage.written .numerals.with-work.labelled { height: 86px; }
+  .screen.session .main .mtm-stage.written .numerals.with-work.labelled > .work-slot { align-self: flex-start; margin-top: 2px; }
+  .screen.session .main .mtm-stage.written:has(.picture.five-and-five) .numerals { font-size: 34px; }
+
+  /* Bond builder's numerals stage: the bond beside the picture, as at the picture stages (above), not a grid. */
+  .screen.session .main .bb-stage.written-bond {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    --bond-h: min(calc(100cqh - 24px), 150px, 21cqw);
+    --bond-w: calc(var(--bond-h) * 1.336 + 36px);
+    --fit-w: calc(100cqw - var(--bond-w) - 16px - var(--pw));
+  }
+  .screen.session .main .bb-stage.written-bond > .bond-numerals { position: absolute; left: 0; top: calc(var(--top-band) + (100cqh - var(--bond-h) - 20px) / 2); }
+  .screen.session .main .bb-stage.written-bond .bond-numerals svg.bond { height: var(--bond-h); width: auto; }
+  .screen.session .main .bb-stage.written-bond > .picture, .screen.session .main .bb-stage.written-bond > .split-tap { align-self: flex-end; }
+  .screen.session .main .bb-stage.written-bond > .celebrate { grid-column: auto; grid-row: auto; justify-self: auto; }
 
   /* Match maker: the "=" key beside the panel, as on the iPad. */
   .session .mm-stage { justify-content: center; }

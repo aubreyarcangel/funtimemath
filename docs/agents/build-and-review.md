@@ -17,7 +17,7 @@ A brief gives the ticket, the branch and what is particular to the task; the res
 
 ## Both
 
-- Work only in your own worktree, however short the round, and leave the primary checkout alone. Others share it, and a command run there moves it under them.
+- Work only in your own worktree, however short the round, and leave the primary checkout alone. Others share it, and a command run there moves it under them. The one exception is a reviewer putting it back after the `code-review` skill moved it (below), which restores what the others expect.
 
 ## Builders
 
@@ -28,9 +28,14 @@ A brief gives the ticket, the branch and what is particular to the task; the res
 ## Reviewers
 
 - Use the built-in `code-review` skill in every review round, whatever the diff's size; `mattpocock-skills:code-review` shares the name but is a different skill. A small diff can still hide a bug, and a round without the skill misses what it would have caught.
-- Give the skill a commit-id range, `<base-id>..<tip-id>`, after the effort level if you give one. The tip is `git rev-parse origin/<branch>`; the base is `git merge-base origin/main origin/<branch>` in round one, then the last commit already reviewed. The skill likely runs its git in the primary checkout, so no target, a target built on `HEAD` or a path reviews the wrong thing.
+- Give the skill effort `low`, then a commit-id range, `<base-id>..<tip-id>`. In about 22 runs `low` never moved the primary checkout and found every planted bug in the tests; `high` moved it once in 5. Effort is not shown to be the cause. The tip is `git rev-parse origin/<branch>`; the base is `git merge-base origin/main origin/<branch>` in round one, then the last commit already reviewed. The skill runs at least some of its git in the primary checkout (it has moved it), so no target, a target built on `HEAD` or a path reviews the wrong thing.
+- Before each run of the skill, note the primary checkout's branch with `git -C <primary> status -sb` (`<primary>` is the first path in `git worktree list`; the output's first line is the branch, any further lines are uncommitted changes), and run it again after. The skill has rarely moved the primary checkout onto the range's tip (`## HEAD (no branch)`) and left it there. If it moved and has no further lines, put it back with `git -C <primary> checkout <branch noted before>`; if it has further lines, leave it. Either way, report the move.
 - The skill does not say what it reviewed, so a "(none)" tells you nothing. Your own reading of the diff and your own breaks are the review.
 - Verify each of the skill's findings before you report it: open the lines, run the case. Its findings have often been wrong (bad line numbers, claims that do not hold); the real findings came from reviewers running their own tests.
 - Prove every new test yourself, by breaking the code it guards ([testing.md](testing.md#prove-every-new-test)). Do your own breaks rather than trust the builder's, because an independent review checks the builder's claims.
 - Report findings and leave the branch as you found it: no edits, commits or pushes. The builder owns the branch; a reviewer's change is a change nobody reviewed.
 - From round two on, review the commits added since the last round. Run the full review again when the new commits carry risk beyond themselves, such as a change to shared code or to a test's setup.
+
+## Orchestrator
+
+- Before merging or cleaning up in the primary checkout, confirm with `git status -sb` that it is on its branch. The `code-review` skill can leave it detached, and a commit made there then belongs to no branch.

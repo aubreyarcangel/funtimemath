@@ -1,0 +1,393 @@
+/*
+ * PROTOTYPE: question screens on a phone. Two layouts, each entirely inside one media query, so the iPad
+ * (styles.css) is untouched: phone upright (portrait, at most 600 px wide) and phone sideways (landscape,
+ * at most 500 px high). Layout only: no new motion, no new colours, type or sticker style.
+ *
+ * Shared ideas:
+ *  - The pad's height keeps the one formula (--pad-top + --rows × --key-h + gaps); only --rows and --key-h
+ *    change, set from data-size, so the hidden pad's kept place is the shown pad's height.
+ *  - The session knows the pad's height too (--ph), from the same numbers, so the character and the calm
+ *    band behind the pad follow it.
+ *  - Every stage is a size container, and each picture is sized from the stage's width AND height by its
+ *    own proportions (--r, its viewBox width over height), so it is as large as the space allows.
+ */
+
+/* ======================================================================================= both phones */
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  /* The picture's proportions (viewBox width / height). */
+  .picture.five-frame { --r: 4.648; }
+  .picture.ten-frame { --r: 2.44; }
+  .picture.two-ten-frames { --r: 5; }
+  .picture.split { --r: 5; }
+  .picture.split.five-frame { --r: 9.39; }
+  .picture.frames-to-100 { --r: 5.96; }
+  .picture.make-ten, .picture.five-and-five { --r: 5; }
+  .mtm-stage.tall .picture.make-ten { --r: 3.83; }
+  .picture.take-across-ten { --r: 2.316; }
+  .picture.take-within-100 { --r: 3.875; }
+  .picture.tens-and-ones, .picture.shift-ten { --r: 3.83; }
+
+  .session {
+    /* The panel's padding and its border: the drawing is the panel less 2 × (--pp + 4px). */
+    --pp: 10px;
+    --pw: calc(2 * var(--pp) + 8px);
+  }
+
+  /* Compact top bar: quiet icon buttons about 48 px, a smaller name tag. */
+  .session .topbar { min-height: 0; gap: 10px; }
+  .session .topbar .icon-btn { width: 48px; height: 48px; border-radius: 16px; box-shadow: 0 4px 0 var(--quiet-edge); }
+  .session[data-scene="world"] .topbar .icon-btn { border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .session .topbar .icon-btn svg { width: 30px; height: 30px; }
+  .session .topbar .who { font-size: 18px; padding: 2px 12px; border-width: 3px; }
+  .session .topbar .tryout-mark { font-size: 14px; padding: 2px 8px; }
+
+  /* The panels: a little less padding and rounding, the same look. */
+  .session .picture, .session .picture.compare { padding: var(--pp); border-radius: 24px; }
+  .session .ff-stage .numerals, .session .bb-stage .numerals, .session .mtm-stage .numerals { border-radius: 24px; }
+  .session .bond-numerals { border-radius: 22px; }
+
+  /* Every stage is a size container, so a picture can be sized from its height as well as its width. */
+  .session .ff-stage, .session .bb-stage, .session .mtm-stage, .session .mm-stage { container-type: size; }
+  /* The one rule for a picture's size: as wide as the stage allows (--fit-w) and no taller than the room
+     its stage leaves it (--fit-h), by its own proportions. */
+  .screen.session .main .picture:not(.compare) > svg {
+    max-height: none;
+    width: min(var(--fit-w, calc(100cqw - var(--pw))), calc(var(--fit-h, calc(100cqh - var(--pw))) * var(--r, 5)));
+  }
+
+  /* The celebration card: smaller, the same card. */
+  .session .celebrate { --critter: 48px; padding: 3px 18px 3px 8px; gap: 22px; border-width: 4px; border-radius: 24px; box-shadow: 0 5px 0 var(--ink), 0 12px 24px var(--glow); }
+  .session .celebrate .rainbow { left: -8px; top: -3px; right: -18px; bottom: -3px; border-radius: 20px 0 0 20px; }
+  .session .celebrate .maths { font-size: 32px; }
+  .session .mm-stage .celebrate .maths.compare:not(.same) { font-size: 24px; }
+  /* A card with the work (two bonds and three steps for five and five) is the widest: a smaller face. */
+  .session .celebrate.with-work { gap: 14px; padding-right: 12px; }
+  .session .celebrate.with-work .maths { font-size: 27px; }
+
+  .session .num-btn { border-radius: 16px; box-shadow: 0 4px 0 var(--quiet-edge); }
+  .session .tens-ones-pad .tens-row .num-btn[aria-pressed="true"] { box-shadow: 0 4px 0 var(--tens-edge); }
+  .session .tens-ones-pad .ones-row .num-btn[aria-pressed="true"] { box-shadow: 0 4px 0 var(--ones-edge); }
+  .session .tens-ones-readout { border-radius: 16px; }
+}
+
+/* ======================================================================================= phone upright */
+@media (orientation: portrait) and (max-width: 600px) {
+  .screen.session { padding: calc(6px + var(--pad-t)) calc(10px + var(--pad-r)) calc(8px + var(--pad-b)) calc(10px + var(--pad-l)); }
+  .session .topbar { min-height: 56px; }
+
+  /* ---- Pads in rows of five, lined up like a ten frame. */
+  .session {
+    --pt: 8px; --rg: 8px;
+    --kh6: clamp(60px, 9vh, 76px);
+    --kh11: clamp(54px, 7.4vh, 68px);
+    --kh9: clamp(54px, 7.4vh, 68px);
+    --khto: clamp(48px, 6.4vh, 58px);
+    /* The tens and ones pad takes the 0 to 20 pad's place exactly (as on the iPad): its five rows (the readout
+       and four of keys) and the 0 to 20 pad's four are one height, so the 0 to 20 keys are a little taller. */
+    --kh21: calc((5 * var(--khto) + var(--rg)) / 4);
+    --ph: calc(var(--pt) + var(--kh11));
+    --char-h: clamp(60px, 8.5vh, 84px);
+    /* The stage keeps the character's drawing (0.8 of its box) clear at its foot. */
+    --char-pb: calc(0.8 * var(--char-h) + 10px);
+    --card-h: 66px;
+  }
+  .screen.session:has(.pad[data-size="6"]) { --ph: calc(var(--pt) + var(--kh6)); }
+  .screen.session:has(.pad[data-size="11"]) { --ph: calc(var(--pt) + 2 * var(--kh11) + var(--rg)); }
+  .screen.session:has(.pad[data-size="9"]) { --ph: calc(var(--pt) + 2 * var(--kh9) + var(--rg)); }
+  .screen.session:has(.pad[data-size="21"]) { --ph: calc(var(--pt) + 4 * var(--kh21) + 3 * var(--rg)); }
+  .screen.session:has(.tens-ones-pad) { --ph: calc(var(--pt) + 5 * var(--khto) + 4 * var(--rg)); }
+  .screen.session, .screen.session:has(.pad), .screen.session:has(.pad[data-size]), .screen.session:has(.tens-ones-pad) {
+    --char-bottom: calc(8px + var(--ph) + 4px);
+    --char-h: clamp(60px, 8.5vh, 84px);
+  }
+
+  .session .pad { --pad-top: var(--pt); --row-gap: var(--rg); --key-h: var(--kh11); --rows: 1; }
+  .session .pad[data-size="6"] { --key-h: var(--kh6); }
+  .session .pad[data-size="6"] .num-btn { max-width: none; font-size: 40px; }
+  .session .pad[data-size="11"], .session .pad[data-size="21"], .session .pad[data-size="9"], .session .pad.tens-ones-pad {
+    display: grid; gap: var(--row-gap) 8px; grid-auto-rows: var(--key-h); align-content: start;
+  }
+  .session .pad[data-size="11"] { --rows: 2; --key-h: var(--kh11); grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .session .pad[data-size="21"] { --rows: 4; --key-h: var(--kh21); grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .session .pad[data-size="9"] { --rows: 2; --key-h: var(--kh9); grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .session .pad[data-size="11"] .pad-row, .session .pad[data-size="21"] .pad-row, .session .pad[data-size="9"] .pad-row, .session .pad.tens-ones-pad .pad-row { display: contents; }
+  /* 6, 11 and 16 start a row under 1: the cell under 0 stays empty, so 1, 6, 11 and 16 are one column. */
+  .session .pad[data-size="11"] .num-btn[data-value="6"],
+  .session .pad[data-size="21"] .num-btn[data-value="6"],
+  .session .pad[data-size="21"] .num-btn[data-value="11"],
+  .session .pad[data-size="21"] .num-btn[data-value="16"] { grid-column-start: 2; }
+  .session .pad .num-btn { max-width: none; height: var(--key-h); font-size: 32px; }
+  .session .pad.tens-pad .num-btn { font-size: 32px; }
+  .session .pad[data-size="6"] .num-btn { font-size: 40px; }
+
+  /* The tens and ones pad: the readout a full-width strip on top, the tens in rows of five (10–50, 60–90),
+     the ones in rows of five (0–4, 5–9). Five rows of one height, so the kept place is the same formula. */
+  .session .pad.tens-ones-pad { --rows: 5; --key-h: var(--khto); grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .session .tens-ones-pad .num-btn { flex: none; font-size: 30px; }
+  .session .tens-ones-pad .ones-row .num-btn[data-key="0"] { grid-column-start: 1; }
+  .session .tens-ones-readout { grid-column: 1 / -1; grid-row: 1; flex-direction: row; gap: 0.9em; font-size: 22px; }
+
+  /* ---- The character: small, in its corner above the pad. */
+  .session .character { left: calc(2px + var(--pad-l)); }
+
+  /* ---- Stages: the character's corner kept clear at the foot. */
+  .session .ff-stage, .session .bb-stage, .session .mtm-stage { padding-bottom: var(--char-pb); gap: 12px; }
+  .session .ff-stage:not(.written):has(.picture.two-ten-frames), .session .ff-stage:not(.written):has(.picture.frames-to-100) { justify-content: center; padding-bottom: var(--char-pb); }
+  /* Flash frame: the card at the top of the stage, the picture under it. */
+  .session .ff-stage { padding-top: calc(var(--card-h) + 8px); }
+  .session .ff-stage.written { padding-top: calc(var(--card-h) + 8px); }
+  .session .ff-stage.written .numerals { font-size: 56px; }
+
+  /* Bond builder: the bond above the picture, where the card goes. */
+  .session .bb-stage .bond-numerals svg.bond { height: clamp(110px, 17vh, 170px); }
+  .session .bb-stage { --fit-h: calc(100cqh - var(--pw) - clamp(110px, 17vh, 170px) - 32px); }
+
+  /* Make-ten mover */
+  .session .mtm-stage { padding-bottom: var(--char-pb); }
+
+  /* ---- Match maker: the "=" key under the panel, in the band beside the character. */
+  .session .mm-stage { padding-bottom: 4px; gap: 10px; }
+  .session .mm-row { --same: 64px; --gap: 12px; flex-direction: column; }
+  .session .mm-row .same-key { border-radius: 20px; padding-bottom: 6px; box-shadow: 0 4px 0 var(--quiet-edge); }
+  .session .picture.compare {
+    min-height: 150px; --lane-in: 6px;
+    --fit-w: calc(100cqw - var(--pw));
+    --fit-h: calc(100cqh - var(--pw) - var(--same) - var(--gap) - 96px);
+  }
+}
+
+/* ======================================================================================= phone sideways */
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen.session { padding: calc(6px + var(--pad-t)) calc(12px + var(--pad-r)) calc(6px + var(--pad-b)) calc(12px + var(--pad-l)); }
+  /* The top bar takes no row: home pinned top left, the speaker top right, the stage under and between them. */
+  .session > .topbar {
+    position: absolute; z-index: 3; top: calc(6px + var(--pad-t)); left: calc(12px + var(--pad-l)); right: calc(12px + var(--pad-r));
+    height: 48px; pointer-events: none;
+  }
+  .session > .topbar > * { pointer-events: auto; }
+  .session .topbar .who { font-size: 16px; }
+
+  .session {
+    --pt: 8px; --rg: 6px;
+    --kh6: 56px; --kh11: 54px; --kh21: 50px; --kh9: 54px; --khto: 50px;
+    --ph: calc(var(--pt) + var(--kh11));
+    /* The band at the top, between the buttons: the celebration card's place. */
+    --top-band: 58px;
+    /* The pad gives up this much on its left for the character. */
+    --char-room: 72px;
+  }
+  .screen.session:has(.pad[data-size="6"]) { --ph: calc(var(--pt) + var(--kh6)); }
+  .screen.session:has(.pad[data-size="11"]) { --ph: calc(var(--pt) + var(--kh11)); }
+  .screen.session:has(.pad[data-size="9"]) { --ph: calc(var(--pt) + var(--kh9)); }
+  .screen.session:has(.pad[data-size="21"]) { --ph: calc(var(--pt) + 2 * var(--kh21) + var(--rg)); }
+  .screen.session:has(.tens-ones-pad) { --ph: calc(var(--pt) + 2 * var(--khto) + var(--rg)); }
+  .screen.session, .screen.session:has(.pad), .screen.session:has(.pad[data-size]), .screen.session:has(.tens-ones-pad) {
+    --char-bottom: 6px;
+    --char-h: min(var(--char-room), calc(var(--ph) / 0.8));
+  }
+  /* The calm band stands behind the pad and the character beside it. */
+  .session:not([data-scene="world"]) .scene::before { --band: calc(6px + var(--ph) + var(--pad-b) + 12px); }
+
+  .session .pad { --pad-top: var(--pt); --row-gap: var(--rg); --key-h: var(--kh11); --rows: 1; }
+  .session .main .pad-slot, .session .main :not(.pad-slot) > .pad { margin-left: var(--char-room); }
+  .session .pad[data-size="6"] { --key-h: var(--kh6); }
+  .session .pad[data-size="9"] { --key-h: var(--kh9); }
+  .session .pad[data-size="21"] { --key-h: var(--kh21); --rows: 2; }
+  .session .pad.tens-ones-pad { --key-h: var(--khto); --rows: 2; --key-w: calc((100% - 10 * 6px) / 11); }
+  .session .pad-row { gap: 6px; }
+  .session .pad .num-btn { font-size: 30px; }
+  .session .pad[data-size="6"] .num-btn { font-size: 40px; }
+  .session .tens-ones-pad .num-btn { font-size: 28px; }
+  .session .tens-ones-readout { flex: 0 0 calc(2 * var(--key-w) + 6px); font-size: 17px; gap: 2px; }
+
+  .session .character { left: calc(2px + var(--pad-l)); }
+
+  /* ---- Stages: the top band kept for the card; the character is beside the pad, not on the stage. */
+  .session .ff-stage, .session .bb-stage, .session .mtm-stage, .session .mm-stage { padding-top: var(--top-band); padding-bottom: 6px; gap: 8px; }
+  .session .ff-stage, .session .ff-stage:not(.written):has(.picture.two-ten-frames), .session .ff-stage:not(.written):has(.picture.frames-to-100) { justify-content: center; padding-bottom: 6px; }
+  .session .celebrate, .session .bb-stage .celebrate, .session .mtm-stage .celebrate, .session .mm-stage .celebrate {
+    position: absolute; top: 0; bottom: auto; left: 50%; translate: -50% 0; transform: none; margin: 0; height: 52px;
+  }
+  .session .celebrate { --critter: 44px; }
+  .session .celebrate .maths { font-size: 28px; }
+  .session .mm-stage .celebrate .maths.compare:not(.same) { font-size: 20px; }
+  .session .celebrate.with-work .maths { font-size: 24px; }
+
+  /* Bond builder: the bond to the left of the picture, out of the flow (so nothing moves when the card takes
+     its place); the picture fills the rest of the width. */
+  .session .bb-stage { --r: 5; justify-content: center; }
+  .session .bb-stage:has(.picture.five-frame) { --r: 9.39; }
+  .session .bb-stage:not(.written) {
+    --bond-h: min(calc(100cqh - 24px), 150px, 21cqw);
+    --bond-w: calc(var(--bond-h) * 1.336 + 36px);
+    --fit-w: calc(100cqw - var(--bond-w) - 16px - var(--pw));
+  }
+  .session .bb-stage:not(.written) > .bond-numerals { position: absolute; left: 0; top: calc(var(--top-band) + (100cqh - var(--bond-h) - 20px) / 2); }
+  .session .bb-stage:not(.written) .bond-numerals svg.bond { height: var(--bond-h); width: auto; }
+  .session .bb-stage:not(.written) > .picture, .session .bb-stage:not(.written) > .split-tap { align-self: flex-end; }
+
+  /* Make-ten mover: a taller top band, where the work (or the equation) and the card take turns, smaller;
+     the picture fills the stage under it and never moves. */
+  .session .mtm-stage, .screen.session .main .mtm-stage.tall:has(.picture.take-across-ten) { --top-band: 76px; justify-content: center; padding: var(--top-band) 0 6px; }
+  .screen.session .main .mtm-stage .numerals, .screen.session .main .mtm-stage .celebrate {
+    position: absolute; top: 0; bottom: auto; left: 50%; translate: -50% 0; transform: none; margin: 0; z-index: 3;
+  }
+  .screen.session .main .mtm-stage .numerals { font-size: 38px; min-height: 0; height: 70px; padding: 0 0.4em; }
+  .screen.session .main .mtm-stage .celebrate { height: 70px; }
+
+  /* Match maker: the "=" key beside the panel, as on the iPad. */
+  .session .mm-stage { justify-content: center; }
+  .session .mm-row { --same: 72px; --gap: 14px; flex-direction: row; }
+  .session .mm-row .same-key { border-radius: 22px; padding-bottom: 6px; box-shadow: 0 4px 0 var(--quiet-edge); }
+  .session .picture.compare {
+    min-height: min(100cqh, 220px); --lane-in: 6px;
+    --fit-w: calc(100cqw - var(--pw) - var(--same) - var(--gap));
+    --fit-h: calc(100cqh - var(--pw));
+  }
+}
+
+/*
+ * ======================================================================================= around the games
+ * The picker, the hub, the play break, the rest card and the grown-up screens on a phone: the same pieces,
+ * smaller, so nothing leaves the screen, no text is clipped and every button can be reached.
+ */
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  /* Compact top bars on the picker, the hub and the grown-up screens (the session's are above). */
+  .picker .topbar, .hub .topbar, .grown-ups .topbar { min-height: 0; gap: 10px; }
+  .picker .topbar .icon-btn, .hub .topbar .icon-btn, .grown-ups .topbar .icon-btn { width: 52px; height: 52px; border-radius: 17px; border-width: 4px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .picker .topbar .icon-btn svg, .hub .topbar .icon-btn svg, .grown-ups .topbar .icon-btn svg { width: 32px; height: 32px; }
+  .hub .topbar .who, .grown-ups .topbar .who { font-size: 20px; padding: 2px 14px; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
+
+  /* Picker: the name always inside its pill. */
+  .picker .card .nick { font-size: 24px; padding: 0 .5em .04em; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .picker .card { padding: 10px 10px 8px; border-radius: 30px; border-width: 5px; box-shadow: 0 7px 0 var(--sticker-ink); }
+  .picker .card .window { border-radius: 22px; }
+
+  /* Hub: the game's name always inside its pill. */
+  .hub .tile-name { font-size: 15px; border-width: 3px; padding: .1em .55em .14em; max-width: calc(100% - 12px); }
+  .hub .tile { border-radius: 26px; }
+  .hub .tile-place { border-radius: 19px; }
+  .hub .tile.highlighted::after { width: 54px; height: 54px; right: -22px; top: -26px; }
+
+  /* Play break: smaller floaters, clear of each other and of the button. */
+  .play-break .floater { width: 84px; height: 84px; padding: 6px; border-width: 4px; }
+  .play-break .continue { min-height: 64px; min-width: 150px; padding: 0 28px; }
+  .play-break .continue svg { width: 40px; height: 40px; }
+
+  /* The rest card: smaller pieces; a long name wraps in its pill; never taller than the screen. */
+  .rest-card { overflow-y: auto; border-radius: 30px; border-width: 5px; box-shadow: 0 7px 0 var(--sticker-ink); }
+  .rest .rest-card .hatch-row .character { height: 112px; }
+  .rest-card .art { width: 120px; height: 120px; }
+  .rest-card .art.mastery { width: 84px; height: 84px; box-shadow: 0 0 0 6px #ffe08a, 0 0 20px #ffe08a; }
+  .rest-card .art .badge { font-size: 30px; }
+  .rest .hatch > .name { font-size: 21px; white-space: normal; text-align: center; border-radius: 20px; max-width: 100%; }
+  .rest .name { font-size: 22px; }
+  .rest .friend { display: flex; flex-direction: column; align-items: center; }
+  .rest .friend .name { font-size: 19px; min-height: 0; text-align: center; }
+  .rest .offscreen { font-size: 28px; gap: 10px; padding: 2px 16px 2px 2px; }
+  .rest .offscreen .icon-btn, .rest .rest-actions .icon-btn { width: 56px; height: 56px; border-radius: 18px; border-width: 4px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .rest .offscreen .icon-btn svg, .rest .rest-actions .icon-btn svg { width: 34px; height: 34px; }
+  .rest .rest-actions { gap: 16px; }
+  .rest .rest-actions .big-btn { min-height: 62px; min-width: 150px; padding: 0 30px; box-shadow: 0 6px 0 var(--sticker-ink); }
+  .rest .rest-actions .big-btn svg { width: 38px; height: 38px; }
+
+  /* Grown-up screens: the same plain panels, smaller type, so every item's words fit its button. */
+  .grown-ups .gu-mark { font-size: 15px; padding: 2px 8px; }
+  .grown-ups .gu-title { font-size: 18px; padding: 4px 10px; }
+  .gu-menu-panel { padding: 12px 14px; gap: 10px; }
+  .gu-menu-panel h1 { font-size: 24px; }
+  .gu-menu-panel .gu-sub { font-size: 16px; margin-top: -6px; }
+  .gu-item { min-height: 0; padding: 10px 12px; gap: 12px; border-radius: 18px; }
+  .gu-item .gu-ico { width: 44px; height: 44px; border-radius: 14px; }
+  .gu-item .gu-ico svg { width: 28px; height: 28px; }
+  .gu-item b { font-size: 20px; }
+  .gu-item .gu-t { font-size: 15px; }
+  .gu-item .gu-chev { width: 24px; height: 24px; }
+  .gu-menu-panel .gu-foot { font-size: 14px; }
+  .gu-veil { padding: calc(10px + var(--pad-t)) calc(10px + var(--pad-r)) calc(10px + var(--pad-b)) calc(10px + var(--pad-l)); }
+  .gu-panel { padding: 16px; border-radius: 22px; }
+  .gu-panel h2 { font-size: 24px; }
+  .gu-panel .gu-lead { font-size: 17px; margin-bottom: 10px; }
+  .gu-cols { gap: 12px; }
+  .gu-col { padding: 10px 12px 12px; border-radius: 14px; }
+  .gu-col h3 { font-size: 18px; }
+  .gu-col ul { padding-left: 18px; }
+  .gu-col li { font-size: 16px; }
+  .gu-panel .gu-after { font-size: 15px; }
+  .gu-actions { gap: 12px 14px; margin-top: 14px; }
+  .gu-btn { min-height: 60px; padding: 0 24px; font-size: 20px; }
+  .gu-hold { min-height: 64px; min-width: 0; padding: 0 28px 8px; font-size: 21px; }
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+  .picker .title { margin-bottom: 4vh; }
+  .picker .title-big { font-size: 54px; }
+  .picker .title-top { font-size: 26px; }
+  .picker .cards { gap: 4vw; }
+  .picker .card { width: min(43vw, 300px); }
+
+  .hub .tiles { gap: 22px 5vw; padding-bottom: calc(min(20vh, 150px) + 8px); }
+  .hub .tile { width: min(calc((100vw - 32px - 5vw) / 2 - 6px), 240px); }
+  .hub .character { height: min(20vh, 150px); }
+
+  /* Upright the play break's area is tall and narrow: two columns of three, the button under them. */
+  .play-break .floater.pos-0 { left: 14%; top: 3%; }
+  .play-break .floater.pos-1 { left: 60%; top: 8%; }
+  .play-break .floater.pos-2 { left: 14%; top: 27%; }
+  .play-break .floater.pos-3 { left: 60%; top: 32%; }
+  .play-break .floater.pos-4 { left: 14%; top: 51%; }
+  .play-break .floater.pos-5 { left: 60%; top: 56%; }
+  .play-break .continue { right: 50%; translate: 50% 0; bottom: 3%; }
+
+  .rest-card { width: 100%; padding: 16px 14px 18px; gap: 14px; }
+  .rest .hatch-row { gap: 12px; width: 100%; }
+  .rest .hatch { min-width: 0; flex: 1; }
+
+  .gu-cols { grid-template-columns: minmax(0, 1fr); }
+  .gu-actions { justify-content: center; }
+  .gu-hold-wrap { width: 100%; }
+  .gu-hold { width: 100%; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .picker .title { margin-bottom: 8px; }
+  .picker .title-big { font-size: 42px; }
+  .picker .title-top { font-size: 20px; }
+  .picker .cards { gap: 36px; padding-bottom: 0; }
+  .picker .card { width: 172px; }
+  .picker .card .window { aspect-ratio: 1 / 0.62; }
+
+  .hub .tiles { gap: 24px; padding-bottom: 0; }
+  .hub .tiles .tile, .hub .tiles:has(> .tile:nth-child(3)) .tile { width: min(186px, calc((100vh - 130px) * 1.2), calc((100vw - 260px) / 3)); }
+  .hub .tile-name { font-size: 16px; }
+  .hub .character { height: min(26vh, 92px); bottom: calc(6px + var(--pad-b)); left: calc(4px + var(--pad-l)); }
+
+  /* Sideways the play break's area is the whole screen under the top band: floaters in two rows over the
+     left three quarters, the button bottom right. */
+  .play-break .floater.pos-0 { left: 14%; top: 19%; }
+  .play-break .floater.pos-1 { left: 37%; top: 21%; }
+  .play-break .floater.pos-2 { left: 60%; top: 17%; }
+  .play-break .floater.pos-3 { left: 20%; top: 58%; }
+  .play-break .floater.pos-4 { left: 43%; top: 60%; }
+  .play-break .floater.pos-5 { left: 66%; top: 56%; }
+  .play-break .continue { right: 2%; bottom: 4%; }
+
+  /* The rest card in two columns: the hatchling beside the character on the left; the friend, the
+     off-screen line and the buttons on the right. */
+  .rest-card {
+    display: grid; grid-template-columns: auto auto; grid-template-areas: "hatch friends" "hatch off" "hatch actions";
+    align-items: center; justify-items: center; column-gap: 28px; row-gap: 10px;
+    width: auto; max-width: 100%; padding: 12px 22px;
+  }
+  .rest-card > .hatch-row { grid-area: hatch; gap: 16px; }
+  .rest-card > .friends { grid-area: friends; }
+  .rest-card > .offscreen { grid-area: off; }
+  .rest-card > .rest-actions { grid-area: actions; }
+  .rest .hatch { max-width: 230px; }
+  .rest .rest-card .hatch-row .character { height: 104px; }
+  .rest-card .art { width: 112px; height: 112px; }
+  .rest-card .art.mastery { width: 76px; height: 76px; }
+
+  .gu-menu-panel { margin-top: 6px; }
+  .gu-menu-panel h1 { font-size: 22px; }
+}

@@ -1,6 +1,8 @@
 // Entry point: mounts the app. Progress stays on this device; nothing is sent anywhere.
 import './app/styles.css';
 import './app/grown-up.css';
+// PROTOTYPE: the phone layouts, after the app's own stylesheets (they match no iPad size).
+import './app/phone.css';
 import { createApp } from './app/app';
 import { createDeviceSpeaker } from './voice';
 

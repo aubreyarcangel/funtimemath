@@ -233,6 +233,13 @@
   .screen.session .main .mtm-stage.written:has(.picture.make-ten.stacked, .picture.take-within-100.stacked) { --band-top: 148px; }
   .screen.session .main .mtm-stage.written:has(.picture.five-and-five.stacked) { --band-top: 158px; }
   .screen.session .main .mtm-stage[data-stage="missing"]:has(.picture.make-ten.stacked, .picture.take-within-100.stacked, .picture.five-and-five.stacked) { --band-top: 186px; }
+  /* Five and five at the missing stage: its labelled work (two bonds and three steps) is the widest panel, so a
+     smaller face, which keeps it clear of the screen's edges on a narrower phone too, and its room to match. */
+  .screen.session .main .mtm-stage[data-stage="missing"] .numerals.with-work.labelled:has(.work[data-bonds]) { font-size: 39px; }
+  .screen.session .main .mtm-stage[data-stage="missing"]:has(.picture.five-and-five.stacked) { --band-top: 176px; }
+  /* Shifting a ten at the missing stage: the equation alone (no bond in the panel, as at the numerals stage), so
+     only the room an equation needs. */
+  .screen.session .main .mtm-stage[data-stage="missing"]:has(.picture.shift-ten.stacked) { --band-top: 104px; }
 
   /* The 0 to 20 pad under a stacked picture within 20 (two ten frames, 8 + 6, five and five): shorter keys, so
      the picture has more height. Within 100 the 0 to 20 pad keeps the tens and ones pad's height, as before. */
@@ -311,6 +318,11 @@
   .session .bb-stage:not(.written) > .bond-numerals { position: absolute; left: 0; top: calc(var(--top-band) + (100cqh - var(--bond-h) - 20px) / 2); }
   .session .bb-stage:not(.written) .bond-numerals svg.bond { height: var(--bond-h); width: auto; }
   .session .bb-stage:not(.written) > .picture, .session .bb-stage:not(.written) > .split-tap { align-self: flex-end; }
+  /* The card comes when the bond goes: centred over the picture (its panel, right-aligned, is the drawing's
+     width by the one sizing rule above and its padding), so the picture is not left standing off to one side. */
+  .screen.session .main .bb-stage:not(.written) > .celebrate, .screen.session .main .bb-stage.written-bond > .celebrate {
+    left: calc(100cqw - (min(var(--fit-w), (100cqh - var(--pw)) * var(--r)) + var(--pw)) / 2);
+  }
 
   /* Make-ten mover: a taller top band, where the work (or the equation) and the card take turns, smaller;
      the picture fills the stage under it and never moves. */

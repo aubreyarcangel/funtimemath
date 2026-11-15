@@ -63,6 +63,7 @@ import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
 import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
 import { renderGradePanel, renderGrownUpMenu, renderProgress } from './grown-up-view';
+import { watchArrangement } from '../games/shared/arrangement';
 
 export interface AppDeps {
   readonly doc: Document;
@@ -118,6 +119,8 @@ export function createApp(deps: AppDeps): void {
   let current: Current | null = null;
   let onVisible: (() => void) | null = null;
   let onHidden: (() => void) | null = null;
+  /** The screen crossed a line the pictures' arrangement reads (a phone turned): set by a session screen. */
+  let onTurn: (() => void) | null = null;
 
   // Timers and frames of the current screen's effects. All are cleared on every
   // phase change, when the page is hidden, and on every screen change; each run
@@ -221,6 +224,7 @@ export function createApp(deps: AppDeps): void {
     token++;
     onVisible = null;
     onHidden = null;
+    onTurn = null;
     cancelEffects();
     section = h(
       doc,
@@ -315,6 +319,7 @@ export function createApp(deps: AppDeps): void {
     for (const resume of waiting) resume();
     onVisible?.();
   });
+  watchArrangement(doc, () => onTurn?.());
 
   // ---------- Who's playing?
 
@@ -731,6 +736,16 @@ export function createApp(deps: AppDeps): void {
     onHidden = () => {
       presenting.close();
       cancelEffects();
+    };
+    // A phone turned: the question on screen is drawn again in the arrangement the screen now asks for
+    // (games/shared/arrangement.ts), its effects left running, so nothing is said again and a half-made pick
+    // is kept (update keeps it for the same state). Never during a move or a flash, nor a tap step's
+    // picture: the next state is drawn in the new arrangement anyway.
+    onTurn = () => {
+      if (!live()) return;
+      const kind = play.runner.phase.kind;
+      if (kind === 'present' || kind === 'flash' || kind === 'playBreak' || kind === 'finished') return;
+      void update();
     };
     onVisible = () => {
       if (!live()) return;

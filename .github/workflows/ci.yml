@@ -54,10 +54,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Install Playwright and its Chromium
+      # The cloud sessions agents measure in draw system-ui and sans-serif with Inter; the runner would draw
+      # DejaVu Sans, which is wider, and report problems no local run shows. The same font, set the same way,
+      # makes CI's numbers the local ones.
+      - name: Install Playwright, its Chromium, and Inter as the sans-serif font
         run: |
           npm install -g "playwright@$PLAYWRIGHT_VERSION"
           playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends fonts-inter
+          sudo cp .github/fonts/56-prefer-inter.conf /etc/fonts/conf.d/
+          fc-match system-ui
       - name: The skills of this shard
         run: .github/scripts/shard.sh ${{ matrix.shard }} 2 >> "$GITHUB_ENV"
       - name: Measure the shard's skills at the iPad sizes against main; fail on a new problem
@@ -88,10 +94,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Install Playwright and its Chromium
+      # The cloud sessions agents measure in draw system-ui and sans-serif with Inter; the runner would draw
+      # DejaVu Sans, which is wider, and report problems no local run shows. The same font, set the same way,
+      # makes CI's numbers the local ones.
+      - name: Install Playwright, its Chromium, and Inter as the sans-serif font
         run: |
           npm install -g "playwright@$PLAYWRIGHT_VERSION"
           playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends fonts-inter
+          sudo cp .github/fonts/56-prefer-inter.conf /etc/fonts/conf.d/
+          fc-match system-ui
       - name: The skills of this shard
         run: .github/scripts/shard.sh ${{ matrix.shard }} 5 >> "$GITHUB_ENV"
       # Against main, so the differences are listed; and, unlike the iPad, failing on any problem:

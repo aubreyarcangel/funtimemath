@@ -6,12 +6,12 @@ It needs the globally installed Playwright and its Chromium (`npm root -g`). The
 
 ## In CI
 
-Every push to a branch other than `main` runs the full measure as two jobs (`.github/workflows/ci.yml`):
+Every push to a branch other than `main` runs the full measure as two measures, each split into shards that run side by side as jobs (`.github/workflows/ci.yml`):
 
 - **measure (iPad, against main)**: `--all --base origin/main`, red on a new problem only. `main`'s own problems (below) are listed as already on base.
 - **measure (phone, every stage)**: `--all --phone --stages all --base origin/main`, red on any problem, including one `main` has too.
 
-Neither passes `--fail-on-diff`: a branch that changes a screen on purpose differs from `main`. Each job's summary lists the differences and the problems; the log holds the whole report. Read the branch's CI result for the full runs ([build-and-review.md](build-and-review.md#both)), and run the measure locally only for the skills and sizes you are working on, with `--skills`, `--sizes` and `--stage`: a full run takes 10 to 20 minutes and CI runs it on every push anyway.
+Neither passes `--fail-on-diff`: a branch that changes a screen on purpose differs from `main`. Each job's summary lists its differences and problems, and its log holds the whole report (`get_job_logs`). Read the branch's CI result for the full runs ([build-and-review.md](build-and-review.md#both)), and run the measure locally only for the skills and sizes you are working on, with `--skills`, `--sizes` and `--stage`: a full run takes 9 to 18 minutes in a cloud session, and CI runs it on every push anyway.
 
 ## Commands
 
@@ -82,6 +82,7 @@ Open; remove each line when it is fixed.
 
 - A real iPad or phone, or Safari: only Chromium at device scale 2 (an iPhone 16 is 3). Sizes other than the four iPad and four phone sizes, such as an iPhone SE (375×553, not a target).
 - The safe-area insets of a real device: the bottom inset is forced through `--pad-b`. A phone held sideways also has insets left and right (`--pad-l`, `--pad-r`); they are not measured.
+- The fonts of a real device. The app asks for a rounded font (`--font` in `src/app/styles.css`); a cloud session and CI have none, and draw `system-ui` with Inter (`.github/fonts/56-prefer-inter.conf`). A machine without that rule draws a wider fallback, and the numbers change: on a GitHub runner with DejaVu Sans, the written panel at the missing stage was off the screen or under the top bar at the phone sizes. Compare numbers only between machines with the same font (the report does not say which font drew it).
 - Keyboard focus rings, colours, and anything not in a box (what a drawing looks like inside its box: use the screenshots).
 - The hub, picker, rest card and grown-up screens; the play break.
 - Motion: pages run with reduced motion, so each state is measured still.

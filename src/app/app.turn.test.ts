@@ -144,6 +144,31 @@ describe('turning the phone during a question', () => {
     expect(arrangement(app.root)).toBe('stacked');
   });
 
+  it('a turn that changes no arrangement redraws nothing: a window, not a phone upright, crossing 700 px tall, and back', async () => {
+    const q = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'counters', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }, flashMs: 3000 });
+    const SIZES: readonly (readonly [readonly [number, number], readonly [number, number]])[] = [[[1024, 768], [1024, 690]], [[1024, 690], [1024, 768]], [SIDEWAYS, [852, 720]]];
+    for (const [from, to] of SIZES) {
+      const { root, said } = await makeTenMover([q], from);
+      await until(() => root.querySelector('[data-present]') !== null);
+      await vi.advanceTimersByTimeAsync(2000);
+      click(root.querySelector('[data-present]'));
+      await until(() => padButton(root, 8) !== null);
+      await vi.advanceTimersByTimeAsync(3000);
+      const before = arrangement(root);
+      const panel = root.querySelector('.picture:not(.room)')!;
+      const lines = said();
+      screen.turn(to[0], to[1]);
+      // The same element: not drawn again, so no entry animation plays again.
+      expect(root.querySelector('.picture:not(.room)'), `${from.join('×')} to ${to.join('×')}`).toBe(panel);
+      screen.turn(from[0], from[1]);
+      expect(root.querySelector('.picture:not(.room)')).toBe(panel);
+      expect(arrangement(root)).toBe(before);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(said()).toEqual(lines);
+      screen.restore();
+    }
+  });
+
   it('once the session is left, a turn changes nothing on the screen shown', async () => {
     const q = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'counters', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }, flashMs: 3000 });
     const { root } = await makeTenMover([q], UPRIGHT_SAFARI);

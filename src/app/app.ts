@@ -63,7 +63,7 @@ import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
 import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
 import { renderGradePanel, renderGrownUpMenu, renderProgress } from './grown-up-view';
-import { watchArrangement } from '../games/shared/arrangement';
+import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
 
 export interface AppDeps {
   readonly doc: Document;
@@ -617,6 +617,12 @@ export function createApp(deps: AppDeps): void {
     // state, and a fix or the next question starts from nothing picked.
     let tensOnes: { readonly key: string; readonly control: TensOnesPadControl } | null = null;
 
+    /**
+     * The arrangements a picture would be given on this screen now: one without a second place and one with
+     * (games/shared/arrangement.ts). A turn redraws only when these differ from the screen's last drawing.
+     */
+    const arrangementsNow = () => `${arrangementFor(doc, 'two-ten-frames')} ${arrangementFor(doc, 'within-100-placed')}`;
+    let drawnIn = '';
     const update = (force = false) => {
       if (!live()) return;
       if (play.finished) return showRest(play);
@@ -628,6 +634,7 @@ export function createApp(deps: AppDeps): void {
       if (phase.kind === 'playBreak') {
         if (!main.querySelector('.play-break')) renderBreak();
       } else {
+        drawnIn = arrangementsNow();
         main.replaceChildren(mod.render(doc, play.runner, { cheer: (d) => renderCreature(d, theme.world, undefined, 'happy') }));
       }
       const tensOnesPad = main.querySelector<HTMLElement>('.tens-ones-pad:not(.off)');
@@ -740,9 +747,11 @@ export function createApp(deps: AppDeps): void {
     // A phone turned: the question on screen is drawn again in the arrangement the screen now asks for
     // (games/shared/arrangement.ts), its effects left running, so nothing is said again and a half-made pick
     // is kept (update keeps it for the same state). Never during a move or a flash, nor a tap step's
-    // picture: the next state is drawn in the new arrangement anyway.
+    // picture: the next state is drawn in the new arrangement anyway. A turn that changes no arrangement
+    // (a window crossing 700 px tall, anything but a phone upright) redraws nothing, so no entry animation
+    // plays again.
     onTurn = () => {
-      if (!live()) return;
+      if (!live() || arrangementsNow() === drawnIn) return;
       const kind = play.runner.phase.kind;
       if (kind === 'present' || kind === 'flash' || kind === 'playBreak' || kind === 'finished') return;
       void update();

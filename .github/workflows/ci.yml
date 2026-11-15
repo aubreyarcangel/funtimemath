@@ -1,9 +1,22 @@
 name: CI
 
+# The quick check runs on every pull request and every push. The long proofs (the measure and the walk,
+# docs/agents/measuring.md and walking.md) run on every push to a branch other than main: a pull request
+# from this repository shows its branch's push run, so running them for pull_request too would run them
+# twice for one commit.
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: ['**']
+
+# A newer push to a branch cancels its older run still going; main's runs all finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Not a dependency of the app (package.json stays without it): each measure job installs it for itself.
+  PLAYWRIGHT_VERSION: 1.63.0
 
 jobs:
   check:
@@ -19,3 +32,89 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  measure-ipad:
+    name: measure (iPad, against main)
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # origin/main is the base
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and its Chromium
+        run: |
+          npm install -g "playwright@$PLAYWRIGHT_VERSION"
+          playwright install --with-deps chromium
+      - name: Measure all 25 skills at the iPad sizes against main; fail on a new problem
+        run: |
+          echo "$(nproc) CPUs"
+          set +e
+          npm run --silent measure -- --all --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          code=${PIPESTATUS[0]}
+          .github/scripts/summary.sh 'Measure, iPad, against main' "$RUNNER_TEMP/report.txt" "$code" \
+            '^(Problems|New problems)' '^(Base |Differences: |Skipped|[0-9]+ screens)'
+          exit "$code"
+
+  measure-phone:
+    name: measure (phone, every stage)
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # origin/main is the base
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and its Chromium
+        run: |
+          npm install -g "playwright@$PLAYWRIGHT_VERSION"
+          playwright install --with-deps chromium
+      # Against main, so the differences are listed; and, unlike the iPad, failing on any problem:
+      # main is clean at the phone sizes, so a problem main has too fails here as well.
+      - name: Measure all 25 skills at the phone sizes at every stage; fail on any problem
+        run: |
+          echo "$(nproc) CPUs"
+          set +e
+          npm run --silent measure -- --all --phone --stages all --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          code=${PIPESTATUS[0]}
+          if [ "$code" = 0 ] && ! grep -q '^Problems already on base (they do not fail the run): none$' "$RUNNER_TEMP/report.txt"; then
+            echo 'A problem at the phone sizes, though main has it too: the phone run fails on any problem.'
+            code=1
+          fi
+          .github/scripts/summary.sh 'Measure, phone, every stage, against main' "$RUNNER_TEMP/report.txt" "$code" \
+            '^(Problems|New problems)' '^(Base |Differences: |Skipped|[0-9]+ screens)'
+          exit "$code"
+
+  walk:
+    name: walk (against main)
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # origin/main is the base
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Walk every question against main; fail only on a walk that throws
+        run: |
+          echo "$(nproc) CPUs"
+          set +e
+          npm run --silent walk -- --base origin/main --pass-on-diff 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          code=${PIPESTATUS[0]}
+          .github/scripts/summary.sh 'Walk, against main' "$RUNNER_TEMP/report.txt" "$code" \
+            '^[0-9]+ walks? threw' '^(Base |Walked |Differences: none|[0-9]+ differences?\.|No walk throws)'
+          exit "$code"

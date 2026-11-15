@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { factsForSkill, type Fact } from '../engine';
 import { HEAVY_MS, nextTask } from '../test-support';
-import { crowded, region, shown } from './arrangement-test-support';
+import { crowded, offCentre, region, shown } from './arrangement-test-support';
 import { layoutMakeTen } from './make-ten';
 import { MAKE_TEN_GEOMETRY, renderMakeTen, type MakeTenState } from './make-ten-render';
 
@@ -52,6 +52,7 @@ describe('make-ten, stacked', () => {
         await nextTask();
         for (const state of STATES) {
           const wide = shown(draw(a, b, way.split, state, 'wide'));
+          expect(offCentre(wide), `${a} + ${b} ${state.kind} wide`).toEqual([]);
           for (const arrangement of ['stacked', 'rows'] as const) expect(shown(draw(a, b, way.split, state, arrangement)), `${a} + ${b} ${state.kind} ${arrangement}`).toEqual(wide);
         }
       }

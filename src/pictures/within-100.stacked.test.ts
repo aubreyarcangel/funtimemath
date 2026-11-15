@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { factsForSkill } from '../engine';
 import { HEAVY_MS, nextTask } from '../test-support';
-import { crowded, region, regionsOf, shown, type Region } from './arrangement-test-support';
+import { crowded, offCentre, region, regionsOf, shown, type Region } from './arrangement-test-support';
 import { makeTenPlan } from './make-ten-render';
 import { layoutShiftTen, renderShiftTen, type ShiftTenState } from './shift-ten';
 import { layoutTakeWithin100, type TakeWithin100Layout } from './take-within-100';
@@ -99,7 +99,11 @@ describe('shifting a ten, stacked', () => {
   it('every number, every state: what the wide picture shows; the ten starts as the last small ten and lands on its new place', async () => {
     for (const n of NUMBERS) {
       await nextTask();
-      for (const state of STATES) for (const a of ARRANGED) expect(shown(draw(n, state, a)), `${n} ${state.kind} ${a}`).toEqual(shown(draw(n, state, 'wide')));
+      for (const state of STATES) {
+        const wide = shown(draw(n, state, 'wide'));
+        expect(offCentre(wide), `${n} ${state.kind} wide`).toEqual([]);
+        for (const a of ARRANGED) expect(shown(draw(n, state, a)), `${n} ${state.kind} ${a}`).toEqual(wide);
+      }
     }
   }, HEAVY_MS);
 
@@ -203,6 +207,7 @@ describe('taking within 100 (25 − 6), stacked', () => {
       await nextTask();
       for (const s of statesOf(l)) {
         const wide = shown(draw(l, s, 'wide'), slots('wide'));
+        expect(offCentre(wide), `${l.a} − ${l.b} ${JSON.stringify(s)} wide`).toEqual([]);
         for (const a of ARRANGED) expect(shown(draw(l, s, a), slots(a)), `${l.a} − ${l.b} ${JSON.stringify(s)} ${a}`).toEqual(wide);
       }
     }

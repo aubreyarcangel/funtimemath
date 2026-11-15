@@ -2,7 +2,7 @@
 // Bond builder's split stacked (owner decision 3 of issue #102; arrangement.ts): the part's place above the
 // frame, the part moving up out of it.
 import { describe, expect, it } from 'vitest';
-import { crowded, region, shown } from './arrangement-test-support';
+import { crowded, offCentre, region, shown } from './arrangement-test-support';
 import { layoutSplit, renderSplit, type SplitState } from './split';
 
 const STATES: readonly SplitState[] = [
@@ -25,8 +25,10 @@ describe('Bond builder’s split, stacked', () => {
   it('every split of 0 to 5 and 0 to 10, in every state: what the wide picture shows, in the same boxes, fives first', () => {
     for (const [kind, total, part] of SPLITS) {
       for (const state of STATES) {
+        const wide = shown(draw(kind, total, part, state, 'wide'));
+        expect(offCentre(wide), `${kind} ${total} = ${part} + ? ${JSON.stringify(state)} wide`).toEqual([]);
         for (const arrangement of ['stacked', 'rows'] as const) {
-          expect(shown(draw(kind, total, part, state, arrangement)), `${kind} ${total} = ${part} + ? ${JSON.stringify(state)}`).toEqual(shown(draw(kind, total, part, state, 'wide')));
+          expect(shown(draw(kind, total, part, state, arrangement)), `${kind} ${total} = ${part} + ? ${JSON.stringify(state)} ${arrangement}`).toEqual(wide);
         }
       }
     }

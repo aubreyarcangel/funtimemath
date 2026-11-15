@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { factsForSkill, type Fact, type SubtractMethod } from '../engine';
 import { HEAVY_MS, nextTask } from '../test-support';
-import { crowded, placing, region, shown, sizeOf } from './arrangement-test-support';
+import { crowded, offCentre, placing, region, shown, sizeOf } from './arrangement-test-support';
 import { bondNum, layoutBond, type PictureWork } from './bond';
 import { RIM_WIDTH } from './render';
 import { layoutTakeAcrossTen, type TakeAcrossTenLayout } from './take-across-ten';
@@ -52,6 +52,7 @@ describe('subtracting across 10, stacked', () => {
         const l = layoutTakeAcrossTen(f.total, f.take, m);
         for (const s of statesOf(l)) {
           const wide = draw(l, s, 'wide');
+          expect(offCentre(shown(wide)), `${f.total} − ${f.take} ${m} ${JSON.stringify(s)} wide`).toEqual([]);
           for (const a of ARRANGED) {
             const svg = draw(l, s, a);
             expect(shown(svg), `${f.total} − ${f.take} ${m} ${JSON.stringify(s)} ${a}`).toEqual(shown(wide));

@@ -7,8 +7,10 @@
  * or tray, the shifted ten, and each small ten (from its translate and scale). Every counter, "more" outline,
  * cover, revealed mark and gold tile is then written as the region it stands in and its box there (a cover or
  * tile by its offset from the region's corner, in boxes), and a moving piece also as where it starts (from its
- * --dx, --dy and, for a whole ten, --s about its transform-origin). Two arrangements of one picture show the
- * same thing when these lines are equal.
+ * --dx, --dy and, for a whole ten, --s about its transform-origin; Bond builder's part from --split-from and
+ * --split-from-y): the box it starts on and, when it starts off that box's centre, by how much. Two
+ * arrangements of one picture show the same thing when these lines are equal; `offCentre` gives the lines of a
+ * piece that starts off its box's centre, which no arrangement may have.
  */
 
 export interface Rect {
@@ -75,15 +77,36 @@ function whereIs(regions: readonly Region[], x: number, y: number): string {
   return `${r.name} ${Math.floor((y - r.y) / r.cell)} ${Math.floor((x - r.x) / r.cell)}`;
 }
 
-/** Where a point inside a moving piece starts: its --dx and --dy, and for a growing ten --s about its transform-origin. */
+/** How far a start may stand from its box's centre and still be on it: rounding, well under one unit. */
+export const ON_CENTRE = 0.01;
+
+/**
+ * Which region and box a moving piece starts from, as whereIs; and when it does not start on that box's
+ * centre (within ON_CENTRE), how far off it is, as " off 0 40": the piece would jump or slide from beside it.
+ */
+function startIs(regions: readonly Region[], x: number, y: number): string {
+  const at = whereIs(regions, x, y);
+  const r = [...regions].reverse().find((g) => inside(g, x, y));
+  if (!r) return at;
+  const cx = r.x + (Math.floor((x - r.x) / r.cell) + 0.5) * r.cell;
+  const cy = r.y + (Math.floor((y - r.y) / r.cell) + 0.5) * r.cell;
+  const [ox, oy] = [x - cx, y - cy];
+  return Math.abs(ox) > ON_CENTRE || Math.abs(oy) > ON_CENTRE ? `${at} off ${round(ox)} ${round(oy)}` : at;
+}
+
+/**
+ * Where a point inside a moving piece starts: its --dx and --dy, and for a growing ten --s about its
+ * transform-origin; or, for Bond builder's split, the part's --split-from (and, stacked, --split-from-y).
+ */
 function startOf(e: Element, x: number, y: number): [number, number] | null {
-  const piece = e.closest('[style*="--dx"]');
+  const piece = e.closest('[style*="--dx"], [style*="--split-from"]');
   if (!piece) return null;
   const style = piece.getAttribute('style') ?? '';
   const v = (name: string) => {
     const m = new RegExp(`${name}:\\s*(-?[\\d.]+)`).exec(style);
     return m ? Number(m[1]) : null;
   };
+  if (v('--dx') === null) return [x + v('--split-from')!, y + (v('--split-from-y') ?? 0)];
   const dx = v('--dx')!;
   const dy = v('--dy')!;
   const s = v('--s');
@@ -103,7 +126,7 @@ export function shown(svg: SVGSVGElement, slots: readonly Region[] = []): string
   const motion = (e: Element) => (e.closest('.moving') ? ' moving' : e.closest('.held') ? ' held' : '');
   const from = (e: Element, x: number, y: number) => {
     const s = startOf(e, x, y);
-    return s ? ` from ${whereIs([...slots, ...regions], s[0], s[1])}` : '';
+    return s ? ` from ${startIs([...slots, ...regions], s[0], s[1])}` : '';
   };
   for (const c of svg.querySelectorAll('circle[data-cell]')) {
     const [x, y] = toPicture(c, num(c, 'cx'), num(c, 'cy'));
@@ -133,6 +156,9 @@ export function shown(svg: SVGSVGElement, slots: readonly Region[] = []): string
   }
   return lines.sort();
 }
+
+/** The lines of `shown` whose moving piece starts off the centre of its box, or in no box: empty when every move starts true. */
+export const offCentre = (lines: readonly string[]): string[] => lines.filter((l) => / from (nowhere|.* off )/.test(l));
 
 /** The picture's size, from its viewBox. */
 export function sizeOf(svg: SVGSVGElement): { width: number; height: number } {

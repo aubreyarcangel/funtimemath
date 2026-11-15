@@ -8,7 +8,7 @@
 # <lines regex> is shown alone.
 set -euo pipefail
 title=$1 log=$2 code=$3 sections=$4 lines=$5
-MAX=300
+MAX=500
 case $code in
   0) result='passed' ;;
   *) result="failed (exit $code)" ;;

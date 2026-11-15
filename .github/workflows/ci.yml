@@ -33,11 +33,18 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # A GitHub runner for this private repository has 2 CPUs. In one job each, all 25 skills took 11 minutes
+  # at the iPad sizes and would take about 50 at the phone sizes at every stage, so each measure is split
+  # into shards that run side by side (each skill in exactly one shard), about 10 minutes each at most.
   measure-ipad:
-    name: measure (iPad, against main)
+    name: measure (iPad, against main, ${{ matrix.shard }} of 2)
     if: github.event_name == 'push' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,21 +58,27 @@ jobs:
         run: |
           npm install -g "playwright@$PLAYWRIGHT_VERSION"
           playwright install --with-deps chromium
-      - name: Measure all 25 skills at the iPad sizes against main; fail on a new problem
+      - name: The skills of this shard
+        run: .github/scripts/shard.sh ${{ matrix.shard }} 2 >> "$GITHUB_ENV"
+      - name: Measure the shard's skills at the iPad sizes against main; fail on a new problem
         run: |
-          echo "$(nproc) CPUs"
+          echo "$(nproc) CPUs; skills: $SKILLS"
           set +e
-          npm run --silent measure -- --all --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          npm run --silent measure -- --skills "$SKILLS" --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
           code=${PIPESTATUS[0]}
-          .github/scripts/summary.sh 'Measure, iPad, against main' "$RUNNER_TEMP/report.txt" "$code" \
+          .github/scripts/summary.sh 'Measure, iPad, against main, ${{ matrix.shard }} of 2' "$RUNNER_TEMP/report.txt" "$code" \
             '^(Problems|New problems)' '^(Base |Differences: |Skipped|[0-9]+ screens)'
           exit "$code"
 
   measure-phone:
-    name: measure (phone, every stage)
+    name: measure (phone, every stage, ${{ matrix.shard }} of 5)
     if: github.event_name == 'push' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,19 +92,21 @@ jobs:
         run: |
           npm install -g "playwright@$PLAYWRIGHT_VERSION"
           playwright install --with-deps chromium
+      - name: The skills of this shard
+        run: .github/scripts/shard.sh ${{ matrix.shard }} 5 >> "$GITHUB_ENV"
       # Against main, so the differences are listed; and, unlike the iPad, failing on any problem:
       # main is clean at the phone sizes, so a problem main has too fails here as well.
-      - name: Measure all 25 skills at the phone sizes at every stage; fail on any problem
+      - name: Measure the shard's skills at the phone sizes at every stage; fail on any problem
         run: |
-          echo "$(nproc) CPUs"
+          echo "$(nproc) CPUs; skills: $SKILLS"
           set +e
-          npm run --silent measure -- --all --phone --stages all --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          npm run --silent measure -- --skills "$SKILLS" --phone --stages all --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
           code=${PIPESTATUS[0]}
           if [ "$code" = 0 ] && ! grep -q '^Problems already on base (they do not fail the run): none$' "$RUNNER_TEMP/report.txt"; then
             echo 'A problem at the phone sizes, though main has it too: the phone run fails on any problem.'
             code=1
           fi
-          .github/scripts/summary.sh 'Measure, phone, every stage, against main' "$RUNNER_TEMP/report.txt" "$code" \
+          .github/scripts/summary.sh 'Measure, phone, every stage, against main, ${{ matrix.shard }} of 5' "$RUNNER_TEMP/report.txt" "$code" \
             '^(Problems|New problems)' '^(Base |Differences: |Skipped|[0-9]+ screens)'
           exit "$code"
 
@@ -116,5 +131,5 @@ jobs:
           npm run --silent walk -- --base origin/main --pass-on-diff 2>&1 | tee "$RUNNER_TEMP/report.txt"
           code=${PIPESTATUS[0]}
           .github/scripts/summary.sh 'Walk, against main' "$RUNNER_TEMP/report.txt" "$code" \
-            '^[0-9]+ walks? threw' '^(Base |Walked |Differences: none|[0-9]+ differences?\.|No walk throws)'
+            '^[0-9]+ walks? threw' '^(Base |Walked |Differences: none|[0-9]+ differences?[.]|No walk throws)'
           exit "$code"

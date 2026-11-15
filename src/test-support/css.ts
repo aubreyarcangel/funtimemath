@@ -83,55 +83,91 @@ export function declarationsOf(body: string): Record<string, string> {
 }
 
 /**
- * A length in px: `calc()`, `min()`, `max()`, `clamp()`, `+ - * /`, numbers in px, vh or vw, and `var(--x)` read
- * from `vars` (themselves evaluated). Anything else throws, so a value the test cannot read never passes silently.
+ * A length in px: `calc()`, `min()`, `max()`, `clamp()`, `+ - * /`, numbers in px, vh or vw, plain numbers, and
+ * `var(--x)` read from `vars` (themselves read the same way). It keeps the rules a browser keeps, and throws where
+ * a browser would drop the value: `+` and `-` between two terms need a space on each side and terms of one kind
+ * (two lengths or two numbers), `*` needs a plain number on one side, `/` a plain number other than 0 on its
+ * right, and the whole must be a length (or 0). Anything else throws too, so a value the test cannot read never
+ * passes silently.
  */
-export function cssLength(expr: string, vars: Readonly<Record<string, string>>, viewport: { readonly w: number; readonly h: number }, seen: readonly string[] = []): number {
-  const plain = expr
-    .replace(/var\((--[\w-]+)\)/g, (_, name: string) => {
-      if (seen.includes(name)) throw new Error(`a custom property that refers to itself: ${name}`);
-      const v = vars[name];
-      if (v === undefined) throw new Error(`no value for ${name} in ${expr}`);
-      return `(${cssLength(v, vars, viewport, [...seen, name])})`;
-    })
-    .replace(/(\d*\.?\d+)(px|vh|vw)?\b/g, (_, n: string, unit: string | undefined) => {
-      const x = Number(n);
-      return String(unit === 'vh' ? (x * viewport.h) / 100 : unit === 'vw' ? (x * viewport.w) / 100 : x);
-    })
-    .replace(/\bcalc\(/g, '(');
-  return arithmetic(plain, expr);
+export function cssLength(expr: string, vars: Readonly<Record<string, string>>, viewport: { readonly w: number; readonly h: number }): number {
+  const v = arithmetic(expand(expr, vars, []), expr, viewport);
+  if (!v.length && v.value !== 0) throw new Error(`not a length: ${expr}`);
+  return v.value;
 }
 
-/** Evaluates numbers, + - * /, brackets, min(), max() and clamp(), as CSS does. Throws on anything else. */
-function arithmetic(text: string, source: string): number {
-  const tokens = text.match(/\d*\.?\d+(?:e-?\d+)?|min|max|clamp|[-+*/(),]|\S/g) ?? [];
+/** The text with every `var(--x)` replaced by its value in brackets, read the same way. */
+function expand(expr: string, vars: Readonly<Record<string, string>>, seen: readonly string[]): string {
+  return expr.replace(/var\((--[\w-]+)\)/g, (_, name: string) => {
+    if (seen.includes(name)) throw new Error(`a custom property that refers to itself: ${name}`);
+    const v = vars[name];
+    if (v === undefined) throw new Error(`no value for ${name} in ${expr}`);
+    return `(${expand(v, vars, [...seen, name])})`;
+  });
+}
+
+/** A value as CSS types it: a length (in px) or a plain number. */
+interface Typed {
+  readonly value: number;
+  readonly length: boolean;
+}
+
+/** Evaluates lengths, numbers, + - * /, brackets, calc(), min(), max() and clamp(), as CSS does. Throws on anything else. */
+function arithmetic(text: string, source: string, viewport: { readonly w: number; readonly h: number }): Typed {
+  // Each token, and whether white space stands just before it.
+  const tokens = [...text.matchAll(/(\s*)(\d*\.?\d+(?:e-?\d+)?(?:px|vh|vw)?(?![\w%])|calc|min|max|clamp|[-+*/(),]|\S+)/g)].map((m) => ({ t: m[2]!, space: m[1] !== '' }));
   let i = 0;
   const fail = (): never => {
     throw new Error(`a length the test cannot read: ${source}`);
   };
-  const eat = (t: string) => (tokens[i] === t ? (i++, true) : false);
+  const eat = (t: string) => (tokens[i]?.t === t ? (i++, true) : false);
   const expect = (t: string) => (eat(t) ? undefined : fail());
-  const sum = (): number => {
+  /** A binary + or -: white space on both sides, as CSS requires (10px-5px is a length and a negative one). */
+  const binary = (t: string) => {
+    if (tokens[i]?.t !== t) return false;
+    if (!tokens[i]!.space || !tokens[i + 1]?.space) return fail();
+    i++;
+    return true;
+  };
+  const same = (a: Typed, b: Typed) => (a.length === b.length ? a.length : fail());
+  const sum = (): Typed => {
     let v = product();
     for (;;) {
-      if (eat('+')) v += product();
-      else if (eat('-')) v -= product();
-      else return v;
+      if (binary('+')) {
+        const w = product();
+        v = { value: v.value + w.value, length: same(v, w) };
+      } else if (binary('-')) {
+        const w = product();
+        v = { value: v.value - w.value, length: same(v, w) };
+      } else return v;
     }
   };
-  const product = (): number => {
+  const product = (): Typed => {
     let v = unary();
     for (;;) {
-      if (eat('*')) v *= unary();
-      else if (eat('/')) v /= unary();
-      else return v;
+      if (eat('*')) {
+        const w = unary();
+        if (v.length && w.length) fail();
+        v = { value: v.value * w.value, length: v.length || w.length };
+      } else if (eat('/')) {
+        const w = unary();
+        if (w.length || w.value === 0) fail();
+        v = { value: v.value / w.value, length: v.length };
+      } else return v;
     }
   };
-  const unary = (): number => (eat('-') ? -unary() : eat('+') ? unary() : atom());
-  const atom = (): number => {
-    const t = tokens[i++];
+  const unary = (): Typed => {
+    if (eat('-')) {
+      const v = unary();
+      return { value: -v.value, length: v.length };
+    }
+    return eat('+') ? unary() : atom();
+  };
+  const atom = (): Typed => {
+    const t = tokens[i++]?.t;
     if (t === undefined) return fail();
-    if (t === '(') {
+    if (t === '(' || t === 'calc') {
+      if (t === 'calc') expect('(');
       const v = sum();
       expect(')');
       return v;
@@ -141,10 +177,18 @@ function arithmetic(text: string, source: string): number {
       const args = [sum()];
       while (eat(',')) args.push(sum());
       expect(')');
-      if (t === 'clamp') return args.length === 3 ? Math.max(args[0]!, Math.min(args[1]!, args[2]!)) : fail();
-      return t === 'min' ? Math.min(...args) : Math.max(...args);
+      for (const a of args) same(a, args[0]!);
+      const length = args[0]!.length;
+      const xs = args.map((a) => a.value);
+      if (t === 'clamp') return xs.length === 3 ? { value: Math.max(xs[0]!, Math.min(xs[1]!, xs[2]!)), length } : fail();
+      return { value: t === 'min' ? Math.min(...xs) : Math.max(...xs), length };
     }
-    return /^\d*\.?\d+(e-?\d+)?$/.test(t) ? Number(t) : fail();
+    const m = /^(\d*\.?\d+(?:e-?\d+)?)(px|vh|vw)?$/.exec(t);
+    if (!m) return fail();
+    const x = Number(m[1]);
+    const unit = m[2];
+    if (unit === undefined) return { value: x, length: false };
+    return { value: unit === 'vh' ? (x * viewport.h) / 100 : unit === 'vw' ? (x * viewport.w) / 100 : x, length: true };
   };
   const v = sum();
   if (i !== tokens.length) fail();

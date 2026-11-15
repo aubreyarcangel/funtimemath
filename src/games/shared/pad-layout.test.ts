@@ -196,9 +196,11 @@ describe('the pad on a phone', () => {
     // padding: top right bottom left, each calc(Npx + the safe-area inset).
     const screen = decl(UPRIGHT, '.screen.session').padding!.match(/calc\([^()]*\([^()]*\)\)/g)!;
     expect(screen).toHaveLength(4);
-    const gutter = cssLength(screen[1]!.replace(/var\(--pad-r\)/, '0px'), {}, UPRIGHT.sizes[0]!);
-    expect(gutter).toBe(10);
-    const width = (columns: number) => (393 - 2 * gutter - (columns - 1) * 8) / columns;
+    // The right and left gutters, each without its inset (0 upright on an iPhone).
+    const right = cssLength(screen[1]!.replace(/var\(--pad-r\)/, '0px'), {}, UPRIGHT.sizes[0]!);
+    const left = cssLength(screen[3]!.replace(/var\(--pad-l\)/, '0px'), {}, UPRIGHT.sizes[0]!);
+    expect([left, right]).toEqual([10, 10]);
+    const width = (columns: number) => (393 - left - right - (columns - 1) * 8) / columns;
     expect(width(6)).toBeCloseTo(55.5, 6);
     expect(width(6)).toBeGreaterThanOrEqual(PAD_LAYOUT.minTouchPx);
     expect(width(5)).toBeGreaterThanOrEqual(PAD_LAYOUT.minTouchPx);

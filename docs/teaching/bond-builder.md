@@ -74,6 +74,10 @@ Deliberate differences, **owner agreed, 2026-11-11**:
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts, the cover lifts, and nothing asks them to say whether they were right.
 - **25 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
 
+Deliberate difference, **owner agreed, 2026-11-14** (issue #102, decision 3, after trying the prototype on a phone):
+
+- **On a phone held upright, the split is drawn stacked** ([Interpretation 62](../app/62-wide-pictures-stacked-on-a-phone-held-upright.md)): the part's place above the frame, each as wide as the picture, and the part moves up out of the frame into it instead of across. The same counters, cover and move as the wide split; the iPad, held either way, and a phone held sideways draw it side by side as before. The reason is size: stacked, the counters are about twice as large on the narrow screen. What the reference says (checked 2026-11-14; rules Q1, and issue #102's summary): his material is silent on how these pictures are arranged, or leans towards stacking: one grade 1 worksheet card stacks two ten frames (G1 `02tt11.pdf` p.4), and he says "take two from the bottom and move it up" (BW) and "move those four down here" (PD). No rule says how a picture or an answer key is arranged. So stacking breaks no rule of his; it differs from this game's own wide picture, which stays the iPad's.
+
 Differences not yet agreed (judgement, for the owner):
 
 - **A numerals-only game of part, part, total: parked, not built** (owner decision, 2026-11-12; his Numskill stills, OG `numskill-1-one-set.webp`, `numskill-2-three-sets.png`, `numskill-3-two-sets-filled.png`). No objects: six numeral tiles are placed in sets of three boxes, and in both filled sets the third number is the sum of the first two (2, 5, 7 and 2, 7, 9). Nothing here asks the child to pick which numbers go together. Only the stills exist, so what he asks of the child in it cannot be read (rules Q20).

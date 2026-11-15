@@ -4,7 +4,7 @@ Game: a frame of counters flashes, then hides; the child says how many, then how
 
 The page records two things. **(a) What ours follows of his, and how closely**, in what it teaches and how it plays. Following him is a good thing. **(b) That four things are not reproduced**: his names and titles, his artwork and characters, his written text and worksheet pages copied as they are, and the look of his screens. Each is checked against the page or screenshot named.
 
-What ours shows: a five frame (one row of five wells) or a ten frame (two rows of five), with solid teal counters filling the top row first, on a white panel; two ten frames side by side for teens and 11 to 19; ten ten frames in two rows of five for kindergarten quantities past 20 (section below); a row of number keys under it (the tens and ones pad past 20); after a right answer an equation strip ("7 + 3 = 10") with the character. The missing stage is a single equation with an empty box. (Code: `src/pictures/layout.ts`, `src/pictures/render.ts`.)
+What ours shows: a five frame (one row of five wells) or a ten frame (two rows of five), with solid teal counters filling the top row first, on a white panel; two ten frames side by side for teens and 11 to 19; ten ten frames in two rows of five for kindergarten quantities past 20 (section below); on a phone held upright, both stacked (section below); a row of number keys under it (the tens and ones pad past 20); after a right answer an equation strip ("7 + 3 = 10") with the character. The missing stage is a single equation with an empty box. (Code: `src/pictures/layout.ts`, `src/pictures/render.ts`.)
 
 ## (a) What ours follows
 
@@ -60,7 +60,7 @@ Verdict words: **follows closely** (same teaching and same play, as far as the m
 | --- | --- | --- | --- | --- |
 | Ten frame on a worksheet | `02ww10.pdf` p4; `02tt10.pdf` p4; `02tt20.pdf` p3 | Two rows of five black-outlined boxes, dots or fruit in the top row first, small, inside a card or above a line of text. | Two rows of five soft wells in a dark-rimmed board, solid teal counters, the largest thing on the screen. | not reproduced (the ten frame, rows of five and top row first are the standard tool) |
 | Five-box row | `02tt10.pdf` p6 | Five large empty squares in a row beside a numeral in a grey circle. | A five frame: one row of five wells in the same board as the ten frame. | not reproduced |
-| Two ten frames | `02tt11.pdf` p4 (cards for the larger numbers) | Two frames stacked vertically inside a small card. | Two frames side by side, the first filling first. | not reproduced |
+| Two ten frames | `02tt11.pdf` p4 (cards for the larger numbers) | Two frames stacked vertically inside a small card. | Two frames side by side, the first filling first. On a phone held upright only, one above the other (below). | not reproduced |
 | Fruit in the top row with "How many [fruit]?" under it | `02ww10.pdf` p4 | Emoji fruit as counters; a line to write the answer on. | Plain counters; the answer is tapped on a pad. | not reproduced |
 | Equation with a box | `02tt30.pdf` p2; `02tt11.pdf` p6 | Blank lines or grid cells. | `7 + ☐ = 10` in a strip. | not reproduced (a standard equation) |
 | Answer pad, celebration strip, character, scene | not in the material | no counterpart | ours only | not reproduced |
@@ -109,6 +109,10 @@ Two kindergarten skills: ten ten frames flash with 21 to 99, the child says how 
 | Written text | Not seen | Our own lines, written fresh: "Picture 30 and 7. What number is that?", "30 and 7 make 37." | not reproduced |
 | Look | Not seen: how his frames are arranged is not in the material | Ten full-size frames in two rows of five on our white panel, top row of frames first, the empty frames in view | cannot tell from this material (would be settled by seeing his tool's screen); the arrangement is our judgement, chosen by the owner from our own mock-ups |
 | Shared | Ten frames, full rows read at a glance, tens in one colour and ones in another | The same | the standard tools, and his teaching rules (R38 to R40, R45, R46) |
+
+## On a phone held upright (checked 2026-11-15, issue #105)
+
+Upright on a phone the two ten frames stand one above the other, and the ten frames to 100 in five rows of two frames filled a column at a time ([Interpretation 62](../app/62-wide-pictures-stacked-on-a-phone-held-upright.md); owner, 2026-11-14). His grade 1 card (`02tt11.pdf` p4) also stacks two frames, so the arrangement is shared, as the ten frame itself is: a standard way to set two frames on a narrow page. What is his to reproduce is not: ours keeps its own boards, wells, counters, colours and white panel, at the full size of the screen, with no card, no black outline, no fruit or dots and none of his text. Ten frames to 100 have no counterpart to compare (his flash tool's screen is not in the material). Name, artwork and written text are as above: nothing changes. **Not reproduced.**
 
 ## What this page could not check
 

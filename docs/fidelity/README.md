@@ -22,7 +22,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 
 **He is silent on:** delayed checks, covers, the voice gate, rewards, the hub, play breaks, tap pads, and our 3-second starting flash (he gives only 1 s and 0.5 s for teens by the end of kindergarten, and says half a second is not for the start of the year).
 
-**Cannot settle from this material.** Whether two ten frames sit stacked or side by side (one workshop says "take two from the bottom and move it up", a lesson title says "shift left"). His tool screens. His kindergarten sequence. Whether predict-then-check works at age 5. What his online games do over time (a flash, a clock, why numerals vanish): their stills are in section 13, but a still shows no motion. His lesson tools ("Shift left", the flash tool): no screens.
+**Cannot settle from this material.** Whether two ten frames sit stacked or side by side (one workshop says "take two from the bottom and move it up", a lesson title says "shift left"). Ours draws them side by side, and on a phone held upright, with the other wide pictures, stacked (owner, 2026-11-14; [Interpretation 62](../app/62-wide-pictures-stacked-on-a-phone-held-upright.md)): the material is silent on how pictures are arranged or leans towards stacking, so neither breaks a rule of his. His tool screens. His kindergarten sequence. Whether predict-then-check works at age 5. What his online games do over time (a flash, a clock, why numerals vanish): their stills are in section 13, but a still shows no motion. His lesson tools ("Shift left", the flash tool): no screens.
 
 ## 1. Ten frames
 
@@ -44,7 +44,7 @@ Limits: these are workshops for adults and one week of each puzzle pack. They ar
 | --- | --- | --- | --- |
 | Wording | "A 10 and a 2 is called 12" (DT, BW, PD) | "A 10 and a 4 is called 14", "What's a 10 and a 4 called?" (was "10 and 4 make 14", changed in round 1) | Matches |
 | Colour of the ten | Same colour for tens, another for ones (PD, BW); only PD says a multicoloured ten is "not unitizing" | Full ten purple, ones teal, everywhere | Matches |
-| Two frames | "Take two from the bottom and move it up" (BW) but lesson title "Shift left" (PD; the title only, no screens of it are in the material, rules Q24); a grade 1 card stacks them | Ten on the left, ones on the right | Cannot tell; his material points both ways |
+| Two frames | "Take two from the bottom and move it up" (BW) but lesson title "Shift left" (PD; the title only, no screens of it are in the material, rules Q24); a grade 1 card stacks them | Ten on the left, ones on the right; on a phone held upright only, the ten on top and the ones under it (owner, 2026-11-14, issue #102 decision 3; [Interpretation 62](../app/62-wide-pictures-stacked-on-a-phone-held-upright.md)) | Cannot tell; his material points both ways, so either breaks no rule of his |
 | Mastery | Teens without counting by end of K | Same | Matches |
 
 ## 3. Number bonds
@@ -107,7 +107,7 @@ Source: one transcript, PD. Its captions are **auto-generated** and garbled in p
 | Range and order | His tool's range setting: "the range of numbers 20 to 50", "later in the year ... 50 to a hundred" (grade not stated); separately, "we subitize in K up to 100", "gradually" | `k-see-21-to-50`, then `k-see-51-to-100`, in kindergarten | Partly matches: the ranges are taken from his tool's setting, whose grade is not stated; placing them in kindergarten is our reading of his kindergarten statements (judgement) |
 | Which numbers | His examples are 63 and 82; he says nothing about multiples of ten | 21 to 49 and 51 to 99, never a multiple of ten | Our judgement |
 | Picture | Ten frames in the 63 and 82 flashes shown to adults, the 82 one framed "later in the year first grade I'd say": "did you know the top row was full?" (80); "if all of them were full" (100). In the range-setting passage he picks circles | Ten ten frames, top row of frames first, empty frames in view; tens colour and ones colour | Partly matches: ten frames from his adult demonstration; his range setting used circles |
-| Arrangement | Not shown anywhere in the reference | Two rows of five frames | Our judgement (owner chose the mock-up) |
+| Arrangement | Not shown anywhere in the reference | Two rows of five frames; on a phone held upright only, five rows of two frames filled a column at a time, so the left column is the first 50 (owner, 2026-11-14, issue #102 decision 4; [Interpretation 62](../app/62-wide-pictures-stacked-on-a-phone-held-upright.md)) | Our judgement (owner chose the mock-up, and the phone's) |
 | Display time | "subitize up to 100 in one second", by the end of K | 3 s, 2 s, 1.5 s, then 1 s, never shorter | Matches on the 1 s; the start and the steps are our judgement |
 | Questions | "How many you got?", then "how many more do you need to make? 70?" (as the captions have it) | "How many?" only | Matches on the first; the second is not decided by the owner and is left out |
 | Answer | Expanded form ("Is this teaching expanded form?"), fingers | The tens and ones pad | Matches in thinking |

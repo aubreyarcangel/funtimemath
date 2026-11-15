@@ -13,6 +13,8 @@ import {
   counterSizes,
   diffRuns,
   jobId,
+  knownSmall,
+  knownSmallLine,
   meets,
   outside,
   parseArgs,
@@ -289,6 +291,55 @@ describe('problems on base and on the branch', () => {
     const { fresh, already } = classifyProblems(base, branch);
     expect(already).toEqual([p('a', 'over the pad')]);
     expect(fresh).toEqual([p('b', 'over the pad', 'y'), p('c', 'under the top bar')]);
+  });
+
+  it('treats a too-small screen like any other problem: on base too, it does not fail; new, it does', () => {
+    const small = (id, counter) => screenProblems({ viewport: { w: 393, h: 659 }, boxes: {}, counter }).map((x) => ({ ...x, id }));
+    const base = [...small('a', 9.3), ...small('b', 20), ...small('c', 9.3)];
+    const branch = [...small('a', 9.3), ...small('b', 9.3), ...small('c', 8)];
+    const { fresh, already } = classifyProblems(base, branch);
+    expect(already.map((x) => x.id)).toEqual(['a']);
+    expect(fresh.map((x) => `${x.id} ${x.detail}`)).toEqual(['b 9.3 px, under the 12 px floor', 'c 8 px, under the 12 px floor']);
+  });
+});
+
+describe('known small screens', () => {
+  const entry = { skills: ['k-see-21-to-50', 'k-see-51-to-100'], stages: ['numerals'], size: '393x659', insets: [0, 34], what: 'counter', least: 9.3, record: 'Interpretation 61' };
+  const screen = (counter, more = {}) => {
+    const s = { skill: 'k-see-21-to-50', stage: 'numerals', size: '393x659', inset: 34, world: 'rex', state: 'asked', counter, ...more };
+    s.id = [s.skill, `question@${s.stage}`, s.size, `i${s.inset}`, s.world, s.state].join('|');
+    s.problems = screenProblems({ viewport: { w: 393, h: 659 }, boxes: {}, ...s });
+    return s;
+  };
+  const problems = (r) => r.screens.flatMap((s) => s.problems.map((p) => `${s.id}: ${p.rule}: ${p.what}`));
+
+  it('lists a known small screen and does not fail it, in one line', () => {
+    const r = knownSmall([screen(9.3), screen(11.4, { inset: 0, world: 'sparkle' })], [entry]);
+    expect(problems(r)).toEqual([]);
+    expect(r.stale).toEqual([]);
+    expect(knownSmallLine(r.listed)).toBe('Known small screens, accepted by the owner (they do not fail the run): k-see-21-to-50, k-see-51-to-100 at numerals, 393x659 i0/i34: counter 9.3 to 11.4 px (Interpretation 61).');
+    expect(knownSmallLine(knownSmall([screen(20)], []).listed)).toBe(null);
+  });
+
+  it('still fails a small screen the list does not name, or one smaller than the list accepts', () => {
+    const other = (more) => problems(knownSmall([screen(9.3, more)], [entry]));
+    expect(other({ size: '852x283' })).toEqual(['k-see-21-to-50|question@numerals|852x283|i34|rex|asked: too small: counter']);
+    expect(other({ stage: 'counters' })).toEqual(['k-see-21-to-50|question@counters|393x659|i34|rex|asked: too small: counter']);
+    expect(other({ skill: 'k-teens' })).toEqual(['k-teens|question@numerals|393x659|i34|rex|asked: too small: counter']);
+    expect(other({ inset: 21 })).toEqual(['k-see-21-to-50|question@numerals|393x659|i21|rex|asked: too small: counter']);
+    expect(problems(knownSmall([screen(3)], [entry]))).toEqual(['k-see-21-to-50|question@numerals|393x659|i34|rex|asked: too small: counter']);
+    // A small ten's counter is listed apart from the working frame's.
+    expect(problems(knownSmall([screen(20, { smallTenCounter: 5.5 })], [{ ...entry, least: 1 }]))).toEqual(['k-see-21-to-50|question@numerals|393x659|i34|rex|asked: too small: small ten']);
+  });
+
+  it('reports a listed screen that now measures at or over the floor, each skill, stage and inset apart', () => {
+    const r = knownSmall([screen(12), screen(9.3, { inset: 0 }), screen(14, { skill: 'k-see-51-to-100' })], [entry]);
+    expect(r.stale).toEqual([
+      { id: 'k-see-21-to-50|numerals|393x659|i34', rule: 'no longer too small', what: 'counter', detail: 'listed as known small (Interpretation 61), now 12 px at the least' },
+      { id: 'k-see-51-to-100|numerals|393x659|i34', rule: 'no longer too small', what: 'counter', detail: 'listed as known small (Interpretation 61), now 14 px at the least' },
+    ]);
+    // What a run did not measure is not judged.
+    expect(knownSmall([screen(30, { size: '852x283' })], [entry]).stale).toEqual([]);
   });
 });
 

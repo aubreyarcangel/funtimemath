@@ -89,6 +89,55 @@ export function screenProblems(screen) {
   return out;
 }
 
+const COUNTER_KEYS = Object.fromEntries(Object.entries(COUNTER_NAMES).map(([k, v]) => [v, k]));
+
+/**
+ * Sorts a run's too-small screens against the known list (KNOWN_SMALL in games.js).
+ * A screen's too-small problem is taken off it when an entry names its skill, stage,
+ * size, inset and counter, and it measures at least the entry's `least` (to 0.05 px).
+ * Gives { screens, listed, stale }: the screens with those problems taken off; each entry
+ * that took one off, with the sizes it saw; and a problem for each skill, stage and inset
+ * of an entry that was measured with that counter and is nowhere under the floor.
+ */
+export function knownSmall(screens, known) {
+  const covers = (e, s) => e.skills.includes(s.skill) && e.stages.includes(s.stage) && e.size === s.size && e.insets.includes(s.inset);
+  const seen = new Map();
+  const out = screens.map((s) => {
+    const problems = s.problems.filter((p) => {
+      if (p.rule !== 'too small') return true;
+      const v = s[COUNTER_KEYS[p.what]];
+      const e = known.find((k) => k.what === p.what && covers(k, s) && v >= k.least - 0.05);
+      if (!e) return true;
+      const got = seen.get(e) ?? { entry: e, least: v, most: v };
+      seen.set(e, { ...got, least: Math.min(got.least, v), most: Math.max(got.most, v) });
+      return false;
+    });
+    return { ...s, problems };
+  });
+  const stale = [];
+  for (const e of known) {
+    const key = COUNTER_KEYS[e.what];
+    for (const skill of e.skills) {
+      for (const stage of e.stages) {
+        for (const inset of e.insets) {
+          const sizes = screens.filter((s) => covers({ ...e, skills: [skill], stages: [stage], insets: [inset] }, s) && typeof s[key] === 'number').map((s) => s[key]);
+          if (sizes.length === 0 || Math.min(...sizes) < FLOORS[key]) continue;
+          stale.push({ id: `${skill}|${stage}|${e.size}|i${inset}`, rule: 'no longer too small', what: e.what, detail: `listed as known small (${e.record}), now ${round(Math.min(...sizes))} px at the least` });
+        }
+      }
+    }
+  }
+  return { screens: out, listed: [...seen.values()], stale };
+}
+
+/** The one line that names the known small screens a run measured, or null when it measured none. */
+export function knownSmallLine(listed) {
+  if (listed.length === 0) return null;
+  const one = ({ entry: e, least, most }) =>
+    `${e.skills.join(', ')} at ${e.stages.join(', ')}, ${e.size} ${e.insets.map((i) => `i${i}`).join('/')}: ${e.what} ${least === most ? round(least) : `${round(least)} to ${round(most)}`} px (${e.record})`;
+  return `Known small screens, accepted by the owner (they do not fail the run): ${listed.map(one).join('; ')}.`;
+}
+
 /** Whether two boxes differ by more than `tol` px in any of x, y, w, h (a missing box differs from a present one). */
 export function boxesDiffer(a, b, tol) {
   if (!a || !b) return Boolean(a) !== Boolean(b);

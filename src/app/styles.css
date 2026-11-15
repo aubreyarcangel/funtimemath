@@ -633,7 +633,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   display: flex; flex-direction: column; gap: var(--row-gap); padding-top: var(--pad-top);
   height: calc(var(--pad-top) + var(--rows) * var(--key-h) + (var(--rows) - 1) * var(--row-gap));
 }
-.pad[data-size="6"] { --key-h: 100px; }
+.pad[data-size="6"] { --key-h: 104px; }
 .pad[data-size="21"] { --key-h: 76px; --rows: 2; }
 .pad.off { visibility: hidden; }
 .pad-row { display: flex; gap: 8px; justify-content: center; }

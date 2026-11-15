@@ -1,11 +1,30 @@
 /**
  * Test support: a screen of a given size behind `window.matchMedia`, which a test can turn. Not used by the app.
  *
- * It answers the queries the app reads: phone.css's upright query and the 700 px line (arrangement.ts), and
- * anything else as not matching (so prefers-reduced-motion is off). Each list it gives keeps its listeners, and
- * `turn` fires `change` on every list whose answer it changed, as a browser does when a phone is turned.
+ * It evaluates the query it is given, as a browser would at that size: features joined by `and`, each one of
+ * `min-height`, `max-width` (in px) or `orientation` (portrait when the height is at least the width, as CSS
+ * says). Anything else throws, so a test never reads an answer the fake made up. Each list it gives keeps its
+ * listeners, and `turn` fires `change` on every list whose answer it changed, as a browser does when a phone
+ * is turned.
  */
-import { PHONE_UPRIGHT, TALL_ENOUGH } from './arrangement';
+
+/** Whether a media query of `min-height`, `max-width` and `orientation` features matches a screen of this size. */
+export function evaluateQuery(query: string, width: number, height: number): boolean {
+  return query.split(/\s+and\s+/).every((part) => {
+    const m = /^\(\s*([a-z-]+)\s*:\s*([^)]+?)\s*\)$/.exec(part.trim());
+    if (!m) throw new Error(`fakeScreen cannot read "${part}" in "${query}"`);
+    const [, feature, value] = m as unknown as [string, string, string];
+    const px = () => {
+      const n = /^(\d+(?:\.\d+)?)px$/.exec(value);
+      if (!n) throw new Error(`fakeScreen cannot read the length "${value}" in "${query}"`);
+      return Number(n[1]);
+    };
+    if (feature === 'min-height') return height >= px();
+    if (feature === 'max-width') return width <= px();
+    if (feature === 'orientation' && (value === 'portrait' || value === 'landscape')) return (height >= width) === (value === 'portrait');
+    throw new Error(`fakeScreen cannot read "${part}" in "${query}"`);
+  });
+}
 
 export interface FakeScreen {
   /** The screen becomes `width` by `height`; lists whose answer changed get a `change` event. */
@@ -19,11 +38,7 @@ export interface FakeScreen {
 export function fakeScreen(win: Window, width: number, height: number): FakeScreen {
   const original = Object.getOwnPropertyDescriptor(win, 'matchMedia');
   let size = { width, height };
-  const answer = (query: string) => {
-    if (query === PHONE_UPRIGHT) return size.height > size.width && size.width <= 600;
-    if (query === TALL_ENOUGH) return size.height >= 700;
-    return false;
-  };
+  const answer = (query: string) => evaluateQuery(query, size.width, size.height);
   const lists: { query: string; matches: boolean; listeners: Set<(e: Event) => void> }[] = [];
   win.matchMedia = ((query: string) => {
     const entry = { query, matches: answer(query), listeners: new Set<(e: Event) => void>() };

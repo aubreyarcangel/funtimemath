@@ -106,6 +106,38 @@ describe('subtracting across 10, stacked', () => {
     }
   });
 
+  it('the work’s lines, each a full line of its font tall, sit inside its room and clear of one another', () => {
+    const l = layoutTakeAcrossTen(14, 6, 'take-to-ten');
+    for (const steps of [WORK.steps, WORK.steps.slice(0, 1)]) {
+      for (const a of ['wide', ...ARRANGED] as const) {
+        const svg = draw(l, { kind: 'uncovered', work: { ...WORK, steps } }, a);
+        const { room } = takeAcrossTenPlan(a);
+        // A line: from an ascender's height above its baseline to a descender's depth under it (0.8 and 0.2 of
+        // its font), across its first number to its last.
+        const lines = [...svg.querySelectorAll('[data-work] [data-step]')].map((step, i) => {
+          const texts = [...step.querySelectorAll('text')].map((t) => ({ x: Number(t.getAttribute('x')), y: Number(t.getAttribute('y')), size: Number(t.getAttribute('font-size')) }));
+          const size = Math.max(...texts.map((t) => t.size));
+          const y = texts[0]!.y;
+          const x0 = Math.min(...texts.map((t) => t.x)) - 0.35 * size;
+          const x1 = Math.max(...texts.map((t) => t.x)) + 0.35 * size;
+          return { name: `line ${i + 1}`, x: x0, y: y - 0.8 * size, width: x1 - x0, height: size };
+        });
+        expect(lines).toHaveLength(steps.length);
+        for (const r of lines) {
+          const inRoom = r.x >= room.x && r.x + r.width <= room.x + room.width && r.y >= room.y && r.y + r.height <= room.y + room.height;
+          expect(inRoom, `${a} ${steps.length} steps: ${r.name} ${JSON.stringify(r)} in ${JSON.stringify(room)}`).toBe(true);
+        }
+        for (let i = 0; i < lines.length; i++) {
+          for (let j = i + 1; j < lines.length; j++) {
+            const [u, v] = [lines[i]!, lines[j]!];
+            const apart = Math.max(v.x - (u.x + u.width), u.x - (v.x + v.width), v.y - (u.y + u.height), u.y - (v.y + v.height));
+            expect(apart, `${a}: ${u.name} and ${v.name}`).toBeGreaterThanOrEqual(0);
+          }
+        }
+      }
+    }
+  });
+
   it('one picture at one size in every state; empty, the same markup for every fact and method; no counter under a cover', () => {
     for (const a of ARRANGED) {
       const empty = draw(layoutTakeAcrossTen(14, 6, 'take-from-ten'), { kind: 'empty' }, a).outerHTML;

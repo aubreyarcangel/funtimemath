@@ -169,19 +169,27 @@ describe('turning the phone during a question', () => {
     }
   });
 
-  it('once the session is left, a turn changes nothing on the screen shown', async () => {
+  it('once the session is left, a turn changes nothing on the screen shown, nor draws the session left again', async () => {
     const q = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'counters', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }, flashMs: 3000 });
     const { root } = await makeTenMover([q], UPRIGHT_SAFARI);
     await until(() => root.querySelector('[data-present]') !== null);
     await vi.advanceTimersByTimeAsync(2000);
     click(root.querySelector('[data-present]'));
     await until(() => padButton(root, 8) !== null);
-    // Back to the hub: a turn there redraws nothing of a session.
+    // Back to the hub: a turn there redraws nothing of a session, on the screen or in the session left.
+    const session = root.querySelector('.session')!;
+    const picture = session.querySelector('.picture:not(.room)')!;
+    const left = session.outerHTML;
     click(root.querySelector('.topbar .icon-btn'));
     await vi.advanceTimersByTimeAsync(100);
+    expect(session.isConnected).toBe(false);
     const hub = root.outerHTML;
     screen.turn(...SIDEWAYS);
+    await vi.advanceTimersByTimeAsync(100);
     expect(root.querySelector('.session')).toBeNull();
     expect(root.outerHTML).toBe(hub);
+    // The session left is not drawn again, even out of sight.
+    expect(session.querySelector('.picture:not(.room)')).toBe(picture);
+    expect(session.outerHTML).toBe(left);
   });
 });

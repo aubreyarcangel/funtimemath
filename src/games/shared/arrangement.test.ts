@@ -3,7 +3,7 @@
 // of issue #102; arrangement.ts), and the watch that tells the app when a turned phone changes it.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arrangementFor, panelAttrs, UPRIGHT_RULE, watchArrangement, type ArrangedPicture } from './arrangement';
-import { fakeScreen, type FakeScreen } from './screen-test-support';
+import { evaluateQuery, fakeScreen, type FakeScreen } from './screen-test-support';
 
 const PICTURES = Object.keys(UPRIGHT_RULE) as ArrangedPicture[];
 const STACKED: readonly ArrangedPicture[] = ['two-ten-frames', 'frames-to-100', 'split', 'make-ten', 'five-and-five', 'take-across-ten', 'tens-and-ones'];
@@ -49,6 +49,11 @@ describe('the arrangement a picture is drawn in', () => {
     }
     expect(at(393, 699)['within-100-placed']).toBe('rows');
     expect(at(393, 700)['within-100-placed']).toBe('stacked');
+    // Upright from a square screen on (CSS: portrait is a height at least the width), up to 600 px wide.
+    expect(at(400, 400)['two-ten-frames']).toBe('stacked');
+    expect(at(400, 399)['two-ten-frames']).toBe('wide');
+    expect(at(600, 700)['two-ten-frames']).toBe('stacked');
+    expect(at(601, 700)['two-ten-frames']).toBe('wide');
   });
 
   it('the panel: its class alone when wide; stacked (and rows) with the drawing’s proportions otherwise', () => {
@@ -95,6 +100,20 @@ describe('watching for a turned phone', () => {
       expect(() => watchArrangement(document, () => {})()).not.toThrow();
     } finally {
       window.matchMedia = original;
+    }
+  });
+});
+
+describe('the fake screen the tests turn', () => {
+  it('evaluates the query it is given, and throws on one it cannot read', () => {
+    expect(evaluateQuery('(min-height: 700px)', 393, 700)).toBe(true);
+    expect(evaluateQuery('(min-height: 700px)', 393, 699)).toBe(false);
+    expect(evaluateQuery('(min-height: 701px)', 393, 700)).toBe(false);
+    expect(evaluateQuery('(orientation: portrait) and (max-width: 600px)', 393, 393)).toBe(true);
+    expect(evaluateQuery('(orientation: landscape)', 393, 393)).toBe(false);
+    expect(evaluateQuery('(orientation: portrait) and (max-width: 392px)', 393, 659)).toBe(false);
+    for (const q of ['(prefers-reduced-motion: reduce)', '(min-width: 600px)', '(min-height: 44em)', 'screen and (min-height: 700px)', '(orientation: sideways)']) {
+      expect(() => evaluateQuery(q, 393, 659), q).toThrow(/fakeScreen cannot read/);
     }
   });
 });

@@ -109,7 +109,8 @@ export function knownSmall(screens, known) {
       const v = s[COUNTER_KEYS[p.what]];
       const e = known.find((k) => k.what === p.what && covers(k, s) && v >= k.least - 0.05);
       if (!e) return true;
-      const got = seen.get(e) ?? { entry: e, least: v, most: v };
+      const got = seen.get(e) ?? { entry: e, least: v, most: v, ids: new Set() };
+      got.ids.add(s.id);
       seen.set(e, { ...got, least: Math.min(got.least, v), most: Math.max(got.most, v) });
       return false;
     });
@@ -131,12 +132,25 @@ export function knownSmall(screens, known) {
   return { screens: out, listed: known.filter((e) => seen.has(e)).map((e) => seen.get(e)), stale };
 }
 
-/** The one line that names the known small screens a run measured, or null when it measured none. */
+/**
+ * The one line that sums up the known small screens a run measured, or null when it measured none:
+ * how many screens and entries, each counter's range and the Interpretations (the entries are in
+ * KNOWN_SMALL; --json has each one's sizes).
+ */
 export function knownSmallLine(listed) {
   if (listed.length === 0) return null;
-  const one = ({ entry: e, least, most }) =>
-    `${e.skills.join(', ')} at ${e.stages.join(', ')}, ${e.size} ${e.insets.map((i) => `i${i}`).join('/')}: ${e.what} ${least === most ? round(least) : `${round(least)} to ${round(most)}`} px (${e.record})`;
-  return `Known small screens, accepted by the owner (they do not fail the run): ${listed.map(one).join('; ')}.`;
+  const screens = new Set(listed.flatMap((l) => [...l.ids])).size;
+  const ranges = Object.values(COUNTER_NAMES).flatMap((what) => {
+    const of = listed.filter((l) => l.entry.what === what);
+    if (of.length === 0) return [];
+    const least = Math.min(...of.map((l) => l.least));
+    const most = Math.max(...of.map((l) => l.most));
+    return [`${what} ${least === most ? round(least) : `${round(least)} to ${round(most)}`} px`];
+  });
+  const numbers = [...new Set(listed.map((l) => Number(/\d+/.exec(l.entry.record)[0])))].sort((a, b) => a - b);
+  const records = numbers.length === 1 ? `Interpretation ${numbers[0]}` : `Interpretations ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)}`;
+  const entries = `${listed.length} ${listed.length === 1 ? 'entry' : 'entries'}`;
+  return `Known small screens, accepted by the owner (they do not fail the run): ${screens} screens under ${entries} of KNOWN_SMALL (tools/measure/games.js): ${ranges.join(', ')} (${records}).`;
 }
 
 /** Whether two boxes differ by more than `tol` px in any of x, y, w, h (a missing box differs from a present one). */

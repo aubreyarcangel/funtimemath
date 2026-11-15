@@ -322,7 +322,14 @@ describe('known small screens', () => {
     const r = knownSmall([screen(9.3), screen(11.4, { inset: 0, world: 'sparkle' })], [entry]);
     expect(problems(r)).toEqual([]);
     expect(r.stale).toEqual([]);
-    expect(knownSmallLine(r.listed)).toBe('Known small screens, accepted by the owner (they do not fail the run): k-see-21-to-50, k-see-51-to-100 at numerals, 393x659 i0/i34: counter 9.3 to 11.4 px (Interpretation 61).');
+    expect(knownSmallLine(r.listed)).toBe('Known small screens, accepted by the owner (they do not fail the run): 2 screens under 1 entry of KNOWN_SMALL (tools/measure/games.js): counter 9.3 to 11.4 px (Interpretation 61).');
+    const tens = { ...entry, what: 'small ten', least: 1.2, record: 'Interpretation 62' };
+    const sideways = { ...entry, size: '852x283', least: 4.2, record: 'Interpretation 63' };
+    const both = knownSmall([screen(9.3, { smallTenCounter: 1.2 }), screen(4.2, { size: '852x283' })], [entry, tens, sideways]);
+    expect(problems(both)).toEqual([]);
+    expect(knownSmallLine(both.listed)).toBe(
+      'Known small screens, accepted by the owner (they do not fail the run): 2 screens under 3 entries of KNOWN_SMALL (tools/measure/games.js): counter 4.2 to 9.3 px, small ten 1.2 px (Interpretations 61, 62 and 63).',
+    );
     expect(knownSmallLine(knownSmall([screen(20)], []).listed)).toBe(null);
   });
 

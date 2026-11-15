@@ -441,7 +441,7 @@ async function main() {
     }
     const wall = (Date.now() - started) / 1000;
     out.skipped = skippedStages(opts);
-    out.knownSmall = branch.listed;
+    out.knownSmall = branch.listed.map(({ ids, ...l }) => ({ ...l, screens: [...ids] }));
     const known = knownSmallLine(branch.listed);
     if (known) console.log(`\n${known}`);
     out.wallSeconds = wall;

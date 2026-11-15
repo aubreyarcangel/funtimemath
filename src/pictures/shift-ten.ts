@@ -19,9 +19,9 @@
  * are the ones the child has already been told or has already answered.
  */
 import { UNKNOWN_COLOUR, drawBond, bondLabel, type BondCell } from './bond';
-import { SMALL_TEN_TILE, TENS_COLOUR, board, counter, highlightBoard, well, type RenderOptions } from './render';
+import { TENS_COLOUR, board, counter, highlightBoard, well, type RenderOptions } from './render';
 import { layoutTensAndOnes, type TensAndOnesLayout } from './tens-and-ones';
-import { TENS_AND_ONES_GEOMETRY, renderTensAndOnes, smallTenX } from './tens-and-ones-render';
+import { TENS_AND_ONES_GEOMETRY, renderTensAndOnes, smallTenX, tensAndOnesPlan } from './tens-and-ones-render';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** The cross-out lines and the shift arrow: the app's pop colour, as a written unknown. */
@@ -73,23 +73,39 @@ export interface ShiftTenOptions extends RenderOptions {
 }
 
 const CELL = TENS_AND_ONES_GEOMETRY.cell;
-const { working } = TENS_AND_ONES_GEOMETRY;
-/** The second place, right of the working frame: where 87 + 7 puts its 7. */
-const MOVED_X = working.x + working.width + 40;
 /** How far the moving ten rises before it travels, as the make-ten group does. */
 const LIFT = 14;
+/** Stacked: the lane on the right of the frames where the shift's arrow runs down towards the ten's new place. */
+const LANE = 44;
 
-/** The tens and ones picture of a shift. One size for every number and state. */
+/**
+ * The tens and ones picture of a shift. One size for every number and state.
+ *
+ * `options.arrangement` (arrangement.ts): `rows`, the small tens in two rows of five and the ten shifted
+ * beside the ones, as `wide`; `stacked`, the small tens in two rows of five, the working frame under them and
+ * the ten shifted under the working frame, the arrow running down a lane on the right and in over the top of
+ * the ten's new place, where `wide`'s ends. Default `wide`.
+ */
 export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: ShiftTenOptions): SVGSVGElement {
-  const svg = renderTensAndOnes(doc, layout.base, { counters: options.counters });
+  const arrangement = options.arrangement ?? 'wide';
+  const stacked = arrangement === 'stacked';
+  const svg = renderTensAndOnes(doc, layout.base, { counters: options.counters, arrangement, withPlace: stacked, lane: stacked ? LANE : 0 });
   if (options.counters !== 'shown' || options.state.kind === 'before') return svg;
+  const plan = tensAndOnesPlan(arrangement, stacked, stacked ? LANE : 0);
+  const working = plan.working;
+  /** The second place: right of the working frame, where 87 + 7 puts its 7 (stacked: under it). */
+  const MOVED_X = plan.place.x;
+  const MOVED_Y = plan.place.y;
   const group = svg.querySelector('[data-counters]')!;
   const row = group.querySelectorAll('[data-small-ten]');
   const last = row[row.length - 1]!;
-  const { x: fx, y: fy, width: fw, height: fh, scale: s } = layout.last;
+  const block = plan.tens.block;
+  const at = block.at(layout.tens - 1);
+  const { x: fx, y: fy, width: fw, height: fh, scale: s } =
+    arrangement === 'wide' ? layout.last : { x: plan.tens.x + at.x, y: plan.tens.y + at.y, width: working.width * block.scale, height: working.height * block.scale, scale: block.scale };
   if (options.state.kind === 'highlighted') {
     const held = el(doc, 'g', { 'data-group': 'group', class: 'held', style: `--move-ms: ${options.state.ms}ms; --lift: ${LIFT}px` });
-    held.appendChild(highlightBoard(doc, fx, fy, fw, fh, SMALL_TEN_TILE.pad, SMALL_TEN_TILE.edge));
+    held.appendChild(highlightBoard(doc, fx, fy, fw, fh, block.tile.pad, block.tile.edge));
     last.replaceWith(held);
     held.appendChild(last);
     return svg;
@@ -101,30 +117,54 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
   group.appendChild(el(doc, 'line', { 'data-cross': '', x1: fx - 4, y1: fy + fh + 4, x2: fx + fw + 4, y2: fy - 4, stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 8, 'stroke-linecap': 'round' }));
 
   // The way it went: from the crossed-out ten to the top of its new place.
-  const endX = MOVED_X + 250;
-  const endY = working.y - 12;
-  group.appendChild(
-    el(doc, 'path', {
-      'data-shift-path': '',
-      d: `M${fx + fw + 12} ${fy + fh / 2} C ${endX - 130} ${fy + 4}, ${endX - 30} ${fy + 4}, ${endX} ${endY - 14}`,
-      fill: 'none',
-      stroke: SHIFT_ARROW_COLOUR,
-      'stroke-width': 7,
-      'stroke-linecap': 'round',
-    }),
-  );
-  group.appendChild(el(doc, 'path', { d: `M${endX - 14} ${endY - 20}L${endX} ${endY + 4}L${endX + 14} ${endY - 20}Z`, fill: SHIFT_ARROW_COLOUR }));
+  if (arrangement === 'wide') {
+    const endX = MOVED_X + 250;
+    const endY = working.y - 12;
+    group.appendChild(
+      el(doc, 'path', {
+        'data-shift-path': '',
+        d: `M${fx + fw + 12} ${fy + fh / 2} C ${endX - 130} ${fy + 4}, ${endX - 30} ${fy + 4}, ${endX} ${endY - 14}`,
+        fill: 'none',
+        stroke: SHIFT_ARROW_COLOUR,
+        'stroke-width': 7,
+        'stroke-linecap': 'round',
+      }),
+    );
+    group.appendChild(el(doc, 'path', { d: `M${endX - 14} ${endY - 20}L${endX} ${endY + 4}L${endX + 14} ${endY - 20}Z`, fill: SHIFT_ARROW_COLOUR }));
+  } else if (arrangement === 'rows') {
+    // Down from the crossed-out ten to the top of the place beside the ones: straight down when the ten stands
+    // over the place, else a soft S across to it. Nothing stands under the last small ten, so it crosses nothing.
+    const sx = fx + fw / 2;
+    const sy = fy + fh + 10;
+    const endX = Math.min(Math.max(sx, MOVED_X + 60), MOVED_X + working.width - 60);
+    const endY = MOVED_Y - 10;
+    const d = (endY - 22 - sy) / 2;
+    group.appendChild(el(doc, 'path', { 'data-shift-path': '', d: `M${sx} ${sy} C ${sx} ${sy + d}, ${endX} ${endY - 22 - d}, ${endX} ${endY - 20}`, fill: 'none', stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 7, 'stroke-linecap': 'round' }));
+    group.appendChild(el(doc, 'path', { d: `M${endX - 14} ${endY - 22}L${endX} ${endY + 2}L${endX + 14} ${endY - 22}Z`, fill: SHIFT_ARROW_COLOUR }));
+  } else {
+    // Out to the right of the crossed-out ten, down the lane beside the working frame, across the gap under it
+    // and down onto the top of the ten's new place, the head where wide's is: at the middle of its top.
+    const laneX = working.x + working.width + LANE / 2;
+    const sx = fx + fw + 8;
+    const sy = fy + fh / 2;
+    const runY = working.y + working.height + 22;
+    const endX = MOVED_X + working.width / 2;
+    const tipY = MOVED_Y - 8;
+    const d = `M${sx} ${sy} C ${laneX} ${sy}, ${laneX} ${sy}, ${laneX} ${sy + 30} L${laneX} ${runY - 22} Q ${laneX} ${runY}, ${laneX - 22} ${runY} L${endX + 22} ${runY} Q ${endX} ${runY}, ${endX} ${runY + 22} L${endX} ${tipY - 22}`;
+    group.appendChild(el(doc, 'path', { 'data-shift-path': '', d, fill: 'none', stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 7, 'stroke-linecap': 'round' }));
+    group.appendChild(el(doc, 'path', { d: `M${endX - 14} ${tipY - 24}L${endX} ${tipY}L${endX + 14} ${tipY - 24}Z`, fill: SHIFT_ARROW_COLOUR }));
+  }
 
   // The ten, full size, beside the ones.
   const moved = el(doc, 'g', { 'data-shifted-ten': '' });
   const ten = el(doc, 'g', {});
   // On the move, its gold tile under it grows with it from the held tile's size around the small ten.
-  if (options.state.kind === 'moving') ten.appendChild(highlightBoard(doc, MOVED_X, working.y, working.width, working.height, SMALL_TEN_TILE.pad / s, SMALL_TEN_TILE.edge / s));
-  ten.appendChild(board(doc, MOVED_X, working.y, working.width, working.height));
+  if (options.state.kind === 'moving') ten.appendChild(highlightBoard(doc, MOVED_X, MOVED_Y, working.width, working.height, block.tile.pad / s, block.tile.edge / s));
+  ten.appendChild(board(doc, MOVED_X, MOVED_Y, working.width, working.height));
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < 5; c++) {
-      ten.appendChild(well(doc, MOVED_X + c * CELL, working.y + r * CELL, CELL));
-      counter(doc, ten, 'ten', MOVED_X + c * CELL + CELL / 2, working.y + r * CELL + CELL / 2, CELL * 0.36, TENS_COLOUR);
+      ten.appendChild(well(doc, MOVED_X + c * CELL, MOVED_Y + r * CELL, CELL));
+      counter(doc, ten, 'ten', MOVED_X + c * CELL + CELL / 2, MOVED_Y + r * CELL + CELL / 2, CELL * 0.36, TENS_COLOUR);
     }
   }
   if (options.state.kind === 'moving') {
@@ -132,7 +172,7 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
     moved.setAttribute('style', `--move-ms: ${options.state.ms}ms; --lift: ${LIFT}px`);
     // It starts as the small ten, where and as small as it stands, and grows to full size as it lands:
     // scaled from its own top-left corner, as subtracting within 100's ten comes down (take-within-100-render.ts).
-    ten.setAttribute('style', `--dx: ${fx - MOVED_X}px; --dy: ${fy - working.y}px; --s: ${s}; transform-origin: ${MOVED_X}px ${working.y}px`);
+    ten.setAttribute('style', `--dx: ${fx - MOVED_X}px; --dy: ${fy - MOVED_Y}px; --s: ${s}; transform-origin: ${MOVED_X}px ${MOVED_Y}px`);
   }
   moved.appendChild(ten);
   group.appendChild(moved);

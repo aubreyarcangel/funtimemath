@@ -9,6 +9,7 @@
  * same element for element whatever the count, at the shown picture's size (its
  * viewBox depends only on the kind of picture: how many frames and rows).
  */
+import type { Arrangement } from './arrangement';
 import type { FrameLayout } from './layout';
 
 /** A full ten. The same everywhere. */
@@ -35,6 +36,8 @@ export interface RenderOptions {
    * that tells how many (no counter, no shine, no "more" outline).
    */
   readonly counters: 'shown' | 'hidden';
+  /** Where the pieces stand (arrangement.ts). Two ten frames stacked: one above the other. Default `wide`. */
+  readonly arrangement?: Arrangement;
 }
 
 function el<K extends keyof SVGElementTagNameMap>(
@@ -96,8 +99,11 @@ export function counter(doc: Document, group: Element, cell: string, cx: number,
 export function renderFrames(doc: Document, layout: FrameLayout, options: RenderOptions): SVGSVGElement {
   const rows = layout.frames[0]?.length ?? 1;
   const frameW = 5 * CELL;
-  const width = layout.frames.length * frameW + (layout.frames.length - 1) * GAP + 2 * PAD;
-  const height = rows * CELL + 2 * PAD;
+  const n = layout.frames.length;
+  // Stacked (phone upright), two ten frames stand one above the other, each the full width.
+  const stacked = (options.arrangement ?? 'wide') !== 'wide' && n > 1;
+  const width = stacked ? frameW + 2 * PAD : n * frameW + (n - 1) * GAP + 2 * PAD;
+  const height = stacked ? n * rows * CELL + (n - 1) * GAP + 2 * PAD : rows * CELL + 2 * PAD;
   const svg = el(doc, 'svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', class: 'frames' });
   svg.setAttribute('aria-hidden', 'true');
   const boxes = el(doc, 'g', { 'data-boxes': '' });
@@ -106,12 +112,13 @@ export function renderFrames(doc: Document, layout: FrameLayout, options: Render
   // the viewBox, come from the frames alone, so a hidden picture keeps the shown one's size and place.
   const group = el(doc, 'g', { 'data-counters': '', visibility: shown ? 'visible' : 'hidden' });
   layout.frames.forEach((frame, f) => {
-    const x0 = PAD + f * (frameW + GAP);
-    boxes.appendChild(board(doc, x0, PAD, frameW, rows * CELL));
+    const x0 = stacked ? PAD : PAD + f * (frameW + GAP);
+    const y0 = stacked ? PAD + f * (rows * CELL + GAP) : PAD;
+    boxes.appendChild(board(doc, x0, y0, frameW, rows * CELL));
     frame.forEach((row, r) => {
       row.forEach((cell, c) => {
         const x = x0 + c * CELL;
-        const y = PAD + r * CELL;
+        const y = y0 + r * CELL;
         boxes.appendChild(well(doc, x, y, CELL));
         if (cell === 'empty' || !shown) return;
         const cx = x + CELL / 2;

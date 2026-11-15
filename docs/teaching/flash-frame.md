@@ -61,6 +61,10 @@ Deliberate differences, **owner agreed, 2026-11-11**:
 - **"Were you right?" is not asked after the reveal** (R22, R127). After a wrong first try the model appears and the child fixes the answer; nothing asks them to say whether they were right.
 - **25 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
 
+Deliberate difference, **owner agreed, 2026-11-14** (issue #102, decisions 3 and 4, after trying the prototype on a phone):
+
+- **On a phone held upright, the pictures of two or more frames are drawn stacked** ([Interpretation 62](../app/62-wide-pictures-stacked-on-a-phone-held-upright.md)): two ten frames one above the other, the ten on top; ten frames to 100 in five rows of two frames, filled a column at a time, so the left column is the first 50 and a full column is fifty, as a full top row is on the iPad. The iPad, held either way, and a phone held sideways draw them as before: side by side, and two rows of five frames (whose note, Interpretation 50, says the arrangement is the same in both orientations; a phone held upright is the exception). A five frame or a ten frame is never rearranged. The reason is size: upright the screen is narrow, and stacked the counters are about twice as large (the figures are in the Interpretation). What the reference says (checked 2026-11-14; rules Q1, and issue #102's summary): his material is silent on how these pictures are arranged, or leans towards stacking: one grade 1 worksheet card stacks two ten frames (G1 `02tt11.pdf` p.4), and he says "take two from the bottom and move it up" (BW) and "move those four down here" (PD). No rule says how a picture or an answer key is arranged. So stacking breaks no rule of his; it differs from this game's own wide picture, which stays the iPad's.
+
 Differences not yet agreed (judgement, for the owner):
 
 - **The flash starts at 3 seconds** and steps down to 0.5 s; he gives nothing above 1 s (R118). Recorded in the engine.

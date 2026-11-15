@@ -15,6 +15,8 @@ import { click, mountApp, padButton, pageMarkup, planOf, questionStep, seeQuesti
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
 const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8');
+/** The phone layouts (app.md Interpretation 61): held to the same motion rules as the app's own stylesheet. */
+const phoneCss = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'phone.css'), 'utf8');
 
 describe('the character’s pose', () => {
   it('is calm for every part of a question; it cheers only on a right answer and in the play break', () => {
@@ -261,17 +263,19 @@ function rules(text: string): { selector: string; body: string; media: string }[
 }
 
 describe('the stylesheet keeps a question still', () => {
+  /** The app's stylesheet and the phone's, which adds one animation: Bond builder's part sliding up out of a stacked split. */
+  const sheet = `${css}\n${phoneCss}`;
   /** A selector that starts at a screen outside a session: `.hub …`, never `.hub-x` or `.session .hub`. */
   const OUTSIDE = /^\.(picker|hub|rest|grown-up)(?![\w-])/;
   /** In the happy mood (after a right answer, in the play break) only the character and the burst may move. */
   const HAPPY = /^\.screen\[data-mood="happy"\] \.(character|burst)(?![\w-])/;
   /** Pieces that exist only after a right answer or in the play break: whole class names. */
   const AFTER = /\.(celebrate|burst|play-break)(?![\w-])/;
-  const allowedMotion = (s: string) => OUTSIDE.test(s) || HAPPY.test(s) || AFTER.test(s) || s === '.split .moving' || s === '.make-ten .moving' || s === '.make-ten .moving > g' || s === '.picture.shift-ten .moving' || s === '.picture.shift-ten .moving > g' || s === '.take-across-ten .moving .piece' || s === '.take-across-ten .moving .shadow' || s === '.take-across-ten .moving' || s === '.make-ten-mover .picture .held';
+  const allowedMotion = (s: string) => OUTSIDE.test(s) || HAPPY.test(s) || AFTER.test(s) || s === '.split .moving' || s === '.picture.stacked .split .moving' || s === '.make-ten .moving' || s === '.make-ten .moving > g' || s === '.picture.shift-ten .moving' || s === '.picture.shift-ten .moving > g' || s === '.take-across-ten .moving .piece' || s === '.take-across-ten .moving .shadow' || s === '.take-across-ten .moving' || s === '.make-ten-mover .picture .held';
   const selectors = (r: { selector: string }) => r.selector.split(',').map((s) => s.trim());
 
   it('every animation is scoped to a place where motion is allowed', () => {
-    const animated = rules(css).filter((r) => /animation(-name)?\s*:/.test(r.body) && !/animation\s*:\s*none/.test(r.body));
+    const animated = rules(sheet).filter((r) => /animation(-name)?\s*:/.test(r.body) && !/animation\s*:\s*none/.test(r.body));
     expect(animated.length).toBeGreaterThan(0);
     expect(animated.flatMap(selectors).filter((s) => !allowedMotion(s))).toEqual([]);
   });
@@ -294,21 +298,21 @@ describe('the stylesheet keeps a question still', () => {
   });
 
   it('the play break shows the world at full strength, in stickers, and its sticker buttons (issue #19)', () => {
-    const body = (selector: string) => rules(css).filter((r) => selectors(r).includes(selector)).map((r) => r.body).join(';');
+    const body = (selector: string) => rules(sheet).filter((r) => selectors(r).includes(selector)).map((r) => r.body).join(';');
     // The scene is the world wherever it stands; only a question's screen washes it (the wash below never matches the play break).
     expect(body('.scene')).toMatch(/background:\s*linear-gradient\(180deg,\s*var\(--sky-top\)/);
-    for (const r of rules(css).filter((r) => /\.scene/.test(r.selector) && /\.session/.test(r.selector))) {
+    for (const r of rules(sheet).filter((r) => /\.scene/.test(r.selector) && /\.session/.test(r.selector))) {
       for (const s of selectors(r)) expect(s, s).toMatch(/^\.session:not\(\[data-scene="world"\]\) /);
     }
     // A floater is a white sticker disc: an ink outline and a hard ink drop.
     expect(body('.floater')).toMatch(/border:\s*\d+px solid var\(--sticker-ink\)/);
     expect(body('.floater')).toMatch(/box-shadow:\s*0 \d+px 0 var\(--sticker-ink\)/);
     // Nothing that moves all the time carries a filter.
-    for (const r of rules(css).filter((r) => /animation[^;]*infinite/.test(r.body))) expect(r.body, r.selector).not.toMatch(/(^|;)\s*filter\s*:/);
+    for (const r of rules(sheet).filter((r) => /animation[^;]*infinite/.test(r.body))) expect(r.body, r.selector).not.toMatch(/(^|;)\s*filter\s*:/);
   });
 
   it('nothing on a session screen eases between states (no transitions)', () => {
-    const bad = rules(css)
+    const bad = rules(sheet)
       .filter((r) => /transition\s*:/.test(r.body) && !/transition\s*:\s*none/.test(r.body))
       .flatMap(selectors)
       .filter((s) => !OUTSIDE.test(s));
@@ -320,7 +324,7 @@ describe('the stylesheet keeps a question still', () => {
   const movesOnPress = (selector: string, body: string) => /:active/.test(selector) && /transform|translate|scale|rotate|top\s*:|margin/.test(body) && PICTURE.test(selector);
 
   it('the maths picture is never moved by a press (only controls press down)', () => {
-    const bad = rules(css)
+    const bad = rules(sheet)
       .flatMap((r) => selectors(r).map((s) => [s, r.body] as const))
       .filter(([s, body]) => movesOnPress(s, body))
       .map(([s]) => s);
@@ -337,7 +341,7 @@ describe('the stylesheet keeps a question still', () => {
   it('reduced motion, from the device or the app, turns every animation off', () => {
     // These two rules, on every element, are what stop every move and the highlighted group's rise (`.held`)
     // with reduced motion; no rule of a picture's own is needed or relied on.
-    const off = rules(css).filter((r) => /animation\s*:\s*none\s*!important/.test(r.body));
+    const off = rules(sheet).filter((r) => /animation\s*:\s*none\s*!important/.test(r.body));
     expect(off.some((r) => r.media.includes('prefers-reduced-motion') && r.selector.includes('*'))).toBe(true);
     expect(off.some((r) => r.selector.includes('[data-motion="reduced"]') && r.selector.includes('*'))).toBe(true);
   });

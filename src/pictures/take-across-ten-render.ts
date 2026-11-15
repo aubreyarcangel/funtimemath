@@ -37,6 +37,7 @@
  *
  * The picture uses no ids, so any number of copies can share a page.
  */
+import { STACK_GAP, type Arrangement } from './arrangement';
 import { drawBond, drawStep, layoutBond, stepWidth, type PictureWork } from './bond';
 import { FRAME_LINE, ONES_COLOUR, RIM_WIDTH, TENS_COLOUR, board, counter, highlightTile, well } from './render';
 import { COVER_COLOUR } from './split';
@@ -104,7 +105,40 @@ export const TAKE_ACROSS_TEN_GEOMETRY = {
 
 const G = TAKE_ACROSS_TEN_GEOMETRY;
 type Region = TakeFrame | 'taken';
-const ORIGIN: Readonly<Record<Region, { x: number; y: number }>> = { first: G.first, second: G.second, taken: G.place };
+type Rect = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+
+/** Where a picture's pieces stand in one arrangement (arrangement.ts): its size, each region's top-left corner, and the work's room. */
+export interface TakeAcrossTenPlan {
+  readonly width: number;
+  readonly height: number;
+  readonly origins: Readonly<Record<Region, { readonly x: number; readonly y: number }>>;
+  readonly room: Rect;
+}
+
+/** The work's room when stacked: as tall as the work needs at the size it is drawn (two steps, a bond with labels). */
+const STACKED_ROOM_H = 150;
+/** Between the work's room and the place under it: less than between two frames, as nothing in the room moves. */
+const STACKED_ROOM_GAP = 16;
+
+/**
+ * The plan of the picture in an arrangement. `wide` is the iPad's picture (TAKE_ACROSS_TEN_GEOMETRY). `stacked`
+ * (and `rows`, which this picture draws as `stacked`) is one column, one ten frame wide: the work's room on top,
+ * the taken counters' place under it, the first frame (the ten) under the place, and the second frame (the ones)
+ * under the first. A group leaving the ten still goes straight up; the ones' group goes straight up too, over
+ * the covered ten, where wide it goes up and to the left.
+ */
+export function takeAcrossTenPlan(arrangement: Arrangement = 'wide'): TakeAcrossTenPlan {
+  if (arrangement === 'wide') return { width: G.width, height: G.height, origins: { first: G.first, second: G.second, taken: G.place }, room: WORK_ROOM };
+  const placeY = PAD + STACKED_ROOM_H + STACKED_ROOM_GAP;
+  const firstY = placeY + FRAME_H + STACK_GAP;
+  const secondY = firstY + FRAME_H + STACK_GAP;
+  return {
+    width: PAD + FRAME_W + PAD,
+    height: secondY + FRAME_H + PAD,
+    origins: { taken: { x: PAD, y: placeY }, first: { x: PAD, y: firstY }, second: { x: PAD, y: secondY } },
+    room: { x: PAD, y: PAD, width: FRAME_W, height: STACKED_ROOM_H },
+  };
+}
 
 function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
   const node = doc.createElementNS(SVG_NS, tag);
@@ -112,18 +146,18 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
   return node;
 }
 
-const centre = (region: Region, b: Box) => ({ cx: ORIGIN[region].x + b.col * CELL + CELL / 2, cy: ORIGIN[region].y + b.row * CELL + CELL / 2 });
+const centre = (p: TakeAcrossTenPlan, region: Region, b: Box) => ({ cx: p.origins[region].x + b.col * CELL + CELL / 2, cy: p.origins[region].y + b.row * CELL + CELL / 2 });
 const colourOf = (cell: string) => (cell === 'ten' ? TENS_COLOUR : ONES_COLOUR);
 const key = (b: Box) => b.row * ROW + b.col;
 const rowsOf = (s: TakeScene, region: Region): FrameRows => (region === 'first' ? s.first : region === 'second' ? s.second : s.taken);
 
 /** The counters of one region, fives first, in their own colours, leaving out the boxes in `skip`. */
-function counters(doc: Document, region: Region, rows: FrameRows, skip: ReadonlySet<number>): SVGGElement {
+function counters(doc: Document, p: TakeAcrossTenPlan, region: Region, rows: FrameRows, skip: ReadonlySet<number>): SVGGElement {
   const g = el(doc, 'g', { 'data-group': region });
   rows.forEach((row, r) =>
     row.forEach((cell, c) => {
       if ((cell !== 'one' && cell !== 'ten') || skip.has(r * ROW + c)) return;
-      const { cx, cy } = centre(region, { row: r, col: c });
+      const { cx, cy } = centre(p, region, { row: r, col: c });
       counter(doc, g, cell, cx, cy, G.radius, colourOf(cell));
     }),
   );
@@ -143,9 +177,9 @@ const REVEALED_OPACITY = 0.5;
  * shape, so where its pieces join it is no darker), so the part it hid is told
  * from the rest by more than where it sits. No new colour, nothing moves.
  */
-function coverOf(doc: Document, cover: Cover, revealed = false): SVGGElement {
+function coverOf(doc: Document, p: TakeAcrossTenPlan, cover: Cover, revealed = false): SVGGElement {
   const g = revealed ? el(doc, 'g', { 'data-revealed': cover.frame, opacity: REVEALED_OPACITY }) : el(doc, 'g', { 'data-cover': cover.frame });
-  const { x, y } = ORIGIN[cover.frame];
+  const { x, y } = p.origins[cover.frame];
   const OUT = 6;
   const R = 26;
   if (cover.boxes.length === ROW * ROWS) {
@@ -171,16 +205,16 @@ function coverOf(doc: Document, cover: Cover, revealed = false): SVGGElement {
 }
 
 /** The boards, wells and the dashed place: the same in every state. */
-function frames(doc: Document, svg: SVGSVGElement): void {
+function frames(doc: Document, p: TakeAcrossTenPlan, svg: SVGSVGElement): void {
   for (const f of ['first', 'second'] as const) {
-    const { x, y } = ORIGIN[f];
+    const { x, y } = p.origins[f];
     const frame = el(doc, 'g', { 'data-frame': f });
     frame.appendChild(board(doc, x, y, FRAME_W, FRAME_H));
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < ROW; c++) frame.appendChild(well(doc, x + c * CELL, y + r * CELL, CELL));
     svg.appendChild(frame);
   }
   svg.appendChild(
-    el(doc, 'rect', { 'data-place': '', x: G.place.x, y: G.place.y, width: FRAME_W, height: FRAME_H, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 22 }),
+    el(doc, 'rect', { 'data-place': '', x: p.origins.taken.x, y: p.origins.taken.y, width: FRAME_W, height: FRAME_H, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 22 }),
   );
 }
 
@@ -188,14 +222,14 @@ function frames(doc: Document, svg: SVGSVGElement): void {
  * A scene's counters (none under its covers when they are on, none in `away` of the place), then its covers.
  * `revealed`: the covers have lifted; where each was is marked under the counters.
  */
-function scene(doc: Document, svg: SVGSVGElement, s: TakeScene, coversOn: boolean, away: readonly Box[] = [], revealed = false): void {
-  if (revealed) for (const c of s.covers) svg.appendChild(coverOf(doc, c, true));
+function scene(doc: Document, p: TakeAcrossTenPlan, svg: SVGSVGElement, s: TakeScene, coversOn: boolean, away: readonly Box[] = [], revealed = false): void {
+  if (revealed) for (const c of s.covers) svg.appendChild(coverOf(doc, p, c, true));
   for (const region of ['first', 'second', 'taken'] as const) {
     const skip = new Set<number>(coversOn ? s.covers.filter((c) => c.frame === region).flatMap((c) => c.boxes.map(key)) : []);
     if (region === 'taken') for (const b of away) skip.add(key(b));
-    svg.appendChild(counters(doc, region, rowsOf(s, region), skip));
+    svg.appendChild(counters(doc, p, region, rowsOf(s, region), skip));
   }
-  if (coversOn) for (const c of s.covers) svg.appendChild(coverOf(doc, c));
+  if (coversOn) for (const c of s.covers) svg.appendChild(coverOf(doc, p, c));
 }
 
 /**
@@ -203,13 +237,13 @@ function scene(doc: Document, svg: SVGSVGElement, s: TakeScene, coversOn: boolea
  * colour the layout gives it there, with its offset back to its frame box. All
  * the shadows first, then all the counters, so no shadow falls on the group.
  */
-function movingGroup(doc: Document, from: TakeFrame, moves: readonly Move[], after: TakeScene, ms: number): SVGGElement {
+function movingGroup(doc: Document, p: TakeAcrossTenPlan, from: TakeFrame, moves: readonly Move[], after: TakeScene, ms: number): SVGGElement {
   const group = el(doc, 'g', { 'data-group': 'group', 'data-from': from, class: 'moving', style: `--move-ms: ${ms}ms; --lift: ${LIFT}px` });
   const shadows = el(doc, 'g', { 'data-shadows': '' });
   const pieces = el(doc, 'g', { 'data-pieces': '' });
   for (const m of moves) {
-    const to = centre('taken', m.to);
-    const start = centre(from, m.from);
+    const to = centre(p, 'taken', m.to);
+    const start = centre(p, from, m.from);
     const offset = `--dx: ${start.cx - to.cx}px; --dy: ${start.cy - to.cy}px`;
     // The shadow stays on the ground under the lifted counter: two soft discs, seen only while it moves.
     const shadow = el(doc, 'g', { class: 'shadow', style: offset, opacity: 0 });
@@ -231,10 +265,10 @@ function movingGroup(doc: Document, from: TakeFrame, moves: readonly Move[], aft
  * The group before it moves: each counter where it stands, on a gold tile, drawn in front of the covers
  * exactly where the move will start it (only boxes the group leaves, never one that stays covered).
  */
-function heldGroup(doc: Document, from: TakeFrame, moves: readonly Move[], after: TakeScene, ms: number): SVGGElement {
+function heldGroup(doc: Document, p: TakeAcrossTenPlan, from: TakeFrame, moves: readonly Move[], after: TakeScene, ms: number): SVGGElement {
   const group = el(doc, 'g', { 'data-group': 'group', 'data-from': from, class: 'held', style: `--move-ms: ${ms}ms; --lift: ${LIFT}px` });
   for (const m of moves) {
-    const start = centre(from, m.from);
+    const start = centre(p, from, m.from);
     const cell = after.taken[m.to.row]![m.to.col]!;
     group.appendChild(highlightTile(doc, start.cx, start.cy, CELL));
     counter(doc, group, cell, start.cx, start.cy, G.radius, colourOf(cell));
@@ -252,53 +286,55 @@ const STEP_FONT = 40;
  * under the other, in order (R57, R58). Nothing in it moves; it never covers a
  * counter or a frame (tested).
  */
-function drawWork(doc: Document, svg: SVGSVGElement, work: PictureWork): void {
+function drawWork(doc: Document, svg: SVGSVGElement, work: PictureWork, room: Rect): void {
   const g = el(doc, 'g', { 'data-work': '' });
   const geo = layoutBond(work.bond.labels);
-  const scale = Math.min(WORK_ROOM.height / geo.height, 0.9);
+  const scale = Math.min(room.height / geo.height, 0.9);
   const stepsW = work.steps.length === 0 ? 0 : Math.max(...work.steps.map((st) => stepWidth(st))) * STEP_FONT;
   const gap = stepsW > 0 ? 16 : 0;
   const totalW = geo.width * scale + gap + stepsW;
-  const x0 = WORK_ROOM.x + (WORK_ROOM.width - totalW) / 2;
-  drawBond(doc, g, work.bond, x0, WORK_ROOM.y + (WORK_ROOM.height - geo.height * scale) / 2, scale);
-  const rowH = WORK_ROOM.height / Math.max(1, work.steps.length);
-  work.steps.forEach((st, i) => drawStep(doc, g, st, x0 + geo.width * scale + gap, WORK_ROOM.y + rowH * i + rowH / 2 + STEP_FONT * 0.36, STEP_FONT));
+  const x0 = room.x + (room.width - totalW) / 2;
+  drawBond(doc, g, work.bond, x0, room.y + (room.height - geo.height * scale) / 2, scale);
+  const rowH = room.height / Math.max(1, work.steps.length);
+  work.steps.forEach((st, i) => drawStep(doc, g, st, x0 + geo.width * scale + gap, room.y + rowH * i + rowH / 2 + STEP_FONT * 0.36, STEP_FONT));
   svg.appendChild(g);
 }
 
-export function renderTakeAcrossTen(doc: Document, layout: TakeAcrossTenLayout, state: TakeAcrossTenState): SVGSVGElement {
-  const svg = draw(doc, layout, state);
-  if ((state.kind === 'covered' || state.kind === 'uncovered' || state.kind === 'empty') && state.work) drawWork(doc, svg, state.work);
+/** `arrangement`: where the pieces stand (takeAcrossTenPlan). Default `wide`. */
+export function renderTakeAcrossTen(doc: Document, layout: TakeAcrossTenLayout, state: TakeAcrossTenState, arrangement: Arrangement = 'wide'): SVGSVGElement {
+  const p = takeAcrossTenPlan(arrangement);
+  const svg = draw(doc, p, layout, state);
+  if ((state.kind === 'covered' || state.kind === 'uncovered' || state.kind === 'empty') && state.work) drawWork(doc, svg, state.work, p.room);
   return svg;
 }
 
-function draw(doc: Document, layout: TakeAcrossTenLayout, state: TakeAcrossTenState): SVGSVGElement {
-  const svg = el(doc, 'svg', { viewBox: `0 0 ${G.width} ${G.height}`, role: 'img', class: 'take-across-ten' });
+function draw(doc: Document, p: TakeAcrossTenPlan, layout: TakeAcrossTenLayout, state: TakeAcrossTenState): SVGSVGElement {
+  const svg = el(doc, 'svg', { viewBox: `0 0 ${p.width} ${p.height}`, role: 'img', class: 'take-across-ten' });
   svg.setAttribute('aria-hidden', 'true');
-  frames(doc, svg);
+  frames(doc, p, svg);
   switch (state.kind) {
     case 'empty':
       return svg;
     case 'before':
-      scene(doc, svg, layout.before, false);
+      scene(doc, p, svg, layout.before, false);
       return svg;
     case 'covered':
-      scene(doc, svg, layout.asked, true);
+      scene(doc, p, svg, layout.asked, true);
       return svg;
     case 'uncovered':
-      scene(doc, svg, layout.asked, false, [], true);
+      scene(doc, p, svg, layout.asked, false, [], true);
       return svg;
     case 'highlighted':
     case 'moving': {
       const g = Number.isInteger(state.group) ? layout.groups[state.group] : undefined;
       if (!g) throw new RangeError(`${layout.total} − ${layout.take} by ${layout.method} has no group ${state.group}`);
       if (state.kind === 'moving' && state.ms === null) {
-        scene(doc, svg, g.after, true);
+        scene(doc, p, svg, g.after, true);
         return svg;
       }
       // Everything else is already where this move leaves it; only the group is apart, in front of all of it.
-      scene(doc, svg, g.after, true, g.moves.map((m) => m.to));
-      svg.appendChild(state.kind === 'highlighted' ? heldGroup(doc, g.from, g.moves, g.after, state.ms) : movingGroup(doc, g.from, g.moves, g.after, state.ms!));
+      scene(doc, p, svg, g.after, true, g.moves.map((m) => m.to));
+      svg.appendChild(state.kind === 'highlighted' ? heldGroup(doc, p, g.from, g.moves, g.after, state.ms) : movingGroup(doc, p, g.from, g.moves, g.after, state.ms!));
       return svg;
     }
   }

@@ -8,24 +8,37 @@
  * nothing picked; the app listens to it (attachTensOnesPad) and starts it
  * afresh for a fix and for the next question.
  */
-import { renderFiveAndFive, renderMakeTen, renderShiftBond, renderShiftTen, renderTakeAcrossTen, renderTakeWithin100, renderTensAndOnes } from '../../pictures';
+import { renderFiveAndFive, renderMakeTen, renderShiftBond, renderShiftTen, renderTakeAcrossTen, renderTakeWithin100, renderTensAndOnes, type Arrangement } from '../../pictures';
 import { h } from '../../ui/dom';
+import { arrangementFor, panelAttrs, type ArrangedPicture } from '../shared/arrangement';
 import { NO_PICK } from '../shared/tens-ones-pad';
 import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
 import { renderCelebration, renderPad, renderToken, renderWork, type Decor } from '../shared/view';
 import { TENS_ONES, type Picture, type Presentation } from './present';
 
-function svgOf(doc: Document, p: Picture): SVGSVGElement {
-  if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state);
-  if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state);
-  if (p.kind === 'shift-ten') return renderShiftTen(doc, p.layout, { counters: p.counters, state: p.state });
-  if (p.kind === 'take-within-100') return renderTakeWithin100(doc, p.layout, p.state);
-  if (p.kind === 'five-and-five') return renderFiveAndFive(doc, p.layout, p.state);
-  return renderTensAndOnes(doc, p.layout, { counters: p.counters });
+function svgOf(doc: Document, p: Picture, arrangement: Arrangement): SVGSVGElement {
+  if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state, arrangement);
+  if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state, arrangement);
+  if (p.kind === 'shift-ten') return renderShiftTen(doc, p.layout, { counters: p.counters, state: p.state, arrangement });
+  if (p.kind === 'take-within-100') return renderTakeWithin100(doc, p.layout, p.state, arrangement);
+  if (p.kind === 'five-and-five') return renderFiveAndFive(doc, p.layout, p.state, arrangement);
+  return renderTensAndOnes(doc, p.layout, { counters: p.counters, arrangement });
+}
+
+/** Which of the pictures the arrangement is chosen for (src/games/shared/arrangement.ts): within 100, a second place or not. */
+function arrangedAs(p: Picture): ArrangedPicture {
+  if (p.kind === 'shift-ten' || p.kind === 'take-within-100' || (p.kind === 'make-ten' && p.layout.tens > 0)) return 'within-100-placed';
+  return p.kind;
+}
+
+function panel(doc: Document, p: Picture, cls: string): HTMLElement {
+  const arrangement = arrangementFor(doc, arrangedAs(p));
+  const svg = svgOf(doc, p, arrangement);
+  return h(doc, 'div', panelAttrs(cls, svg, arrangement), svg);
 }
 
 function picture(doc: Document, p: Picture): HTMLElement {
-  const drawn = h(doc, 'div', { class: `picture ${p.kind}` }, svgOf(doc, p));
+  const drawn = panel(doc, p, `picture ${p.kind}`);
   // Subtracting: the whole is tapped to start, as in Bond builder; one big target, the picture itself.
   return (p.kind === 'take-across-ten' || p.kind === 'take-within-100') && p.tap
     ? h(doc, 'button', { class: 'split-tap', type: 'button', 'data-present': '', 'aria-label': 'Start' }, drawn)
@@ -34,7 +47,9 @@ function picture(doc: Document, p: Picture): HTMLElement {
 
 /** The model's place, kept hidden and empty while the model is not shown. */
 function place(doc: Document, p: Picture): HTMLElement {
-  return h(doc, 'div', { class: `picture ${p.kind} room`, 'aria-hidden': 'true' }, svgOf(doc, p));
+  const drawn = panel(doc, p, `picture ${p.kind} room`);
+  drawn.setAttribute('aria-hidden', 'true');
+  return drawn;
 }
 
 /**
@@ -88,7 +103,8 @@ export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor)
     h(
       doc,
       'div',
-      { class: cls },
+      // The stage it is at, which a phone layout reads to give the picture its room (src/app/phone.css).
+      p.stage ? { class: cls, 'data-stage': p.stage } : { class: cls },
       p.picture ? picture(doc, p.picture) : p.modelPlace ? place(doc, p.modelPlace) : null,
       p.numerals || p.shiftBond || p.work || p.workPlace ? written(doc, p) : null,
       p.celebration ? renderCelebration(doc, p.celebration, decor) : null,

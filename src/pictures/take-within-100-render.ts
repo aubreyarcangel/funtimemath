@@ -21,13 +21,14 @@
  * (tested). A hidden picture (`empty`) is the working frame and the place
  * alone, the same markup for every fact. The picture uses no ids.
  */
+import type { Arrangement } from './arrangement';
 import type { Move } from './make-ten';
-import { MAKE_TEN_GEOMETRY } from './make-ten-render';
-import { FRAME_LINE, ONES_COLOUR, SMALL_TEN_TILE, board, counter, highlightBoard, highlightTile, well } from './render';
+import { MAKE_TEN_GEOMETRY, makeTenPlan, type MakeTenPlan } from './make-ten-render';
+import { FRAME_LINE, ONES_COLOUR, board, counter, highlightBoard, highlightTile, well } from './render';
 import { COVER_COLOUR } from './split';
 import type { TakeWithin100Layout, TakeWithin100Scene } from './take-within-100';
 import type { FrameRows } from './tens-and-ones';
-import { TENS_AND_ONES_GEOMETRY, smallTenX, smallTensRow } from './tens-and-ones-render';
+import { smallTensRow } from './tens-and-ones-render';
 
 /** What the picture shows. Only these states can be drawn. */
 export type TakeWithin100State =
@@ -68,7 +69,6 @@ export const TAKE_WITHIN_100_GEOMETRY = {
   /** The top of the row of small tens. */
   row: TOP,
 } as const;
-const G = TAKE_WITHIN_100_GEOMETRY;
 
 function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
   const node = doc.createElementNS(SVG_NS, tag);
@@ -77,17 +77,19 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
 }
 
 type Region = 'working' | 'taken';
-const ORIGIN: Readonly<Record<Region, { x: number; y: number }>> = { working: G.working, taken: G.place };
-const centre = (region: Region, row: number, col: number) => ({ cx: ORIGIN[region].x + col * CELL + CELL / 2, cy: ORIGIN[region].y + row * CELL + CELL / 2 });
+/** Where the pieces stand: 87 + 7's plan in the arrangement asked (make-ten-render.ts), its frame the working frame. */
+type Plan = MakeTenPlan;
+const origin = (p: Plan, region: Region) => (region === 'working' ? p.frame : p.place);
+const centre = (p: Plan, region: Region, row: number, col: number) => ({ cx: origin(p, region).x + col * CELL + CELL / 2, cy: origin(p, region).y + row * CELL + CELL / 2 });
 const key = (b: { row: number; col: number }) => b.row * ROW + b.col;
 
 /** One region's counters, fives first, all ones (small tens are drawn apart), leaving out the boxes in `skip`. */
-function counters(doc: Document, region: Region, rows: FrameRows, skip: ReadonlySet<number> = new Set()): SVGGElement {
+function counters(doc: Document, p: Plan, region: Region, rows: FrameRows, skip: ReadonlySet<number> = new Set()): SVGGElement {
   const g = el(doc, 'g', { 'data-group': region });
   rows.forEach((row, r) =>
     row.forEach((c, col) => {
       if ((c !== 'one' && c !== 'ten') || skip.has(r * ROW + col)) return;
-      const { cx, cy } = centre(region, r, col);
+      const { cx, cy } = centre(p, region, r, col);
       counter(doc, g, 'one', cx, cy, radius, ONES_COLOUR);
     }),
   );
@@ -95,43 +97,43 @@ function counters(doc: Document, region: Region, rows: FrameRows, skip: Readonly
 }
 
 /** The cover over the whole working frame, a little larger than its board; `revealed`, its see-through mark once lifted. */
-function cover(doc: Document, revealed: boolean): SVGGElement {
+function cover(doc: Document, p: Plan, revealed: boolean): SVGGElement {
   const g = revealed ? el(doc, 'g', { 'data-revealed': 'working', opacity: 0.5 }) : el(doc, 'g', { 'data-cover': 'working' });
   const OUT = 6;
-  g.appendChild(el(doc, 'rect', { x: G.working.x - OUT, y: G.working.y - OUT, width: FRAME_W + 2 * OUT, height: FRAME_H + 2 * OUT, rx: 26, fill: COVER_COLOUR }));
+  g.appendChild(el(doc, 'rect', { x: p.frame.x - OUT, y: p.frame.y - OUT, width: FRAME_W + 2 * OUT, height: FRAME_H + 2 * OUT, rx: 26, fill: COVER_COLOUR }));
   return g;
 }
 
 /** The working frame's board and wells, and the dashed place: the same in every state. */
-function frames(doc: Document, svg: SVGSVGElement): void {
+function frames(doc: Document, p: Plan, svg: SVGSVGElement): void {
   const frame = el(doc, 'g', { 'data-frame': '' });
-  frame.appendChild(board(doc, G.working.x, G.working.y, FRAME_W, FRAME_H));
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < ROW; c++) frame.appendChild(well(doc, G.working.x + c * CELL, G.working.y + r * CELL, CELL));
+  frame.appendChild(board(doc, p.frame.x, p.frame.y, FRAME_W, FRAME_H));
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < ROW; c++) frame.appendChild(well(doc, p.frame.x + c * CELL, p.frame.y + r * CELL, CELL));
   svg.appendChild(frame);
-  svg.appendChild(el(doc, 'rect', { 'data-place': '', x: G.place.x, y: G.place.y, width: FRAME_W, height: FRAME_H, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 22 }));
+  svg.appendChild(el(doc, 'rect', { 'data-place': '', x: p.place.x, y: p.place.y, width: FRAME_W, height: FRAME_H, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 22 }));
 }
 
 /**
  * A scene: the small tens, the revealed mark (cover lifted), the working frame's counters unless covered, the
  * taken counters (less `away`, still on their way), then the cover. `withoutWorking`: the ten is still coming down.
  */
-function scene(doc: Document, svg: SVGSVGElement, s: TakeWithin100Scene, opts: { revealed?: boolean; away?: readonly Move[]; withoutWorking?: boolean; covered?: boolean } = {}): void {
+function scene(doc: Document, p: Plan, svg: SVGSVGElement, s: TakeWithin100Scene, opts: { revealed?: boolean; away?: readonly Move[]; withoutWorking?: boolean; covered?: boolean } = {}): void {
   const tens = el(doc, 'g', { 'data-group': 'tens' });
-  for (const t of smallTensRow(doc, s.tens, G.working.x, G.row)) tens.appendChild(t);
+  for (const t of smallTensRow(doc, s.tens, p.tens.x, p.tens.y, p.tens.block)) tens.appendChild(t);
   svg.appendChild(tens);
   const covered = opts.covered ?? s.covered;
-  if (opts.revealed) svg.appendChild(cover(doc, true));
-  svg.appendChild(covered || opts.withoutWorking ? el(doc, 'g', { 'data-group': 'working' }) : counters(doc, 'working', s.working));
-  svg.appendChild(counters(doc, 'taken', s.taken, new Set((opts.away ?? []).map((m) => key(m.to)))));
-  if (covered) svg.appendChild(cover(doc, false));
+  if (opts.revealed) svg.appendChild(cover(doc, p, true));
+  svg.appendChild(covered || opts.withoutWorking ? el(doc, 'g', { 'data-group': 'working' }) : counters(doc, p, 'working', s.working));
+  svg.appendChild(counters(doc, p, 'taken', s.taken, new Set((opts.away ?? []).map((m) => key(m.to)))));
+  if (covered) svg.appendChild(cover(doc, p, false));
 }
 
 /** Counters on their way from the working frame to the place, each drawn where it lands with its offset back. */
-function slideGroup(doc: Document, moves: readonly Move[], ms: number): SVGGElement {
+function slideGroup(doc: Document, p: Plan, moves: readonly Move[], ms: number): SVGGElement {
   const group = el(doc, 'g', { 'data-group': 'group', class: 'moving', style: `--move-ms: ${ms}ms; --lift: ${lift}px` });
   for (const m of moves) {
-    const to = centre('taken', m.to.row, m.to.col);
-    const from = centre('working', m.from.row, m.from.col);
+    const to = centre(p, 'taken', m.to.row, m.to.col);
+    const from = centre(p, 'working', m.from.row, m.from.col);
     const one = el(doc, 'g', { style: `--dx: ${from.cx - to.cx}px; --dy: ${from.cy - to.cy}px` });
     // The gold tile travels with its counter, under it.
     one.appendChild(highlightTile(doc, to.cx, to.cy, CELL));
@@ -142,20 +144,22 @@ function slideGroup(doc: Document, moves: readonly Move[], ms: number): SVGGElem
 }
 
 /** The last small ten coming down onto the working frame as ten ones: one piece, drawn where it lands, starting small where it stood. */
-function tenGroup(doc: Document, index: number, ms: number): SVGGElement {
+function tenGroup(doc: Document, p: Plan, index: number, ms: number): SVGGElement {
   const group = el(doc, 'g', { 'data-group': 'group', class: 'moving', style: `--move-ms: ${ms}ms; --lift: ${lift}px` });
-  const s = TENS_AND_ONES_GEOMETRY.smallScale;
-  // From the working frame's top-left corner to the small ten's: the row starts at the working frame's left edge.
-  const dx = smallTenX(index);
-  const dy = G.row - G.working.y;
-  const piece = el(doc, 'g', { 'data-ten': '', style: `--dx: ${dx}px; --dy: ${dy}px; --s: ${s}; transform-origin: ${G.working.x}px ${G.working.y}px` });
+  const { block } = p.tens;
+  const s = block.scale;
+  // From the working frame's top-left corner to the small ten's.
+  const at = block.at(index);
+  const dx = p.tens.x + at.x - p.frame.x;
+  const dy = p.tens.y + at.y - p.frame.y;
+  const piece = el(doc, 'g', { 'data-ten': '', style: `--dx: ${dx}px; --dy: ${dy}px; --s: ${s}; transform-origin: ${p.frame.x}px ${p.frame.y}px` });
   // Its gold tile, under it, grows with it: as wide around the small ten when it starts as the held one's.
-  piece.appendChild(highlightBoard(doc, G.working.x, G.working.y, FRAME_W, FRAME_H, SMALL_TEN_TILE.pad / s, SMALL_TEN_TILE.edge / s));
-  piece.appendChild(board(doc, G.working.x, G.working.y, FRAME_W, FRAME_H));
+  piece.appendChild(highlightBoard(doc, p.frame.x, p.frame.y, FRAME_W, FRAME_H, block.tile.pad / s, block.tile.edge / s));
+  piece.appendChild(board(doc, p.frame.x, p.frame.y, FRAME_W, FRAME_H));
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < ROW; c++) {
-      piece.appendChild(well(doc, G.working.x + c * CELL, G.working.y + r * CELL, CELL));
-      const { cx, cy } = centre('working', r, c);
+      piece.appendChild(well(doc, p.frame.x + c * CELL, p.frame.y + r * CELL, CELL));
+      const { cx, cy } = centre(p, 'working', r, c);
       counter(doc, piece, 'one', cx, cy, radius, ONES_COLOUR);
     }
   }
@@ -164,37 +168,41 @@ function tenGroup(doc: Document, index: number, ms: number): SVGGElement {
 }
 
 /** The group before it moves: its counters where they stand on gold tiles, or the small ten in the row on one. */
-function heldGroup(doc: Document, g: TakeWithin100Layout['groups'][number], ms: number): SVGGElement {
+function heldGroup(doc: Document, p: Plan, g: TakeWithin100Layout['groups'][number], ms: number): SVGGElement {
   const group = el(doc, 'g', { 'data-group': 'group', class: 'held', style: `--move-ms: ${ms}ms; --lift: ${lift}px` });
   if (g.kind === 'ten') {
-    const s = TENS_AND_ONES_GEOMETRY.smallScale;
-    group.appendChild(highlightBoard(doc, G.working.x + smallTenX(g.index), G.row, FRAME_W * s, FRAME_H * s, SMALL_TEN_TILE.pad, SMALL_TEN_TILE.edge));
-    group.appendChild(smallTensRow(doc, g.index + 1, G.working.x, G.row)[g.index]!);
+    const { block } = p.tens;
+    const s = block.scale;
+    const at = block.at(g.index);
+    group.appendChild(highlightBoard(doc, p.tens.x + at.x, p.tens.y + at.y, FRAME_W * s, FRAME_H * s, block.tile.pad, block.tile.edge));
+    group.appendChild(smallTensRow(doc, g.index + 1, p.tens.x, p.tens.y, block)[g.index]!);
     return group;
   }
   for (const m of g.moves) {
-    const from = centre('working', m.from.row, m.from.col);
+    const from = centre(p, 'working', m.from.row, m.from.col);
     group.appendChild(highlightTile(doc, from.cx, from.cy, CELL));
     counter(doc, group, 'one', from.cx, from.cy, radius, ONES_COLOUR);
   }
   return group;
 }
 
-export function renderTakeWithin100(doc: Document, layout: TakeWithin100Layout, state: TakeWithin100State): SVGSVGElement {
-  const svg = el(doc, 'svg', { viewBox: `0 0 ${G.width} ${G.height}`, role: 'img', class: 'make-ten take-within-100' });
+/** `arrangement` (arrangement.ts): as 87 + 7's (make-ten-render.ts, `makeTenPlan`). Default `wide`. */
+export function renderTakeWithin100(doc: Document, layout: TakeWithin100Layout, state: TakeWithin100State, arrangement: Arrangement = 'wide'): SVGSVGElement {
+  const p = makeTenPlan('second', true, arrangement);
+  const svg = el(doc, 'svg', { viewBox: `0 0 ${p.width} ${p.height}`, role: 'img', class: 'make-ten take-within-100' });
   svg.setAttribute('aria-hidden', 'true');
-  frames(doc, svg);
+  frames(doc, p, svg);
   switch (state.kind) {
     case 'empty':
       return svg;
     case 'before':
-      scene(doc, svg, layout.before);
+      scene(doc, p, svg, layout.before);
       return svg;
     case 'covered':
-      scene(doc, svg, layout.asked);
+      scene(doc, p, svg, layout.asked);
       return svg;
     case 'uncovered':
-      scene(doc, svg, layout.asked, { revealed: true, covered: false });
+      scene(doc, p, svg, layout.asked, { revealed: true, covered: false });
       return svg;
     case 'highlighted':
     case 'moving': {
@@ -202,21 +210,21 @@ export function renderTakeWithin100(doc: Document, layout: TakeWithin100Layout, 
       if (!g) throw new RangeError(`${layout.a} − ${layout.b} has no group ${state.group}`);
       if (state.kind === 'highlighted') {
         // As the move starts: the ten coming down has left the row; slid counters have left their boxes.
-        if (g.kind === 'ten') scene(doc, svg, g.after, { withoutWorking: true });
-        else scene(doc, svg, g.after, { away: g.moves });
-        svg.appendChild(heldGroup(doc, g, state.ms));
+        if (g.kind === 'ten') scene(doc, p, svg, g.after, { withoutWorking: true });
+        else scene(doc, p, svg, g.after, { away: g.moves });
+        svg.appendChild(heldGroup(doc, p, g, state.ms));
         return svg;
       }
       if (state.ms === null) {
-        scene(doc, svg, g.after);
+        scene(doc, p, svg, g.after);
         return svg;
       }
       if (g.kind === 'ten') {
-        scene(doc, svg, g.after, { withoutWorking: true });
-        svg.appendChild(tenGroup(doc, g.index, state.ms));
+        scene(doc, p, svg, g.after, { withoutWorking: true });
+        svg.appendChild(tenGroup(doc, p, g.index, state.ms));
       } else {
-        scene(doc, svg, g.after, { away: g.moves });
-        svg.appendChild(slideGroup(doc, g.moves, state.ms));
+        scene(doc, p, svg, g.after, { away: g.moves });
+        svg.appendChild(slideGroup(doc, p, g.moves, state.ms));
       }
       return svg;
     }

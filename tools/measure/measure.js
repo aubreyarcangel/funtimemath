@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Measures the real app in Chromium at the four iPad sizes, through the states
- * of one fixed question per skill, and reports boxes and problems; with --base,
+ * Measures the real app in Chromium at the four iPad sizes (or the four phone
+ * sizes), at one stage or more, through the states of one fixed question per
+ * skill, and reports boxes and problems; with --base,
  * compares another git ref against the working tree. See docs/agents/measuring.md
  * and `npm run measure -- --help`.
  *
@@ -19,6 +20,7 @@ import {
   USAGE,
   checkShotsDir,
   classifyProblems,
+  counterSizes,
   derived,
   diffRuns,
   fmtBox,
@@ -26,9 +28,12 @@ import {
   jobId,
   parseArgs,
   planJobs,
+  screenOrder,
   screenProblems,
   selectorsFor,
   sheetRows,
+  skippedLine,
+  skippedStages,
   sizeKey,
   stateName,
   textTable,
@@ -97,7 +102,7 @@ async function serve(root, cleanups) {
   return { url: `http://127.0.0.1:${port}` };
 }
 
-/** Runs in the page: the boxes, keys and counter of the screen as it is now. Self-contained (it is serialised). */
+/** Runs in the page: the boxes, keys and counters of the screen as it is now. Self-contained (it is serialised). */
 function measurePage(sel) {
   const r2 = (n) => Math.round(n * 100) / 100;
   const first = (s) => {
@@ -142,18 +147,12 @@ function measurePage(sel) {
     const b = box(c);
     if (b) controls.push({ name: c.getAttribute('aria-label') || c.className.split(' ')[0] || c.tagName.toLowerCase(), ...b });
   }
-  let counter = null;
-  for (const c of document.querySelectorAll(sel.counter)) {
-    const r = c.getBoundingClientRect();
-    if (r.width > 0) {
-      counter = r2(r.width);
-      break;
-    }
-  }
-  return { viewport: { w: innerWidth, h: innerHeight }, boxes, keys, controls, counter };
+  // Every counter drawn, in order (counterSizes in lib.js picks from them).
+  const cells = [...document.querySelectorAll(sel.counter)].map((c) => ({ width: r2(c.getBoundingClientRect().width), smallTen: Boolean(sel.smallTen && c.closest(sel.smallTen)) }));
+  return { viewport: { w: innerWidth, h: innerHeight }, boxes, keys, controls, cells };
 }
 
-const shotName = (j, state) => `${j.skill}/${j.scenario.name}-${sizeKey(j.size)}-i${j.inset}-${j.world}-${state}.png`;
+const shotName = (j, state) => `${j.skill}/${j.question}-${sizeKey(j.size)}-i${j.inset}-${j.world}-${state}.png`;
 
 /** Opens one page and walks one question through its states, measuring each. */
 async function measureJob(browser, server, label, j, shots) {
@@ -188,8 +187,10 @@ async function measureJob(browser, server, label, j, shots) {
       );
       if (reached.kind === 'done') break;
       const state = stateName(reached, GAME_BOXES[j.game].parts);
-      const m = await page.evaluate(measurePage, sel);
-      const screen = { id: `${jobId(j)}|${state}`, job: jobId(j), skill: j.skill, scenario: j.scenario.name, size: sizeKey(j.size), inset: j.inset, world: j.world, state, ...m };
+      const { cells, ...m } = await page.evaluate(measurePage, sel);
+      // Only where the game draws small tens is a small ten's counter reported, so every other screen is as it was.
+      Object.assign(m, counterSizes(cells, Boolean(sel.smallTen)));
+      const screen = { id: `${jobId(j)}|${state}`, job: jobId(j), skill: j.skill, stage: j.stage, scenario: j.question, size: sizeKey(j.size), inset: j.inset, world: j.world, state, ...m };
       screen.derived = derived(screen, j.game);
       screen.problems = screenProblems(screen);
       if (shots) await page.screenshot({ path: path.join(shots, label, shotName(j, state)) });
@@ -237,14 +238,17 @@ function printSummary(run, skills) {
     if (!any) continue;
     const world = any.world;
     const names = Object.keys({ ...selectorsFor(SKILL_GAMES[skill]).boxes, ...selectorsFor(SKILL_GAMES[skill]).lanes }).filter((n) => !['topbar', 'character', 'celebration'].includes(n));
+    // A small ten's counter gets a column where the skill's pictures draw small tens.
+    const smallTens = run.screens.some((x) => x.skill === skill && typeof x.smallTenCounter === 'number');
     const rows = [];
     for (const s of run.screens.filter((x) => x.skill === skill && x.world === world && x.state === 'asked')) {
       const cel = run.screens.find((x) => x.job === s.job && x.state === 'celebration');
-      const counters = [...new Set(run.screens.filter((x) => x.skill === skill && x.size === s.size && x.inset === s.inset && x.counter !== null).map((x) => fmtNum(x.counter)))];
-      rows.push([`${s.size} i${s.inset} ${s.scenario}`, counters.join('/'), ...names.map((n) => fmtBox(s.boxes[n])), fmtNum(s.derived.smallestKey), fmtBox(cel?.boxes.celebration)]);
+      const same = run.screens.filter((x) => x.skill === skill && x.stage === s.stage && x.size === s.size && x.inset === s.inset);
+      const sizes = (k) => [...new Set(same.filter((x) => x[k] !== null && x[k] !== undefined).map((x) => fmtNum(x[k])))].join('/');
+      rows.push([`${s.size} i${s.inset} ${s.scenario}`, sizes('counter'), ...(smallTens ? [sizes('smallTenCounter')] : []), ...names.map((n) => fmtBox(s.boxes[n])), fmtNum(s.derived.smallestKey), fmtBox(cel?.boxes.celebration)]);
     }
     console.log(`\n${skill} (${world}, asked)`);
-    console.log(textTable(['size', 'counter', ...names, 'smallest key', 'celebration'], rows));
+    console.log(textTable(['size', 'counter', ...(smallTens ? ['small ten'] : []), ...names, 'smallest key', 'celebration'], rows));
   }
 }
 
@@ -256,6 +260,7 @@ function printTable(run) {
     const names = [...new Set(states.flatMap((s) => Object.keys(s.boxes)))];
     const rows = names.map((n) => [n, ...states.map((s, i) => (i > 0 && fmtBox(s.boxes[n]) === fmtBox(states[i - 1].boxes[n]) ? '=' : fmtBox(s.boxes[n])))]);
     rows.push(['counter', ...states.map((s) => fmtNum(s.counter))]);
+    if (states.some((s) => typeof s.smallTenCounter === 'number')) rows.push(['small ten counter', ...states.map((s) => fmtNum(s.smallTenCounter))]);
     for (const k of [...new Set(states.flatMap((s) => Object.keys(s.derived)))]) rows.push([k, ...states.map((s) => fmtNum(s.derived[k]))]);
     console.log(`\n${job}`);
     console.log(textTable(['box', ...states.map((s) => s.state)], rows));
@@ -353,6 +358,7 @@ async function main() {
     return 2;
   }
   const jobs = planJobs(opts);
+  const skipped = skippedLine(skippedStages(opts));
   // Undone in reverse order on every way out: a normal end, an error, SIGINT or SIGTERM.
   const { cleanups, cleanup, ownSignals } = exitCleanly();
   try {
@@ -398,9 +404,7 @@ async function main() {
       if (process.stderr.isTTY) process.stderr.write(`\r${done}/${total} questions measured`);
     });
     if (process.stderr.isTTY) process.stderr.write('\n');
-    // By question; within one, the states stay in the order they were reached (the sort is stable).
-    const order = (a, b) => (a.job < b.job ? -1 : a.job > b.job ? 1 : 0);
-    for (const t of trees) t.run.screens.sort(order);
+    for (const t of trees) t.run.screens.sort(screenOrder);
     if (shots) await contactSheets(browser, shots, trees.map((t) => t.label), trees.map((t) => t.run.screens));
 
     const branch = trees.at(-1);
@@ -427,8 +431,10 @@ async function main() {
       printProblems('Problems', branchProblems);
     }
     const wall = (Date.now() - started) / 1000;
+    out.skipped = skippedStages(opts);
     out.wallSeconds = wall;
     if (opts.json) fs.writeFileSync(opts.json, JSON.stringify(out, null, 1));
+    if (skipped) console.log(`\n${skipped}`);
     const screens = trees.reduce((n, t) => n + t.run.screens.length, 0);
     console.log(`\n${screens} screens from ${total} questions in ${wall.toFixed(1)} s${shots ? `; screenshots in ${shots}` : ''}${opts.json ? `; JSON in ${opts.json}` : ''}.`);
     return failing.length > 0 || (opts.failOnDiff && diffs.length > 0) ? 1 : 0;

@@ -116,7 +116,11 @@ _Avoid_: Naming the other ways to the child
 The two counter colours every game shares. A full ten is drawn in the tens colour only beside more ones; every other counter, a single full frame included, is in the ones colour.
 
 **Small tens**:
-Full tens within 100, each drawn as a small filled ten frame in the tens colour, in a row with a gap after the fifth. 65 is six small tens and 5 on the working frame.
+Full tens within 100, each drawn as a small filled ten frame in the tens colour, in a row with a gap after the fifth. 65 is six small tens and 5 on the working frame. On a phone held upright they stand in two rows of five instead, the first five on top (the rows stand for the gap after the fifth).
+
+**Arrangement**:
+Where a picture's pieces stand, everything else the same: **wide**, side by side (the iPad, either way up, and a phone held sideways); **stacked**, one above the other (a phone held upright); and, within 100 on an upright phone under 700 px tall, **rows** (the small tens in two rows of five, the working frame and the second place still side by side). The counters, colours, covers and moves are the same in every arrangement. A picture of one frame is never rearranged.
+_Avoid_: Layout (that is the screen's), orientation (the arrangement follows the screen, not only how it is held)
 
 **Working frame**:
 The one normal-size ten frame beside the small tens, holding a number's ones with its empty boxes in view. Every move within 100 happens on it, as on the ten frame within 20.

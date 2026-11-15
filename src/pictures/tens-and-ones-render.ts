@@ -24,7 +24,8 @@
  * empty (no small ten, no counter, no "more" outline), so the page says nothing
  * of the total, and the viewBox is the one size every total has.
  */
-import { ONES_COLOUR, TENS_COLOUR, board, counter, well, type RenderOptions } from './render';
+import type { Arrangement } from './arrangement';
+import { ONES_COLOUR, SMALL_TEN_TILE, TENS_COLOUR, board, counter, well, type RenderOptions } from './render';
 import type { TensAndOnesLayout } from './tens-and-ones';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -73,9 +74,37 @@ export function smallTenX(i: number): number {
   return i * (SMALL_W + TEN_GAP) + (i >= 5 ? FIVES_GAP - TEN_GAP : 0);
 }
 
+/**
+ * Within 100 on a phone held upright (arrangement.ts): the small tens in two rows of five, the first five on top, so each can be
+ * larger than in one row and the five-and-the-rest grouping is kept (the rows stand for the wider gap).
+ * `scale` against the working frame; `at(i)`: where the i-th stands from the block's top-left corner.
+ */
+export interface TensBlock {
+  readonly scale: number;
+  readonly width: number;
+  readonly height: number;
+  readonly at: (i: number) => { readonly x: number; readonly y: number };
+  /** The gold tile round a small ten about to move, in the picture's units. */
+  readonly tile: { readonly pad: number; readonly edge: number };
+}
+
+function tensBlock(scale: number, colGap: number, rowGap: number, tile: TensBlock['tile']): TensBlock {
+  const w = FRAME_W * scale;
+  const h = FRAME_H * scale;
+  return { scale, width: 5 * w + 4 * colGap, height: 2 * h + rowGap, at: (i) => ({ x: (i % 5) * (w + colGap), y: Math.floor(i / 5) * (h + rowGap) }), tile };
+}
+
+/** The one row along the top: the iPad's picture. */
+export const ONE_ROW: TensBlock = { scale: SMALL, width: ROW_W, height: SMALL_H, at: (i) => ({ x: smallTenX(i), y: 0 }), tile: SMALL_TEN_TILE };
+/** Two rows of five across a picture as wide as two ten frames (1038 by 166 units): each small ten 0.38 of the working frame. */
+export const ROWS_OF_FIVE_WIDE: TensBlock = tensBlock(0.38, 22, 14, { pad: 9, edge: 4 });
+/** Two rows of five across one ten frame's width (498 by 82 units): each small ten 0.18 of the working frame, as in one row. */
+export const ROWS_OF_FIVE_NARROW: TensBlock = tensBlock(SMALL, 12, 10, SMALL_TEN_TILE);
+
 /** One full ten: a ten frame at full size, every box holding a ten, placed small. */
-function smallTen(doc: Document, i: number, x0: number, y0: number): SVGGElement {
-  const g = el(doc, 'g', { 'data-small-ten': '', transform: `translate(${x0 + smallTenX(i)} ${y0}) scale(${SMALL})` });
+function smallTen(doc: Document, i: number, x0: number, y0: number, block: TensBlock = ONE_ROW): SVGGElement {
+  const at = block.at(i);
+  const g = el(doc, 'g', { 'data-small-ten': '', transform: `translate(${x0 + at.x} ${y0 + at.y}) scale(${block.scale})` });
   g.appendChild(board(doc, 0, 0, FRAME_W, FRAME_H));
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < 5; c++) {
@@ -91,26 +120,68 @@ function smallTen(doc: Document, i: number, x0: number, y0: number): SVGGElement
  * after the fifth: the row this picture draws, for a picture that adds to it
  * (Make-ten mover's 87 + 7 draws its small tens with it).
  */
-export function smallTensRow(doc: Document, count: number, x0: number, y0: number): SVGGElement[] {
+export function smallTensRow(doc: Document, count: number, x0: number, y0: number, block: TensBlock = ONE_ROW): SVGGElement[] {
   if (!Number.isInteger(count) || count < 0 || count > MAX_TENS) throw new RangeError(`cannot draw ${count} small tens`);
-  return Array.from({ length: count }, (_, i) => smallTen(doc, i, x0, y0));
+  return Array.from({ length: count }, (_, i) => smallTen(doc, i, x0, y0, block));
 }
 
-export function renderTensAndOnes(doc: Document, layout: TensAndOnesLayout, options: RenderOptions): SVGSVGElement {
-  const svg = el(doc, 'svg', { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', class: 'tens-and-ones' });
+/** Where the picture's pieces stand in one arrangement (arrangement.ts). `place`: the second place, beside or under the working frame. */
+export interface TensAndOnesPlan {
+  readonly width: number;
+  readonly height: number;
+  readonly working: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  readonly place: { readonly x: number; readonly y: number };
+  readonly tens: { readonly x: number; readonly y: number; readonly block: TensBlock };
+}
+
+/** The gap between the working frame and a second place beside it (shift-ten.ts, as 87 + 7's). */
+const PLACE_GAP = 40;
+/** Stacked, between the working frame and the second place under it: room for the shift's arrow to turn onto the place's top. */
+const PLACE_GAP_UNDER = 80;
+
+/**
+ * The plan of the tens and ones picture in an arrangement. `wide` is the iPad's picture. `rows`: two rows of
+ * five larger small tens over the working frame, as wide as `wide`, the second place beside the working frame.
+ * `stacked`: two rows of five over the working frame, one ten frame wide; `withPlace` adds the second place
+ * under the working frame (a shift draws its ten there), and `lane` units on the right for the shift's arrow to
+ * run down beside the frames.
+ */
+export function tensAndOnesPlan(arrangement: Arrangement = 'wide', withPlace = false, lane = 0): TensAndOnesPlan {
+  if (arrangement === 'wide') {
+    return { width: WIDTH, height: HEIGHT, working: { x: PAD, y: FRAME_Y, width: FRAME_W, height: FRAME_H }, place: { x: PAD + FRAME_W + PLACE_GAP, y: FRAME_Y }, tens: { x: PAD, y: PAD, block: ONE_ROW } };
+  }
+  const block = arrangement === 'rows' ? ROWS_OF_FIVE_WIDE : ROWS_OF_FIVE_NARROW;
+  const y = PAD + block.height + ROW_GAP;
+  const working = { x: PAD, y, width: FRAME_W, height: FRAME_H };
+  const tens = { x: PAD, y: PAD, block };
+  if (arrangement === 'rows') return { width: WIDTH, height: y + FRAME_H + PAD, working, place: { x: PAD + FRAME_W + PLACE_GAP, y }, tens };
+  const placeY = y + FRAME_H + PLACE_GAP_UNDER;
+  return { width: FRAME_W + 2 * PAD + lane, height: (withPlace ? placeY + FRAME_H : y + FRAME_H) + PAD, working, place: { x: PAD, y: placeY }, tens };
+}
+
+export interface TensAndOnesOptions extends RenderOptions {
+  /** Stacked only: room for a second place under the working frame, and `lane` units on the right (tensAndOnesPlan). */
+  readonly withPlace?: boolean;
+  readonly lane?: number;
+}
+
+export function renderTensAndOnes(doc: Document, layout: TensAndOnesLayout, options: TensAndOnesOptions): SVGSVGElement {
+  const plan = tensAndOnesPlan(options.arrangement, options.withPlace, options.lane);
+  const { x: WX, y: WY } = plan.working;
+  const svg = el(doc, 'svg', { viewBox: `0 0 ${plan.width} ${plan.height}`, role: 'img', class: 'tens-and-ones' });
   svg.setAttribute('aria-hidden', 'true');
 
   const working = el(doc, 'g', { 'data-working': '' });
-  working.appendChild(board(doc, PAD, FRAME_Y, FRAME_W, FRAME_H));
+  working.appendChild(board(doc, WX, WY, FRAME_W, FRAME_H));
   const shown = options.counters === 'shown';
   // Hidden, the group is empty: only drawn counters are emitted.
   const group = el(doc, 'g', { 'data-counters': '', visibility: shown ? 'visible' : 'hidden' });
-  if (shown) for (const ten of smallTensRow(doc, layout.tens, PAD, PAD)) group.appendChild(ten);
+  if (shown) for (const ten of smallTensRow(doc, layout.tens, plan.tens.x, plan.tens.y, plan.tens.block)) group.appendChild(ten);
 
   layout.working.forEach((row, r) => {
     row.forEach((cell, c) => {
-      const x = PAD + c * CELL;
-      const y = FRAME_Y + r * CELL;
+      const x = WX + c * CELL;
+      const y = WY + r * CELL;
       working.appendChild(well(doc, x, y, CELL));
       if (cell === 'empty' || !shown) return;
       const cx = x + CELL / 2;

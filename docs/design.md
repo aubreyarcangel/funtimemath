@@ -5,6 +5,7 @@ Status: settled. Nothing is built. Words in **bold** are defined in [CONTEXT.md]
 ## 1. Players and product
 
 - Two **profiles** share one iPad: Rex 🦖 (age 5, kindergarten, red) and Sparkle 🦄 (age 7, grade 1, blue). These are nicknames.
+- The games are laid out for the shared iPad. The owner also opens them on a phone (an iPhone 16 in Safari) for quick sessions, held upright, sometimes sideways; every screen fits it, and the iPad stays exactly as it is ([app/61](app/61-every-screen-fits-a-phone.md), issue #102).
 - A "Who's playing?" picker shows one big avatar card each, as in the earlier project.
 - The games are designed for a child playing alone. An adult view exists (section 5).
 - The games are original. Ten frames, number bonds, make-10 and bar models are generic teaching tools. Greg Tang's named puzzles and worksheet layouts are not recreated, and his name does not appear in the product. His transcripts, worksheets and community were read only to inform skill sequencing; copies the owner shares are kept in `reference/greg-tang/` for checking, never used in the product ([ADR 0005](adr/0005-original-games-no-greg-tang-recreation.md)).
@@ -145,7 +146,7 @@ Games are views onto shared skills, so a game asks the model what to present rat
 - Voice: pre-rendered Kokoro TTS clips, voice af_heart (the voice the children know), one clip per sentence piece. A test checks that every spoken line has a clip. If any piece of a line is missing, the whole line falls back to the device voice.
 - Reuse the locally cached Kokoro model if present. Ask the owner before downloading it (about 350 MB).
 - The throwaway prototype uses the device voice. Recording starts once spoken lines settle.
-- Known iPad points from the earlier project: audio unlocks on first touch; iOS parks speech when the tab is backgrounded.
+- Known iPad points from the earlier project: audio unlocks on first touch; iOS parks speech when the tab is backgrounded. Both are iOS's, so they hold on an iPhone too. On a phone, Safari's own bars leave the page about 393 × 659 upright and 852 × 283 sideways (issue #102), and a phone held sideways has safe-area insets on its left and right as well as at the bottom.
 - Workflow: feature branches and pull requests; implementation test-first; independent review before merge; tests in GitHub Actions on every PR; `main` deploys to Vercel.
 
 ### First work, in parallel

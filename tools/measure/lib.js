@@ -42,6 +42,14 @@ export const RULES = [
   { name: 'over the = key', against: 'same', boxes: ['panel', 'written', 'work'] },
 ];
 
+/**
+ * The floors (owner, 2026-11-15): a `counter` under 12 px, or a small ten's counter
+ * under 6 px, is too small to see. At the floor is not a problem.
+ */
+export const FLOORS = { counter: 12, smallTenCounter: 6 };
+/** A counter's name in a problem. */
+const COUNTER_NAMES = { counter: 'counter', smallTenCounter: 'small ten' };
+
 /** A screen's problems: [{ rule, what, detail }]. */
 export function screenProblems(screen) {
   const out = [];
@@ -55,6 +63,10 @@ export function screenProblems(screen) {
   }
   for (const c of screen.controls ?? []) {
     if (outside(c, vw, vh)) out.push({ rule: 'outside the screen', what: `top bar ${c.name}`, detail: `${fmtBox(c)} on ${vw}×${vh}` });
+  }
+  for (const [k, floor] of Object.entries(FLOORS)) {
+    const d = screen[k];
+    if (typeof d === 'number' && d < floor) out.push({ rule: 'too small', what: COUNTER_NAMES[k], detail: `${round(d)} px, under the ${floor} px floor` });
   }
   for (const rule of RULES) {
     const against =

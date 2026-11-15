@@ -80,6 +80,22 @@ describe('screen problems', () => {
     expect(rules(screen({}, { keys: [{ key: '3', ...box(40, 600, 60, 80) }] }))).toEqual(["over the character's drawing: key 3"]);
   });
 
+  it('finds a counter under 12 px too small, and one at 12 px not', () => {
+    const at = (counter) => screenProblems(screen({ panel: box(200, 100, 600, 300) }, { counter }));
+    expect(at(11.99)).toEqual([{ rule: 'too small', what: 'counter', detail: '11.99 px, under the 12 px floor' }]);
+    expect(at(9.3)).toEqual([{ rule: 'too small', what: 'counter', detail: '9.3 px, under the 12 px floor' }]);
+    expect(at(12)).toEqual([]);
+    expect(at(null)).toEqual([]); // no counter drawn
+  });
+
+  it("holds a small ten's counter to its own floor, 6 px", () => {
+    const at = (smallTenCounter) => rules(screen({ panel: box(200, 100, 600, 300) }, { counter: 20.5, smallTenCounter }));
+    expect(at(5.9)).toEqual(['too small: small ten']);
+    expect(at(6)).toEqual([]);
+    expect(at(8.8)).toEqual([]);
+    expect(at(null)).toEqual([]);
+  });
+
   it('finds the celebration card over the pad, under a top-bar control and over the character', () => {
     expect(rules(screen({ celebration: box(300, 650, 300, 100) }))).toEqual(['over the pad: celebration']);
     expect(rules(screen({ celebration: box(850, 40, 100, 100) }))).toEqual(['under the top bar: celebration']);

@@ -109,6 +109,11 @@ export function shown(svg: SVGSVGElement, slots: readonly Region[] = []): string
     const [x, y] = toPicture(c, num(c, 'cx'), num(c, 'cy'));
     lines.push(`${c.getAttribute('data-cell')} ${c.getAttribute('fill')} at ${whereIs(regions, x, y)}${from(c, x, y)}${motion(c)}`);
   }
+  // A ring round a counter ("look at the bottom rows"): where it is, as a counter is.
+  for (const c of svg.querySelectorAll('circle[data-outline]')) {
+    const [x, y] = toPicture(c, num(c, 'cx'), num(c, 'cy'));
+    lines.push(`outline at ${whereIs(regions, x, y)}${motion(c)}`);
+  }
   const marks = svg.querySelectorAll('[data-cover] rect, rect[data-cover], [data-revealed] rect, rect[data-highlight]');
   for (const m of marks) {
     const r = rectOf(m);

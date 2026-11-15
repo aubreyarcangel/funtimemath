@@ -539,3 +539,8 @@
   /* Ask a grown-up: the disc as large as the height under the top bar allows. */
   .grown-up .bubble { width: clamp(150px, 100vh - 100px, 200px); height: clamp(150px, 100vh - 100px, 200px); }
 }
+
+/* Demonstration, reverted next: a pad key pushed off the screen on the phone held upright. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .session .pad .num-btn[data-value="0"] { position: relative; left: -400px; }
+}

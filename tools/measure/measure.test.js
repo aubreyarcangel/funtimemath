@@ -84,16 +84,21 @@ describe('screen problems', () => {
 
   it('finds a counter under 12 px too small, and one at 12 px not', () => {
     const at = (counter) => screenProblems(screen({ panel: box(200, 100, 600, 300) }, { counter }));
-    expect(at(11.99)).toEqual([{ rule: 'too small', what: 'counter', detail: '11.99 px, under the 12 px floor' }]);
+    expect(at(11.94)).toEqual([{ rule: 'too small', what: 'counter', detail: '11.94 px, under the 12 px floor' }]);
     expect(at(9.3)).toEqual([{ rule: 'too small', what: 'counter', detail: '9.3 px, under the 12 px floor' }]);
     expect(at(12)).toEqual([]);
+    // Judged to 0.1 px, as the report gives sizes: Match maker's strip of 20 on a phone, accepted at 12 px, measures 11.97.
+    expect(at(11.97)).toEqual([]);
+    expect(at(11.95)).toEqual([]);
     expect(at(null)).toEqual([]); // no counter drawn
   });
 
   it("holds a small ten's counter to its own floor, 6 px", () => {
     const at = (smallTenCounter) => rules(screen({ panel: box(200, 100, 600, 300) }, { counter: 20.5, smallTenCounter }));
     expect(at(5.9)).toEqual(['too small: small ten']);
+    expect(at(5.94)).toEqual(['too small: small ten']);
     expect(at(6)).toEqual([]);
+    expect(at(5.96)).toEqual([]);
     expect(at(8.8)).toEqual([]);
     expect(at(null)).toEqual([]);
   });

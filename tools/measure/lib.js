@@ -44,7 +44,7 @@ export const RULES = [
 
 /**
  * The floors (owner, 2026-11-15): a `counter` under 12 px, or a small ten's counter
- * under 6 px, is too small to see. At the floor is not a problem.
+ * under 6 px, is too small to see. At the floor (to 0.1 px) is not a problem.
  */
 export const FLOORS = { counter: 12, smallTenCounter: 6 };
 /** A counter's name in a problem. */
@@ -66,7 +66,8 @@ export function screenProblems(screen) {
   }
   for (const [k, floor] of Object.entries(FLOORS)) {
     const d = screen[k];
-    if (typeof d === 'number' && d < floor) out.push({ rule: 'too small', what: COUNTER_NAMES[k], detail: `${round(d)} px, under the ${floor} px floor` });
+    // To 0.1 px, as the report gives sizes: a counter that rounds to its floor is at it.
+    if (typeof d === 'number' && Math.round(d * 10) / 10 < floor) out.push({ rule: 'too small', what: COUNTER_NAMES[k], detail: `${round(d)} px, under the ${floor} px floor` });
   }
   for (const rule of RULES) {
     const against =
@@ -127,7 +128,7 @@ export function knownSmall(screens, known) {
       }
     }
   }
-  return { screens: out, listed: [...seen.values()], stale };
+  return { screens: out, listed: known.filter((e) => seen.has(e)).map((e) => seen.get(e)), stale };
 }
 
 /** The one line that names the known small screens a run measured, or null when it measured none. */

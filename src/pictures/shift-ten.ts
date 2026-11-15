@@ -75,20 +75,21 @@ export interface ShiftTenOptions extends RenderOptions {
 const CELL = TENS_AND_ONES_GEOMETRY.cell;
 /** How far the moving ten rises before it travels, as the make-ten group does. */
 const LIFT = 14;
-/** PROTOTYPE, stacked: the lane on the right of the frames where the shift's arrow runs down to the ten's new place. */
+/** Stacked: the lane on the right of the frames where the shift's arrow runs down towards the ten's new place. */
 const LANE = 44;
 
 /**
  * The tens and ones picture of a shift. One size for every number and state.
  *
- * `options.arrangement` (PROTOTYPE, phone upright): `rows`, the small tens in two rows of five and the ten
- * shifted beside the ones, as today; `stacked`, the small tens in two rows of five, the working frame under
- * them and the ten shifted under the working frame, the arrow running down a lane on the right. Default `wide`.
+ * `options.arrangement` (arrangement.ts): `rows`, the small tens in two rows of five and the ten shifted
+ * beside the ones, as `wide`; `stacked`, the small tens in two rows of five, the working frame under them and
+ * the ten shifted under the working frame, the arrow running down a lane on the right and in over the top of
+ * the ten's new place, where `wide`'s ends. Default `wide`.
  */
 export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: ShiftTenOptions): SVGSVGElement {
   const arrangement = options.arrangement ?? 'wide';
   const stacked = arrangement === 'stacked';
-  const svg = arrangement === 'wide' ? renderTensAndOnes(doc, layout.base, { counters: options.counters }) : renderTensAndOnes(doc, layout.base, { counters: options.counters, arrangement, withPlace: stacked, lane: stacked ? LANE : 0 });
+  const svg = renderTensAndOnes(doc, layout.base, { counters: options.counters, arrangement, withPlace: stacked, lane: stacked ? LANE : 0 });
   if (options.counters !== 'shown' || options.state.kind === 'before') return svg;
   const plan = tensAndOnesPlan(arrangement, stacked, stacked ? LANE : 0);
   const working = plan.working;
@@ -141,14 +142,17 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
     group.appendChild(el(doc, 'path', { 'data-shift-path': '', d: `M${sx} ${sy} C ${sx} ${sy + d}, ${endX} ${endY - 22 - d}, ${endX} ${endY - 20}`, fill: 'none', stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 7, 'stroke-linecap': 'round' }));
     group.appendChild(el(doc, 'path', { d: `M${endX - 14} ${endY - 22}L${endX} ${endY + 2}L${endX + 14} ${endY - 22}Z`, fill: SHIFT_ARROW_COLOUR }));
   } else {
-    // Out to the right of the crossed-out ten, down the lane beside the working frame, ending beside the ten's
-    // new place under it.
+    // Out to the right of the crossed-out ten, down the lane beside the working frame, across the gap under it
+    // and down onto the top of the ten's new place, the head where wide's is: at the middle of its top.
     const laneX = working.x + working.width + LANE / 2;
     const sx = fx + fw + 8;
     const sy = fy + fh / 2;
-    const endY = MOVED_Y + 70;
-    group.appendChild(el(doc, 'path', { 'data-shift-path': '', d: `M${sx} ${sy} C ${laneX} ${sy}, ${laneX} ${sy}, ${laneX} ${sy + 30} L${laneX} ${endY - 22}`, fill: 'none', stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 7, 'stroke-linecap': 'round' }));
-    group.appendChild(el(doc, 'path', { d: `M${laneX - 14} ${endY - 24}L${laneX} ${endY}L${laneX + 14} ${endY - 24}Z`, fill: SHIFT_ARROW_COLOUR }));
+    const runY = working.y + working.height + 22;
+    const endX = MOVED_X + working.width / 2;
+    const tipY = MOVED_Y - 8;
+    const d = `M${sx} ${sy} C ${laneX} ${sy}, ${laneX} ${sy}, ${laneX} ${sy + 30} L${laneX} ${runY - 22} Q ${laneX} ${runY}, ${laneX - 22} ${runY} L${endX + 22} ${runY} Q ${endX} ${runY}, ${endX} ${runY + 22} L${endX} ${tipY - 22}`;
+    group.appendChild(el(doc, 'path', { 'data-shift-path': '', d, fill: 'none', stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 7, 'stroke-linecap': 'round' }));
+    group.appendChild(el(doc, 'path', { d: `M${endX - 14} ${tipY - 24}L${endX} ${tipY}L${endX + 14} ${tipY - 24}Z`, fill: SHIFT_ARROW_COLOUR }));
   }
 
   // The ten, full size, beside the ones.

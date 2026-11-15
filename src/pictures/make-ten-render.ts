@@ -93,10 +93,10 @@ export function makeTenPositions(split: 'first' | 'second'): { readonly frameX: 
 }
 
 /**
- * PROTOTYPE: where the frame, the place and the small tens stand in an arrangement (arrangement.ts), for the
+ * Where the frame, the place and the small tens stand in an arrangement (arrangement.ts), for the
  * make-ten picture and for subtracting within 100, which is the same picture (take-within-100-render.ts).
  *
- * - `wide`: today's picture.
+ * - `wide`: the iPad's picture.
  * - Within 20, `stacked` or `rows`: the two one above the other, each the full width, as a + b is read
  *   from the top (the first way: the frame above, b's place under it; the other way: a's place above, b's
  *   frame under it). The group travels up or down between them.

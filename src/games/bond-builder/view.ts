@@ -5,13 +5,13 @@
  */
 import { renderBond, renderSplit, type Bond } from '../../pictures';
 import { h } from '../../ui/dom';
-import { panelAttrs, pictureArrangement } from '../shared/arrangement';
+import { arrangementFor, panelAttrs } from '../shared/arrangement';
 import { renderCelebration, renderPad, renderTokens, type Decor } from '../shared/view';
 import type { Picture, Presentation } from './present';
 
 function picture(doc: Document, p: Picture): HTMLElement {
-  const arrangement = pictureArrangement(doc);
-  const svg = arrangement === 'wide' ? renderSplit(doc, p.layout, p.state) : renderSplit(doc, p.layout, p.state, arrangement);
+  const arrangement = arrangementFor(doc, 'split');
+  const svg = renderSplit(doc, p.layout, p.state, arrangement);
   const drawn = h(doc, 'div', panelAttrs(`picture split ${p.layout.kind}`, svg, arrangement), svg);
   // The whole is tapped to split it: one big target, the picture itself.
   return p.state.kind === 'whole' && p.state.tap ? h(doc, 'button', { class: 'split-tap', type: 'button', 'data-present': '', 'aria-label': 'Split the counters' }, drawn) : drawn;
@@ -19,8 +19,8 @@ function picture(doc: Document, p: Picture): HTMLElement {
 
 /** The model's place, kept hidden and empty (it says nothing of the counts) while the model is not shown. */
 function place(doc: Document, layout: Picture['layout']): HTMLElement {
-  const arrangement = pictureArrangement(doc);
-  const svg = arrangement === 'wide' ? renderSplit(doc, layout, { kind: 'empty' }) : renderSplit(doc, layout, { kind: 'empty' }, arrangement);
+  const arrangement = arrangementFor(doc, 'split');
+  const svg = renderSplit(doc, layout, { kind: 'empty' }, arrangement);
   return h(doc, 'div', { ...panelAttrs(`picture split ${layout.kind} room`, svg, arrangement), 'aria-hidden': 'true' }, svg);
 }
 

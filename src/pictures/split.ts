@@ -76,7 +76,7 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
 }
 
 /**
- * `arrangement` (PROTOTYPE, phone upright): `stacked` (or `rows`) stands the part's place above the frame,
+ * `arrangement` (arrangement.ts): `stacked` (or `rows`) stands the part's place above the frame,
  * each the full width, and the part moves up out of the frame instead of across. Default `wide`.
  */
 export function renderSplit(doc: Document, layout: SplitLayout, state: SplitState, arrangement: Arrangement = 'wide'): SVGSVGElement {

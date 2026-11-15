@@ -186,7 +186,7 @@ function heldGroup(doc: Document, p: Plan, g: TakeWithin100Layout['groups'][numb
   return group;
 }
 
-/** `arrangement` (PROTOTYPE, phone upright): as 87 + 7's (make-ten-render.ts, `makeTenPlan`). Default `wide`. */
+/** `arrangement` (arrangement.ts): as 87 + 7's (make-ten-render.ts, `makeTenPlan`). Default `wide`. */
 export function renderTakeWithin100(doc: Document, layout: TakeWithin100Layout, state: TakeWithin100State, arrangement: Arrangement = 'wide'): SVGSVGElement {
   const p = makeTenPlan('second', true, arrangement);
   const svg = el(doc, 'svg', { viewBox: `0 0 ${p.width} ${p.height}`, role: 'img', class: 'make-ten take-within-100' });

@@ -37,7 +37,7 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
 }
 
 /**
- * PROTOTYPE, stacked (phone upright): five rows of two frames, the two rows of five turned on their side.
+ * Stacked (arrangement.ts; owner decision 4 of issue #102): five rows of two frames, the two rows of five turned on their side.
  * The first five frames fill the left column, top to bottom, and the next five the right column, so a
  * full column is fifty as a full top row is (the grouping by fives of tens is kept).
  */

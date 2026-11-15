@@ -36,7 +36,7 @@ export interface RenderOptions {
    * that tells how many (no counter, no shine, no "more" outline).
    */
   readonly counters: 'shown' | 'hidden';
-  /** PROTOTYPE: where the pieces stand (arrangement.ts). Two ten frames stacked: one above the other. Default `wide`. */
+  /** Where the pieces stand (arrangement.ts). Two ten frames stacked: one above the other. Default `wide`. */
   readonly arrangement?: Arrangement;
 }
 

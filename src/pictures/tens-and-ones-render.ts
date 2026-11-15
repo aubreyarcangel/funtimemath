@@ -75,7 +75,7 @@ export function smallTenX(i: number): number {
 }
 
 /**
- * PROTOTYPE (phone upright): the small tens in two rows of five, the first five on top, so each can be
+ * Within 100 on a phone held upright (arrangement.ts): the small tens in two rows of five, the first five on top, so each can be
  * larger than in one row and the five-and-the-rest grouping is kept (the rows stand for the wider gap).
  * `scale` against the working frame; `at(i)`: where the i-th stands from the block's top-left corner.
  */
@@ -94,7 +94,7 @@ function tensBlock(scale: number, colGap: number, rowGap: number, tile: TensBloc
   return { scale, width: 5 * w + 4 * colGap, height: 2 * h + rowGap, at: (i) => ({ x: (i % 5) * (w + colGap), y: Math.floor(i / 5) * (h + rowGap) }), tile };
 }
 
-/** The one row along the top: today's picture. */
+/** The one row along the top: the iPad's picture. */
 export const ONE_ROW: TensBlock = { scale: SMALL, width: ROW_W, height: SMALL_H, at: (i) => ({ x: smallTenX(i), y: 0 }), tile: SMALL_TEN_TILE };
 /** Two rows of five across a picture as wide as two ten frames (1038 by 166 units): each small ten 0.38 of the working frame. */
 export const ROWS_OF_FIVE_WIDE: TensBlock = tensBlock(0.38, 22, 14, { pad: 9, edge: 4 });
@@ -125,7 +125,7 @@ export function smallTensRow(doc: Document, count: number, x0: number, y0: numbe
   return Array.from({ length: count }, (_, i) => smallTen(doc, i, x0, y0, block));
 }
 
-/** Where the picture's pieces stand in one arrangement (PROTOTYPE). `place`: the second place, beside or under the working frame. */
+/** Where the picture's pieces stand in one arrangement (arrangement.ts). `place`: the second place, beside or under the working frame. */
 export interface TensAndOnesPlan {
   readonly width: number;
   readonly height: number;
@@ -134,14 +134,17 @@ export interface TensAndOnesPlan {
   readonly tens: { readonly x: number; readonly y: number; readonly block: TensBlock };
 }
 
-/** The gap between the working frame and a second place: beside it (shift-ten.ts), or under it when stacked. */
+/** The gap between the working frame and a second place beside it (shift-ten.ts, as 87 + 7's). */
 const PLACE_GAP = 40;
+/** Stacked, between the working frame and the second place under it: room for the shift's arrow to turn onto the place's top. */
+const PLACE_GAP_UNDER = 80;
 
 /**
- * The plan of the tens and ones picture in an arrangement. `wide` is today's picture. `rows`: two rows of
- * five larger small tens over the working frame, as wide as today. `stacked`: two rows of five over the
- * working frame, one ten frame wide; `withPlace` adds the second place under the working frame (a shift
- * draws its ten there), and `lane` units on the right for the shift's arrow to run down beside the frame.
+ * The plan of the tens and ones picture in an arrangement. `wide` is the iPad's picture. `rows`: two rows of
+ * five larger small tens over the working frame, as wide as `wide`, the second place beside the working frame.
+ * `stacked`: two rows of five over the working frame, one ten frame wide; `withPlace` adds the second place
+ * under the working frame (a shift draws its ten there), and `lane` units on the right for the shift's arrow to
+ * run down beside the frames.
  */
 export function tensAndOnesPlan(arrangement: Arrangement = 'wide', withPlace = false, lane = 0): TensAndOnesPlan {
   if (arrangement === 'wide') {
@@ -152,12 +155,12 @@ export function tensAndOnesPlan(arrangement: Arrangement = 'wide', withPlace = f
   const working = { x: PAD, y, width: FRAME_W, height: FRAME_H };
   const tens = { x: PAD, y: PAD, block };
   if (arrangement === 'rows') return { width: WIDTH, height: y + FRAME_H + PAD, working, place: { x: PAD + FRAME_W + PLACE_GAP, y }, tens };
-  const placeY = y + FRAME_H + PLACE_GAP;
+  const placeY = y + FRAME_H + PLACE_GAP_UNDER;
   return { width: FRAME_W + 2 * PAD + lane, height: (withPlace ? placeY + FRAME_H : y + FRAME_H) + PAD, working, place: { x: PAD, y: placeY }, tens };
 }
 
 export interface TensAndOnesOptions extends RenderOptions {
-  /** PROTOTYPE, stacked only: leave room for a second place under the working frame, and `lane` units on the right. */
+  /** Stacked only: room for a second place under the working frame, and `lane` units on the right (tensAndOnesPlan). */
   readonly withPlace?: boolean;
   readonly lane?: number;
 }

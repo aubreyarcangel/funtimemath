@@ -54,7 +54,7 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
   return node;
 }
 
-/** `arrangement` (PROTOTYPE, phone upright): `stacked` (or `rows`) stands a's frame above b's, each the full width. Default `wide`. */
+/** `arrangement` (arrangement.ts): `stacked` (or `rows`) stands a's frame above b's, each the full width. Default `wide`. */
 export function renderFiveAndFive(doc: Document, layout: FiveAndFiveLayout, state: FiveAndFiveState, arrangement: Arrangement = 'wide'): SVGSVGElement {
   const stacked = arrangement !== 'wide';
   const width = stacked ? LEFT_X + ROW * CELL + PAD : RIGHT_X + ROW * CELL + PAD;

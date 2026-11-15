@@ -10,41 +10,29 @@
  */
 import { renderFiveAndFive, renderMakeTen, renderShiftBond, renderShiftTen, renderTakeAcrossTen, renderTakeWithin100, renderTensAndOnes, type Arrangement } from '../../pictures';
 import { h } from '../../ui/dom';
-import { panelAttrs, pictureArrangement, within100Arrangement } from '../shared/arrangement';
+import { arrangementFor, panelAttrs, type ArrangedPicture } from '../shared/arrangement';
 import { NO_PICK } from '../shared/tens-ones-pad';
 import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
 import { renderCelebration, renderPad, renderToken, renderWork, type Decor } from '../shared/view';
 import { TENS_ONES, type Picture, type Presentation } from './present';
 
 function svgOf(doc: Document, p: Picture, arrangement: Arrangement): SVGSVGElement {
-  if (arrangement !== 'wide') {
-    if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state, arrangement);
-    if (p.kind === 'shift-ten') return renderShiftTen(doc, p.layout, { counters: p.counters, state: p.state, arrangement });
-    if (p.kind === 'take-within-100') return renderTakeWithin100(doc, p.layout, p.state, arrangement);
-    if (p.kind === 'five-and-five') return renderFiveAndFive(doc, p.layout, p.state, arrangement);
-    if (p.kind === 'tens-and-ones') return renderTensAndOnes(doc, p.layout, { counters: p.counters, arrangement });
-    if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state, arrangement);
-  }
-  if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state);
-  if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state);
-  if (p.kind === 'shift-ten') return renderShiftTen(doc, p.layout, { counters: p.counters, state: p.state });
-  if (p.kind === 'take-within-100') return renderTakeWithin100(doc, p.layout, p.state);
-  if (p.kind === 'five-and-five') return renderFiveAndFive(doc, p.layout, p.state);
-  return renderTensAndOnes(doc, p.layout, { counters: p.counters });
+  if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state, arrangement);
+  if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state, arrangement);
+  if (p.kind === 'shift-ten') return renderShiftTen(doc, p.layout, { counters: p.counters, state: p.state, arrangement });
+  if (p.kind === 'take-within-100') return renderTakeWithin100(doc, p.layout, p.state, arrangement);
+  if (p.kind === 'five-and-five') return renderFiveAndFive(doc, p.layout, p.state, arrangement);
+  return renderTensAndOnes(doc, p.layout, { counters: p.counters, arrangement });
 }
 
-/**
- * PROTOTYPE: the arrangement a picture is drawn in (src/games/shared/arrangement.ts). Within 100 a picture
- * with a second place (87 + 7, 25 − 6, a shift) is stacked only on a tall enough phone; the tens and ones
- * picture alone (the next ten) always stacks upright.
- */
-function arrangementOf(doc: Document, p: Picture): Arrangement {
-  const placed = p.kind === 'shift-ten' || p.kind === 'take-within-100' || (p.kind === 'make-ten' && p.layout.tens > 0);
-  return placed ? within100Arrangement(doc) : pictureArrangement(doc);
+/** Which of the pictures the arrangement is chosen for (src/games/shared/arrangement.ts): within 100, a second place or not. */
+function arrangedAs(p: Picture): ArrangedPicture {
+  if (p.kind === 'shift-ten' || p.kind === 'take-within-100' || (p.kind === 'make-ten' && p.layout.tens > 0)) return 'within-100-placed';
+  return p.kind;
 }
 
 function panel(doc: Document, p: Picture, cls: string): HTMLElement {
-  const arrangement = arrangementOf(doc, p);
+  const arrangement = arrangementFor(doc, arrangedAs(p));
   const svg = svgOf(doc, p, arrangement);
   return h(doc, 'div', panelAttrs(cls, svg, arrangement), svg);
 }

@@ -395,8 +395,9 @@ Options:
   --jobs n           pages measured at once (default: up to 4)
   --help
 
-Exit code: 0 when nothing is wrong (a skipped stage is not a problem); 1 when a
-screen has a problem or a state is not reached (with --base, only problems not
+Exit code: 0 when nothing is wrong (a skipped stage and a known small screen are
+not problems); 1 when a screen has a problem (one too small included) or a state
+is not reached (with --base, only problems not
 already on base count), or with --fail-on-diff anything differs from base; 2 for
 a usage error, a --base ref that is not a commit, or one the measuring harness
 cannot run on.`;

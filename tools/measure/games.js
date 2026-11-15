@@ -217,3 +217,14 @@ export const DEFAULT_INSETS = {
 };
 
 export const WORLDS = ['rex', 'sparkle'];
+
+/**
+ * The known small screens: counters under their floor (lib.js FLOORS) that the owner has
+ * accepted, each recorded in an Interpretation. A run lists them in one line and does not
+ * fail them; one that no longer measures under the floor is reported, so the list stays true.
+ * An entry names the skills, stages, size, insets and counter (`counter`, or `small ten`) it
+ * covers, every state and world of them, and `least`, the smallest size accepted (in px, to
+ * 0.1): smaller still is a problem. Add an entry only with the owner's agreement and an
+ * Interpretation that records it (docs/agents/measuring.md).
+ */
+export const KNOWN_SMALL = [];

@@ -6,7 +6,7 @@ import { SKILLS, buildQuestion, factsForSkill } from '../../src/engine';
 import { GAME_MODULES } from '../../src/games/registry';
 import { layoutTensAndOnes } from '../../src/pictures/tens-and-ones';
 import { renderTensAndOnes } from '../../src/pictures/tens-and-ones-render';
-import { COMMON_BOXES, DEFAULT_SKILLS, GAME_BOXES, SKILL_GAMES, SKILL_PLANS, STAGES } from './games.js';
+import { COMMON_BOXES, DEFAULT_INSETS, DEFAULT_SKILLS, GAME_BOXES, KNOWN_SMALL, SKILL_GAMES, SKILL_PLANS, STAGES } from './games.js';
 import {
   checkShotsDir,
   classifyProblems,
@@ -340,6 +340,22 @@ describe('known small screens', () => {
     ]);
     // What a run did not measure is not judged.
     expect(knownSmall([screen(30, { size: '852x283' })], [entry]).stale).toEqual([]);
+  });
+});
+
+describe('the known small screens list', () => {
+  it('names only skills, stages, sizes and insets a run measures, a counter, a size under its floor and an Interpretation', () => {
+    for (const e of KNOWN_SMALL) {
+      const at = `${e.skills} ${e.size}`;
+      for (const s of e.skills) {
+        expect(SKILL_PLANS[s], at).toBeTruthy();
+        for (const st of e.stages) expect(stagesOf(s), at).toContain(st);
+      }
+      for (const i of e.insets) expect(DEFAULT_INSETS[e.size], at).toContain(i);
+      expect(['counter', 'small ten'], at).toContain(e.what);
+      expect(e.least, at).toBeLessThan(e.what === 'counter' ? 12 : 6);
+      expect(e.record, at).toMatch(/^Interpretation \d+$/);
+    }
   });
 });
 

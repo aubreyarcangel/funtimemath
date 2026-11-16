@@ -26,9 +26,13 @@ The engine lists Match maker's same pairs three times in k-compare-to-10 and g1-
 
 ## Reading the report
 
-The first lines give each side's walks and states. With `--base`, the differences follow: a count per game and skill, then each one by game, skill, stage, fact, kind, path and state, with both sides. A markup difference shows the stretch of markup around the first character that differs on each side. A walk that throws is listed by side after the differences, even when both sides throw the same. Exit code 0 means nothing differs and no walk throws; 1, a difference, or a walk that throws on either side; 2, a usage error or a base that cannot be walked (older than the seams the walker uses).
+The first lines give each side's walks and states. With `--base`, the differences follow: a count per game and skill, then each one by game, skill, stage, fact, kind, path and state, with both sides. A markup difference shows the stretch of markup around the first character that differs on each side. A walk that throws is listed by side after the differences, even when both sides throw the same. Exit code 0 means nothing differs and no walk throws; 1, a difference, or a walk that throws on either side; 2, a usage error or a base that cannot be walked (older than the seams the walker uses). With `--pass-on-diff`, a difference is reported and exits 0; only a walk that throws exits 1.
 
-Narrow a run while iterating: `--games make-ten-mover`, `--skills g1-add-across-10`. Run the whole walk before review.
+Narrow a run while iterating: `--games make-ten-mover`, `--skills g1-add-across-10`.
+
+## In CI
+
+Every push to a branch other than `main` runs the whole walk as the job **walk (against main)**: `--base origin/main --pass-on-diff` (`.github/workflows/ci.yml`). It is red only on a walk that throws; its summary gives the counts and the differences, and a reader judges from it whether a difference is meant. A refactor's walk is proven when that job's summary says `Differences: none.` and `No walk throws.`. Read the branch's CI result for the whole walk ([build-and-review.md](build-and-review.md#both)), and run the walk locally only for the games or skills you are working on: the whole walk takes about 9 minutes against a base, and CI runs it on every push anyway.
 
 ## How it works
 

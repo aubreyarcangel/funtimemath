@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill } from '../../src/engine';
 import { startSession, step } from '../../src/session';
 import { questionStep } from '../../src/test-support';
-import { diffRecords, excerpt, nextEvent, parseArgs, planWalks, report, stateName, stepRuleFor, thrownReport, thrownWalks, walkId } from './lib.js';
+import { diffRecords, excerpt, exitCode, nextEvent, parseArgs, planWalks, report, stateName, stepRuleFor, thrownReport, thrownWalks, walkId } from './lib.js';
 
 const catalogue = [
   { skill: 'a-one', game: 'g1', stages: ['counters', 'numerals'], facts: [{ kind: 'see', count: 1 }, { kind: 'see', count: 2 }] },
@@ -198,9 +198,10 @@ describe('the report', () => {
 });
 
 describe('the options', () => {
-  it('reads --base, --games, --skills, --limit, --jobs and --help', () => {
-    expect(parseArgs([])).toMatchObject({ base: null, games: null, skills: null, limit: 40, jobs: null, help: false });
+  it('reads --base, --games, --skills, --limit, --jobs, --pass-on-diff and --help', () => {
+    expect(parseArgs([])).toMatchObject({ base: null, games: null, skills: null, limit: 40, jobs: null, passOnDiff: false, help: false });
     expect(parseArgs(['--jobs', '2']).jobs).toBe(2);
+    expect(parseArgs(['--pass-on-diff']).passOnDiff).toBe(true);
     expect(parseArgs(['--base', 'origin/main', '--games', 'flash-frame,match-maker', '--skills', 'k-teens', '--limit', 'all'])).toMatchObject({
       base: 'origin/main',
       games: ['flash-frame', 'match-maker'],
@@ -216,5 +217,22 @@ describe('the options', () => {
     expect(() => parseArgs(['--jobs', '1.5'])).toThrow(/--jobs/);
     expect(() => parseArgs(['--games', ','])).toThrow(/empty/);
     expect(() => parseArgs(['--nope'])).toThrow(/unknown option --nope/);
+  });
+});
+
+describe('the exit code', () => {
+  const diff = { what: 'markup' };
+  const throw1 = { label: 'branch', id: 'x', after: 0, error: 'boom' };
+
+  it('0 when nothing differs and no walk throws; 1 on a difference or a walk that throws', () => {
+    expect(exitCode({ diffs: [], thrown: [] }, { passOnDiff: false })).toBe(0);
+    expect(exitCode({ diffs: [diff], thrown: [] }, { passOnDiff: false })).toBe(1);
+    expect(exitCode({ diffs: [], thrown: [throw1] }, { passOnDiff: false })).toBe(1);
+  });
+
+  it('with --pass-on-diff, a difference passes and only a walk that throws fails', () => {
+    expect(exitCode({ diffs: [diff], thrown: [] }, { passOnDiff: true })).toBe(0);
+    expect(exitCode({ diffs: [diff], thrown: [throw1] }, { passOnDiff: true })).toBe(1);
+    expect(exitCode({ diffs: [], thrown: [throw1] }, { passOnDiff: true })).toBe(1);
   });
 });

@@ -227,18 +227,27 @@ Options:
   --skills a,b       only these skills
   --limit n|all      differences printed in full (default 40); the counts cover all of them
   --jobs n           worker threads walking at once (default: up to 4)
+  --pass-on-diff     with --base: report differences, but exit 1 only when a walk throws (CI)
   --help
 
 Each question (skill, stage, fact) is walked in practice and in a check, by three
 paths on every part: right; wrong then right; wrong twice.
 
 Exit code: 0 when nothing differs and no walk throws, on either side; 1 when
-anything differs or a walk throws; 2 for a usage error, or a --base ref that is
-not a commit or cannot be walked.`;
+anything differs (not with --pass-on-diff) or a walk throws; 2 for a usage
+error, or a --base ref that is not a commit or cannot be walked.`;
+
+/**
+ * The run's exit code for its differences and its walks that threw (thrownWalks): 1 when a walk threw on
+ * either side, or anything differs and `passOnDiff` is not set; else 0.
+ */
+export function exitCode({ diffs, thrown }, { passOnDiff }) {
+  return thrown.length > 0 || (!passOnDiff && diffs.length > 0) ? 1 : 0;
+}
 
 /** Parses argv into options; throws an Error with a one-line message on a bad option. */
 export function parseArgs(argv) {
-  const opts = { base: null, games: null, skills: null, limit: 40, jobs: null, help: false };
+  const opts = { base: null, games: null, skills: null, limit: 40, jobs: null, passOnDiff: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = () => {
@@ -270,6 +279,9 @@ export function parseArgs(argv) {
       case '--jobs':
         opts.jobs = Number(value());
         if (!Number.isInteger(opts.jobs) || opts.jobs < 1) throw new Error('--jobs is a whole number of 1 or more');
+        break;
+      case '--pass-on-diff':
+        opts.passOnDiff = true;
         break;
       case '--help':
       case '-h':

@@ -18,6 +18,8 @@ A brief gives the ticket, the branch and what is particular to the task; the res
 ## Both
 
 - Work only in your own worktree, however short the round, and leave the primary checkout alone. Others share it, and a command run there moves it under them. The one exception is a reviewer putting it back after the `code-review` skill moved it (below), which restores what the others expect.
+- Read CI for the full runs. Every push to a branch other than `main` runs, as jobs beside the quick check: the measure of all 25 skills at the iPad sizes against `origin/main`, the measure at the phone sizes at every stage, and the walk against `origin/main` (`.github/workflows/ci.yml`; each measure is split into shards, one job each). Push, then read the result for the branch's head commit with the GitHub tools: `actions_list` (`list_workflow_runs` filtered by the branch, then `list_workflow_jobs`), and `get_job_logs` with `return_content` for a job's report (the same report the job's summary shows a person). A measure job is red only on a new problem (the phone: on any problem), the walk job only on a walk that throws; both list the differences from `main`, and whether a difference is meant is yours to judge from them. Run the measure and the walk locally only for the skills and sizes you are working on. CI takes about 12 minutes; run by hand, the full runs took about 9 to 18 minutes each and were run by the builder, again by the reviewer and planned a third time, which cost hours on one ticket (#107).
+- Wait for CI by polling the GitHub tools between other work, or with a background command; a newer push to the branch cancels the older run still going, so read the run for the commit you mean.
 
 ## Builders
 
@@ -39,5 +41,7 @@ A brief gives the ticket, the branch and what is particular to the task; the res
 - From round two on, review the commits added since the last round. Run the full review again when the new commits carry risk beyond themselves, such as a change to shared code or to a test's setup.
 
 ## Orchestrator
+
+- A "ready" verdict ends the rounds. When a review says ready and its findings change only tests or records, put them in a follow-up ticket and go on to the pull request. Start another build round only for a finding that changes what a child sees or hears, or when the owner asks. A round costs most of an hour (one round for low-severity test gaps after a ready review took 48 minutes, #105), and such findings wait safely: what a child meets is the same with or without them.
 
 - Before merging or cleaning up in the primary checkout, confirm that `git branch --show-current` prints its branch. If it prints nothing, the `code-review` skill has left it detached: check out its branch once `git status` shows nothing to lose and `git branch -r --contains HEAD` prints a branch. If that prints nothing, HEAD holds an unpushed commit: give it a branch name (`git branch <name>`), then check out the branch. A commit made while it is detached belongs to no branch.

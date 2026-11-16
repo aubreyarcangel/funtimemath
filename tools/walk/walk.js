@@ -18,7 +18,7 @@ import path from 'node:path';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { ROOT, UsageError, baseTree, describeCheckout, exitCleanly } from '../measure/tree.js';
 import * as lib from './lib.js';
-import { USAGE, diffRecords, excerpt, parseArgs, planWalks, report, stepRuleFor, thrownReport, thrownWalks, walkId } from './lib.js';
+import { USAGE, diffRecords, excerpt, exitCode, parseArgs, planWalks, report, stepRuleFor, thrownReport, thrownWalks, walkId } from './lib.js';
 
 const WALKER = 'tools/walk/walker.ts';
 /** Walks between two ends of a task, so happy-dom can let go of the pages drawn (docs/agents/testing.md). */
@@ -227,27 +227,25 @@ async function main() {
       if (!t.walker.questionStep) console.log('  It has no test kit (src/test-support/): its plan steps were built by the rule of the checkout walked.');
     }
     const branch = trees.at(-1);
-    let failing = 0;
+    let diffs = [];
     if (opts.base) {
       if (trees[0].record.length > 0 && trees[0].record.every((r) => r.error && r.states.length === 0)) {
         throw new UsageError(`${trees[0].ref} cannot be walked (${trees[0].record[0].error}); choose a later --base.`);
       }
-      const diffs = diffRecords(trees[0].record, branch.record);
+      diffs = diffRecords(trees[0].record, branch.record);
       for (const d of diffs.slice(0, opts.limit)) {
         const detail = detailOf(d, trees, walksById);
         if (detail) d.detail = detail;
       }
       console.log('');
       console.log(report(diffs, { limit: opts.limit }));
-      failing = diffs.length;
     }
     // A walk that throws fails the run on either side, even where both throw the same and nothing differs.
     const thrown = thrownWalks(trees);
     console.log('');
     console.log(thrownReport(thrown, opts.limit));
-    failing += thrown.length;
     console.log(`\n${((Date.now() - started) / 1000).toFixed(1)} s.`);
-    return failing > 0 ? 1 : 0;
+    return exitCode({ diffs, thrown }, opts);
   } finally {
     await cleanup();
   }

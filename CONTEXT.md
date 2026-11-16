@@ -62,7 +62,7 @@ _Avoid_: Demotion, drop, lose a level
 ### Playing
 
 **Session**:
-One sitting of about 12 to 15 questions with a play break at the midpoint. It has no time limit and no daily cap.
+One sitting of about 12 to 15 questions with a play break at the midpoint, then the flight and the rest card. It has no time limit and no daily cap.
 _Avoid_: Round, level
 
 **Try-out**:
@@ -70,10 +70,21 @@ A grown-up's session of any skill at any stage, opened from the grown-up menu (T
 _Avoid_: Demo mode, test mode
 
 **Play break**:
-The unscored break at the midpoint of a session.
+The unscored break at the midpoint of a session: the run-up, then a "Keep playing" button. Where the flight cannot be drawn, or motion is reduced, it is creatures to tap instead.
+
+**Flight**:
+The Sky Tiger's 3D flight after a session's last question, before the rest card: the run-up, the leap off the end of the rainbow, flying by dragging a finger, and a glide down to the egg's nest on the moon. Its length is fixed; nothing in it can be failed or lost, no number is shown, and it cannot be replayed.
+_Avoid_: Level, round, bonus game, mini-game
+
+**Run-up**:
+The first part of the flight: the Sky Tiger gallops up a glowing rainbow. At the play break it is all there is, and the tiger stops before the rainbow's end.
+
+**Sky Tiger**:
+The flight's hero, the same for both profiles and outside the theme: a tiger with gold wings, a gold horn and gold sunglasses, drawn in code after a print the owner owns.
+_Avoid_: Creature, character (those are the theme's)
 
 **Rest card**:
-The screen at the end of a session where the egg hatches. It has a keep-going button.
+The screen at the end of a session, after the flight, where the egg hatches. It has a keep-going button.
 
 **Off-screen prompt**:
 The one request at the end of each session to do the maths away from the screen: show it on fingers, build it with real cubes, or say it to a grown-up. The app does not check it.

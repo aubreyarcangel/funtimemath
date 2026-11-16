@@ -1,6 +1,6 @@
 # Rewards are never removed and never tied to speed; only the mastery creature is tied to mastery
 
-Status: accepted. Amended 2026-11-12: a celebration lasts as long as its maths needs, not under 2 seconds.
+Status: accepted. Amended 2026-11-12: a celebration lasts as long as its maths needs, not under 2 seconds. See also [ADR 0012](0012-the-rainbow-flight.md) (2026-11-16): the play break and the end of a session became a flight with the Sky Tiger; the egg and the mastery creature are unchanged, and the flight is not tied to score or speed.
 
 ## Context
 

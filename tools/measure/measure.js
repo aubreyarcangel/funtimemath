@@ -6,8 +6,8 @@
  * compares another git ref against the working tree. See docs/agents/measuring.md
  * and `npm run measure -- --help`.
  *
- * Needs the globally installed Playwright and its Chromium; they are not a
- * dependency of the app, and CI does not run this.
+ * Needs Playwright and its Chromium (installed globally); they are not a
+ * dependency of the app. CI installs them in its measure jobs (.github/workflows/ci.yml).
  */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';

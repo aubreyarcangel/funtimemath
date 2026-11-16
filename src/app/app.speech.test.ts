@@ -182,9 +182,10 @@ describe('speech and the voice gate in the app', () => {
     setHidden(true);
     await vi.advanceTimersByTimeAsync(3000);
     setHidden(false);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(12_000);
     const rest = speech.log.slice(before).map((l) => `${l.text.split('!')[0]}:${l.outcome}`);
-    expect(rest).toEqual(['You finished:cancelled', 'You finished:ended', expect.stringMatching(/:ended$/), expect.stringMatching(/:ended$/)]);
+    // The hatchling's line, the constellation's (no flight here: Interpretation 65), the off-screen prompt.
+    expect(rest).toEqual(['You finished:cancelled', 'You finished:ended', expect.stringMatching(/:ended$/), 'Your stars made a crown:ended', expect.stringMatching(/:ended$/)]);
     expect(root.querySelector('.rest-actions.hidden')).toBeNull();
   });
 

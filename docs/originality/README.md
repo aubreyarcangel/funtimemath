@@ -2,7 +2,7 @@
 
 [ADR 0005](../adr/0005-original-games-no-greg-tang-recreation.md) says a game may follow his games and lessons closely, in what it teaches and how it plays, and that a design is never made different from his on purpose. What is still not reproduced is his names and titles, his artwork and characters, his written text and worksheet pages copied as they are, and the look of his screens; and his name stays out of the product. The check is for two things, written down here one page per game: **which of his games, lessons, tools and worksheet puzzles ours follows, and how closely**, and **that the four things above are not reproduced**, each checked against the screenshot or page named. Ten frames, number bonds, make-10 and bar models are generic teaching and may be used. This is the check, first run on 2026-11-11 under the stricter earlier rule and rewritten the same day for the amended rule. Each game page compares against every named puzzle or worksheet type in the shared material, every named game or tool he mentions in the transcripts, and the four online games seen in screenshots.
 
-Pages: [Flash frame](flash-frame.md), [Bond builder](bond-builder.md), [Make-ten mover](make-ten-mover.md), [Match maker](match-maker.md). The restyle's art and names (not a game): [restyle.md](restyle.md).
+Pages: [Flash frame](flash-frame.md), [Bond builder](bond-builder.md), [Make-ten mover](make-ten-mover.md), [Match maker](match-maker.md). The restyle's art and names (not a game): [restyle.md](restyle.md). The flight and the Sky Tiger (not a game): [sky-tiger.md](sky-tiger.md). The constellations and My sky (not a game): [constellations.md](constellations.md).
 
 ## Material it was run against
 

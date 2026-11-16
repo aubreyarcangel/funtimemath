@@ -11,8 +11,9 @@ import {
   serializeCollection,
   type Roster,
 } from './collection';
+import { CONSTELLATION_ORDER } from './constellations';
 
-const roster: Roster = { hatchlings: ['a', 'b', 'c'], mastery: ['m1', 'm2'] };
+const roster: Roster = { hatchlings: ['a', 'b', 'c'], mastery: ['m1', 'm2'], constellations: ['s1', 's2', 's3'] };
 const finished = (day = 100): EngineEvent => ({ type: 'sessionFinished', game: 'flash-frame', day });
 const mastered = (skill: 'k-see-to-5' | 'k-teens', day = 100): EngineEvent => ({ type: 'skillMastered', skill, day });
 
@@ -97,6 +98,7 @@ describe('the collection', () => {
     expect(applyEvents(a, [finished(3)], roster).earned).toEqual({
       hatchlings: [{ creatureId: 'c', day: 3, game: 'flash-frame' }],
       mastery: [],
+      constellations: ['s3'],
     });
     expect(applyEvents(b, [finished(3)], roster).earned.hatchlings[0]!.creatureId).toBe('c');
   });
@@ -158,6 +160,127 @@ describe('collection saves', () => {
 
   it('fills in lists missing from a save', () => {
     expect(parseCollection(JSON.stringify({ version: 1, profileId: 'rex' }), 'rex')).toEqual(emptyCollection('rex'));
+    expect(parseCollection(JSON.stringify({ version: 2, profileId: 'rex' }), 'rex')).toEqual(emptyCollection('rex'));
+  });
+});
+
+describe('constellations (issue #117)', () => {
+  it('every finished session earns one, in roster order, round again after the last; a mastered skill earns none', () => {
+    let c = emptyCollection('rex');
+    const got: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const r = applyEvents(c, [finished(100 + i), ...(i === 1 ? [mastered('k-teens')] : [])], roster);
+      c = r.collection;
+      got.push(...r.earned.constellations);
+    }
+    expect(got).toEqual(['s1', 's2', 's3', 's1']);
+    expect(c.constellations).toEqual(['s1', 's2', 's3', 's1']);
+    expect(applyEvents(c, [mastered('k-see-to-5')], roster).earned.constellations).toEqual([]);
+  });
+
+  it('only ever grow: nothing earned is removed or changed', () => {
+    let c = emptyCollection('sparkle');
+    for (let i = 0; i < 60; i++) {
+      const next = applyEvents(c, [finished(i)], roster).collection;
+      expect(next.constellations.slice(0, c.constellations.length)).toEqual(c.constellations);
+      expect(next.constellations).toHaveLength(c.constellations.length + 1);
+      c = markMasteryShown(next, ['k-teens']);
+    }
+  });
+
+  it("the app's roster is the constellations' own roster", () => {
+    const r = applyEvents(emptyCollection('rex'), [finished(), finished()], { hatchlings: ['a'], mastery: [] });
+    expect(r.earned.constellations).toEqual(CONSTELLATION_ORDER.slice(0, 2));
+  });
+
+  it('round-trip with the rest of the collection, holding only their ids in order', () => {
+    const storage = createMemoryStorage();
+    const store = createCollectionStore(() => storage);
+    const c = applyEvents(emptyCollection('rex'), [finished(), finished()], roster).collection;
+    store.save(c);
+    const raw = JSON.parse(storage.getItem('funtimemath:collection:rex')!);
+    expect(raw.version).toBe(2);
+    expect(raw.constellations).toEqual(['s1', 's2']);
+    expect(store.load('rex')).toEqual(c);
+  });
+
+  // A collection as the app before this change saved it (version 1): the shape `serializeCollection` wrote then.
+  const VERSION_1 = JSON.stringify({
+    version: 1,
+    profileId: 'rex',
+    hatchlings: [
+      { creatureId: 'pip', day: 20400, game: 'flash-frame' },
+      { creatureId: 'boulder', day: 20401, game: 'bond-builder' },
+      { creatureId: 'reed', day: 20405, game: 'make-ten-mover' },
+    ],
+    mastery: [
+      { skill: 'k-see-to-5', creatureId: 'm-thunderfoot', day: 20403, shown: true },
+      { skill: 'k-teens', creatureId: 'm-skysail', day: 20405, shown: false },
+    ],
+  });
+
+  it('a version 1 save opens with every hatchling and mastery creature it had, and no constellations; it saves as version 2', () => {
+    const storage = createMemoryStorage();
+    storage.setItem('funtimemath:collection:rex', VERSION_1);
+    const store = createCollectionStore(() => storage);
+    const c = store.load('rex')!;
+    const before = JSON.parse(VERSION_1);
+    expect(c.hatchlings).toEqual(before.hatchlings);
+    expect(c.mastery).toEqual(before.mastery);
+    expect(c.constellations).toEqual([]);
+    // Nothing is set aside: a version 1 save is not damaged.
+    expect(storage.getItem('funtimemath:collection:rex.corrupt.1')).toBeNull();
+    // The next session finished: its egg and its constellation, everything before kept.
+    const next = applyEvents(c, [finished(20406)], roster).collection;
+    store.save(next);
+    const saved = JSON.parse(storage.getItem('funtimemath:collection:rex')!);
+    expect(saved).toEqual({ ...before, version: 2, hatchlings: [...before.hatchlings, { creatureId: 'a', day: 20406, game: 'flash-frame' }], constellations: ['s1'] });
+  });
+
+  it('a save from a newer app (version 3) is refused as newer, never read as damaged', () => {
+    expect(() => parseCollection(JSON.stringify({ version: 3, profileId: 'rex', hatchlings: [], mastery: [], constellations: [] }), 'rex')).toThrow(
+      expect.objectContaining({ reason: 'newer-version' }) as unknown as Error,
+    );
+  });
+
+  it('an id not in the roster (a later roster) is kept and saved again as it was', () => {
+    const json = JSON.stringify({ version: 2, profileId: 'rex', hatchlings: [], mastery: [], constellations: ['crown', 'a-later-shape'] });
+    const c = parseCollection(json, 'rex');
+    expect(c.constellations).toEqual(['crown', 'a-later-shape']);
+    expect(JSON.parse(serializeCollection(c)).constellations).toEqual(['crown', 'a-later-shape']);
+  });
+
+  it('damaged constellations do not lose the collection: the text is set aside, the damaged entries left out, everything else kept', () => {
+    const good = JSON.parse(VERSION_1);
+    const damages: [unknown, string[]][] = [
+      ['junk', []],
+      [{ crown: 1 }, []],
+      [['crown', 7, null, { id: 'rocket' }, 'kite'], ['crown', 'kite']],
+    ];
+    for (const [constellations, kept] of damages) {
+      const storage = createMemoryStorage();
+      const text = JSON.stringify({ ...good, version: 2, constellations });
+      storage.setItem('funtimemath:collection:rex', text);
+      const store = createCollectionStore(() => storage);
+      const c = store.load('rex')!;
+      expect(c.hatchlings, JSON.stringify(constellations)).toEqual(good.hatchlings);
+      expect(c.mastery).toEqual(good.mastery);
+      expect(c.constellations).toEqual(kept);
+      expect(storage.getItem('funtimemath:collection:rex.corrupt.1')).toBe(text);
+      // The mended collection is saved in its place, so the next load finds nothing damaged and sets nothing aside again.
+      expect(store.load('rex')).toEqual(c);
+      expect(storage.getItem('funtimemath:collection:rex.corrupt.2')).toBeNull();
+    }
+  });
+
+  it('a damaged collection whose text cannot be set aside (storage full) still opens with everything else', () => {
+    const storage = createMemoryStorage();
+    const text = JSON.stringify({ ...JSON.parse(VERSION_1), version: 2, constellations: 'junk' });
+    storage.setItem('funtimemath:collection:rex', text);
+    const full = { ...storage, setItem: () => { throw new Error('quota'); } };
+    const c = createCollectionStore(() => full).load('rex')!;
+    expect(c.hatchlings).toHaveLength(3);
+    expect(c.constellations).toEqual([]);
   });
 });
 

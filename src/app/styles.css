@@ -674,6 +674,89 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .play-break .floater.pos-5 { left: 76%; top: 44%; animation-duration: 2.8s; }
 .play-break .continue { position: absolute; right: 4%; bottom: 6%; }
 
+/* ---------- The flight (Interpretation 64): the 3D view fills the whole screen, behind the top bar. At the play
+   break it is the run-up, inside the session's main (so the top bar is lifted over it and the character, who
+   would stand on the sky, is not drawn); after the last question it is a screen of its own. */
+.flight-view { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #0e0c11; touch-action: none; }
+.session[data-flight] > .topbar { z-index: 3; }
+.session[data-flight] > .character { display: none; }
+.play-break.run-up .continue { z-index: 2; }
+.screen.flight > .topbar { z-index: 3; }
+/* The rainbow's power, running down while the tiger flies: a bar at the foot of the screen, no number. */
+.flight .flight-power {
+  position: absolute; left: 50%; bottom: calc(18px + var(--pad-b)); width: min(420px, 64%); height: 22px; transform: translateX(-50%);
+  border-radius: 12px; border: 4px solid var(--sticker-ink); background: rgba(255, 255, 255, .16); overflow: hidden;
+  box-shadow: 0 0 14px rgba(255, 220, 140, .35); opacity: 0; transition: opacity .5s; pointer-events: none;
+}
+.flight .flight-power.on { opacity: 1; }
+.flight .flight-power-fill {
+  height: 100%; width: 100%; transform-origin: left center;
+  background: linear-gradient(90deg, #3d7be0, #45b04f, #f2d23b, #f39a2e, #e6383e);
+}
+/* How to steer: a finger sliding to and fro over the sky, until the screen is touched. */
+.flight .flight-hint {
+  position: absolute; left: 50%; bottom: calc(60px + var(--pad-b)); width: 96px; height: 96px; margin-left: -48px;
+  opacity: 0; transition: opacity .4s; pointer-events: none; filter: drop-shadow(0 0 10px rgba(255, 246, 226, .6));
+}
+.flight .flight-hint.on { opacity: 1; animation: drag-hint 2.2s ease-in-out infinite; }
+@keyframes drag-hint { 0%, 100% { transform: translateX(-120px); } 50% { transform: translateX(120px); } }
+
+/* ---------- Constellations (Interpretation 65): stars joined by lines, the same picture over the flight's glide, on
+   the rest card and in My sky. Pale gold lines, white sparkles with a soft glow: nothing in the theme's colours. */
+.constellation { display: block; width: 100%; height: 100%; overflow: visible; }
+.constellation .sky-lines line { stroke: #fff1bf; stroke-width: 1.7; stroke-linecap: round; opacity: .72; }
+.sky-star .sky-glow { fill: rgba(255, 236, 170, .35); }
+.sky-star .sky-point { fill: #fffbea; }
+/* Over the flight: drawn by the flight's clock (my-sky.ts), touching nothing. */
+.flight-constellation { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+.flight-constellation .sky-lines { stroke: #fff1bf; stroke-linecap: round; }
+.flight-constellation .sky-star { filter: drop-shadow(0 0 4px rgba(255, 240, 190, .9)); }
+
+/* ---------- My sky: a deep night with faint fixed stars, every constellation in a grid that fits the screen, the
+   newest glowing and twinkling, the Sky Tiger sitting on a little moon in the corner. No 3D. */
+.my-sky { background: linear-gradient(180deg, #0a1033 0%, #182063 62%, #2c2b78 100%); }
+.my-sky > .scene { display: none; }
+.my-sky > .sky-night { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; fill: #fff; opacity: .5; pointer-events: none; }
+.sky-body { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; gap: 2vmin; align-items: stretch; }
+.sky-field {
+  flex: 1; min-width: 0; min-height: 0; display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr));
+}
+.sky-shape { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2%; padding: 5%; }
+.sky-picture { flex: 1; min-height: 0; width: 100%; display: flex; }
+.my-sky .sky-shape .sky-picture .constellation { animation: pop-in .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+/* Earned more than once: one small gold star, however many times; never a row or a number (owner, 2026-11-16). */
+.sky-again {
+  display: block; flex: none; width: clamp(8px, 1.5vmin, 14px); aspect-ratio: 1; background: #ffd23f;
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 77%, 20% 100%, 30% 60%, 0 38%, 38% 36%);
+}
+.sky-shape.newest .sky-picture { filter: drop-shadow(0 0 5px rgba(255, 233, 160, .9)) drop-shadow(0 0 16px rgba(255, 214, 110, .55)); }
+.my-sky .sky-shape.newest .sky-point { animation: twinkle 1.8s ease-in-out infinite; }
+.my-sky .sky-shape.newest .s1 .sky-point { animation-delay: -.6s; }
+.my-sky .sky-shape.newest .s2 .sky-point { animation-delay: -1.2s; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.sky-tiger { order: -1; align-self: flex-end; flex: none; height: min(36vh, 270px); aspect-ratio: 200 / 220; }
+.sky-tiger svg { display: block; width: 100%; height: 100%; }
+.sky-body[data-empty] { justify-content: center; align-items: center; }
+.sky-body[data-empty] .sky-field { display: none; }
+.sky-body[data-empty] .sky-tiger { align-self: center; height: min(52vh, 380px); }
+/* Upright: the sky above, the tiger small at the foot. */
+@media (orientation: portrait) {
+  .sky-body { flex-direction: column; }
+  .sky-tiger { order: 1; align-self: flex-start; height: min(20vh, 220px); }
+}
+/* The way in, on the hub: a night-blue button with a gold moon. */
+.icon-btn.my-sky-btn { background: #26307a; }
+/* On the rest card, where no flight was seen to its end: the constellation on a night-sky disc beside the egg. */
+.rest-star {
+  width: clamp(110px, 17vmin, 160px); aspect-ratio: 1; flex: none; border-radius: 50%; padding: 4%;
+  background: radial-gradient(circle at 50% 40%, #2c3486 0%, #121845 75%); border: 5px solid var(--sticker-ink);
+  box-shadow: 0 6px 0 var(--sticker-ink);
+}
+/* Kept hidden (and taking no room) until it is shown: the row under the hatchling stays as before until then. */
+.friends:not(.has-star) > .rest-star.hidden { display: none; }
+.rest .rest-star:not(.hidden) { animation: hatch-pop .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+
 /* ---------- Rest card: the egg hatches beside the character */
 .rest { align-items: center; justify-content: center; }
 .rest-card {
@@ -704,7 +787,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .rest .hatch > .name { padding: .04em .7em .08em; border: 4px solid transparent; border-radius: 999px; line-height: 1.2; white-space: nowrap; font-size: clamp(24px, 4vmin, 38px); }
 .rest .hatch > .name:not(:empty) { color: #fff; background: var(--profile); border-color: var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink); }
 .friends { display: flex; gap: 24px; }
-.friends:empty { display: none; }
+.friends:empty, .friends:not(.has-star):has(> .rest-star:only-child) { display: none; }
 .friend .name { font-size: clamp(22px, 3.6vmin, 32px); }
 .offscreen {
   display: flex; align-items: center; gap: 16px; font-size: clamp(34px, 6vmin, 52px); font-weight: 900;

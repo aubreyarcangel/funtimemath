@@ -62,7 +62,7 @@ _Avoid_: Demotion, drop, lose a level
 ### Playing
 
 **Session**:
-One sitting of about 12 to 15 questions with a play break at the midpoint. It has no time limit and no daily cap.
+One sitting of about 12 to 15 questions with a play break at the midpoint, then the flight and the rest card. It has no time limit and no daily cap.
 _Avoid_: Round, level
 
 **Try-out**:
@@ -70,10 +70,25 @@ A grown-up's session of any skill at any stage, opened from the grown-up menu (T
 _Avoid_: Demo mode, test mode
 
 **Play break**:
-The unscored break at the midpoint of a session.
+The unscored break at the midpoint of a session: the run-up, then a "Keep playing" button. Where the flight cannot be drawn, or motion is reduced, it is creatures to tap instead.
+
+**Flight**:
+The Sky Tiger's 3D flight after a session's last question, before the rest card, through one of five skies: the run-up, the leap off the end of the rainbow, flying by dragging a finger, and a glide down to the egg's nest on the moon, as the session's constellation snaps together ahead of it. Its length is fixed; nothing in it can be failed or lost, no number is shown, and it cannot be replayed.
+_Avoid_: Level, round, bonus game, mini-game
+
+**Run-up**:
+The first part of the flight: the Sky Tiger gallops up a glowing rainbow. At the play break it is all there is, and the tiger stops before the rainbow's end.
+
+**Sky Tiger**:
+The flight's hero, the same for both profiles and outside the theme: a tiger with gold wings, a gold horn and gold sunglasses, drawn in code after a print the owner owns.
+_Avoid_: Creature, character (those are the theme's)
+
+**Sky**:
+What is around the Sky Tiger in one flight, one of five in this order: cloud canyon, aurora, comet shower, ringed planet, star whale. A session's sky comes from how many sessions the profile had finished before it, round and round, never from the score, first tries or speed; the run-up at its play break shows the same sky. A try-out starts at the first. The run-up, the course, the length and the landing on the moon are the same in every sky.
+_Avoid_: Level, world (the theme's), unlock, prize
 
 **Rest card**:
-The screen at the end of a session where the egg hatches. It has a keep-going button.
+The screen at the end of a session, after the flight, where the egg hatches. It has a keep-going button.
 
 **Off-screen prompt**:
 The one request at the end of each session to do the maths away from the screen: show it on fingers, build it with real cubes, or say it to a grown-up. The app does not check it.
@@ -157,13 +172,21 @@ _Avoid_: Cooldown, debounce
 ### Rewards, voice and theme
 
 **Collection**:
-Everything a child has earned: eggs, hatchlings and mastery creatures. It only grows; nothing is removed. It holds more than 12 creatures.
+Everything a child has earned: eggs, hatchlings, mastery creatures and constellations. It only grows; nothing is removed. It holds more than 12 creatures.
 
 **Egg**:
 Earned for every finished session whatever the score; hatches on the rest card into a hatchling.
 
 **Hatchling**:
 A creature that hatches from an egg: one of a named family, or one of the four newcomers per world, each a kind of its own, that hatch after every family member.
+
+**Constellation**:
+A picture made of stars and lines, one for every finished session whatever the score: at the end of the flight the stars fly out ahead of the gliding Sky Tiger and snap into it (on the rest card instead where no flight was seen to its end). One of a roster of original shapes a child can name (a crown, a rocket, a kite...), in a fixed order, round again after the last. Kept in the collection for good and shown in My sky.
+_Avoid_: Badge, trophy, prize, achievement, unlock
+
+**My sky**:
+A child's own night sky, opened from the moon button on the hub: every constellation the profile has earned, the newest twinkling, with the Sky Tiger sitting in it. It shows no number: a constellation earned more than once has one small gold star under it, however many times it was earned. It cannot start or replay a flight.
+_Avoid_: Gallery, trophy room, collection screen
 
 **Mastery creature**:
 A rarer creature earned when a skill passes its delayed checks. It is the only reward tied to mastery.

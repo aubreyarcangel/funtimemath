@@ -218,6 +218,9 @@ async function start() {
     rng: Math.random,
     reducedMotion: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
     plan: () => ({ game, steps: [{ type: 'question', question: asked, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } }] }),
+    // No flight (Interpretation 64): the questions are measured as on main, and the flight has its own check (tools/flight).
+    // A ref older than the flight ignores this.
+    flight: null,
   });
   (await until('the picker', () => root.querySelector<HTMLElement>(`.card.${world}`))).click();
   (await until('the hub', () => root.querySelector<HTMLElement>(`.tile[data-game="${game}"]`))).click();

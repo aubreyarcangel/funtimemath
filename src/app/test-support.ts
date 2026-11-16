@@ -22,6 +22,7 @@ import {
 import { createDeviceSpeaker, utteranceText, type SpeakResult, type Speaker, type SpeechLike, type UtteranceLike } from '../voice';
 import { SETTLED, masteryCreatureAwarded, placementPassed, questionStep, stagesAt } from '../test-support';
 import { createApp } from './app';
+import type { Flight, FlightEnd, FlightHooks, FlightPart, FlightRun, LoadFlight, SkyName } from '../flight/api';
 
 export interface SpokenLine {
   readonly text: string;
@@ -120,7 +121,11 @@ export type Planner = (child: ChildState, now: number) => SessionPlan;
 /** A planner with the engine's own signature, for a test that wraps the real planSession. */
 export type GamePlanner = (child: ChildState, game: GameId, now: number, rng: () => number) => SessionPlan;
 
-export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; planner?: GamePlanner; speaker?: Speaker; reducedMotion?: boolean; games?: readonly GameId[] } = {}) {
+/**
+ * Mounts the app. `flight`: how it loads the flight; by default none (null), so a test plays the play break and
+ * rest card of a device that cannot draw it. A test of the flight passes `fakeFlight().load`.
+ */
+export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; planner?: GamePlanner; speaker?: Speaker; reducedMotion?: boolean; games?: readonly GameId[]; flight?: LoadFlight | null | undefined } = {}) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.querySelector<HTMLElement>('#app')!;
   const storage = options.storage ?? createMemoryStorage();
@@ -136,6 +141,8 @@ export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; 
     ...(options.plan ? { plan: (child: ChildState, _game: string, now: number) => options.plan!(child, now) } : {}),
     ...(options.planner ? { plan: options.planner } : {}),
     ...(options.games ? { games: options.games } : {}),
+    // A test that passes `flight: undefined` gets the app's own default loader.
+    ...('flight' in options ? (options.flight === undefined ? {} : { flight: options.flight }) : { flight: null }),
   });
   return { root, storage, speech };
 }
@@ -331,4 +338,62 @@ export function hidingSpeaker(lineMs = 300, mode: HidingMode = 'unheard-at-hide'
     hasStarted: () => said.length > 0,
   };
   return { speaker, said, unlocks: () => unlocks };
+}
+
+/** One part a fake flight was asked to play: the test ends it, and reads whether it was paused or stopped. */
+export interface FakeRun extends FlightRun {
+  readonly part: FlightPart;
+  readonly sky: SkyName;
+  readonly host: HTMLElement;
+  readonly hooks: FlightHooks | undefined;
+  state: 'playing' | 'paused' | 'stopped';
+  /** How many times it was paused. */
+  pauses: number;
+  /** End the part as the flight would, by itself or failing. */
+  end(how?: FlightEnd): void;
+}
+
+/** A flight that draws nothing (happy-dom has no WebGL): it records each part asked for, and ends when told. */
+export function fakeFlight(options: { failsToDraw?: boolean } = {}) {
+  const runs: FakeRun[] = [];
+  let loads = 0;
+  const flight: Flight = {
+    play(host, part, sky, hooks) {
+      if (options.failsToDraw) throw new Error('no drawing context');
+      let finish!: (e: FlightEnd) => void;
+      const ended = new Promise<FlightEnd>((resolve) => (finish = resolve));
+      host.append(Object.assign(document.createElement('canvas'), { className: 'fake-flight' }));
+      const run: FakeRun = {
+        part,
+        sky,
+        host,
+        hooks,
+        state: 'playing',
+        pauses: 0,
+        ended,
+        pause() {
+          if (run.state === 'playing') [run.state, run.pauses] = ['paused', run.pauses + 1];
+        },
+        resume() {
+          if (run.state === 'paused') run.state = 'playing';
+        },
+        stop() {
+          run.state = 'stopped';
+        },
+        end(how = 'ended') {
+          if (run.state !== 'stopped') finish(how);
+        },
+      };
+      runs.push(run);
+      return run;
+    },
+  };
+  return {
+    runs,
+    loads: () => loads,
+    load: () => {
+      loads++;
+      return Promise.resolve(flight);
+    },
+  };
 }

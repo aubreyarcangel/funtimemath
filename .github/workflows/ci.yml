@@ -122,6 +122,35 @@ jobs:
             '^(Problems|New problems)' '^(Base |Differences: |Skipped|[0-9]+ screens)'
           exit "$code"
 
+  # The flight's own screens (Interpretation 64): the measure runs without the flight, so its runs stay comparable
+  # with main; this plays the run-up and the whole flight at the iPad and phone sizes, WebGL drawn in software.
+  flight:
+    name: flight (iPad and phone)
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright, its Chromium, and Inter as the sans-serif font
+        run: |
+          npm install -g "playwright@$PLAYWRIGHT_VERSION"
+          playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends fonts-inter
+          sudo cp .github/fonts/56-prefer-inter.conf /etc/fonts/conf.d/
+      - name: Play the run-up and the flight at every iPad and phone size; fail on any problem
+        run: |
+          echo "$(nproc) CPUs"
+          set +e
+          npm run --silent flight-check 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          code=${PIPESTATUS[0]}
+          .github/scripts/summary.sh 'Flight, iPad and phone' "$RUNNER_TEMP/report.txt" "$code" '^Problems' '^The flight'
+          exit "$code"
+
   walk:
     name: walk (against main)
     if: github.event_name == 'push' && github.ref != 'refs/heads/main'

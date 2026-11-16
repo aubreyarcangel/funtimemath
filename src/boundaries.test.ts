@@ -173,6 +173,23 @@ describe('module boundaries', () => {
     expect(bad).toEqual([]);
   });
 
+  it('only src/flight imports Three.js; it imports nothing else of the app; the rest reaches it only through its api, which takes the drawing in by import()', () => {
+    const three = (f: string) => importSpecifiers(readFileSync(f, 'utf8')).some((s) => s === 'three' || s.startsWith('three/'));
+    expect(ALL.filter((f) => f.endsWith('.ts') && area(f) !== 'flight' && three(f)).map(rel)).toEqual([]);
+    expect(ALL.filter((f) => area(f) === 'flight' && three(f)).length).toBeGreaterThan(0);
+    const outside = ALL.filter((f) => area(f) === 'flight').flatMap((f) => imports(f).filter((i) => !i.startsWith('flight/')).map((i) => `${rel(f)} -> ${i}`));
+    expect(outside).toEqual([]);
+    const intoFlight = ALL.filter((f) => area(f) !== 'flight').flatMap((f) => imports(f).filter((i) => i.startsWith('flight/') && i !== 'flight/api').map((i) => `${rel(f)} -> ${i}`));
+    expect(intoFlight).toEqual([]);
+    // The api's own imports: types only, the sky's rule (plain logic, no imports of its own) and the drawing by
+    // import(), so loading the api loads no 3D code.
+    const api = readFileSync(join(SRC, 'flight/api.ts'), 'utf8');
+    const staticImports = [...api.matchAll(/^(?:import|export)\s+(type\s+)?[^;]*?from\s+['"]([^'"]+)['"]/gm)];
+    expect(staticImports.filter((m) => !m[1]).map((m) => m[2])).toEqual(['./sky-rule']);
+    expect(importSpecifiers(readFileSync(join(SRC, 'flight/sky-rule.ts'), 'utf8'))).toEqual([]);
+    expect(api).toMatch(/import\('\.\/flight'\)/);
+  });
+
   it('the engine imports nothing outside itself', () => {
     const bad = ALL.filter((f) => area(f) === 'engine').flatMap((f) =>
       imports(f)

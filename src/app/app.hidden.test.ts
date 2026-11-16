@@ -51,9 +51,10 @@ describe('nothing on a speaking screen moves on while the page is hidden', () =>
     await vi.advanceTimersByTimeAsync(40);
     expect(egg(root)).toBe(false);
     await vi.advanceTimersByTimeAsync(5000);
-    // The first line, which was heard, is not said again. Hatch and off-screen prompt happen once each.
-    expect(lines()).toEqual(['You finished:ended', expect.stringMatching(/:ended$/), expect.stringMatching(/^Show|^Build|^Tell/)]);
-    expect(lines()[2]).toMatch(/:ended$/);
+    // The first line, which was heard, is not said again. Hatch, constellation (no flight here: Interpretation 65) and
+    // off-screen prompt happen once each.
+    expect(lines()).toEqual(['You finished:ended', expect.stringMatching(/:ended$/), 'Your stars made a crown:ended', expect.stringMatching(/^Show|^Build|^Tell/)]);
+    expect(lines()[3]).toMatch(/:ended$/);
     expect(buttonsShown(root)).toBe(true);
   });
 
@@ -68,9 +69,10 @@ describe('nothing on a speaking screen moves on while the page is hidden', () =>
     setHidden(false);
     await vi.advanceTimersByTimeAsync(5000);
     const after = lines().slice(whileHidden.length);
-    expect(after).toHaveLength(2);
+    expect(after).toHaveLength(3);
     expect(after[0]).toBe(whileHidden.at(-1)!.replace(':cancelled', ':ended'));
-    expect(after[1]).toMatch(/:ended$/);
+    expect(after[1]).toBe('Your stars made a crown:ended');
+    expect(after[2]).toMatch(/:ended$/);
     expect(buttonsShown(root)).toBe(true);
   });
 
@@ -106,7 +108,7 @@ describe('nothing on a speaking screen moves on while the page is hidden', () =>
     setHidden(false);
     await vi.advanceTimersByTimeAsync(5000);
     const rest = restLines();
-    expect(rest.map((l) => l.outcome)).toEqual(['unheard', 'heard', 'heard', 'heard']);
+    expect(rest.map((l) => l.outcome)).toEqual(['unheard', 'heard', 'heard', 'heard', 'heard']);
     expect(rest[1]!.text).toBe(rest[0]!.text);
     expect(buttonsShown(root)).toBe(true);
   });
@@ -122,7 +124,7 @@ describe('nothing on a speaking screen moves on while the page is hidden', () =>
     setHidden(false);
     await vi.advanceTimersByTimeAsync(5000);
     const rest = restLines();
-    expect(rest.map((l) => l.outcome)).toEqual(['unheard', 'heard', 'heard', 'heard']);
+    expect(rest.map((l) => l.outcome)).toEqual(['unheard', 'heard', 'heard', 'heard', 'heard']);
     expect(rest[1]!.text).toBe(rest[0]!.text);
     expect(buttonsShown(root)).toBe(true);
   });
@@ -139,7 +141,7 @@ describe('nothing on a speaking screen moves on while the page is hidden', () =>
     setHidden(false);
     await vi.advanceTimersByTimeAsync(2000);
     expect(buttonsShown(root)).toBe(true);
-    expect(restLines()).toHaveLength(3);
+    expect(restLines()).toHaveLength(4);
   });
 });
 

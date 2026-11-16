@@ -674,6 +674,33 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .play-break .floater.pos-5 { left: 76%; top: 44%; animation-duration: 2.8s; }
 .play-break .continue { position: absolute; right: 4%; bottom: 6%; }
 
+/* ---------- The flight (Interpretation 64): the 3D view fills the whole screen, behind the top bar. At the play
+   break it is the run-up, inside the session's main (so the top bar is lifted over it and the character, who
+   would stand on the sky, is not drawn); after the last question it is a screen of its own. */
+.flight-view { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #0e0c11; touch-action: none; }
+.session[data-flight] > .topbar { z-index: 3; }
+.session[data-flight] > .character { display: none; }
+.play-break.run-up .continue { z-index: 2; }
+.screen.flight > .topbar { z-index: 3; }
+/* The rainbow's power, running down while the tiger flies: a bar at the foot of the screen, no number. */
+.flight .flight-power {
+  position: absolute; left: 50%; bottom: calc(18px + var(--pad-b)); width: min(420px, 64%); height: 22px; transform: translateX(-50%);
+  border-radius: 12px; border: 4px solid var(--sticker-ink); background: rgba(255, 255, 255, .16); overflow: hidden;
+  box-shadow: 0 0 14px rgba(255, 220, 140, .35); opacity: 0; transition: opacity .5s; pointer-events: none;
+}
+.flight .flight-power.on { opacity: 1; }
+.flight .flight-power-fill {
+  height: 100%; width: 100%; transform-origin: left center;
+  background: linear-gradient(90deg, #3d7be0, #45b04f, #f2d23b, #f39a2e, #e6383e);
+}
+/* How to steer: a finger sliding to and fro over the sky, until the screen is touched. */
+.flight .flight-hint {
+  position: absolute; left: 50%; bottom: calc(22% + var(--pad-b)); width: 96px; height: 96px; margin-left: -48px;
+  opacity: 0; transition: opacity .4s; pointer-events: none; filter: drop-shadow(0 0 10px rgba(255, 246, 226, .6));
+}
+.flight .flight-hint.on { opacity: 1; animation: drag-hint 2.2s ease-in-out infinite; }
+@keyframes drag-hint { 0%, 100% { transform: translateX(-120px); } 50% { transform: translateX(120px); } }
+
 /* ---------- Rest card: the egg hatches beside the character */
 .rest { align-items: center; justify-content: center; }
 .rest-card {

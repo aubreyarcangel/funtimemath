@@ -1,5 +1,5 @@
 /**
- * Screens and navigation: picker -> hub -> session (with its play break) -> rest card.
+ * Screens and navigation: picker -> hub -> session (with its play break) -> flight -> rest card.
  *
  * All maths decisions come from the engine; this file only wires the screens.
  * Nothing leaves the device: no network calls, no analytics.
@@ -64,6 +64,7 @@ import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
 import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
 import { renderGradePanel, renderGrownUpMenu, renderProgress } from './grown-up-view';
 import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
+import { loadFlight, type Flight, type FlightRun, type LoadFlight } from '../flight/api';
 
 export interface AppDeps {
   readonly doc: Document;
@@ -85,6 +86,12 @@ export interface AppDeps {
    * test reach a game still being built (registry.ts); the app never sets it.
    */
   readonly games?: readonly GameId[];
+  /**
+   * How to load the flight (Interpretation 64): it is asked for once a session is under way and used only
+   * once it is ready. Defaults to loadFlight (WebGL, then the flight's own chunk). null: no flight at all,
+   * as where it cannot be drawn (the measuring harness, and tests that do not test the flight).
+   */
+  readonly flight?: LoadFlight | null;
 }
 
 interface Current {
@@ -113,6 +120,31 @@ export function createApp(deps: AppDeps): void {
   const reducedMotion =
     deps.reducedMotion ?? (() => doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   startDrawing(doc);
+  // The flight (Interpretation 64): fetched in the background when a session starts, never waited for.
+  let flight: Flight | null = null;
+  let flightAsked = false;
+  const fetchFlight = () => {
+    if (flightAsked || deps.flight === null || reducedMotion()) return;
+    flightAsked = true;
+    const load = deps.flight ?? (() => loadFlight(doc));
+    load().then(
+      (f) => void (flight = f),
+      () => undefined,
+    );
+  };
+  /** The flight when it is ready to play and motion is not reduced; otherwise null: the play break and rest card as before. */
+  const readyFlight = () => (reducedMotion() ? null : flight);
+  /** The part playing now: stopped on every screen change. */
+  let flightRun: FlightRun | null = null;
+  const stopFlight = () => {
+    flightRun?.stop();
+    flightRun = null;
+  };
+  /** A part that could not be drawn: no flight again in this visit, so nothing half-drawn is ever met twice. */
+  const dropFlight = () => {
+    stopFlight();
+    flight = null;
+  };
   const adapter = createKeyValueAdapter(deps.storage);
   const collections = createCollectionStore(deps.storage);
   let token = 0; // bumped on every screen change, so async steps of the old screen stop
@@ -226,6 +258,7 @@ export function createApp(deps: AppDeps): void {
     onHidden = null;
     onTurn = null;
     cancelEffects();
+    stopFlight();
     section = h(
       doc,
       'section',
@@ -466,12 +499,19 @@ export function createApp(deps: AppDeps): void {
         saveCollection(cur);
       },
     };
+    fetchFlight();
     let play: Play = beginPlay(cur.child, game, now(), rng, playDeps, deps.plan);
     cur.child = play.child; // beginPlay may already have finished the session
     let lastKey = '';
     const main = h(doc, 'div', { class: 'main' });
+    /** What the play break shows: the flight's run-up, or the creatures to tap (Interpretations 64 and 15). */
+    let breakKind: 'runUp' | 'creatures' | null = null;
     const promptNow = (): Utterance | null =>
-      play.runner.phase.kind === 'playBreak' ? LINES.playTime(themed(theme.id, 'creatures', theme.creaturesWord)) : mod.prompt(play.runner);
+      play.runner.phase.kind === 'playBreak'
+        ? breakKind === 'runUp'
+          ? [LINES.takeOff()]
+          : LINES.playTime(themed(theme.id, 'creatures', theme.creaturesWord))
+        : mod.prompt(play.runner);
     const my = screen(
       'session',
       theme,
@@ -579,7 +619,14 @@ export function createApp(deps: AppDeps): void {
       void update();
     };
 
-    const renderBreak = () => {
+    const keepPlaying = () =>
+      iconButton('big-btn continue', 'Keep playing', ICONS.play, () => {
+        void say([LINES.backToGame()]).then(() => dispatch({ type: 'next', now: now() }));
+      });
+    /** The creatures to tap: the play break where the flight cannot be drawn or motion is reduced (Interpretation 15). */
+    const renderCreatures = () => {
+      breakKind = 'creatures';
+      delete stage.dataset.flight;
       // Little ones of the theme's kind, one from each family in turn, to tap. They drift all the time,
       // so each is drawn flat: its sticker drop is a shape, not a filter to recompute as it moves.
       const families = theme.hatchlingFamilies;
@@ -594,10 +641,41 @@ export function createApp(deps: AppDeps): void {
         });
         return f;
       });
-      const go = iconButton('big-btn continue', 'Keep playing', ICONS.play, () => {
-        void say([LINES.backToGame()]).then(() => dispatch({ type: 'next', now: now() }));
+      main.replaceChildren(h(doc, 'div', { class: 'play-break' }, ...floaters, keepPlaying()));
+    };
+    /**
+     * The play break: the flight's run-up when it is ready (Interpretation 64). When the tiger has stopped, the
+     * line to take off, then "Keep playing". A run-up that cannot be drawn gives way to the creatures.
+     */
+    const renderBreak = () => {
+      const f = readyFlight();
+      if (!f) return renderCreatures();
+      const view = h(doc, 'div', { class: 'flight-view' });
+      const go = keepPlaying();
+      go.classList.add('hidden');
+      main.replaceChildren(h(doc, 'div', { class: 'play-break run-up' }, view, go));
+      let run: FlightRun;
+      try {
+        run = f.play(view, 'runUp');
+      } catch {
+        dropFlight();
+        return renderCreatures();
+      }
+      flightRun = run;
+      breakKind = 'runUp';
+      stage.dataset.flight = 'run-up';
+      void run.ended.then(async (end) => {
+        if (!live() || flightRun !== run) return;
+        if (end === 'failed') {
+          dropFlight();
+          renderCreatures();
+          const p = promptNow();
+          if (p) void say(p);
+          return;
+        }
+        await sayScreen([LINES.takeOff()]);
+        if (live() && flightRun === run) go.classList.remove('hidden');
       });
-      main.replaceChildren(h(doc, 'div', { class: 'play-break' }, ...floaters, go));
     };
 
     /** Where the last tap on a pad key landed, on the screen (null when the page has no layout to tell). */
@@ -625,7 +703,7 @@ export function createApp(deps: AppDeps): void {
     let drawnIn = '';
     const update = (force = false) => {
       if (!live()) return;
-      if (play.finished) return showRest(play);
+      if (play.finished) return endSession(play);
       const phase = play.runner.phase;
       const key = `${play.runner.index}:${JSON.stringify(phase)}`;
       // From the phase alone, never the question: every part of a question is "calm" (the child's world,
@@ -634,6 +712,9 @@ export function createApp(deps: AppDeps): void {
       if (phase.kind === 'playBreak') {
         if (!main.querySelector('.play-break')) renderBreak();
       } else {
+        if (breakKind === 'runUp') stopFlight();
+        breakKind = null;
+        delete stage.dataset.flight;
         drawnIn = arrangementsNow();
         main.replaceChildren(mod.render(doc, play.runner, { cheer: (d) => renderCreature(d, theme.world, undefined, 'happy') }));
       }
@@ -705,7 +786,8 @@ export function createApp(deps: AppDeps): void {
           await wait(MOVE_ON_MS);
           return next();
         case 'playBreak':
-          if (prompt) void say(prompt);
+          // The run-up's line waits until the tiger has stopped (renderBreak).
+          if (prompt && breakKind !== 'runUp') void say(prompt);
           return;
         case 'finished':
           return;
@@ -743,6 +825,7 @@ export function createApp(deps: AppDeps): void {
     onHidden = () => {
       presenting.close();
       cancelEffects();
+      flightRun?.pause();
     };
     // A phone turned: the question on screen is drawn again in the arrangement the screen now asks for
     // (games/shared/arrangement.ts), its effects left running, so nothing is said again and a half-made pick
@@ -758,11 +841,67 @@ export function createApp(deps: AppDeps): void {
     };
     onVisible = () => {
       if (!live()) return;
+      flightRun?.resume();
       const before = play.runner;
       dispatch({ type: 'interrupted' }); // a flash not yet answered goes back to ready, with fresh effects
       if (play.runner === before) void update(true); // otherwise run the current state's effects again, once
     };
     void update();
+  }
+
+  // ---------- The flight, after the last question (Interpretation 64)
+
+  /** The session is over: the flight, when it can be drawn, then the rest card; otherwise the rest card at once. */
+  function endSession(play: Play): Promise<void> {
+    const f = readyFlight();
+    if (!f) return showRest(play);
+    showFlight(f, play);
+    return Promise.resolve();
+  }
+
+  /**
+   * The whole flight. It ends by itself and then the rest card comes; it has no button to start it again. The
+   * child can leave from it as from a session: what the session earned is already kept (play.ts). The page
+   * hidden pauses it; a flight that cannot be drawn goes straight on to the rest card.
+   */
+  function showFlight(f: Flight, play: Play) {
+    const cur = current;
+    if (!cur) return showPicker();
+    const theme = cur.profile.theme;
+    const view = h(doc, 'div', { class: 'flight-view' });
+    const steer = () => [LINES.dragToFly()];
+    const my = screen(
+      'flight',
+      theme,
+      h(
+        doc,
+        'div',
+        { class: 'topbar' },
+        cur.tryOut
+          ? iconButton('icon-btn', 'Back to the try-out list', ICONS.home, leaveTryOut)
+          : iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()),
+        nameTag(cur.profile),
+        cur.tryOut ? tryOutMark() : null,
+        h(doc, 'span', { class: 'spacer' }),
+        repeatButton(steer),
+      ),
+      view,
+    );
+    let run: FlightRun;
+    try {
+      run = f.play(view, 'whole', { flying: () => void (my === token && say(steer())) });
+    } catch {
+      dropFlight();
+      return void showRest(play);
+    }
+    flightRun = run;
+    onHidden = () => run.pause();
+    onVisible = () => run.resume();
+    void run.ended.then((end) => {
+      if (my !== token) return;
+      if (end === 'failed') dropFlight();
+      void showRest(play);
+    });
   }
 
   function saveCollection(cur: Current) {

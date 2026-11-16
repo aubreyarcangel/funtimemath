@@ -1,0 +1,64 @@
+/**
+ * All the app sees of the flight (docs/app/64-the-rainbow-flight.md). Nothing here imports
+ * Three.js: the drawing is loaded with `import()` in a chunk of its own, once a session is under
+ * way, and only where the browser can draw it.
+ */
+import type { FlightPart } from './rules';
+
+export type { FlightPart };
+
+/** How a part ended: by itself ('ended'), or because it could no longer be drawn ('failed': the drawing context was lost). */
+export type FlightEnd = 'ended' | 'failed';
+
+/** One part being played. */
+export interface FlightRun {
+  /** Resolves once, when the part has ended by itself or failed; never when it is stopped. */
+  readonly ended: Promise<FlightEnd>;
+  /** The page was hidden: the clock and the sound stop where they are. */
+  pause(): void;
+  /** The page is seen again: it carries on from where it was. */
+  resume(): void;
+  /** Stops it at once, for good, and takes its drawing and sound away. */
+  stop(): void;
+}
+
+export interface FlightHooks {
+  /** The flying begins (the whole flight only): the moment to say how to steer. */
+  readonly flying?: () => void;
+}
+
+export interface Flight {
+  /** Plays a part, drawn to fill `host`. Throws when it cannot be drawn. */
+  play(host: HTMLElement, part: FlightPart, hooks?: FlightHooks): FlightRun;
+}
+
+/** Loads the flight; resolves to null when it cannot be drawn here or did not load. Never rejects. */
+export type LoadFlight = () => Promise<Flight | null>;
+
+/** Whether the browser can draw in 3D at all (WebGL); the probe's context is given back at once. */
+export function canDraw3d(doc: Document): boolean {
+  try {
+    const canvas = doc.createElement('canvas');
+    const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl || typeof gl.getExtension !== 'function') return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The app's flight: nothing without WebGL; otherwise the drawing's chunk, built ready to play, or nothing if that fails. */
+export function loadFlight(doc: Document): Promise<Flight | null> {
+  if (!canDraw3d(doc)) return Promise.resolve(null);
+  return import('./flight').then(
+    (m) => {
+      try {
+        return m.createFlight(doc);
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+}

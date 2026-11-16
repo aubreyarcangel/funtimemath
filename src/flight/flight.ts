@@ -1,0 +1,542 @@
+/**
+ * The flight's drawing: one renderer and one world, built once when this chunk loads, then each
+ * part played into the host the app gives it. It follows the rules (rules.ts) by the clock:
+ * every step asks the rules which phase it is, where the tiger is and what was caught, and draws
+ * that. A slow device takes several small steps a frame, so the flight keeps to real time.
+ * (docs/app/64-the-rainbow-flight.md)
+ */
+import * as THREE from 'three';
+import type { Flight, FlightEnd, FlightHooks, FlightPart, FlightRun } from './api';
+import { createKit } from './materials';
+import { clamp, ease, lerp, painter, smooth } from './paint';
+import {
+  CRUISE_Y,
+  LAND_GLIDE_S,
+  endsAt,
+  landing,
+  launchPosition,
+  layoutCourse,
+  loopOffset,
+  phaseAt,
+  power,
+  runDistance,
+  runSpeed,
+  startFly,
+  stepFly,
+  type FlyEvent,
+  type FlyState,
+  type Phase,
+  type Steer,
+  type Vec,
+} from './rules';
+import { PRINT_SKY } from './sky';
+import { createSound } from './sound';
+import { POSE_GLIDE, POSE_REAR, POSE_STAND, applyPose, blendPose, buildTiger, poseFly, poseGallop, type Pose } from './tiger';
+import { buildWorld } from './world';
+
+export interface FlightOptions {
+  /** The clock in ms (default: the page's). The measuring harness runs it faster. */
+  readonly now?: () => number;
+}
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const UP = V(0, 1, 0);
+/** The longest real time one frame may account for; a longer gap (a stall) counts as this. */
+const MAX_FRAME_S = 1;
+const STEP_S = 0.05;
+/** The leap's camera: when it swings to the side and back (seconds into the leap). */
+const SWING = { out: [0.15, 0.9], back: [1.75, 0.95] } as const;
+/** The drag hint goes once the screen is touched, or after this long. */
+const HINT_S = 6;
+
+/** How the camera frames the tiger on a screen of this shape: closer on a wide screen, further and following more on a tall one. */
+interface Framing {
+  readonly fov: number;
+  /** Multiplies the camera's distances. */
+  readonly zoom: number;
+  /** How much the camera follows the tiger across while flying, so it never leaves a narrow screen. */
+  readonly follow: number;
+}
+export function framingFor(aspect: number): Framing {
+  // 0 on the iPad held sideways (1.44), 1 on a phone held upright (0.6).
+  const narrow = clamp((1.3 - aspect) / 0.7, 0, 1);
+  const fov = lerp(50, 62, narrow);
+  // Keep about 3.6 units either side of the tiger in view, so the wings stay on the screen.
+  const half = Math.tan((fov * Math.PI) / 360) * aspect;
+  const zoom = Math.max(1, 3.6 / (half * 8.5));
+  return { fov, zoom, follow: lerp(0.55, 0.85, narrow) };
+}
+
+export function createFlight(doc: Document, options: FlightOptions = {}): Flight {
+  const win = doc.defaultView;
+  if (!win) throw new Error('no window');
+  const clock = options.now ?? (() => win.performance.now());
+  const canvas = doc.createElement('canvas');
+  canvas.className = 'flight-canvas';
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(win.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x0e0c11, 1);
+  const kit = createKit(renderer);
+  const paint = painter(doc);
+  const world = buildWorld(kit, paint, PRINT_SKY);
+  const tiger = buildTiger(kit, paint);
+  world.scene.add(tiger.group);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1500);
+  const sound = createSound(doc);
+  const course = layoutCourse(PRINT_SKY.courseSeed);
+  const flyY = world.road.end.y + CRUISE_Y;
+  let lost = false;
+  let player: Player | null = null;
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    lost = true;
+    player?.fail();
+  });
+  renderer.compile(world.scene, camera);
+
+  // ---------------------------------------------------------------- input: one finger steers
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!player) return;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // not capturable: moves still arrive while the finger is on the canvas
+    }
+    player.pointer = pointerAt(e);
+    player.pointerId = e.pointerId;
+    player.touched = true;
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (player?.pointer && e.pointerId === player.pointerId) player.pointer = pointerAt(e);
+  });
+  const lift = (e: PointerEvent) => {
+    if (player && e.pointerId === player.pointerId) player.pointer = null;
+  };
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
+  function pointerAt(e: PointerEvent) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, h: r.height };
+  }
+
+  // ---------------------------------------------------------------- placing things
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  function placeTiger(c: THREE.Vector3, dir: THREE.Vector3, roll = 0, pitchExtra = 0) {
+    const d = dir.clone().normalize();
+    euler.set(-Math.asin(clamp(d.y, -1, 1)) + pitchExtra, Math.atan2(d.x, d.z), roll, 'YXZ');
+    tiger.group.position.copy(c);
+    tiger.group.quaternion.setFromEuler(euler);
+  }
+  function roadFrame(s: number, out: THREE.Vector3, dir: THREE.Vector3) {
+    const u = clamp(s / world.road.length, 0, 1);
+    out.copy(world.road.curve.getPointAt(u));
+    dir.copy(world.road.curve.getTangentAt(u));
+  }
+  const setRoad = (opacity: number, visible: boolean) => {
+    for (const m of world.road.meshes) {
+      m.visible = visible;
+      const u = (m.material as THREE.ShaderMaterial).uniforms.fade;
+      if (u) u.value = opacity;
+    }
+  };
+
+  class Player implements FlightRun {
+    readonly ended: Promise<FlightEnd>;
+    pointer: { x: number; y: number; h: number } | null = null;
+    pointerId = -1;
+    touched = false;
+    private finish!: (e: FlightEnd) => void;
+    private done = false;
+    private stopped = false;
+    private paused = false;
+    private raf = 0;
+    private last = 0;
+    /** Seconds into the part, and the drawing's own clock (for waves and spins). */
+    private t = 0;
+    private time = 0;
+    private phase: Phase | null = null;
+    private gph = 0;
+    private wingPh = 0;
+    private roll = 0;
+    private whooshed = false;
+    private flaps = 0;
+    private fly: FlyState | null = null;
+    private landFrom: Vec | null = null;
+    private landed = false;
+    private framing = framingFor(1.44);
+    private size = { w: 0, h: 0 };
+    private readonly camPos = new THREE.Vector3();
+    private readonly camLook = new THREE.Vector3();
+    private readonly hud: HTMLElement | null;
+    private readonly fill: HTMLElement | null;
+    private readonly hint: HTMLElement | null;
+    private readonly ray = new THREE.Raycaster();
+
+    constructor(
+      private readonly host: HTMLElement,
+      private readonly part: FlightPart,
+      private readonly hooks: FlightHooks,
+    ) {
+      this.ended = new Promise((resolve) => (this.finish = resolve));
+      host.append(canvas);
+      if (part === 'whole') {
+        this.hud = doc.createElement('div');
+        this.hud.className = 'flight-power';
+        this.hud.setAttribute('aria-hidden', 'true');
+        this.fill = doc.createElement('div');
+        this.fill.className = 'flight-power-fill';
+        this.hud.append(this.fill);
+        this.hint = doc.createElement('div');
+        this.hint.className = 'flight-hint';
+        this.hint.setAttribute('aria-hidden', 'true');
+        this.hint.innerHTML = HAND;
+        host.append(this.hud, this.hint);
+      } else {
+        this.hud = this.fill = this.hint = null;
+      }
+      world.things.reset();
+      world.glitter.reset();
+      world.resetClouds();
+      world.moon.group.visible = false;
+      world.trail.on(0);
+      (world.skyBow.material as THREE.ShaderMaterial).uniforms.on!.value = 0;
+      setRoad(1, true);
+      this.last = clock();
+      this.frame();
+    }
+
+    pause() {
+      if (this.stopped || this.paused) return;
+      this.paused = true;
+      win!.cancelAnimationFrame(this.raf);
+      sound.pause();
+    }
+    resume() {
+      if (this.stopped || !this.paused) return;
+      this.paused = false;
+      sound.resume();
+      this.last = clock();
+      this.raf = win!.requestAnimationFrame(() => this.frame());
+    }
+    stop() {
+      if (this.stopped) return;
+      this.stopped = true;
+      win!.cancelAnimationFrame(this.raf);
+      canvas.remove();
+      this.hud?.remove();
+      this.hint?.remove();
+      if (player === this) player = null;
+    }
+    fail() {
+      if (!this.done) {
+        this.done = true;
+        this.finish('failed');
+      }
+      win!.cancelAnimationFrame(this.raf);
+    }
+
+    private frame() {
+      if (this.stopped || this.paused) return;
+      this.raf = win!.requestAnimationFrame(() => this.frame());
+      if (lost) return this.fail();
+      const t = clock();
+      const real = clamp((t - this.last) / 1000, 0, MAX_FRAME_S);
+      this.last = t;
+      this.resize();
+      const n = Math.max(1, Math.ceil(real / STEP_S));
+      for (let i = 0; i < n; i++) this.step(real / n);
+      camera.position.copy(this.camPos);
+      camera.lookAt(this.camLook);
+      world.skyGroup.position.copy(camera.position);
+      renderer.render(world.scene, camera);
+    }
+
+    private resize() {
+      const w = Math.max(1, this.host.clientWidth);
+      const h = Math.max(1, this.host.clientHeight);
+      if (w === this.size.w && h === this.size.h) return;
+      this.size = { w, h };
+      renderer.setSize(w, h, false);
+      this.framing = framingFor(w / h);
+      camera.aspect = w / h;
+      camera.fov = this.framing.fov;
+      camera.updateProjectionMatrix();
+      kit.pix.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      kit.dpr.value = renderer.getPixelRatio();
+    }
+
+    private step(dt: number) {
+      this.t += dt;
+      this.time += dt;
+      kit.time.value = this.time;
+      const { phase, at } = phaseAt(this.part, this.t);
+      if (phase !== this.phase) this.enter(phase);
+      switch (phase) {
+        case 'run':
+          this.run(at, dt);
+          break;
+        case 'stand':
+          this.stand(at, dt);
+          break;
+        case 'launch':
+          this.launch(at, dt);
+          break;
+        case 'fly':
+          this.flyStep(at, dt);
+          break;
+        case 'land':
+        case 'done':
+          this.land(phase === 'done' ? LAND_GLIDE_S + 10 : at, dt);
+          break;
+      }
+      world.things.sync(phase === 'fly' ? this.fly!.course : null, this.time, dt);
+      world.glitter.update(dt);
+      if (phase === 'fly' || phase === 'land' || phase === 'done') world.recycleClouds(this.camPos.z);
+      if (!this.done && this.t >= endsAt(this.part)) {
+        this.done = true;
+        this.finish('ended');
+      }
+    }
+
+    private enter(phase: Phase) {
+      const first = this.phase === null;
+      this.phase = phase;
+      if (phase === 'fly') {
+        this.fly = startFly(course);
+        world.trail.reset(world.toWorld(this.fly.pos));
+        this.hint?.classList.add('on');
+        this.hud?.classList.add('on');
+        this.hooks.flying?.();
+      }
+      if (phase === 'land') {
+        this.landFrom = this.fly ? { ...this.fly.pos } : launchPosition(9);
+        world.moon.place(world.toWorld(landing(this.landFrom, 0).top));
+        world.trail.on(0);
+        this.hint?.classList.remove('on');
+        this.hud?.classList.remove('on');
+        setRoad(0, false);
+      }
+      if (first && phase === 'run') {
+        const c = new THREE.Vector3();
+        const d = new THREE.Vector3();
+        roadFrame(world.road.start, c, d);
+        this.camPos.copy(c).add(V(0, 3 + 1.3, -9 * this.framing.zoom));
+        this.camLook.copy(c);
+      }
+    }
+
+    private chase(c: THREE.Vector3, dir: THREE.Vector3, back: number, height: number, ahead: number, k: number, dt: number) {
+      const z = this.framing.zoom;
+      const flat = V(dir.x, 0, dir.z).normalize();
+      const want = c.clone().addScaledVector(flat, -back * z).add(V(0, height * z, 0));
+      const look = V(c.x, c.y + 0.7, c.z).addScaledVector(dir, ahead);
+      const a = 1 - Math.exp(-k * dt);
+      this.camPos.lerp(want, a);
+      this.camLook.lerp(look, a);
+    }
+
+    private run(at: number, dt: number) {
+      const v = runSpeed(this.part, at);
+      const pos = new THREE.Vector3();
+      const dir = new THREE.Vector3();
+      roadFrame(world.road.start + runDistance(this.part, at), pos, dir);
+      const before = this.gph;
+      this.gph = (this.gph + (1.1 + v * 0.075) * dt) % 1;
+      // Gallop taps at the four footfalls, while it gallops.
+      if (v > 2) {
+        for (const o of [0.02, 0.12, 0.52, 0.62]) {
+          if ((this.gph - o + 1) % 1 < (before - o + 1) % 1) sound.tap(o > 0.5 ? 1 : 0.7);
+        }
+      }
+      const going = smooth(at / 0.4) * clamp(v / 6, 0, 1);
+      const p = blendPose(POSE_STAND(), poseGallop(this.gph), going);
+      this.breathe(p, at);
+      const c = pos.clone().add(V(0, 1.3, 0));
+      placeTiger(c, dir);
+      applyPose(tiger, p, this.time);
+      this.chase(c, dir, 8 + v * 0.05, 2.6, 5, 4, dt);
+    }
+
+    private breathe(p: Pose, at: number) {
+      p.lift += 0.02 * Math.sin(at * 2.2);
+      p.head += 0.04 * Math.sin(at * 0.7);
+    }
+
+    /** The play break: the tiger stands short of the end of the rainbow, looking out; the camera comes round beside it. */
+    private stand(at: number, dt: number) {
+      const pos = new THREE.Vector3();
+      const dir = new THREE.Vector3();
+      roadFrame(world.road.start + runDistance(this.part, 1e9), pos, dir);
+      const p = POSE_STAND();
+      this.breathe(p, at + 3);
+      p.tWave = 0.12;
+      const c = pos.clone().add(V(0, 1.3, 0));
+      placeTiger(c, dir);
+      applyPose(tiger, p, this.time);
+      const k = ease(at / 2.5);
+      const z = this.framing.zoom;
+      const flat = V(dir.x, 0, dir.z).normalize();
+      const side = new THREE.Vector3().crossVectors(flat, UP).normalize();
+      const behind = c.clone().addScaledVector(flat, -8.1 * z).add(V(0, 2.6 * z, 0));
+      const beside = c.clone().addScaledVector(flat, -5.5 * z).addScaledVector(side, 4.5 * z).add(V(0, 1.6 * z, 0));
+      const want = behind.lerp(beside, k);
+      const look = c.clone().addScaledVector(dir, lerp(5, 7, k)).add(V(0, 0.6, 0));
+      const a = 1 - Math.exp(-3 * dt);
+      this.camPos.lerp(want, a);
+      this.camLook.lerp(look, a);
+    }
+
+    private launch(L: number, dt: number) {
+      const flat = V(0, 0, 1);
+      const tPos = world.toWorld(launchPosition(L));
+      const c = tPos.clone().add(V(0, 1.3 * (1 - smooth(L / 0.4)), 0));
+      // The pose: the gallop, then the rearing leap held through the slow beat, then flying.
+      const flyPh = Math.max(0, L - 1.45) * 2.4;
+      let p: Pose;
+      if (L < 0.24) p = blendPose(poseGallop(this.gph), POSE_REAR(), ease(L / 0.24));
+      else if (L < 1.5) p = POSE_REAR();
+      else p = blendPose(POSE_REAR(), poseFly(flyPh), ease((L - 1.5) / 0.7));
+      p.head += 0.03 * Math.sin(this.time * 2);
+      placeTiger(c, flat);
+      applyPose(tiger, p, this.time);
+      this.wingPh = flyPh % 1;
+      // The camera swings round to the side for the frame like the print, then back behind.
+      const [o0, o1] = SWING.out;
+      const [b0, b1] = SWING.back;
+      const swing = L < o0 ? 0 : L < o0 + o1 ? ease((L - o0) / o1) : L < b0 ? 1 : 1 - ease((L - b0) / b1);
+      const z = this.framing.zoom;
+      const ang = Math.PI * 0.43 * swing;
+      const dist = lerp(8.6, 9.2, swing) * z;
+      const hgt = lerp(2.7, 0.4, swing) * z;
+      const offs = V(0, 0, -1).applyAxisAngle(UP, ang).multiplyScalar(dist);
+      this.camPos.copy(c).add(offs).add(V(0, hgt, 0)).addScaledVector(flat, -swing * 1.6);
+      this.camLook.copy(c).add(V(0, lerp(0.8, 0.3, swing), 0)).addScaledVector(flat, lerp(5, -2.0, swing));
+      (world.skyBow.material as THREE.ShaderMaterial).uniforms.on!.value = swing;
+      // The rainbow road seen from the side would be a second, thin rainbow under the print's broad one: it fades.
+      setRoad(1 - smooth(swing / 0.6), true);
+      if (!this.whooshed && L > 0.05) {
+        this.whooshed = true;
+        sound.whoosh();
+      }
+      if (L > 1.6 && this.flaps < 3) {
+        const k = Math.floor((L - 1.6) / 0.42);
+        if (k >= this.flaps) {
+          this.flaps = k + 1;
+          sound.flap();
+        }
+      }
+      if (L > 0.2 && L - dt <= 0.2) world.glitter.burst(tPos, 40, 6, 1.2, 0.5, true);
+    }
+
+    private steer(F: FlyState): Steer {
+      if (!this.pointer) return { touching: false, target: null };
+      const ndc = new THREE.Vector2(this.pointer.x * 2 - 1, -((this.pointer.y - 70 / this.pointer.h) * 2 - 1));
+      camera.position.copy(this.camPos);
+      camera.lookAt(this.camLook);
+      camera.updateMatrixWorld();
+      this.ray.setFromCamera(ndc, camera);
+      const { origin: o, direction: d } = this.ray.ray;
+      const z = world.toWorld(F.pos).z;
+      const tt = Math.max(1, (z - o.z) / (d.z || 1e-4));
+      const w = o.clone().addScaledVector(d, tt);
+      const e = world.road.end;
+      return { touching: true, target: { x: w.x - e.x, y: w.y - e.y } };
+    }
+
+    private flyStep(at: number, dt: number) {
+      const F = this.fly!;
+      if (this.hint && (this.touched || at > HINT_S)) this.hint.classList.remove('on');
+      if (this.fill) this.fill.style.transform = `scaleX(${power(this.part, this.t).toFixed(3)})`;
+      const events = stepFly(F, dt, this.steer(F));
+      for (const e of events) this.caught(e);
+      const prev = Math.sin(Math.PI * 2 * this.wingPh);
+      this.wingPh = (this.wingPh + dt * 1.6) % 1;
+      if (prev > 0 && Math.sin(Math.PI * 2 * this.wingPh) <= 0) sound.flap();
+      const lo = loopOffset(F);
+      const tPos = world.toWorld({ x: F.pos.x + lo.x, y: F.pos.y + lo.y, z: F.pos.z + lo.z });
+      this.roll = lerp(this.roll, clamp(-F.vel.x * 0.07, -0.7, 0.7), 1 - Math.exp(-5 * dt));
+      placeTiger(tPos, V(F.vel.x * 0.04, clamp(F.vel.y * 0.035, -0.4, 0.4), 1), this.roll, lo.pitch);
+      applyPose(tiger, poseFly(this.wingPh), this.time);
+      tiger.group.updateMatrixWorld();
+      world.trail.push(V(0, 0.15, -1.25).applyMatrix4(tiger.group.matrixWorld), V(1, 0, 0).applyQuaternion(tiger.group.quaternion));
+      world.trail.on(Math.min(1, at * 2));
+      // The camera behind, following partly, so the tiger moves across the screen toward the finger.
+      const { zoom, follow } = this.framing;
+      const wp = world.toWorld(F.pos);
+      const lift = lo.y * 0.6;
+      const want = V(wp.x * follow, wp.y * 0.55 + flyY * 0.45 + 2.2 * zoom + lift, wp.z - 8.5 * zoom);
+      const look = V(wp.x * lerp(0.75, 0.95, (follow - 0.55) / 0.3), wp.y * 0.75 + flyY * 0.25 + 0.6 + lift * 0.8, wp.z + 8);
+      this.camPos.lerp(want, 1 - Math.exp(-4 * dt));
+      this.camLook.lerp(look, 1 - Math.exp(-5 * dt));
+    }
+
+    private caught(e: FlyEvent) {
+      const F = this.fly!;
+      world.things.caught(e.kind, e.index);
+      if (e.kind === 'star') {
+        sound.chime(e.chime);
+        world.glitter.burst(world.toWorld(F.course.stars[e.index]!.p), 22, 4, 0.9, 0.35, false);
+      } else if (e.kind === 'ring') {
+        sound.ring();
+        world.glitter.burst(world.toWorld(F.course.rings[e.index]!.p), 60, 7, 1.1, 0.4, true);
+      } else if (e.kind === 'hoop') {
+        sound.boost();
+        world.glitter.burst(world.toWorld(F.course.hoops[e.index]!.p), 90, 9, 1.3, 0.45, true);
+      } else {
+        sound.puff();
+        world.glitter.burst(world.toWorld(F.course.clouds[e.index]!.p), 80, 6, 1.4, 0.4, true);
+      }
+    }
+
+    private land(at: number, dt: number) {
+      const L = landing(this.landFrom!, at);
+      const p = world.toWorld(L.pos);
+      const u = L.u;
+      this.wingPh = (this.wingPh + dt * (u < 0.8 ? 0.9 : 1.8)) % 1;
+      let ps: Pose;
+      if (u < 0.75) ps = blendPose(poseFly(this.wingPh), POSE_GLIDE(), smooth(u / 0.3) * 0.7);
+      else if (u < 1) ps = blendPose(poseFly(this.wingPh), POSE_REAR(), smooth((u - 0.75) / 0.25) * 0.8);
+      else {
+        const k = smooth((at - LAND_GLIDE_S) / 0.6);
+        ps = blendPose(POSE_REAR(), POSE_STAND(), k);
+        ps.wRaise = lerp(1.0, 0.1, k);
+      }
+      ps.head += 0.03 * Math.sin(this.time * 1.5);
+      placeTiger(p, V(L.dir.x, L.dir.y, L.dir.z));
+      applyPose(tiger, ps, this.time);
+      if (!this.landed && L.landed) {
+        this.landed = true;
+        sound.land();
+        world.glitter.burst(p.clone().add(V(0, -1.2, 0)), 50, 4, 1.0, 0.4, true);
+      }
+      // The camera goes from the chase to a front three-quarter view of the nest.
+      const k = ease(clamp(at / (LAND_GLIDE_S + 0.4), 0, 1));
+      const z = this.framing.zoom;
+      const top = world.toWorld(L.top);
+      const camEnd = top.clone().add(V(5.2 * z, 3.0 * z, 8.2 * z));
+      const lookEnd = top.clone().add(V(0.6, 1.0, 0));
+      const chase = p.clone().add(V(0, 2.2 * z, -8.5 * z));
+      this.camPos.copy(chase).lerp(camEnd, k);
+      this.camLook.copy(p.clone().add(V(0, 0.6, 8))).lerp(lookEnd, k);
+      // The egg in the nest rocks a little: it hatches on the rest card.
+      const te = at - (LAND_GLIDE_S + 0.4);
+      world.moon.egg.rotation.z = te > 0 ? Math.sin(te * 7) * 0.12 * Math.min(1, te) : 0;
+    }
+  }
+
+  return {
+    play(host, part, hooks = {}) {
+      if (lost) throw new Error('the drawing context is lost');
+      player?.stop();
+      player = new Player(host, part, hooks);
+      return player;
+    },
+  };
+}
+
+/** The drag hint: a finger with a ring under its tip. */
+const HAND =
+  '<svg viewBox="0 0 120 120" width="100%" height="100%"><circle cx="46" cy="30" r="22" fill="none" stroke="#fff6e2" stroke-width="5" opacity=".85"/>' +
+  '<path d="M40 30 q0-9 8-9 q8 0 8 9 v28 q2-7 9-6 q7 1 7 8 q3-6 10-4 q6 2 6 9 q4-4 9-1 q5 3 5 9 v18 q0 26-26 26 h-12 q-14 0-22-12 l-18-26 q-4-7 2-11 q6-3 11 3 l3 4 z" fill="#fff6e2" stroke="#17110f" stroke-width="5" stroke-linejoin="round"/></svg>';

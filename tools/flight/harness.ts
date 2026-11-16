@@ -1,0 +1,53 @@
+/**
+ * The flight check's harness, for tools/flight/check.js only: the real app, with its real
+ * stylesheets and the real flight, on a fixed session of two questions with the play break
+ * between them. Vite serves it from this checkout; it is not part of the build and is never
+ * deployed. It uses the seams the app's own tests use (a fixed plan, a memory store, a silent
+ * speaker) and one of its own: the flight's clock can run faster (`speed`).
+ *
+ * URL parameters: inset (the bottom safe-area inset in px), speed (the
+ * flight's clock, 1 = real time).
+ */
+import '../../src/app/styles.css';
+import '../../src/app/grown-up.css';
+import '../../src/app/phone.css';
+import { createApp } from '../../src/app/app';
+import { fakeSpeech, questionStep, seeQuestion } from '../../src/app/test-support';
+import { canDraw3d } from '../../src/flight/api';
+import { createMemoryStorage } from '../../src/engine';
+
+const q = new URLSearchParams(location.search);
+const inset = Number(q.get('inset') ?? 0);
+const speed = Number(q.get('speed') ?? 1);
+
+if (inset > 0) {
+  const style = document.createElement('style');
+  style.textContent = `:root { --pad-b: ${inset}px !important; }`;
+  document.head.appendChild(style);
+}
+
+const status = { ready: false, webgl: canDraw3d(document), flightLoaded: false, error: null as string | null };
+(window as unknown as { __flight: typeof status }).__flight = status;
+
+const root = document.querySelector<HTMLElement>('#app')!;
+const start = performance.now();
+createApp({
+  doc: document,
+  root,
+  storage: () => createMemoryStorage(),
+  speaker: fakeSpeech(30).speaker,
+  now: () => Date.now(),
+  rng: Math.random,
+  reducedMotion: () => false,
+  plan: () => ({
+    game: 'flash-frame',
+    steps: [questionStep(seeQuestion({ count: 3, flashMs: null })), { type: 'playBreak' }, questionStep(seeQuestion({ count: 1, flashMs: null }))],
+  }),
+  flight: () =>
+    import('../../src/flight/flight').then((m) => {
+      const f = m.createFlight(document, { now: () => start + (performance.now() - start) * speed });
+      status.flightLoaded = true;
+      return f;
+    }),
+});
+status.ready = true;

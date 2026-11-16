@@ -234,6 +234,10 @@ export const LINES = {
 
   playTime: (creatures: Piece): Utterance => [line('!', w('play-time', 'Play time')), line('!', w('tap-the', 'Tap the'), creatures)],
   backToGame: () => line('!', w('back-to-game', 'Back to the game')),
+  /** The play break's run-up has stopped short of the end of the rainbow (docs/app/64-the-rainbow-flight.md). */
+  takeOff: () => line('!', w('finish-to-take-off', 'Finish the questions to take off')),
+  /** The flying begins: how to steer. */
+  dragToFly: () => line('!', w('drag-to-fly', 'Drag your finger to fly')),
 
   eggHatching: (): Utterance => [line('!', w('you-finished', 'You finished')), line('!', w('egg-hatching', 'Your egg is hatching'))],
   meet: (name: Piece) => line('!', w('meet', 'Meet'), name),
@@ -294,6 +298,8 @@ export function allSampleUtterances(): Utterance[] {
     [LINES.flavour(name)],
     LINES.playTime(name),
     [LINES.backToGame()],
+    [LINES.takeOff()],
+    [LINES.dragToFly()],
     LINES.eggHatching(),
     [LINES.meet(name)],
     [LINES.specialFriend(name)],

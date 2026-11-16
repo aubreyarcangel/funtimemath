@@ -1,26 +1,92 @@
 /**
- * The flight's sky: one thing, so a later flight can have a different one (slice 2 of issue #115).
- * Today there is one sky, the print's: near black with a soft grain, grey clouds, a rainbow.
+ * The flight's sky: the one thing that changes from one flight to the next (issue #116). The run-up, the leap,
+ * the course, the length and the landing are the same in every sky; a sky gives only what is around the tiger:
+ * the dome's colours, how many background stars, the clouds' tint, and a scene of its own (skies/), built the first
+ * time it is flown through and kept. Which sky a flight gets is sky-rule.ts.
+ *
+ * Each sky keeps the way easy to see: nothing near the colours of the tiger, the stars, the rings or the hoops
+ * (orange, gold, the rainbow) behind them, nothing between the camera and the tiger, and no number. None may cost
+ * more to draw than the first (docs/app/measurements/64-the-rainbow-flight.md).
  */
-export interface Sky {
+import type * as THREE from 'three';
+import type { Kit } from './materials';
+import type { Painter } from './paint';
+import type { SkyName } from './sky-rule';
+import { aurora } from './skies/aurora';
+import { cloudCanyon } from './skies/cloud-canyon';
+import { cometShower } from './skies/comet-shower';
+import { ringedPlanet } from './skies/ringed-planet';
+import { starWhale } from './skies/star-whale';
+
+export type Rgb = readonly [number, number, number];
+
+/** What a sky sets of the world every sky shares. */
+export interface SkyLook {
   /** The dome's colours, sRGB 0 to 1: overhead, and low down. */
-  readonly top: readonly [number, number, number];
-  readonly low: readonly [number, number, number];
-  /** How many background stars, and the seed that scatters them. */
+  readonly top: Rgb;
+  readonly low: Rgb;
+  /** How many of the background stars show, 0 to 1. */
   readonly stars: number;
-  readonly starSeed: number;
-  /** The seed of the course (rules.ts, layoutCourse): where the stars, rings, clouds and hoops are. */
-  readonly courseSeed: number;
   /** The clouds' tint (a hex colour). */
   readonly cloudTint: number;
+  /** How much lower than usual the cloud sea lies while flying (world units), to leave room for what is below. */
+  readonly seaDrop: number;
 }
 
-/** The one sky of slice 1. */
-export const PRINT_SKY: Sky = {
-  top: [0.075, 0.065, 0.09],
-  low: [0.13, 0.11, 0.14],
-  stars: 1400,
-  starSeed: 77,
-  courseSeed: 2024,
-  cloudTint: 0xffffff,
-};
+/** The sky's own points of light, drawn with the glitter in one draw call: world positions, colours, sizes in world units, twinkle phases (0: steady). */
+export interface Sparkles {
+  readonly max: number;
+  readonly pos: Float32Array;
+  readonly col: Float32Array;
+  readonly size: Float32Array;
+  readonly tw: Float32Array;
+  /** Shows the first `n` (all of them written). */
+  show(n: number): void;
+  /** Positions were changed. */
+  moved(): void;
+}
+
+/** What a sky's scene is built with. */
+export interface SkyContext {
+  readonly kit: Kit;
+  readonly paint: Painter;
+  /** Where the rainbow ends (world): the rules' origin. */
+  readonly end: THREE.Vector3;
+  /** The flying height (world y). */
+  readonly flyY: number;
+  /** The flying, from where it starts to where it ends (world z). */
+  readonly fromZ: number;
+  readonly toZ: number;
+  /** Slice 1's painted cloud. */
+  readonly cloud: THREE.Texture;
+  readonly sparkles: Sparkles;
+  /** A small burst of sparks at `p` (world). */
+  sparks(p: THREE.Vector3): void;
+}
+
+/** Each step, what a sky's scene may follow. */
+export interface SkyMoment {
+  /** The drawing's clock (seconds). */
+  readonly time: number;
+  readonly dt: number;
+  /** The tiger's body and the camera (world). */
+  readonly tiger: THREE.Vector3;
+  readonly camera: THREE.Vector3;
+  /** Whether the tiger is flying (not on the rainbow, the leap or the landing). */
+  readonly flying: boolean;
+}
+
+/** A sky's own scene: added to the world once, shown while its sky is flown through. */
+export interface SkyScene {
+  readonly group: THREE.Object3D;
+  /** Its sky is chosen: from the start, its sparkles written again. */
+  enter(): void;
+  update(m: SkyMoment): void;
+}
+
+export interface Sky {
+  readonly look: SkyLook;
+  build(ctx: SkyContext): SkyScene;
+}
+
+export const SKY: Readonly<Record<SkyName, Sky>> = { cloudCanyon, aurora, cometShower, ringedPlanet, starWhale };

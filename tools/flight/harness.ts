@@ -7,7 +7,9 @@
  *
  * URL parameters: inset (the bottom safe-area inset in px), speed (the
  * flight's clock, 1 = real time), clock=manual (the flight's clock stands still until
- * `__flight.advance(ms)` moves it on, a frame at a time: for screenshots of a given moment).
+ * `__flight.advance(ms)` moves it on, a frame at a time: for screenshots of a given moment),
+ * finished (Rex has already finished this many sessions, which chooses the sky: sky-rule.ts).
+ * `__flight.busiest` is the most the flight drew in one frame since `__flight.resetBusiest()`.
  */
 import '../../src/app/styles.css';
 import '../../src/app/grown-up.css';
@@ -15,12 +17,13 @@ import '../../src/app/phone.css';
 import { createApp } from '../../src/app/app';
 import { fakeSpeech, questionStep, seeQuestion } from '../../src/app/test-support';
 import { canDraw3d } from '../../src/flight/api';
-import { createMemoryStorage } from '../../src/engine';
+import { createChildState, createMemoryStorage, serialize } from '../../src/engine';
 
 const q = new URLSearchParams(location.search);
 const inset = Number(q.get('inset') ?? 0);
 const speed = Number(q.get('speed') ?? 1);
 const manual = q.get('clock') === 'manual';
+const finished = Number(q.get('finished') ?? 0);
 let manualMs = 0;
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
@@ -35,6 +38,11 @@ const status = {
   webgl: canDraw3d(document),
   flightLoaded: false,
   error: null as string | null,
+  /** The most drawn in one frame: draw calls, triangles and points (each its own most). */
+  busiest: null as { calls: number; triangles: number; points: number } | null,
+  resetBusiest() {
+    status.busiest = null;
+  },
   /** With clock=manual: moves the flight's clock on by `ms`, 200 ms a frame (one frame counts at most a second). */
   async advance(ms: number) {
     for (let left = ms; left > 0; left -= 200) {
@@ -48,11 +56,13 @@ const status = {
 (window as unknown as { __flight: typeof status }).__flight = status;
 
 const root = document.querySelector<HTMLElement>('#app')!;
+const storage = createMemoryStorage();
+if (finished > 0) storage.setItem('funtimemath:profile:rex', serialize({ ...createChildState('rex', 'K'), sessionsFinished: finished }));
 const start = performance.now();
 createApp({
   doc: document,
   root,
-  storage: () => createMemoryStorage(),
+  storage: () => storage,
   speaker: fakeSpeech(30).speaker,
   now: () => Date.now(),
   rng: Math.random,
@@ -63,7 +73,13 @@ createApp({
   }),
   flight: () =>
     import('../../src/flight/flight').then((m) => {
-      const f = m.createFlight(document, { now: manual ? () => manualMs : () => start + (performance.now() - start) * speed });
+      const f = m.createFlight(document, {
+        now: manual ? () => manualMs : () => start + (performance.now() - start) * speed,
+        drew: (info) => {
+          const b = status.busiest ?? { calls: 0, triangles: 0, points: 0 };
+          status.busiest = { calls: Math.max(b.calls, info.calls), triangles: Math.max(b.triangles, info.triangles), points: Math.max(b.points, info.points) };
+        },
+      });
       status.flightLoaded = true;
       return f;
     }),

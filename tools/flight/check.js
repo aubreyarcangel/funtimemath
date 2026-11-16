@@ -15,7 +15,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { USAGE, UsageError, fmt, parseArgs, screenProblems, screens } from './lib.js';
+import { USAGE, UsageError, fmt, parseArgs, screenProblems, screens, skyProblems } from './lib.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 /** WebGL in headless Chromium: drawn in software. */
@@ -80,36 +80,54 @@ async function checkScreen(browser, url, s, opts) {
     if (m.type() === 'error') errors.push(m.text());
   });
   const vp = { w: s.w, h: s.h };
+  let sky = '';
   const shot = async (what) => {
-    if (opts.shots) await page.screenshot({ path: path.join(opts.shots, `${s.w}x${s.h}-i${s.inset}-${what}.png`) });
+    if (opts.shots) await page.screenshot({ path: path.join(opts.shots, `${s.w}x${s.h}-i${s.inset}-${sky}-${what}.png`) });
   };
   const check = async (what, sel) => {
     const seen = await page.evaluate(look, sel);
-    problems.push(...screenProblems(`${name} ${what}`, seen, vp));
-    lines.push(`  ${what}: view ${seen.view ? fmt(seen.view) : 'none'}; ${Object.entries(seen.controls).map(([k, c]) => `${k} ${c ? fmt(c.box) : 'none'}`).join('; ')}`);
+    problems.push(...screenProblems(`${name} ${sky} ${what}`, seen, vp));
+    lines.push(`  ${sky} ${what}: view ${seen.view ? fmt(seen.view) : 'none'}; ${Object.entries(seen.controls).map(([k, c]) => `${k} ${c ? fmt(c.box) : 'none'}`).join('; ')}`);
     await shot(what);
   };
+  const skyOf = (sel) => page.evaluate((q) => document.querySelector(q)?.getAttribute('data-sky') ?? null, sel);
+  const flown = [];
   try {
-    await page.goto(`${url}/tools/flight/harness.html?speed=${opts.speed}&inset=${s.inset}`);
+    await page.goto(`${url}/tools/flight/harness.html?speed=${opts.speed}&inset=${s.inset}&finished=${s.finished}`);
     await page.waitForFunction(() => window.__flight?.ready, null, { timeout: STEP_MS });
     if (!(await page.evaluate(() => window.__flight.webgl))) throw new Error('no WebGL in this browser: the flight cannot be drawn');
     await page.click('.card.rex');
     await page.click('.tile', { timeout: STEP_MS });
-    for (const v of [3, 2]) await page.click(`.num-btn[data-value="${v}"]`, { timeout: STEP_MS });
-    await page.waitForSelector('.play-break', { timeout: STEP_MS });
-    if (!(await page.$('.play-break .flight-view canvas'))) throw new Error('the play break is not the run-up: the flight did not load in time or could not be drawn');
-    await check('run-up', { view: '.play-break .flight-view', controls: { home: '.session .topbar .icon-btn', repeat: '.session .topbar .repeat' } });
-    await page.waitForSelector('.play-break .continue:not(.hidden)', { timeout: STEP_MS * 2 });
-    await check('run-up, keep playing', { view: '.play-break .flight-view', controls: { home: '.session .topbar .icon-btn', 'keep playing': '.play-break .continue' } });
-    await page.click('.play-break .continue');
-    for (const v of [1, 4]) await page.click(`.num-btn[data-value="${v}"]`, { timeout: STEP_MS });
-    await page.waitForSelector('.screen.flight canvas', { timeout: STEP_MS });
-    // Into the flying: the run-up and the leap take 10.4 s of the flight's clock.
-    await page.waitForSelector('.screen.flight .flight-power.on', { timeout: STEP_MS * 2 });
-    await page.waitForTimeout(600);
-    await check('flying', { view: '.screen.flight .flight-view', controls: { home: '.screen.flight .topbar .icon-btn', repeat: '.screen.flight .topbar .repeat', 'rainbow bar': '.screen.flight .flight-power' } });
-    await page.waitForSelector('.rest', { timeout: STEP_MS * 3 });
-    lines.push('  then the rest card');
+    for (let k = 0; k < opts.sessions; k++) {
+      if (k > 0) {
+        // Keep going: the next session, and the next sky.
+        await page.click('.rest-actions:not(.hidden) .big-btn', { timeout: STEP_MS * 2 });
+      }
+      for (const v of [3, 2]) await page.click(`.num-btn[data-value="${v}"]`, { timeout: STEP_MS });
+      await page.waitForSelector('.play-break', { timeout: STEP_MS });
+      if (!(await page.$('.play-break .flight-view canvas'))) throw new Error('the play break is not the run-up: the flight did not load in time or could not be drawn');
+      const runUp = await skyOf('.play-break .flight-view');
+      sky = runUp ?? 'no-sky';
+      await page.evaluate(() => window.__flight.resetBusiest());
+      await check('run-up', { view: '.play-break .flight-view', controls: { home: '.session .topbar .icon-btn', repeat: '.session .topbar .repeat' } });
+      await page.waitForSelector('.play-break .continue:not(.hidden)', { timeout: STEP_MS * 2 });
+      await check('run-up, keep playing', { view: '.play-break .flight-view', controls: { home: '.session .topbar .icon-btn', 'keep playing': '.play-break .continue' } });
+      await page.click('.play-break .continue');
+      for (const v of [1, 4]) await page.click(`.num-btn[data-value="${v}"]`, { timeout: STEP_MS });
+      await page.waitForSelector('.screen.flight canvas', { timeout: STEP_MS });
+      const flight = await skyOf('.screen.flight .flight-view');
+      flown.push({ runUp, flight });
+      sky = flight ?? 'no-sky';
+      await page.evaluate(() => window.__flight.resetBusiest());
+      // Into the flying: the run-up and the leap take 10.4 s of the flight's clock.
+      await page.waitForSelector('.screen.flight .flight-power.on', { timeout: STEP_MS * 2 });
+      await page.waitForTimeout(600);
+      await check('flying', { view: '.screen.flight .flight-view', controls: { home: '.screen.flight .topbar .icon-btn', repeat: '.screen.flight .topbar .repeat', 'rainbow bar': '.screen.flight .flight-power' } });
+      await page.waitForSelector('.rest', { timeout: STEP_MS * 3 });
+      const b = await page.evaluate(() => window.__flight.busiest);
+      lines.push(`  ${sky}: then the rest card; the busiest frame of the flight drew ${b ? `${b.calls} draw calls, ${b.triangles} triangles, ${b.points} points` : '(not measured)'}`);
+    }
+    problems.push(...skyProblems(name, flown, s.finished));
   } catch (e) {
     problems.push(`${name}: ${String(e.message ?? e).split('\n')[0]}`);
     await shot('stopped').catch(() => undefined);
@@ -156,8 +174,8 @@ async function main() {
     await server.listen();
     browser = await playwright.chromium.launch({ args: GL_ARGS });
     const url = `http://127.0.0.1:${port}`;
-    const all = screens(opts.sizes);
-    console.log(`The flight, at ${all.length} screens, its clock ${opts.speed} times as fast:`);
+    const all = screens(opts.sizes, opts.from);
+    console.log(`The flight, at ${all.length} screens, ${opts.sessions} session${opts.sessions > 1 ? 's' : ''} in a row at each, its clock ${opts.speed} times as fast:`);
     const results = [];
     // Two at a time: WebGL in software is heavy.
     for (let i = 0; i < all.length; i += 2) {

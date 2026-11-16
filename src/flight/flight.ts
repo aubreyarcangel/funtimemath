@@ -10,8 +10,12 @@ import type { Flight, FlightEnd, FlightHooks, FlightPart, FlightRun } from './ap
 import { createKit } from './materials';
 import { clamp, ease, lerp, painter, smooth } from './paint';
 import {
+  COURSE_SEED,
   CRUISE_Y,
+  FLY_S,
+  FLY_SPEED,
   LAND_GLIDE_S,
+  LAUNCH_S,
   endsAt,
   landing,
   launchPosition,
@@ -30,7 +34,8 @@ import {
   type Steer,
   type Vec,
 } from './rules';
-import { PRINT_SKY } from './sky';
+import { SKY, type SkyContext, type SkyScene } from './sky';
+import type { SkyName } from './sky-rule';
 import { createSound } from './sound';
 import { POSE_GLIDE, POSE_READY, POSE_REAR, POSE_STAND, applyPose, blendPose, buildTiger, poseFly, poseGallop, type Pose } from './tiger';
 import { buildWorld } from './world';
@@ -38,6 +43,8 @@ import { buildWorld } from './world';
 export interface FlightOptions {
   /** The clock in ms (default: the page's). The measuring harness runs it faster. */
   readonly now?: () => number;
+  /** Told what each frame drew (the flight check measures the busiest). */
+  readonly drew?: (info: { readonly calls: number; readonly triangles: number; readonly points: number }) => void;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -81,12 +88,13 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   renderer.setClearColor(0x0e0c11, 1);
   const kit = createKit(renderer);
   const paint = painter(doc);
-  const world = buildWorld(kit, paint, PRINT_SKY);
+  const world = buildWorld(kit, paint);
   const tiger = buildTiger(kit, paint);
   world.scene.add(tiger.group);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1500);
   const sound = createSound(doc);
-  const course = layoutCourse(PRINT_SKY.courseSeed);
+  // One course for every sky: the sky changes what is around the tiger, never the way.
+  const course = layoutCourse(COURSE_SEED);
   const flyY = world.road.end.y + CRUISE_Y;
   let lost = false;
   /** A frame threw: nothing more is drawn in this visit. */
@@ -97,6 +105,38 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     lost = true;
     player?.fail();
   });
+
+  // ---------------------------------------------------------------- the sky
+  const fromZ = world.toWorld(launchPosition(LAUNCH_S)).z;
+  const skyCtx: SkyContext = {
+    kit,
+    paint,
+    end: world.road.end,
+    flyY,
+    fromZ,
+    toZ: fromZ + FLY_SPEED * FLY_S,
+    cloud: world.cloud,
+    sparkles: world.glitter.sparkles,
+    sparks: (p) => world.glitter.burst(p, 30, 4, 0.9, 0.35, false),
+  };
+  /** Each sky's scene, built the first time it is flown through, and kept. */
+  const scenes = new Map<SkyName, SkyScene>();
+  let sky: SkyScene | null = null;
+  function useSky(name: SkyName) {
+    let scene = scenes.get(name);
+    if (!scene) {
+      scene = SKY[name].build(skyCtx);
+      world.scene.add(scene.group);
+      scenes.set(name, scene);
+      renderer.compile(world.scene, camera);
+    }
+    for (const s of scenes.values()) s.group.visible = s === scene;
+    world.glitter.sparkles.show(0);
+    world.setLook(SKY[name].look);
+    scene.enter();
+    sky = scene;
+  }
+  useSky('cloudCanyon');
   renderer.compile(world.scene, camera);
 
   // ---------------------------------------------------------------- input: one finger steers
@@ -267,6 +307,8 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       camera.lookAt(this.camLook);
       world.skyGroup.position.copy(camera.position);
       renderer.render(world.scene, camera);
+      const r = renderer.info.render;
+      options.drew?.({ calls: r.calls, triangles: r.triangles, points: r.points });
     }
 
     private resize() {
@@ -307,6 +349,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
           this.land(phase === 'done' ? LAND_GLIDE_S + 10 : at, dt);
           break;
       }
+      sky!.update({ time: this.time, dt, tiger: tiger.group.position, camera: this.camPos, flying: phase === 'fly' });
       world.things.sync(phase === 'fly' ? this.fly!.course : null, this.time, dt);
       world.glitter.update(dt);
       if (phase === 'fly' || phase === 'land' || phase === 'done') world.recycleClouds(this.camPos.z);
@@ -549,9 +592,10 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   }
 
   return {
-    play(host, part, _sky, hooks = {}) {
+    play(host, part, name, hooks = {}) {
       if (lost || broken) throw new Error('the drawing context is lost, or a frame could not be drawn');
       player?.stop();
+      useSky(name);
       player = new Player(host, part, hooks);
       return player;
     },

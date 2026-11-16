@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { GLSL_COMMON, hullGeometry, setGlow, type Kit } from './materials';
 import { cloudPaint, eggPaint, hoopPaint, moonPaint, nestPaint, rng, type Painter } from './paint';
 import { NEST_FROM_TOP, ROAD_RUN, type Course, type Vec } from './rules';
-import type { Sky } from './sky';
+import type { SkyLook, Sparkles } from './sky';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -33,6 +33,8 @@ export interface Glitter {
   burst(p: THREE.Vector3, n: number, speed: number, life: number, size: number, rainbow: boolean): void;
   update(dt: number): void;
   reset(): void;
+  /** The sky's own points of light, drawn in the same draw call. */
+  readonly sparkles: Sparkles;
 }
 
 export interface Trail {
@@ -58,21 +60,54 @@ export interface World {
   readonly glitter: Glitter;
   readonly trail: Trail;
   readonly moon: Moon;
+  /** Slice 1's painted cloud, for a sky's own clouds. */
+  readonly cloud: THREE.Texture;
   /** Rules coordinates to the world. */
   toWorld(v: Vec, out?: THREE.Vector3): THREE.Vector3;
+  /** Takes a sky's colours, stars and clouds. */
+  setLook(look: SkyLook): void;
   /** Keeps cloud below and around a camera at `z` while flying. */
   recycleClouds(z: number): void;
   resetClouds(): void;
 }
 
-function cloudLayer(scene: THREE.Scene, tex: THREE.Texture, count: number, tint: number) {
+/** Cloud sprites, each turned to the camera: one draw call for all of them. */
+export interface CloudSprites {
+  readonly mesh: THREE.InstancedMesh;
+  readonly alpha: Float32Array;
+  readonly tint: THREE.IUniform<THREE.Color>;
+  place(i: number, p: THREE.Vector3, size: number, flip?: boolean): void;
+  /** Positions and alphas were changed. */
+  done(): void;
+}
+
+export function cloudSprites(tex: THREE.Texture, count: number, tint: number): CloudSprites {
+  const { mesh, alpha, flip, tintU } = cloudLayer(tex, count, tint);
+  return {
+    mesh,
+    alpha: alpha.array as Float32Array,
+    tint: tintU,
+    place(i, p, s, flipped = false) {
+      setInst(mesh, i, p, s);
+      flip.array[i] = flipped ? 1 : 0;
+    },
+    done() {
+      mesh.instanceMatrix.needsUpdate = true;
+      alpha.needsUpdate = true;
+      flip.needsUpdate = true;
+    },
+  };
+}
+
+function cloudLayer(tex: THREE.Texture, count: number, tint: number | THREE.IUniform<THREE.Color>) {
   const g = new THREE.PlaneGeometry(2, 1);
   const alpha = new THREE.InstancedBufferAttribute(new Float32Array(count).fill(1), 1);
   const flip = new THREE.InstancedBufferAttribute(new Float32Array(count), 1);
   g.setAttribute('aAlpha', alpha);
   g.setAttribute('aFlip', flip);
+  const tintU = typeof tint === 'number' ? { value: new THREE.Color(tint) } : tint;
   const m = new THREE.ShaderMaterial({
-    uniforms: { map: { value: tex }, tint: { value: new THREE.Color(tint) } },
+    uniforms: { map: { value: tex }, tint: tintU },
     vertexShader:
       'attribute float aAlpha; attribute float aFlip; varying vec2 vUv; varying float vA;' +
       'void main(){ vUv=vec2(aFlip>0.5?1.0-uv.x:uv.x,uv.y); vA=aAlpha; vec4 c=modelViewMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0);' +
@@ -85,8 +120,7 @@ function cloudLayer(scene: THREE.Scene, tex: THREE.Texture, count: number, tint:
   });
   const mesh = new THREE.InstancedMesh(g, m, count);
   mesh.frustumCulled = false;
-  scene.add(mesh);
-  return { mesh, alpha, flip };
+  return { mesh, alpha, flip, tintU };
 }
 
 const dummy = new THREE.Object3D();
@@ -98,21 +132,23 @@ function setInst(mesh: THREE.InstancedMesh, i: number, p: THREE.Vector3, s: numb
   mesh.setMatrixAt(i, dummy.matrix);
 }
 
-export function buildWorld(kit: Kit, paint: Painter, sky: Sky): World {
+export function buildWorld(kit: Kit, paint: Painter): World {
   const scene = new THREE.Scene();
 
   // The sky dome: near black with a soft grain; it follows the camera.
   const skyGroup = new THREE.Group();
   scene.add(skyGroup);
-  const vec3 = (c: readonly number[]) => `vec3(${c.map((v) => v.toFixed(4)).join(',')})`;
+  const domeTop = { value: new THREE.Vector3() };
+  const domeLow = { value: new THREE.Vector3() };
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(900, 24, 16),
     new THREE.ShaderMaterial({
+      uniforms: { top: domeTop, low: domeLow },
       vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
       fragmentShader:
         GLSL_COMMON +
-        `\nvarying vec3 vP; void main(){ vec3 d=normalize(vP); float h=d.y;vec3 top=s2l(${vec3(sky.top)}), low=s2l(${vec3(sky.low)});` +
-        'vec3 c=mix(low,top,smoothstep(-.2,.6,h)); c*=0.9+0.2*hash(floor(gl_FragCoord.xy*0.5));gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}',
+        '\nuniform vec3 top; uniform vec3 low; varying vec3 vP; void main(){ vec3 d=normalize(vP); float h=d.y;' +
+        'vec3 c=mix(s2l(low),s2l(top),smoothstep(-.2,.6,h)); c*=0.9+0.2*hash(floor(gl_FragCoord.xy*0.5));gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}',
       side: THREE.BackSide,
       depthWrite: false,
     }),
@@ -120,10 +156,12 @@ export function buildWorld(kit: Kit, paint: Painter, sky: Sky): World {
   dome.renderOrder = -10;
   skyGroup.add(dome);
 
-  // Background stars: one draw call.
+  // Background stars: one draw call. A sky shows as many of them as it asks for, from the first.
+  const STARS = 1400;
+  const starGeo = new THREE.BufferGeometry();
   {
-    const r = rng(sky.starSeed);
-    const n = sky.stars;
+    const r = rng(77);
+    const n = STARS;
     const pos = new Float32Array(n * 3);
     const size = new Float32Array(n);
     const ph = new Float32Array(n);
@@ -138,7 +176,7 @@ export function buildWorld(kit: Kit, paint: Painter, sky: Sky): World {
       size[i] = big > 0.985 ? 4.5 : big > 0.9 ? 2.6 : 1.4 + r() * 0.8;
       ph[i] = r() * 6.28;
     }
-    const g = new THREE.BufferGeometry();
+    const g = starGeo;
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('size', new THREE.BufferAttribute(size, 1));
     g.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
@@ -256,7 +294,11 @@ export function buildWorld(kit: Kit, paint: Painter, sky: Sky): World {
 
   // The cloud sea below, and banks around the end of the road.
   const cloudTex = kit.texture(cloudPaint(paint));
-  const far = cloudLayer(scene, cloudTex, 150, sky.cloudTint);
+  const cloudTint = { value: new THREE.Color(0xffffff) };
+  const far = cloudLayer(cloudTex, 150, cloudTint);
+  // Drawn before the other see-through things: a sky's points of light below the way shine through the cloud sea.
+  far.mesh.renderOrder = -1;
+  scene.add(far.mesh);
   const farItems: { p: THREE.Vector3; s: number; p0: THREE.Vector3 }[] = [];
   {
     const r = rng(101);
@@ -283,12 +325,13 @@ export function buildWorld(kit: Kit, paint: Painter, sky: Sky): World {
     far.mesh.instanceMatrix.needsUpdate = true;
   }
   const flyY = end.y + 3.2;
+  let seaDrop = 0;
   const recycleClouds = (cz: number) => {
     let moved = false;
     farItems.forEach((c, i) => {
       if (i < 100 && c.p.z < cz - 40) {
         c.p.z += 260;
-        c.p.y = flyY - 22 - (i % 7);
+        c.p.y = flyY - 22 - seaDrop - (i % 7);
         setInst(far.mesh, i, c.p, c.s);
         moved = true;
       }
@@ -305,11 +348,18 @@ export function buildWorld(kit: Kit, paint: Painter, sky: Sky): World {
 
   const toWorld = (v: Vec, out = new THREE.Vector3()) => out.set(end.x + v.x, end.y + v.y, end.z + v.z);
 
-  const things = buildThings(kit, scene, paint, cloudTex, sky, toWorld);
+  const things = buildThings(kit, scene, paint, cloudTex, cloudTint, toWorld);
   const glitter = buildGlitter(kit, scene);
   const trail = buildTrail(scene);
   const moon = buildMoon(kit, scene, paint);
-  return { scene, skyGroup, road, skyBow, things, glitter, trail, moon, toWorld, recycleClouds, resetClouds };
+  const setLook = (look: SkyLook) => {
+    domeTop.value.set(...look.top);
+    domeLow.value.set(...look.low);
+    starGeo.setDrawRange(0, Math.round(STARS * look.stars));
+    cloudTint.value.set(look.cloudTint);
+    seaDrop = look.seaDrop;
+  };
+  return { scene, skyGroup, road, skyBow, things, glitter, trail, moon, cloud: cloudTex, toWorld, setLook, recycleClouds, resetClouds };
 }
 
 function starGeometry() {
@@ -331,7 +381,7 @@ const MAX_STARS = 90;
 const MAX_RINGS = 6;
 const MAX_CLOUDS = 14;
 
-function buildThings(kit: Kit, scene: THREE.Scene, paint: Painter, cloudTex: THREE.Texture, sky: Sky, toWorld: (v: Vec, out?: THREE.Vector3) => THREE.Vector3): Things {
+function buildThings(kit: Kit, scene: THREE.Scene, paint: Painter, cloudTex: THREE.Texture, cloudTint: THREE.IUniform<THREE.Color>, toWorld: (v: Vec, out?: THREE.Vector3) => THREE.Vector3): Things {
   const starGeo = starGeometry();
   const starMat = kit.toon({ color: 0xffd447, sheen: 0.6 });
   const stars = new THREE.InstancedMesh(starGeo, starMat, MAX_STARS);
@@ -391,7 +441,8 @@ function buildThings(kit: Kit, scene: THREE.Scene, paint: Painter, cloudTex: THR
     m.visible = false;
     hoops.push(m);
   }
-  const pops = cloudLayer(scene, cloudTex, MAX_CLOUDS, sky.cloudTint);
+  const pops = cloudLayer(cloudTex, MAX_CLOUDS, cloudTint);
+  scene.add(pops.mesh);
 
   const starFade = new Float32Array(MAX_STARS);
   const ringFlash = new Float32Array(MAX_RINGS);
@@ -476,6 +527,8 @@ function buildThings(kit: Kit, scene: THREE.Scene, paint: Painter, cloudTex: THR
 }
 
 const GLITTER_N = 700;
+/** Room for a sky's own points of light, after the glitter's. */
+const SPARKLES_N = 2600;
 const GLITTER_COLS = [
   [1, 0.85, 0.35],
   [1, 1, 1],
@@ -486,23 +539,30 @@ const GLITTER_COLS = [
 ] as const;
 
 function buildGlitter(kit: Kit, scene: THREE.Scene): Glitter {
-  const pos = new Float32Array(GLITTER_N * 3);
-  const col = new Float32Array(GLITTER_N * 3);
-  const size = new Float32Array(GLITTER_N);
-  const life = new Float32Array(GLITTER_N);
+  const N = GLITTER_N + SPARKLES_N;
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 3);
+  const size = new Float32Array(N);
+  const life = new Float32Array(N);
+  const tw = new Float32Array(N);
   const vel = new Float32Array(GLITTER_N * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('size', new THREE.BufferAttribute(size, 1));
   geo.setAttribute('life', new THREE.BufferAttribute(life, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('tw', new THREE.BufferAttribute(tw, 1));
+  geo.setDrawRange(0, GLITTER_N);
+  // The sky's own points never fade: their life stays 1.
+  life.fill(1, GLITTER_N);
   const pts = new THREE.Points(
     geo,
     new THREE.ShaderMaterial({
-      uniforms: { pix: kit.pix },
+      uniforms: { pix: kit.pix, time: kit.time },
       vertexShader:
-        'attribute vec3 color; attribute float size; attribute float life; uniform float pix; varying vec3 vC; varying float vL;' +
-        'void main(){ vC=color; vL=life; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=life>0.0?min(90.0,size*pix/-mv.z):0.0; gl_Position=projectionMatrix*mv;}',
+        'attribute vec3 color; attribute float size; attribute float life; attribute float tw; uniform float pix; uniform float time; varying vec3 vC; varying float vL;' +
+        // A sky's points twinkle, each at its own phase (tw); the glitter's (tw 0) do not.
+        'void main(){ vC=color*(tw>0.0?0.6+0.4*sin(time*2.3+tw):1.0); vL=life; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=life>0.0?min(90.0,size*pix/-mv.z):0.0; gl_Position=projectionMatrix*mv;}',
       fragmentShader:
         'varying vec3 vC; varying float vL; void main(){ if(vL<=0.0) discard; vec2 p=gl_PointCoord-0.5; float d=length(p);' +
         'float core=smoothstep(0.22,0.0,d); float cross=max(0.0,1.0-abs(p.x)*9.0)*max(0.0,1.0-abs(p.y)*2.0)+max(0.0,1.0-abs(p.y)*9.0)*max(0.0,1.0-abs(p.x)*2.0);' +
@@ -516,7 +576,22 @@ function buildGlitter(kit: Kit, scene: THREE.Scene): Glitter {
   scene.add(pts);
   let next = 0;
   const r = rng(123);
+  const sparkles: Sparkles = {
+    max: SPARKLES_N,
+    pos: pos.subarray(GLITTER_N * 3),
+    col: col.subarray(GLITTER_N * 3),
+    size: size.subarray(GLITTER_N),
+    tw: tw.subarray(GLITTER_N),
+    show(n) {
+      geo.setDrawRange(0, GLITTER_N + Math.min(n, SPARKLES_N));
+      for (const a of ['position', 'color', 'size', 'tw'] as const) geo.attributes[a]!.needsUpdate = true;
+    },
+    moved() {
+      geo.attributes.position!.needsUpdate = true;
+    },
+  };
   return {
+    sparkles,
     burst(p, n, speed, lifeS, sz, rainbow) {
       for (let i = 0; i < n; i++) {
         const k = next;
@@ -556,7 +631,7 @@ function buildGlitter(kit: Kit, scene: THREE.Scene): Glitter {
       geo.attributes.life!.needsUpdate = true;
     },
     reset() {
-      life.fill(0);
+      life.fill(0, 0, GLITTER_N);
       geo.attributes.life!.needsUpdate = true;
     },
   };

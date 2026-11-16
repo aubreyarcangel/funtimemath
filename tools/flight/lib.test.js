@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { IPAD, PHONE, UsageError, parseArgs, screenProblems, screens } from './lib.js';
+import { SKIES as APP_SKIES, skyFor } from '../../src/flight/sky-rule';
+import { IPAD, PHONE, SKIES, UsageError, parseArgs, screenProblems, screens, skyAfter, skyProblems } from './lib.js';
 
 const VP = { w: 1180, h: 820 };
 const full = { x: 0, y: 0, w: 1180, h: 820 };
@@ -18,9 +19,42 @@ describe('the flight check', () => {
 
   it('adds the bottom insets at the phone sizes that have them', () => {
     expect(screens([{ w: 393, h: 659 }, { w: 1180, h: 820 }])).toEqual([
-      { w: 393, h: 659, inset: 0 },
-      { w: 393, h: 659, inset: 34 },
-      { w: 1180, h: 820, inset: 0 },
+      { w: 393, h: 659, inset: 0, finished: 0 },
+      { w: 393, h: 659, inset: 34, finished: 1 },
+      { w: 1180, h: 820, inset: 0, finished: 2 },
+    ]);
+  });
+
+  it('two sessions a screen fly every sky at the iPad sizes and every sky at the phone sizes, by default', () => {
+    const o = parseArgs([]);
+    expect(o.sessions).toBe(2);
+    expect(parseArgs(['--sessions', '6', '--from', '3'])).toMatchObject({ sessions: 6, from: 3 });
+    expect(() => parseArgs(['--sessions', '0'])).toThrow(UsageError);
+    expect(() => parseArgs(['--from', '-1'])).toThrow(UsageError);
+    const all = screens(o.sizes, o.from);
+    const flown = (list) => new Set(list.flatMap((s) => Array.from({ length: o.sessions }, (_, k) => skyAfter(s.finished + k))));
+    const ipad = all.filter((s) => IPAD.some((d) => d.w === s.w && d.h === s.h));
+    const phone = all.filter((s) => !ipad.includes(s));
+    expect(flown(ipad).size).toBe(5);
+    expect(flown(phone).size).toBe(5);
+  });
+
+  it("knows the skies in the app's order, and which comes after how many finished sessions", () => {
+    expect(SKIES).toEqual([...APP_SKIES]);
+    for (let n = 0; n < 12; n++) expect(skyAfter(n)).toBe(skyFor(n));
+  });
+
+  it('a session flying another sky than the next, or a run-up showing another sky than its flight, is a problem', () => {
+    const fine = [
+      { runUp: 'ringedPlanet', flight: 'ringedPlanet' },
+      { runUp: 'starWhale', flight: 'starWhale' },
+      { runUp: 'cloudCanyon', flight: 'cloudCanyon' },
+    ];
+    expect(skyProblems('s', fine, 3)).toEqual([]);
+    expect(skyProblems('s', fine, 2)).toHaveLength(3);
+    expect(skyProblems('s', [{ runUp: 'aurora', flight: 'cloudCanyon' }, { runUp: null, flight: null }], 0)).toEqual([
+      's session 1: the run-up showed aurora, the flight cloudCanyon',
+      's session 2: flew no sky, not aurora',
     ]);
   });
 

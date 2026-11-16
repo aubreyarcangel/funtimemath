@@ -15,18 +15,27 @@ export const PHONE = [
   { w: 852, h: 393 },
   { w: 852, h: 283 },
 ];
+/** The five skies in their order (src/flight/sky-rule.ts, SKIES; lib.test.js holds them equal). */
+export const SKIES = ['cloudCanyon', 'aurora', 'cometShower', 'ringedPlanet', 'starWhale'];
+
 /** The bottom safe-area insets checked at each size besides 0: as the measure does at the phone sizes. */
 export const INSETS = { '393x659': [34], '852x283': [21] };
 
 export const USAGE = `Usage: npm run flight-check -- [options]
 
-Plays a session of two questions in Chromium (WebGL drawn in software) through the play break's
+Plays sessions of two questions in Chromium (WebGL drawn in software) through the play break's
 run-up and the whole flight to the rest card, at the four iPad and four phone sizes, and checks
 each of the flight's screens: the 3D view fills the screen, the buttons are on the screen and
 nothing covers them, the rainbow bar is on the screen, the rest card comes after the flight, and
-the page logs no error. Exit code 1 on any problem, 2 on a usage error.
+the page logs no error. Each screen plays its sessions in a row ("keep going" on the rest card),
+on a profile that has already finished as many sessions as the screen's place in the list (round
+the five skies), so the screens between them fly every sky at the iPad and at the phone sizes;
+each session's sky must be the next in order, the run-up's the same as its flight's. Exit code 1
+on any problem, 2 on a usage error.
 
   --sizes WxH,...   only these sizes (default: the four iPad and the four phone sizes)
+  --sessions N      sessions in a row at each screen (default 2)
+  --from N          the first screen's profile has finished N sessions (default 0)
   --speed N         the flight's clock runs N times as fast (default 4)
   --shots DIR       a screenshot of each screen checked, in DIR (git-ignored: use shots/)
   --help            this text
@@ -35,7 +44,7 @@ the page logs no error. Exit code 1 on any problem, 2 on a usage error.
 export class UsageError extends Error {}
 
 export function parseArgs(argv) {
-  const opts = { sizes: [...IPAD, ...PHONE], speed: 4, shots: null, help: false };
+  const opts = { sizes: [...IPAD, ...PHONE], speed: 4, shots: null, help: false, sessions: 2, from: 0 };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -55,15 +64,41 @@ export function parseArgs(argv) {
     } else if (a === '--speed') {
       opts.speed = Number(value());
       if (!(opts.speed > 0 && opts.speed <= 20)) throw new UsageError('--speed takes a number from above 0 to 20.');
+    } else if (a === '--sessions' || a === '--from') {
+      const n = Number(value());
+      if (!Number.isInteger(n) || n < (a === '--from' ? 0 : 1) || n > 20) throw new UsageError(`${a} takes a whole number${a === '--from' ? ' from 0' : ' from 1'} to 20.`);
+      opts[a.slice(2)] = n;
     } else if (a === '--shots') opts.shots = value();
     else throw new UsageError(`Unknown option ${a}.`);
   }
   return opts;
 }
 
-/** Each screen to check: every size at inset 0, and the insets named for it. */
-export function screens(sizes) {
-  return sizes.flatMap((s) => [0, ...(INSETS[`${s.w}x${s.h}`] ?? [])].map((inset) => ({ ...s, inset })));
+/**
+ * Each screen to check: every size at inset 0, and the insets named for it; each with how many sessions its profile
+ * has already finished (`finished`): `from` for the first screen, then one more for each screen after it, so with
+ * two sessions a screen the iPad's four screens fly all five skies between them, and so do the phone's.
+ */
+export function screens(sizes, from = 0) {
+  return sizes.flatMap((s) => [0, ...(INSETS[`${s.w}x${s.h}`] ?? [])].map((inset) => ({ ...s, inset }))).map((s, i) => ({ ...s, finished: from + i }));
+}
+
+/** The sky the session after `finished` finished sessions flies through (as src/flight/sky-rule.ts, skyFor). */
+export const skyAfter = (finished) => SKIES[finished % SKIES.length];
+
+/**
+ * The problems with the skies one screen's sessions flew: `seen` is, per session in order, the sky of its run-up and
+ * of its flight (from the page's data-sky). Each session's must be the next sky after the one before, from the
+ * screen's `finished`, and its run-up's the same as its flight's.
+ */
+export function skyProblems(name, seen, finished) {
+  const out = [];
+  seen.forEach((s, i) => {
+    const want = skyAfter(finished + i);
+    if (s.flight !== want) out.push(`${name} session ${i + 1}: flew ${s.flight ?? 'no sky'}, not ${want}`);
+    if (s.runUp !== s.flight) out.push(`${name} session ${i + 1}: the run-up showed ${s.runUp ?? 'no sky'}, the flight ${s.flight ?? 'no sky'}`);
+  });
+  return out;
 }
 
 const HALF = 0.5;

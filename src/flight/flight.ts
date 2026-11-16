@@ -61,10 +61,11 @@ export function framingFor(aspect: number): Framing {
   // 0 on the iPad held sideways (1.44), 1 on a phone held upright (0.6).
   const narrow = clamp((1.3 - aspect) / 0.7, 0, 1);
   const fov = lerp(50, 62, narrow);
-  // Keep about 3.6 units either side of the tiger in view, so the wings stay on the screen.
-  const half = Math.tan((fov * Math.PI) / 360) * aspect;
-  const zoom = Math.max(1, 3.6 / (half * 8.5));
-  return { fov, zoom, follow: lerp(0.55, 0.85, narrow) };
+  // On a tall screen the camera comes closer, to about 2.8 units either side of the tiger at its distance, so the
+  // tiger is as big as the screen's width allows; it follows the tiger across almost fully, so the wings stay on it.
+  const half = Math.tan((fov * Math.PI) / 360) * aspect * 8.5;
+  const zoom = lerp(1, clamp(2.8 / half, 0.75, 1.3), narrow);
+  return { fov, zoom, follow: lerp(0.55, 0.97, narrow) };
 }
 
 export function createFlight(doc: Document, options: FlightOptions = {}): Flight {
@@ -380,9 +381,9 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       const flat = V(dir.x, 0, dir.z).normalize();
       const side = new THREE.Vector3().crossVectors(flat, UP).normalize();
       const behind = c.clone().addScaledVector(flat, -8.1 * z).add(V(0, 2.6 * z, 0));
-      const beside = c.clone().addScaledVector(flat, -5.5 * z).addScaledVector(side, 4.5 * z).add(V(0, 1.6 * z, 0));
+      const beside = c.clone().addScaledVector(flat, -8.4 * z).addScaledVector(side, 3.2 * z).add(V(0, 3.2 * z, 0));
       const want = behind.lerp(beside, k);
-      const look = c.clone().addScaledVector(dir, lerp(5, 7, k)).add(V(0, 0.6, 0));
+      const look = c.clone().addScaledVector(flat, lerp(5, 3.2, k)).add(V(0, lerp(0.7, 0.2, k), 0));
       const a = 1 - Math.exp(-3 * dt);
       this.camPos.lerp(want, a);
       this.camLook.lerp(look, a);
@@ -467,7 +468,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       const wp = world.toWorld(F.pos);
       const lift = lo.y * 0.6;
       const want = V(wp.x * follow, wp.y * 0.55 + flyY * 0.45 + 2.2 * zoom + lift, wp.z - 8.5 * zoom);
-      const look = V(wp.x * lerp(0.75, 0.95, (follow - 0.55) / 0.3), wp.y * 0.75 + flyY * 0.25 + 0.6 + lift * 0.8, wp.z + 8);
+      const look = V(wp.x * lerp(0.75, 1, (follow - 0.55) / 0.42), wp.y * 0.75 + flyY * 0.25 + 0.6 + lift * 0.8, wp.z + 8);
       this.camPos.lerp(want, 1 - Math.exp(-4 * dt));
       this.camLook.lerp(look, 1 - Math.exp(-5 * dt));
     }

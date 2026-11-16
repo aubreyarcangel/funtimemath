@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tools/measure/harness.ts", "tools/flight/harness.ts", "tools/walk/walker.ts", "vite.config.ts"]
+  "include": ["src", "tools/measure/harness.ts", "tools/flight/harness.ts", "tools/flight/tiger.ts", "tools/walk/walker.ts", "vite.config.ts"]
 }

@@ -6,7 +6,8 @@
  * speaker) and one of its own: the flight's clock can run faster (`speed`).
  *
  * URL parameters: inset (the bottom safe-area inset in px), speed (the
- * flight's clock, 1 = real time).
+ * flight's clock, 1 = real time), clock=manual (the flight's clock stands still until
+ * `__flight.advance(ms)` moves it on, a frame at a time: for screenshots of a given moment).
  */
 import '../../src/app/styles.css';
 import '../../src/app/grown-up.css';
@@ -19,6 +20,9 @@ import { createMemoryStorage } from '../../src/engine';
 const q = new URLSearchParams(location.search);
 const inset = Number(q.get('inset') ?? 0);
 const speed = Number(q.get('speed') ?? 1);
+const manual = q.get('clock') === 'manual';
+let manualMs = 0;
+const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 if (inset > 0) {
   const style = document.createElement('style');
@@ -26,7 +30,21 @@ if (inset > 0) {
   document.head.appendChild(style);
 }
 
-const status = { ready: false, webgl: canDraw3d(document), flightLoaded: false, error: null as string | null };
+const status = {
+  ready: false,
+  webgl: canDraw3d(document),
+  flightLoaded: false,
+  error: null as string | null,
+  /** With clock=manual: moves the flight's clock on by `ms`, 200 ms a frame (one frame counts at most a second). */
+  async advance(ms: number) {
+    for (let left = ms; left > 0; left -= 200) {
+      manualMs += Math.min(200, left);
+      await frame();
+    }
+    await frame();
+    await frame();
+  },
+};
 (window as unknown as { __flight: typeof status }).__flight = status;
 
 const root = document.querySelector<HTMLElement>('#app')!;
@@ -45,7 +63,7 @@ createApp({
   }),
   flight: () =>
     import('../../src/flight/flight').then((m) => {
-      const f = m.createFlight(document, { now: () => start + (performance.now() - start) * speed });
+      const f = m.createFlight(document, { now: manual ? () => manualMs : () => start + (performance.now() - start) * speed });
       status.flightLoaded = true;
       return f;
     }),

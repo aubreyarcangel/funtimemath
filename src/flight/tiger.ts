@@ -355,11 +355,12 @@ function buildGlasses(kit: Kit, parent: THREE.Object3D) {
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 10 });
   geo.translate(0, 0, -0.012);
   for (const s of [-1, 1]) {
-    const lens = kit.part(parent, geo, gold, { pos: V(s * 0.165, 0.095, 0.4), scale: V(-s, 1, 1), rot: [0.08, s * 0.42, 0], hull: true, maxW: 0.02, thick: 0.004 });
+    // Wrapped round the face, as in the print, so from the side a lens still shows its face.
+    const lens = kit.part(parent, geo, gold, { pos: V(s * 0.18, 0.095, 0.385), scale: V(-s * 1.05, 1.1, 1), rot: [0.08, s * 0.62, 0], hull: true, maxW: 0.02, thick: 0.004 });
     lens.renderOrder = 1;
-    const arm = new THREE.CylinderGeometry(0.014, 0.014, 0.34, 6);
+    const arm = new THREE.CylinderGeometry(0.02, 0.02, 0.32, 6);
     arm.rotateX(Math.PI / 2);
-    kit.part(parent, arm, gold, { pos: V(s * 0.33, 0.12, 0.12), rot: [0, -s * 0.12, 0], hull: true, maxW: 0.012 });
+    kit.part(parent, arm, gold, { pos: V(s * 0.335, 0.125, 0.1), rot: [0, -s * 0.12, 0], hull: true, maxW: 0.012 });
   }
   const bridge = new THREE.CylinderGeometry(0.018, 0.018, 0.08, 6);
   bridge.rotateZ(Math.PI / 2);
@@ -496,10 +497,11 @@ function pose(o: Partial<Pose>): Pose {
     fr: [-0.12, 0.05, 1.35],
     hl: [0.5, -0.55, 0.12, 1.35],
     hr: [0.5, -0.55, 0.12, 1.35],
-    wRaise: 0.25,
-    wYaw: 0.75,
-    wFold: 2.6,
-    wTwist: 0.6,
+    // The wings held up and back, as in the print: from behind and from the side they show their feathers.
+    wRaise: 0.65,
+    wYaw: 0.55,
+    wFold: 0.5,
+    wTwist: 0.25,
     wComp: 0,
     wAsym: 0,
     tLift: 0.35,
@@ -539,7 +541,7 @@ export function poseGallop(ph: number): Pose {
     tLift: 0.2 + 0.1 * Math.sin(P),
     tCurl: 0.07,
     tWave: 0.16,
-    wRaise: 0.25 + 0.05 * Math.sin(P),
+    wRaise: 0.65 + 0.06 * Math.sin(P),
   });
 }
 
@@ -580,7 +582,8 @@ export function poseFly(ph: number): Pose {
     wRaise: 0.35 + 0.8 * flap,
     wYaw: 0.28,
     wFold: 0.12 + 0.35 * Math.max(0, Math.cos(P)),
-    wTwist: 0.12 * Math.cos(P),
+    // Turned so the camera behind sees the wings' feathers at every point of the beat, never their edge.
+    wTwist: -0.42 - 0.13 * flap,
     tLift: 0.22,
     tCurl: 0.05,
     tWave: 0.12,
@@ -599,7 +602,7 @@ export const POSE_GLIDE = (): Pose =>
     wRaise: 0.15,
     wYaw: 0.22,
     wFold: 0.08,
-    wTwist: 0.05,
+    wTwist: -0.3,
     tLift: 0.2,
     tCurl: 0.05,
     tWave: 0.1,
@@ -616,25 +619,32 @@ export function blendPose(a: Pose, b: Pose, t: number): Pose {
 }
 
 /** The body's control points (rump to neck) and their radii across and up. */
+/**
+ * How much higher the body stands than the prototype's, on legs as much longer: the print's tiger is lean and
+ * long-legged. Its feet stay on the ground (the body's group still stands 1.3 above them).
+ */
+const RAISE = 0.16;
 const TORSO_BASE = [
-  [0, 1.38, -1.46],
-  [0, 1.42, -1.33],
-  [0, 1.43, -1.04],
-  [0, 1.35, -0.5],
-  [0, 1.33, 0.05],
+  [0, 1.4, -1.48],
+  [0, 1.44, -1.35],
+  [0, 1.45, -1.05],
+  [0, 1.4, -0.5],
+  [0, 1.37, 0.05],
   [0, 1.3, 0.58],
   [0, 1.52, 1.0],
-  [0, 1.7, 1.3],
-  [0, 1.82, 1.48],
-] as const;
-const TORSO_RW = [0.03, 0.4, 0.55, 0.48, 0.51, 0.54, 0.44, 0.37, 0.32];
-const TORSO_RH = [0.03, 0.42, 0.58, 0.5, 0.58, 0.66, 0.52, 0.42, 0.35];
-const LEN_F = [0.55, 0.5, 0.15];
-const LEN_H = [0.55, 0.5, 0.33, 0.15];
-const FORE_RW = [0.27, 0.29, 0.2, 0.16, 0.08];
-const FORE_RH = [0.34, 0.36, 0.22, 0.17, 0.08];
-const HIND_RW = [0.32, 0.37, 0.22, 0.14, 0.13, 0.07];
-const HIND_RH = [0.44, 0.5, 0.24, 0.15, 0.14, 0.07];
+  [0, 1.72, 1.3],
+  [0, 1.86, 1.48],
+].map(([x, y, z]) => [x!, y! + RAISE, z!] as const);
+/** Across and up: a deep chest, a waist tucked up under the belly, strong haunches. */
+const TORSO_RW = [0.03, 0.38, 0.5, 0.4, 0.39, 0.47, 0.4, 0.33, 0.29];
+const TORSO_RH = [0.03, 0.42, 0.58, 0.44, 0.45, 0.64, 0.5, 0.4, 0.33];
+const LEN_F = [0.63, 0.58, 0.15];
+const LEN_H = [0.6, 0.58, 0.38, 0.15];
+const FORE_RW = [0.23, 0.24, 0.16, 0.13, 0.07];
+const FORE_RH = [0.3, 0.3, 0.18, 0.14, 0.07];
+/** The print's strong hind legs: a big thigh tapering hard to a slim hock. */
+const HIND_RW = [0.34, 0.38, 0.2, 0.12, 0.11, 0.06];
+const HIND_RH = [0.5, 0.55, 0.24, 0.13, 0.12, 0.06];
 const TAIL_R = [0.12, 0.12, 0.11, 0.105, 0.1, 0.095, 0.09, 0.088, 0.085, 0.082, 0.08, 0.078, 0.07, 0.015];
 const X_AXIS = V(1, 0, 0);
 const tmp = new THREE.Vector3();
@@ -676,8 +686,8 @@ export function applyPose(T: Tiger, p: Pose, time: number): void {
     const s = L.side;
     const Pt = L.P;
     if (!L.hind) {
-      Pt[0]!.set(s * 0.2, 1.5, 0.64);
-      Pt[1]!.set(s * 0.3, 1.15, 0.62);
+      Pt[0]!.set(s * 0.2, 1.5 + RAISE, 0.64);
+      Pt[1]!.set(s * 0.28, 1.15 + RAISE, 0.62);
       let y = Pt[1]!.y;
       let z = Pt[1]!.z;
       for (let k = 0; k < 2; k++) {
@@ -686,13 +696,13 @@ export function applyPose(T: Tiger, p: Pose, time: number): void {
         z += Math.sin(an) * LEN_F[k]!;
         Pt[2 + k]!.set(s * (0.31 - k * 0.01), y, z);
       }
-      placePaw(L, 3, a[2]! + pitch, a[1]! + pitch, 1.0);
+      placePaw(L, 3, a[2]! + pitch, a[1]! + pitch, 0.85);
       L.sweep.update(Pt, FORE_RW, FORE_RH);
     } else {
       const fy = -p.flex * 0.2;
       const fz = p.flex * 0.12;
-      Pt[0]!.set(s * 0.14, 1.6 + fy, -0.98 + fz);
-      Pt[1]!.set(s * 0.34, 1.25 + fy, -0.9 + fz);
+      Pt[0]!.set(s * 0.14, 1.62 + RAISE + fy, -0.98 + fz);
+      Pt[1]!.set(s * 0.33, 1.25 + RAISE + fy, -0.9 + fz);
       let y = Pt[1]!.y;
       let z = Pt[1]!.z;
       for (let k = 0; k < 3; k++) {
@@ -701,14 +711,14 @@ export function applyPose(T: Tiger, p: Pose, time: number): void {
         z += Math.sin(an) * LEN_H[k]!;
         Pt[2 + k]!.set(s * (0.33 - k * 0.01), y, z);
       }
-      placePaw(L, 4, a[3]! + pitch, a[2]! + pitch, 0.95);
+      placePaw(L, 4, a[3]! + pitch, a[2]! + pitch, 0.82);
       L.sweep.update(Pt, HIND_RW, HIND_RH);
     }
   }
   // The tail.
   const tp = T.tailP;
   const bx = 0;
-  const by = 1.42 - p.flex * 0.28;
+  const by = 1.44 + RAISE - p.flex * 0.28;
   const bz = -1.22 + p.flex * 0.18;
   tp[0]!.set(bx, by + 0.02, bz + 0.12);
   tp[1]!.set(bx, by, bz);
@@ -728,7 +738,7 @@ export function applyPose(T: Tiger, p: Pose, time: number): void {
   }
   T.tail.update(tp, TAIL_R, TAIL_R);
   for (const w of T.wings) {
-    w.root.position.set(w.side * 0.2, 1.72, 0.42);
+    w.root.position.set(w.side * 0.2, 1.72 + RAISE, 0.42);
     w.tilt.rotation.x = -p.pitch * p.wComp;
     w.shoulder.rotation.set(p.wTwist, p.wYaw + w.side * p.wAsym, p.wRaise - w.side * p.wAsym * 0.6);
     w.elbow.rotation.set(0, p.wFold, 0);

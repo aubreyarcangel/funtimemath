@@ -48,7 +48,7 @@
   .flight > .topbar .who { font-size: 18px; padding: 2px 12px; border-width: 3px; }
   .flight > .topbar .tryout-mark { font-size: 14px; padding: 2px 8px; }
   .flight .flight-power { height: 16px; border-width: 3px; bottom: calc(10px + var(--pad-b)); }
-  .flight .flight-hint { width: 76px; height: 76px; margin-left: -38px; }
+  .flight .flight-hint { width: 76px; height: 76px; margin-left: -38px; bottom: calc(36px + var(--pad-b)); }
 
   /* The panels: a little less padding and rounding, the same look. */
   .session .picture, .session .picture.compare { padding: var(--pp); border-radius: 24px; }

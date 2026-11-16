@@ -695,7 +695,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 /* How to steer: a finger sliding to and fro over the sky, until the screen is touched. */
 .flight .flight-hint {
-  position: absolute; left: 50%; bottom: calc(22% + var(--pad-b)); width: 96px; height: 96px; margin-left: -48px;
+  position: absolute; left: 50%; bottom: calc(60px + var(--pad-b)); width: 96px; height: 96px; margin-left: -48px;
   opacity: 0; transition: opacity .4s; pointer-events: none; filter: drop-shadow(0 0 10px rgba(255, 246, 226, .6));
 }
 .flight .flight-hint.on { opacity: 1; animation: drag-hint 2.2s ease-in-out infinite; }

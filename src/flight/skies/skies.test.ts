@@ -43,14 +43,14 @@ const inTheWay = (flyY: number, x: number, y: number) =>
   Math.abs(x) < STEER_X + ROOM && y > flyY + STEER_Y[0] - ROOM && y < flyY + STEER_Y[1] + ROOM;
 
 /** Plays the sky through the flying (what it places follows only how far along the tiger is); calls `look` each step. */
-function fly(name: SkyName, look: (scene: SkyScene, c: ReturnType<typeof context>) => void) {
+function fly(name: SkyName, look: (scene: SkyScene, c: ReturnType<typeof context>) => void, aspect = 1.44) {
   const c = context();
   const scene = SKY[name].build(c.ctx);
   scene.enter();
   const tiger = new THREE.Vector3();
   for (let t = 0; t < FLY_S; t += 0.25) {
     tiger.set(c.end.x, c.flyY, c.ctx.fromZ + FLY_SPEED * t);
-    scene.update({ time: t, dt: 0.25, tiger, camera: tiger.clone().add(new THREE.Vector3(0, 2, -8.5)), flying: true });
+    scene.update({ time: t, dt: 0.25, tiger, camera: tiger.clone().add(new THREE.Vector3(0, 2, -8.5)), flying: true, aspect });
     look(scene, c);
   }
 }
@@ -61,7 +61,8 @@ describe('the skies', () => {
   });
 
   it("the ringed planet's ring and the star whale, rolled any way, stay out of the way the tiger can fly", () => {
-    for (const name of ['ringedPlanet', 'starWhale'] as const) {
+    // The ring passes below the way; the whale swims above it.
+    for (const [name, aspect] of [['ringedPlanet', 1.44], ['ringedPlanet', 0.46], ['starWhale', 1.44], ['starWhale', 0.46]] as const) {
       let worst = Infinity;
       let points = 0;
       fly(name, (_, c) => {
@@ -69,35 +70,126 @@ describe('the skies', () => {
         for (let i = 0; i < c.shown.n; i++) {
           const x = c.ctx.sparkles.pos[i * 3]! - c.end.x;
           const y = c.ctx.sparkles.pos[i * 3 + 1]!;
-          if (Math.abs(x) < STEER_X + ROOM) worst = Math.min(worst, c.flyY + STEER_Y[0] - y);
+          if (Math.abs(x) < STEER_X + ROOM) worst = Math.min(worst, name === 'starWhale' ? y - (c.flyY + STEER_Y[1]) : c.flyY + STEER_Y[0] - y);
           if (inTheWay(c.flyY, x, y)) expect.fail(`${name}: a point at ${x.toFixed(1)}, ${(y - c.flyY).toFixed(1)} from the way`);
         }
-      });
-      expect(points, name).toBeGreaterThan(1000);
-      expect(worst, `${name}: how far below the lowest the tiger can be steered its nearest point comes`).toBeGreaterThanOrEqual(ROOM);
+      }, aspect);
+      expect(points, name).toBeGreaterThan(name === 'starWhale' ? 600 : 1000);
+      expect(worst, `${name}: how far from the lowest (the ring) or highest (the whale) the tiger can be steered its nearest point comes`).toBeGreaterThanOrEqual(ROOM);
     }
   });
 
-  it('the star whale rolls over as the tiger passes', () => {
+  /** The camera as the flight frames the flying at a screen of this shape (flight.ts, framingFor), behind the tiger. */
+  function cameraAt(tiger: THREE.Vector3, aspect: number, fov: number) {
+    const cam = new THREE.PerspectiveCamera(fov, aspect, 0.1, 1500);
+    cam.position.copy(tiger).add(new THREE.Vector3(0, 2.2, -8.5));
+    cam.lookAt(tiger.clone().add(new THREE.Vector3(0, 0.6, 8)));
+    cam.updateMatrixWorld();
+    return cam;
+  }
+
+  it('the star whale swims ahead of the tiger and above the way, never between the camera and the tiger', () => {
     const c = context();
     const scene = SKY.starWhale.build(c.ctx);
     scene.enter();
-    const belly = () => {
-      // Its lilac stars: how high they are on average, against the whale's middle.
-      let sum = 0;
+    const tiger = new THREE.Vector3();
+    for (let t = 0; t < FLY_S; t += 0.5) {
+      tiger.set(c.end.x, c.flyY, c.ctx.fromZ + FLY_SPEED * t);
+      scene.update({ time: t, dt: 0.5, tiger, camera: tiger.clone().add(new THREE.Vector3(0, 2, -8.5)), flying: true });
+      for (let i = 0; i < c.shown.n; i++) {
+        const z = c.ctx.sparkles.pos[i * 3 + 2]!;
+        expect(z - tiger.z, `t ${t}: a star of the whale is not ahead of the tiger`).toBeGreaterThan(30);
+      }
+    }
+    expect(c.shown.n, 'no more points than the first sky draws').toBeLessThanOrEqual(1200);
+  });
+
+  it('the star whale is on the screen, a good size, for most of the flying, on the iPad and on a phone held upright', () => {
+    // framingFor: the iPad held sideways (aspect 1.44, fov 50) and a phone held upright (0.46, about 62).
+    for (const [aspect, fov] of [[1.44, 50], [0.46, 62]] as const) {
+      const c = context();
+      const scene = SKY.starWhale.build(c.ctx);
+      scene.enter();
+      const tiger = new THREE.Vector3();
+      let inView = 0;
+      let steps = 0;
+      for (let t = 0; t < FLY_S; t += 0.5) {
+        tiger.set(c.end.x, c.flyY, c.ctx.fromZ + FLY_SPEED * t);
+        scene.update({ time: t, dt: 0.5, tiger, camera: tiger.clone().add(new THREE.Vector3(0, 2.2, -8.5)), flying: true });
+        const cam = cameraAt(tiger, aspect, fov);
+        let x0 = Infinity;
+        let x1 = -Infinity;
+        let on = 0;
+        const p = new THREE.Vector3();
+        for (let i = 0; i < c.shown.n; i++) {
+          p.set(c.ctx.sparkles.pos[i * 3]!, c.ctx.sparkles.pos[i * 3 + 1]!, c.ctx.sparkles.pos[i * 3 + 2]!).project(cam);
+          if (Math.abs(p.x) <= 1 && p.y >= -1 && p.y <= 0.9) on++;
+          x0 = Math.min(x0, p.x);
+          x1 = Math.max(x1, p.x);
+        }
+        steps++;
+        // Nearly all of it on the screen (under the top bar), and at least a third of the screen's width.
+        if (on >= 0.97 * c.shown.n && x1 - x0 >= 0.66) inView++;
+      }
+      expect(inView / steps, `aspect ${aspect}: the share of the flying the whole whale is on the screen, a good size`).toBeGreaterThanOrEqual(0.7);
+    }
+  });
+
+  it('the ringed planet comes into the frame on a phone held upright, and stays where it was on the iPad', () => {
+    const centreOf = (scene: SkyScene) => ((scene.group as THREE.Mesh).material as THREE.ShaderMaterial).uniforms.centre!.value as THREE.Vector3;
+    const built = (() => {
+      const c = context();
+      return centreOf(SKY.ringedPlanet.build(c.ctx)).clone();
+    })();
+    for (const [aspect, fov] of [[1.44, 50], [0.46, 62]] as const) {
+      let seen = 0;
+      let steps = 0;
+      // On the iPad it never moves.
+      if (aspect === 1.44) fly('ringedPlanet', (scene) => expect(centreOf(scene).distanceTo(built)).toBeLessThan(1e-6), aspect);
+      // While it is ahead: the first half of the flying.
+      const c = context();
+      const scene = SKY.ringedPlanet.build(c.ctx);
+      scene.enter();
+      const tiger = new THREE.Vector3();
+      for (let t = 0; t < FLY_S / 2; t += 0.5) {
+        tiger.set(c.end.x, c.flyY, c.ctx.fromZ + FLY_SPEED * t);
+        scene.update({ time: t, dt: 0.5, tiger, camera: tiger.clone().add(new THREE.Vector3(0, 2.2, -8.5)), flying: true, aspect });
+        const centre = centreOf(scene);
+        // The planet (radius 50) never reaches where the tiger can fly.
+        if (Math.abs(centre.x - c.end.x) < STEER_X + ROOM + 50) expect(centre.y + 50).toBeLessThanOrEqual(c.flyY + STEER_Y[0] - ROOM);
+        const p = centre.clone().project(cameraAt(tiger, aspect, fov));
+        steps++;
+        // Its middle on the screen: at least half of the planet in view.
+        if (Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1) seen++;
+      }
+      expect(seen / steps, `aspect ${aspect}: the share of the first half of the flying its middle is on the screen`).toBeGreaterThanOrEqual(0.75);
+    }
+  });
+
+  it('the star whale rolls as it swims, turning its lilac belly toward the camera, and its flukes beat', () => {
+    const c = context();
+    const scene = SKY.starWhale.build(c.ctx);
+    scene.enter();
+    const tiger = new THREE.Vector3();
+    let most = -Infinity;
+    for (let t = 0; t < FLY_S; t += 0.5) {
+      tiger.set(c.end.x, c.flyY, c.ctx.fromZ + FLY_SPEED * t);
+      scene.update({ time: t, dt: 0.5, tiger, camera: tiger, flying: true });
+      // How much nearer the camera its lilac stars are than the whole whale, on average.
+      let all = 0;
+      let belly = 0;
       let k = 0;
       for (let i = 0; i < c.shown.n; i++) {
+        const z = c.ctx.sparkles.pos[i * 3 + 2]!;
+        all += z;
         if (c.ctx.sparkles.col[i * 3 + 1]! < 0.8) {
-          sum += c.ctx.sparkles.pos[i * 3 + 1]!;
+          belly += z;
           k++;
         }
       }
-      return sum / k;
-    };
-    const below = belly();
-    const tiger = new THREE.Vector3(0, c.flyY, c.ctx.toZ);
-    scene.update({ time: 30, dt: 0.1, tiger, camera: tiger, flying: true });
-    expect(belly()).toBeGreaterThan(below + 10);
+      most = Math.max(most, all / c.shown.n - belly / k);
+    }
+    expect(most).toBeGreaterThan(2);
   });
 
   it('the cloud canyon walls and the aurora curtains stand beside the way or above it', () => {

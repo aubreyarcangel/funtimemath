@@ -49,14 +49,20 @@ export const cometShower: Sky = {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex(idx);
+    // Where the tiger is: a tail it crosses fades and loses its white-hot core near it, so the tiger's wings, the stars
+    // and the rings stay readable against it (review of issue #116).
+    const tigerAt = { value: new THREE.Vector3(0, -1e4, 0) };
     const mesh = new THREE.Mesh(
       g,
       new THREE.ShaderMaterial({
-        vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+        uniforms: { tiger: tigerAt },
+        vertexShader:
+          'varying vec2 vUv; varying vec3 vWorld; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.0); vWorld=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;}',
         fragmentShader:
           GLSL_COMMON +
-          '\nvarying vec2 vUv; void main(){ float across=1.0-abs(vUv.x*2.0-1.0); float along=1.0-vUv.y;' +
-          ' float a=pow(across,1.6)*pow(along,1.8)*0.95; vec3 c=mix(s2l(vec3(0.55,0.72,1.0)),vec3(1.0),pow(along,4.0)*across);' +
+          '\nuniform vec3 tiger; varying vec2 vUv; varying vec3 vWorld; void main(){ float across=1.0-abs(vUv.x*2.0-1.0); float along=1.0-vUv.y;' +
+          ' float clear=smoothstep(2.0, 7.0, distance(vWorld, tiger));' +
+          ' float a=pow(across,1.6)*pow(along,1.8)*0.95*mix(0.12,1.0,clear); vec3 c=mix(s2l(vec3(0.55,0.72,1.0)),vec3(1.0),pow(along,4.0)*across*clear);' +
           ' gl_FragColor=vec4(c,a);\n#include <colorspace_fragment>\n}',
         transparent: true,
         depthWrite: false,
@@ -132,6 +138,7 @@ export const cometShower: Sky = {
             }
           }
         });
+        tigerAt.value.copy(m.tiger);
         g.attributes.position!.needsUpdate = true;
         sparkles.moved();
       },

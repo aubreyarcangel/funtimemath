@@ -74,6 +74,8 @@ export interface SkyMoment {
   readonly camera: THREE.Vector3;
   /** Whether the tiger is flying (not on the rainbow, the leap or the landing). */
   readonly flying: boolean;
+  /** The view's width over its height (the iPad held sideways when not given): a sky may frame itself for a tall screen. */
+  readonly aspect?: number;
 }
 
 /** A sky's own scene: added to the world once, shown while its sky is flown through. */

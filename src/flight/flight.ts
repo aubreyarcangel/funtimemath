@@ -356,7 +356,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
           this.land(phase === 'done' ? LAND_GLIDE_S + 10 : at, dt);
           break;
       }
-      sky!.update({ time: this.time, dt, tiger: tiger.group.position, camera: this.camPos, flying: phase === 'fly' });
+      sky!.update({ time: this.time, dt, tiger: tiger.group.position, camera: this.camPos, flying: phase === 'fly', aspect: camera.aspect });
       world.things.sync(phase === 'fly' ? this.fly!.course : null, this.time, dt);
       world.glitter.update(dt);
       if (phase === 'fly' || phase === 'land' || phase === 'done') world.recycleClouds(this.camPos.z);

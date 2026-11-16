@@ -21,6 +21,13 @@ const TILT = 0.22;
  */
 const UNDER = 12;
 const PIECES = 2400;
+/**
+ * On a tall screen (a phone held upright) the planet and its ring stand this much nearer the way and this much lower,
+ * so the planet is in the frame and not a sliver at its edge; on the iPad they do not move. Lower, the planet's top
+ * stays below the lowest the tiger can be steered and the ring passes further under the way (skies.test.ts).
+ */
+const NARROW_SHIFT = 54;
+const NARROW_DROP = 25;
 
 export const ringedPlanet: Sky = {
   look: { top: [0.04, 0.055, 0.14], low: [0.08, 0.1, 0.2], stars: 0.8, cloudTint: 0xa9b6d8, seaDrop: 4 },
@@ -91,9 +98,13 @@ export const ringedPlanet: Sky = {
     }
     const { sparkles } = ctx;
     const n = Math.min(PIECES, sparkles.max);
+    const home = centre.clone();
+    let shifted = 0;
     return {
       group: planet,
       enter() {
+        shifted = 0;
+        centre.copy(home);
         sparkles.pos.set(pieces.subarray(0, n * 3));
         sparkles.col.set(colours.subarray(0, n * 3));
         sparkles.size.set(sizes.subarray(0, n));
@@ -101,7 +112,20 @@ export const ringedPlanet: Sky = {
         sparkles.show(n);
         sparkles.moved();
       },
-      update() {},
+      update(m) {
+        // 0 on the iPad held sideways, 1 on a phone held upright (as flight.ts frames the camera).
+        const narrow = THREE.MathUtils.clamp((1.3 - (m.aspect ?? 1.44)) / 0.7, 0, 1);
+        const shift = NARROW_SHIFT * narrow;
+        if (shift === shifted) return;
+        const drop = NARROW_DROP * narrow;
+        centre.set(home.x - shift, home.y - drop, home.z);
+        for (let i = 0; i < n; i++) {
+          sparkles.pos[i * 3] = pieces[i * 3]! - shift;
+          sparkles.pos[i * 3 + 1] = pieces[i * 3 + 1]! - drop;
+        }
+        sparkles.moved();
+        shifted = shift;
+      },
     };
   },
 };

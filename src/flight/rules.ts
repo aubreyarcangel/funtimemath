@@ -172,7 +172,10 @@ const within = (x: number, y: number, z: number): Vec => ({
   z,
 });
 
-/** Where the stars, rings, clouds and hoops are: the same for the same seed (the sky chooses it). */
+/** The seed of the one course every flight flies, whatever its sky. */
+export const COURSE_SEED = 2024;
+
+/** Where the stars, rings, clouds and hoops are: the same for the same seed. */
 export function layoutCourse(seed: number): Course {
   const r = rng(seed);
   const stars: Star[] = [];

@@ -19,6 +19,16 @@ Nothing of the reference teacher's. The flight teaches nothing: it asks no quest
 
 The owner owns a screen print of a tiger with gold wings, a gold unicorn horn and gold sunglasses, rearing on a rainbow among grey clouds on a black, speckled sky (signed by its artist). The owner asked for the hero to look as much like it as it can, for the family's own use. What is taken from it is the idea and its parts, drawn again in 3D in code: an orange tiger with black stripes and a cream belly, gold feathered wings, a gold spiral horn, flat gold sunglasses, an ink outline and a grainy, printed look, and the rearing leap off a rainbow, framed from the side for a moment. **No part of the print's image is in the app**: the photo of it was looked at while building and is not in the repository, the build or the deployed site, and nothing was traced or sampled from it (its colours were matched by eye). The artist's name is not in the product.
 
+## The five skies (issue #116)
+
+Added 2026-11-16 ([ADR 0012](../adr/0012-the-rainbow-flight.md), amended; [app.md](../app/64-the-rainbow-flight.md), Interpretation 64). Each flight goes through one of five skies: cloud canyon, aurora, comet shower, ringed planet, star whale.
+
+- **What they follow.** Nothing of the reference teacher's, as above: they teach nothing, and his material has no skies, space or creatures to follow. Nothing of the owner's print either, beyond the first sky, which is slice 1's.
+- **Names.** "Cloud canyon", "aurora", "comet shower", "ringed planet" and "star whale" are plain descriptions, used in the code and the records; the child sees and hears no name for a sky. None of the five words is in the transcripts under `reference/greg-tang/` (searched as text) or among the puzzle and game names listed in the [README](README.md); the worksheet pages and game screenshots were not looked at again for this.
+- **Artwork.** Every sky is the repository's own drawing, made in code for this branch (`src/flight/skies/`): cloud sprites from slice 1's own painted cloud for the canyon's walls; ribbons of light shaded in a shader for the aurora; comet heads and tails as shaded strips; a banded sphere and points of light for the planet and its ring; points of light placed on a whale shape built from a few curves for the star whale. No image, model or texture file is loaded, and nothing was traced, sampled or copied from a game, film, book or picture; none was looked at while building. Aurorae, comets and ringed planets are things in the real sky, drawn here in the flight's own style; a whale in the stars is a common idea, and this one is drawn from a body, fins and a tail laid out in code, after no named work.
+- **Text.** No new written or spoken words.
+- **Look of the screens.** The same as slice 1's: a full-screen 3D sky behind the top bar.
+
 ## What it could not cover
 
 - The same limits as the game pages ([README](README.md), "What it could not cover").

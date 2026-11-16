@@ -73,7 +73,7 @@ _Avoid_: Demo mode, test mode
 The unscored break at the midpoint of a session: the run-up, then a "Keep playing" button. Where the flight cannot be drawn, or motion is reduced, it is creatures to tap instead.
 
 **Flight**:
-The Sky Tiger's 3D flight after a session's last question, before the rest card: the run-up, the leap off the end of the rainbow, flying by dragging a finger, and a glide down to the egg's nest on the moon. Its length is fixed; nothing in it can be failed or lost, no number is shown, and it cannot be replayed.
+The Sky Tiger's 3D flight after a session's last question, before the rest card, through one of five skies: the run-up, the leap off the end of the rainbow, flying by dragging a finger, and a glide down to the egg's nest on the moon. Its length is fixed; nothing in it can be failed or lost, no number is shown, and it cannot be replayed.
 _Avoid_: Level, round, bonus game, mini-game
 
 **Run-up**:
@@ -82,6 +82,10 @@ The first part of the flight: the Sky Tiger gallops up a glowing rainbow. At the
 **Sky Tiger**:
 The flight's hero, the same for both profiles and outside the theme: a tiger with gold wings, a gold horn and gold sunglasses, drawn in code after a print the owner owns.
 _Avoid_: Creature, character (those are the theme's)
+
+**Sky**:
+What is around the Sky Tiger in one flight, one of five in this order: cloud canyon, aurora, comet shower, ringed planet, star whale. A session's sky comes from how many sessions the profile had finished before it, round and round, never from the score, first tries or speed; the run-up at its play break shows the same sky. A try-out starts at the first. The run-up, the course, the length and the landing on the moon are the same in every sky.
+_Avoid_: Level, world (the theme's), unlock, prize
 
 **Rest card**:
 The screen at the end of a session, after the flight, where the egg hatches. It has a keep-going button.

@@ -181,10 +181,12 @@ describe('module boundaries', () => {
     expect(outside).toEqual([]);
     const intoFlight = ALL.filter((f) => area(f) !== 'flight').flatMap((f) => imports(f).filter((i) => i.startsWith('flight/') && i !== 'flight/api').map((i) => `${rel(f)} -> ${i}`));
     expect(intoFlight).toEqual([]);
-    // The api's own imports: types only, and the drawing by import(), so loading the api loads no 3D code.
+    // The api's own imports: types only, the sky's rule (plain logic, no imports of its own) and the drawing by
+    // import(), so loading the api loads no 3D code.
     const api = readFileSync(join(SRC, 'flight/api.ts'), 'utf8');
-    const staticImports = [...api.matchAll(/^import\s+(type\s+)?[^;]*?from\s+['"]([^'"]+)['"]/gm)];
-    expect(staticImports.filter((m) => !m[1]).map((m) => m[2])).toEqual([]);
+    const staticImports = [...api.matchAll(/^(?:import|export)\s+(type\s+)?[^;]*?from\s+['"]([^'"]+)['"]/gm)];
+    expect(staticImports.filter((m) => !m[1]).map((m) => m[2])).toEqual(['./sky-rule']);
+    expect(importSpecifiers(readFileSync(join(SRC, 'flight/sky-rule.ts'), 'utf8'))).toEqual([]);
     expect(api).toMatch(/import\('\.\/flight'\)/);
   });
 

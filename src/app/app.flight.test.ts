@@ -2,7 +2,7 @@
 // The flight at the play break and after the last question (docs/app/64-the-rainbow-flight.md), with a fake flight:
 // happy-dom draws no 3D, and the app reaches the flight only through AppDeps.flight.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMemoryStorage, type PlanStep } from '../engine';
+import { createChildState, createMemoryStorage, deserialize, serialize, type PlanStep } from '../engine';
 import { click, fakeFlight, mountApp, padButton, planOf, questionStep, seeQuestion, setHidden } from './test-support';
 
 const NOW = new Date(2026, 10, 16, 10).getTime();
@@ -306,6 +306,104 @@ describe('the flight after the last question', () => {
     f.runs[1]!.end();
     await until(() => root.querySelector('.rest') !== null);
     expect(saved()).toEqual(savedBefore);
+  });
+});
+
+describe('a different sky each flight', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  /** Plays one session through from its first question to its rest card, each part of the flight ended as it plays. */
+  async function playSession(root: HTMLElement, f: ReturnType<typeof fakeFlight>) {
+    const before = f.runs.length;
+    await answer(root, [3, 2]);
+    await until(() => f.runs.length === before + 1);
+    f.runs.at(-1)!.end();
+    await until(() => isShown(keepPlaying(root)));
+    click(keepPlaying(root));
+    await answer(root, [1, 4]);
+    await until(() => f.runs.length === before + 2);
+    const [runUp, whole] = f.runs.slice(before);
+    // What the app put on the page for the sky, while it plays.
+    const shown = root.querySelector('.screen.flight .flight-view')?.getAttribute('data-sky');
+    whole!.end();
+    await until(() => isShown(root.querySelector('.rest-actions')));
+    return { runUp: runUp!.sky, whole: whole!.sky, shown };
+  }
+  const keepGoing = (root: HTMLElement) => click(root.querySelector('.rest-actions .big-btn'));
+
+  /** A stored Rex who has finished this many sessions. */
+  function rexWith(finished: number) {
+    const storage = createMemoryStorage();
+    storage.setItem('funtimemath:profile:rex', serialize({ ...createChildState('rex', 'K'), sessionsFinished: finished }));
+    return storage;
+  }
+
+  it("five sessions in a row on one profile fly five different skies, in order, then the first again; the run-up shows its session's sky", async () => {
+    const f = fakeFlight();
+    const storage = createMemoryStorage();
+    const { root } = await start({ flight: f.load, storage });
+    const skies: string[] = [];
+    for (let n = 0; n < 6; n++) {
+      if (n === 3) {
+        // Leaving and coming back changes nothing: the count is the profile's, kept with its progress.
+        click(root.querySelector('.rest-actions .icon-btn'));
+        click(root.querySelector('.tile'));
+      } else if (n > 0) keepGoing(root);
+      const s = await playSession(root, f);
+      expect(s.runUp, `session ${n + 1}: the run-up's sky is its flight's`).toBe(s.whole);
+      expect(s.shown).toBe(s.whole);
+      skies.push(s.whole!);
+      expect(deserialize(storage.getItem('funtimemath:profile:rex')!).sessionsFinished).toBe(n + 1);
+    }
+    expect(skies).toEqual(['cloudCanyon', 'aurora', 'cometShower', 'ringedPlanet', 'starWhale', 'cloudCanyon']);
+  });
+
+  it("comes from the profile's stored count of finished sessions", async () => {
+    const f = fakeFlight();
+    const { root } = await start({ flight: f.load, storage: rexWith(7) });
+    expect((await playSession(root, f)).whole).toBe('cometShower');
+    keepGoing(root);
+    expect((await playSession(root, f)).whole).toBe('ringedPlanet');
+  });
+
+  it("a try-out takes the skies in order from the first, saves nothing, and does not move the profile's sky on", async () => {
+    const f = fakeFlight();
+    const storage = rexWith(3);
+    const { root } = mountApp({ plan, flight: f.load, storage });
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(3000);
+    const toTryOuts = async () => {
+      root.querySelector('.hub .who')!.dispatchEvent(new Event('pointerdown'));
+      await vi.advanceTimersByTimeAsync(3100);
+      click(root.querySelector('[data-go="tryout"]'));
+    };
+    await toTryOuts();
+    const tryOut = () => click(root.querySelector('.tryout-stage[data-skill="k-see-to-5"][data-stage="counters"]'));
+    const saved = storage.getItem('funtimemath:profile:rex');
+    tryOut();
+    const seen = [await playSession(root, f)];
+    keepGoing(root);
+    seen.push(await playSession(root, f));
+    expect(seen.map((s) => [s.runUp, s.whole])).toEqual([
+      ['cloudCanyon', 'cloudCanyon'],
+      ['aurora', 'aurora'],
+    ]);
+    expect(storage.getItem('funtimemath:profile:rex')).toBe(saved);
+    // Back to the list and in again: from the first sky again.
+    click(root.querySelector('.rest-actions .icon-btn'));
+    tryOut();
+    expect((await playSession(root, f)).whole).toBe('cloudCanyon');
+    // The child's own next session: the sky after their three finished sessions, as if no try-out had been.
+    click(root.querySelector('.rest-actions .icon-btn'));
+    click(root.querySelector('.tryouts .topbar .icon-btn'));
+    click(root.querySelector('.gu-menu .topbar .icon-btn, .gu-menu button[aria-label="Back to the games"]'));
+    await until(() => root.querySelector('.hub .tile') !== null);
+    click(root.querySelector('.hub .tile'));
+    expect((await playSession(root, f)).whole).toBe('ringedPlanet');
   });
 });
 

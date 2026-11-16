@@ -22,7 +22,7 @@ import {
 import { createDeviceSpeaker, utteranceText, type SpeakResult, type Speaker, type SpeechLike, type UtteranceLike } from '../voice';
 import { SETTLED, masteryCreatureAwarded, placementPassed, questionStep, stagesAt } from '../test-support';
 import { createApp } from './app';
-import type { Flight, FlightEnd, FlightHooks, FlightPart, FlightRun, LoadFlight } from '../flight/api';
+import type { Flight, FlightEnd, FlightHooks, FlightPart, FlightRun, LoadFlight, SkyName } from '../flight/api';
 
 export interface SpokenLine {
   readonly text: string;
@@ -343,6 +343,7 @@ export function hidingSpeaker(lineMs = 300, mode: HidingMode = 'unheard-at-hide'
 /** One part a fake flight was asked to play: the test ends it, and reads whether it was paused or stopped. */
 export interface FakeRun extends FlightRun {
   readonly part: FlightPart;
+  readonly sky: SkyName;
   readonly host: HTMLElement;
   readonly hooks: FlightHooks | undefined;
   state: 'playing' | 'paused' | 'stopped';
@@ -357,13 +358,14 @@ export function fakeFlight(options: { failsToDraw?: boolean } = {}) {
   const runs: FakeRun[] = [];
   let loads = 0;
   const flight: Flight = {
-    play(host, part, hooks) {
+    play(host, part, sky, hooks) {
       if (options.failsToDraw) throw new Error('no drawing context');
       let finish!: (e: FlightEnd) => void;
       const ended = new Promise<FlightEnd>((resolve) => (finish = resolve));
       host.append(Object.assign(document.createElement('canvas'), { className: 'fake-flight' }));
       const run: FakeRun = {
         part,
+        sky,
         host,
         hooks,
         state: 'playing',

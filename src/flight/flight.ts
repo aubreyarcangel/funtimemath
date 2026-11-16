@@ -530,7 +530,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   }
 
   return {
-    play(host, part, hooks = {}) {
+    play(host, part, _sky, hooks = {}) {
       if (lost) throw new Error('the drawing context is lost');
       player?.stop();
       player = new Player(host, part, hooks);

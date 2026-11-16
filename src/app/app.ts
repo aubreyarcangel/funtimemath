@@ -64,7 +64,7 @@ import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
 import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
 import { renderGradePanel, renderGrownUpMenu, renderProgress } from './grown-up-view';
 import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
-import { loadFlight, type Flight, type FlightRun, type LoadFlight } from '../flight/api';
+import { loadFlight, skyFor, type Flight, type FlightRun, type LoadFlight, type SkyName } from '../flight/api';
 
 export interface AppDeps {
   readonly doc: Document;
@@ -500,6 +500,10 @@ export function createApp(deps: AppDeps): void {
       },
     };
     fetchFlight();
+    // The sky this session's flight goes through, and its run-up: from how many sessions the profile had finished
+    // before it (ADR 0012). A try-out counts only its own sessions, from its throwaway collection (one egg each),
+    // so it starts at the first sky and never moves the profile's on.
+    const sky = skyFor(cur.tryOut ? cur.collection.hatchlings.length : cur.child.sessionsFinished);
     let play: Play = beginPlay(cur.child, game, now(), rng, playDeps, deps.plan);
     cur.child = play.child; // beginPlay may already have finished the session
     let lastKey = '';
@@ -650,13 +654,13 @@ export function createApp(deps: AppDeps): void {
     const renderBreak = () => {
       const f = readyFlight();
       if (!f) return renderCreatures();
-      const view = h(doc, 'div', { class: 'flight-view' });
+      const view = h(doc, 'div', { class: 'flight-view', 'data-sky': sky });
       const go = keepPlaying();
       go.classList.add('hidden');
       main.replaceChildren(h(doc, 'div', { class: 'play-break run-up' }, view, go));
       let run: FlightRun;
       try {
-        run = f.play(view, 'runUp');
+        run = f.play(view, 'runUp', sky);
       } catch {
         dropFlight();
         return renderCreatures();
@@ -703,7 +707,7 @@ export function createApp(deps: AppDeps): void {
     let drawnIn = '';
     const update = (force = false) => {
       if (!live()) return;
-      if (play.finished) return endSession(play);
+      if (play.finished) return endSession(play, sky);
       const phase = play.runner.phase;
       const key = `${play.runner.index}:${JSON.stringify(phase)}`;
       // From the phase alone, never the question: every part of a question is "calm" (the child's world,
@@ -852,10 +856,10 @@ export function createApp(deps: AppDeps): void {
   // ---------- The flight, after the last question (Interpretation 64)
 
   /** The session is over: the flight, when it can be drawn, then the rest card; otherwise the rest card at once. */
-  function endSession(play: Play): Promise<void> {
+  function endSession(play: Play, sky: SkyName): Promise<void> {
     const f = readyFlight();
     if (!f) return showRest(play);
-    showFlight(f, play);
+    showFlight(f, play, sky);
     return Promise.resolve();
   }
 
@@ -864,11 +868,11 @@ export function createApp(deps: AppDeps): void {
    * child can leave from it as from a session: what the session earned is already kept (play.ts). The page
    * hidden pauses it; a flight that cannot be drawn goes straight on to the rest card.
    */
-  function showFlight(f: Flight, play: Play) {
+  function showFlight(f: Flight, play: Play, sky: SkyName) {
     const cur = current;
     if (!cur) return showPicker();
     const theme = cur.profile.theme;
-    const view = h(doc, 'div', { class: 'flight-view' });
+    const view = h(doc, 'div', { class: 'flight-view', 'data-sky': sky });
     const steer = () => [LINES.dragToFly()];
     const my = screen(
       'flight',
@@ -889,7 +893,7 @@ export function createApp(deps: AppDeps): void {
     );
     let run: FlightRun;
     try {
-      run = f.play(view, 'whole', { flying: () => void (my === token && say(steer())) });
+      run = f.play(view, 'whole', sky, { flying: () => void (my === token && say(steer())) });
     } catch {
       dropFlight();
       return void showRest(play);

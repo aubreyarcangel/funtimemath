@@ -1,11 +1,15 @@
 /**
  * All the app sees of the flight (docs/app/64-the-rainbow-flight.md). Nothing here imports
  * Three.js: the drawing is loaded with `import()` in a chunk of its own, once a session is under
- * way, and only where the browser can draw it.
+ * way, and only where the browser can draw it. The one thing taken in that is not a type is the
+ * rule for which sky a flight goes through (sky-rule.ts), a few lines of plain logic.
  */
 import type { FlightPart } from './rules';
+import type { SkyName } from './sky-rule';
 
-export type { FlightPart };
+export type { FlightPart, SkyName };
+/** Which sky a session's flight goes through, from how many sessions the profile had finished before it. */
+export { skyFor } from './sky-rule';
 
 /** How a part ended: by itself ('ended'), or because it could no longer be drawn ('failed': the drawing context was lost). */
 export type FlightEnd = 'ended' | 'failed';
@@ -28,8 +32,8 @@ export interface FlightHooks {
 }
 
 export interface Flight {
-  /** Plays a part, drawn to fill `host`. Throws when it cannot be drawn. */
-  play(host: HTMLElement, part: FlightPart, hooks?: FlightHooks): FlightRun;
+  /** Plays a part through `sky`, drawn to fill `host`. Throws when it cannot be drawn. */
+  play(host: HTMLElement, part: FlightPart, sky: SkyName, hooks?: FlightHooks): FlightRun;
 }
 
 /** Loads the flight; resolves to null when it cannot be drawn here or did not load. Never rejects. */

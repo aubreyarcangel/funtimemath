@@ -1,6 +1,6 @@
 # The play break and the end of a session are a 3D flight with the Sky Tiger
 
-Status: accepted (issue #115, slice 1 of "Rainbow Launch"; owner's decision, 2026-11-16, after trying the throwaway prototype: "It's great. Let's do it."). Amended 2026-11-16 for slice 2 (issue #116): a different sky each flight, below.
+Status: accepted (issue #115, slice 1 of "Rainbow Launch"; owner's decision, 2026-11-16, after trying the throwaway prototype: "It's great. Let's do it."). Amended 2026-11-16 for slice 2 (issue #116): a different sky each flight, below. Amended 2026-11-16 for slice 3 (issue #117): a constellation the child keeps from each flight, below.
 
 ## Context
 
@@ -27,7 +27,18 @@ Owner, 2026-11-16, as part of Rainbow Launch: every session's flight shows somet
 - **Each sky keeps the way easy to see**: nothing in it near the colours of the tiger, the stars, the rings or the hoops (orange, gold, the rainbow) behind them, and nothing that hides the tiger. Nothing in a sky can be failed, and none shows a number.
 - **Cost**: each sky is one module behind the sky seam, in the flight's chunk, drawn in code with no image or model file; none may cost more to draw than the first (draw calls and triangles at the busiest moment of the flight, in the flight's measurements).
 
-- The egg, the hatchling, the mastery creature and the collection are unchanged ([ADR 0008](0008-rewards-never-removed-never-tied-to-speed.md)); the flight adds nothing to the collection and is not tied to score or speed, nor is which sky it goes through.
+### Amendment, 2026-11-16: a constellation the child keeps from each flight (issue #117)
+
+Owner, 2026-11-16, as part of Rainbow Launch: the stars caught in a flight snap together into a constellation that stays in the child's own night sky.
+
+- **One constellation for every finished session**, earned with its egg the moment the session's last question is answered: whatever the score, the first tries, the speed, and whatever was caught in the flight, or whether a flight could be drawn at all. It is part of the **collection** ([ADR 0008](0008-rewards-never-removed-never-tied-to-speed.md), amended), fed only by the engine's `sessionFinished` event, and never removed.
+- **A fixed roster**, in a fixed order, as hatchlings come: at least 20 original shapes a child of five can name (`src/rewards/constellations.ts`, tested); the next is the first in the roster not yet had, and after the last the order starts again. No shape is rarer or better than another, and none is a prize for anything but finishing.
+- **At the end of the flight**, as the tiger glides down to the moon, the stars fly out ahead of it and snap into the picture: the stars it caught and the stars it did not catch alike (it sweeps those up on the way), so the picture is always whole and never shows what was caught. The flight's chunk knows nothing of constellations: it tells the app, through `src/flight/api.ts`, when the glide begins and where the tiger is, and gives it the flight's own clock each frame; the app draws the picture over the 3D view in SVG. **Where no flight was seen to its end** (no WebGL, reduced motion, the flight not loaded, its drawing lost), the rest card shows the constellation instead. A flight left half way shows it nowhere until **My sky**: it was already kept.
+- **My sky** is a screen of its own, opened from the hub, showing every constellation the profile has earned, the newest twinkling, with the Sky Tiger sitting in it. It is drawn in SVG and CSS like the hub, with no 3D and nothing from the flight's chunk, so it works where the flight cannot be drawn. It shows no number: a constellation earned more than once shows that by small stars beside it, one for each time. It cannot start or replay a flight. Where it opens from (a moon button on the hub's top bar) is the ticket's default and not yet the owner's decision.
+- **A try-out** shows a constellation (from the first in the roster, counting its own sessions only) and saves nothing.
+- **Stored**: the collection's save gains the list of constellation ids in the order earned, and nothing else (no date, no score); its version goes from 1 to 2. A version 1 save opens with every hatchling and mastery creature it had and no constellations: no flight was flown before this change on the children's iPad, which runs `main`.
+
+- The egg, the hatchling and the mastery creature are unchanged ([ADR 0008](0008-rewards-never-removed-never-tied-to-speed.md)). The flight itself adds nothing to the collection and is not tied to score or speed, nor is which sky it goes through; the constellation comes from finishing the session (amended for issue #117, above).
 - The design's rule "no animation plays on top of a question" stands: the flight plays between questions (the play break) and after them, never over one.
 - The app's bundle grows by the flight's chunk, loaded only once a session is under way; a device that never gets it plays exactly as before.
 - New spoken lines go through the voice catalogue; until they are recorded they use the device voice (ADR 0007).

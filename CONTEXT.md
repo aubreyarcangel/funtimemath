@@ -73,7 +73,7 @@ _Avoid_: Demo mode, test mode
 The unscored break at the midpoint of a session: the run-up, then a "Keep playing" button. Where the flight cannot be drawn, or motion is reduced, it is creatures to tap instead.
 
 **Flight**:
-The Sky Tiger's 3D flight after a session's last question, before the rest card, through one of five skies: the run-up, the leap off the end of the rainbow, flying by dragging a finger, and a glide down to the egg's nest on the moon. Its length is fixed; nothing in it can be failed or lost, no number is shown, and it cannot be replayed.
+The Sky Tiger's 3D flight after a session's last question, before the rest card, through one of five skies: the run-up, the leap off the end of the rainbow, flying by dragging a finger, and a glide down to the egg's nest on the moon, as the session's constellation snaps together ahead of it. Its length is fixed; nothing in it can be failed or lost, no number is shown, and it cannot be replayed.
 _Avoid_: Level, round, bonus game, mini-game
 
 **Run-up**:
@@ -172,13 +172,21 @@ _Avoid_: Cooldown, debounce
 ### Rewards, voice and theme
 
 **Collection**:
-Everything a child has earned: eggs, hatchlings and mastery creatures. It only grows; nothing is removed. It holds more than 12 creatures.
+Everything a child has earned: eggs, hatchlings, mastery creatures and constellations. It only grows; nothing is removed. It holds more than 12 creatures.
 
 **Egg**:
 Earned for every finished session whatever the score; hatches on the rest card into a hatchling.
 
 **Hatchling**:
 A creature that hatches from an egg: one of a named family, or one of the four newcomers per world, each a kind of its own, that hatch after every family member.
+
+**Constellation**:
+A picture made of stars and lines, one for every finished session whatever the score: at the end of the flight the stars fly out ahead of the gliding Sky Tiger and snap into it (on the rest card instead where no flight was seen to its end). One of a roster of original shapes a child can name (a crown, a rocket, a kite...), in a fixed order, round again after the last. Kept in the collection for good and shown in My sky.
+_Avoid_: Badge, trophy, prize, achievement, unlock
+
+**My sky**:
+A child's own night sky, opened from the moon button on the hub: every constellation the profile has earned, the newest twinkling, with the Sky Tiger sitting in it. It shows no number: a constellation earned more than once has a small star beside it for each time. It cannot start or replay a flight.
+_Avoid_: Gallery, trophy room, collection screen
 
 **Mastery creature**:
 A rarer creature earned when a skill passes its delayed checks. It is the only reward tied to mastery.

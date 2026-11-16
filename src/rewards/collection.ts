@@ -1,9 +1,9 @@
 /**
- * The collection: eggs, hatchlings and mastery creatures (docs/adr/0008).
+ * The collection: eggs, hatchlings, mastery creatures and constellations (docs/adr/0008, docs/adr/0012).
  *
  * Fed only by engine events: every `sessionFinished` hatches an egg into the
- * next hatchling, and every `skillMastered` brings a mastery creature (once per
- * skill). It only ever grows. It takes no score, speed or volume input, and
+ * next hatchling and earns the next constellation (constellations.ts), and every
+ * `skillMastered` brings a mastery creature (once per skill). It only ever grows. It takes no score, speed or volume input, and
  * nothing escalates: which hatchling comes next depends only on which have
  * hatched (the first in the roster not yet hatched, else by how many have).
  * Creature ids come from the theme as a plain roster, so this module
@@ -12,8 +12,10 @@
  * Saved separately from the engine save, one versioned key per profile.
  */
 import type { EngineEvent, GameId, KeyValueStorage, ProfileId, SkillId } from '../engine';
+import { CONSTELLATION_ORDER, nextConstellation } from './constellations';
 
-export const COLLECTION_VERSION = 1;
+/** 2 since issue #117 (constellations); a version 1 save is read as one with none. */
+export const COLLECTION_VERSION = 2;
 
 export interface Hatched {
   readonly creatureId: string;
@@ -40,21 +42,25 @@ export interface Collection {
   readonly hatchlings: readonly Hatched[];
   /** One per mastered skill, oldest first. */
   readonly mastery: readonly MasteryReward[];
+  /** One constellation id per finished session, oldest first; nothing else about it is kept. */
+  readonly constellations: readonly string[];
 }
 
-/** Creature ids in the order they are earned, from the theme. */
+/** Creature ids in the order they are earned, from the theme; and the constellations' (the roster's own by default). */
 export interface Roster {
   readonly hatchlings: readonly string[];
   readonly mastery: readonly string[];
+  readonly constellations?: readonly string[];
 }
 
 export interface Earned {
   readonly hatchlings: readonly Hatched[];
   readonly mastery: readonly MasteryReward[];
+  readonly constellations: readonly string[];
 }
 
 export function emptyCollection(profileId: ProfileId): Collection {
-  return { version: COLLECTION_VERSION, profileId, hatchlings: [], mastery: [] };
+  return { version: COLLECTION_VERSION, profileId, hatchlings: [], mastery: [], constellations: [] };
 }
 
 const pickInOrder = (ids: readonly string[], i: number): string => ids[i % ids.length] ?? 'unknown';
@@ -78,19 +84,23 @@ export function applyEvents(
 ): { readonly collection: Collection; readonly earned: Earned } {
   const hatchlings = [...collection.hatchlings];
   const mastery = [...collection.mastery];
-  const earned: { hatchlings: Hatched[]; mastery: MasteryReward[] } = { hatchlings: [], mastery: [] };
+  const constellations = [...collection.constellations];
+  const earned: { hatchlings: Hatched[]; mastery: MasteryReward[]; constellations: string[] } = { hatchlings: [], mastery: [], constellations: [] };
   for (const e of events) {
     if (e.type === 'sessionFinished') {
       const h: Hatched = { creatureId: nextHatchling(roster.hatchlings, hatchlings), day: e.day, game: e.game };
       hatchlings.push(h);
       earned.hatchlings.push(h);
+      const star = nextConstellation(roster.constellations ?? CONSTELLATION_ORDER, constellations);
+      constellations.push(star);
+      earned.constellations.push(star);
     } else if (e.type === 'skillMastered' && !mastery.some((m) => m.skill === e.skill)) {
       const m: MasteryReward = { skill: e.skill, creatureId: pickInOrder(roster.mastery, mastery.length), day: e.day, shown: false };
       mastery.push(m);
       earned.mastery.push(m);
     }
   }
-  return { collection: { ...collection, hatchlings, mastery }, earned };
+  return { collection: { ...collection, hatchlings, mastery, constellations }, earned };
 }
 
 /** Mastery creatures earned but not yet shown on a rest card, oldest first. */
@@ -125,8 +135,18 @@ export function serializeCollection(c: Collection): string {
   return JSON.stringify(c);
 }
 
-/** Parse a stored collection. Malformed entries are dropped; an unusable save throws CollectionLoadError. */
+/** Parse a stored collection. An unusable save throws CollectionLoadError; see readCollection for damaged constellations. */
 export function parseCollection(json: string, profileId: ProfileId): Collection {
+  return readCollection(json, profileId).collection;
+}
+
+/**
+ * Read a stored collection. A malformed hatchling or mastery creature, or a list of them that is not a list, makes
+ * it corrupt (it throws CollectionLoadError, and the app sets the whole text aside: Interpretation 18). Damaged
+ * constellations do not: the damaged entries are left out, everything else is kept, and `damaged` says so, so the
+ * store can keep the text aside first (Interpretation 65). A version 1 save has no constellations.
+ */
+export function readCollection(json: string, profileId: ProfileId): { readonly collection: Collection; readonly damaged: boolean } {
   let raw: unknown;
   try {
     raw = JSON.parse(json);
@@ -135,7 +155,7 @@ export function parseCollection(json: string, profileId: ProfileId): Collection 
   }
   if (!isObject(raw) || typeof raw.version !== 'number') throw new CollectionLoadError('corrupt', 'collection has no version');
   if (raw.version > COLLECTION_VERSION) throw new CollectionLoadError('newer-version', 'collection is from a newer app');
-  if (raw.version !== COLLECTION_VERSION) throw new CollectionLoadError('corrupt', 'collection has an unknown version');
+  if (raw.version !== COLLECTION_VERSION && raw.version !== 1) throw new CollectionLoadError('corrupt', 'collection has an unknown version');
   if (raw.profileId !== profileId) throw new CollectionLoadError('wrong-profile', 'collection belongs to another profile');
   // A missing list is filled in. A present but malformed one is corrupt: never silently emptied.
   const list = (v: unknown, what: string): unknown[] => {
@@ -154,17 +174,29 @@ export function parseCollection(json: string, profileId: ProfileId): Collection 
     }
     throw new CollectionLoadError('corrupt', 'collection has a malformed mastery creature');
   });
+  // Version 1 had no constellations: no flight had been flown. A missing list is filled in; a damaged one is mended.
+  const stored = raw.version === 1 ? [] : (raw.constellations ?? []);
+  const constellations = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+  const damaged = !Array.isArray(stored) || constellations.length !== stored.length;
   return {
-    version: COLLECTION_VERSION,
-    profileId,
-    hatchlings: hatchlings.map(({ creatureId, day, game }) => ({ creatureId, day, game })),
-    // A save from before `shown` existed was shown at the time.
-    mastery: mastery.map(({ skill, creatureId, day, shown }) => ({ skill, creatureId, day, shown: shown ?? true })),
+    collection: {
+      version: COLLECTION_VERSION,
+      profileId,
+      hatchlings: hatchlings.map(({ creatureId, day, game }) => ({ creatureId, day, game })),
+      // A save from before `shown` existed was shown at the time.
+      mastery: mastery.map(({ skill, creatureId, day, shown }) => ({ skill, creatureId, day, shown: shown ?? true })),
+      constellations,
+    },
+    damaged,
   };
 }
 
 export interface CollectionStore {
-  /** Null when there is no save. Throws CollectionLoadError for an unusable one. */
+  /**
+   * Null when there is no save. Throws CollectionLoadError for an unusable one. Damaged constellations are mended:
+   * the stored text is first kept under `<key>.corrupt.<n>`, then the mended collection is saved in its place
+   * (either write may fail, quietly; the collection is still returned).
+   */
   load(profileId: ProfileId): Collection | null;
   /** Throws whatever the storage throws (quota, blocked storage). */
   save(c: Collection): void;
@@ -179,8 +211,20 @@ export function collectionKey(profileId: ProfileId, prefix = 'funtimemath'): str
 export function createCollectionStore(getStorage: () => KeyValueStorage, prefix = 'funtimemath'): CollectionStore {
   return {
     load(profileId) {
-      const json = getStorage().getItem(collectionKey(profileId, prefix));
-      return json === null ? null : parseCollection(json, profileId);
+      const storage = getStorage();
+      const key = collectionKey(profileId, prefix);
+      const json = storage.getItem(key);
+      if (json === null) return null;
+      const { collection, damaged } = readCollection(json, profileId);
+      if (damaged) {
+        try {
+          storage.setItem(freeCorruptKey(storage, key), json);
+          storage.setItem(key, serializeCollection(collection));
+        } catch {
+          // Storage full or blocked: the collection is still opened; its next save mends it.
+        }
+      }
+      return collection;
     },
     save(c) {
       getStorage().setItem(collectionKey(c.profileId, prefix), serializeCollection(c));
@@ -190,11 +234,17 @@ export function createCollectionStore(getStorage: () => KeyValueStorage, prefix 
       const key = collectionKey(profileId, prefix);
       const json = storage.getItem(key);
       if (json === null) return null;
-      let n = 1;
-      while (storage.getItem(`${key}.corrupt.${n}`) !== null) n++;
-      storage.setItem(`${key}.corrupt.${n}`, json);
+      const aside = freeCorruptKey(storage, key);
+      storage.setItem(aside, json);
       storage.removeItem(key);
-      return `${key}.corrupt.${n}`;
+      return aside;
     },
   };
+}
+
+/** `<key>.corrupt.<n>`, the first n not already used, so nothing set aside earlier is ever overwritten. */
+function freeCorruptKey(storage: KeyValueStorage, key: string): string {
+  let n = 1;
+  while (storage.getItem(`${key}.corrupt.${n}`) !== null) n++;
+  return `${key}.corrupt.${n}`;
 }

@@ -1110,8 +1110,9 @@ export function createApp(deps: AppDeps): void {
   // ---------- My sky (Interpretation 65)
 
   /**
-   * The way into My sky: a moon button on the hub's top bar. The one place it is made. Where My sky opens from is the
-   * ticket's default (issue #117) and not yet approved by the owner; moving it is a change here alone.
+   * The way into My sky: a moon button on the hub's top bar, beside the repeat button. The one place it is made. Its
+   * place is the owner's decision of 2026-11-16 (ADR 0012, amended), with a risk to revisit: a child may not find it,
+   * and then it grows or the rest card points to it. Moving it is a change here alone.
    */
   function mySkyButton() {
     return iconButton('icon-btn my-sky-btn', 'My sky', ICONS.moon, showMySky);

@@ -514,6 +514,12 @@ function pose(o: Partial<Pose>): Pose {
 
 export const POSE_STAND = (): Pose => pose({});
 
+/**
+ * Standing at the end of the run-up, waiting to take off: the wings lifted and opened like the print's, turned so
+ * the camera behind and a little to the side sees their feathers face-on, not their edge.
+ */
+export const POSE_READY = (): Pose => pose({ wRaise: 0.95, wYaw: -0.2, wFold: 0.15, wTwist: -0.5 });
+
 export function poseGallop(ph: number): Pose {
   const legF = (o: number) => {
     const q = (ph + o) * Math.PI * 2;

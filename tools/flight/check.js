@@ -154,7 +154,9 @@ async function checkScreen(browser, url, s, opts) {
       await check('run-up', { view: '.play-break .flight-view', controls: { home: '.session .topbar .icon-btn', repeat: '.session .topbar .repeat' } });
       await page.waitForSelector('.play-break .continue:not(.hidden)', { timeout: STEP_MS * 2 });
       await check('run-up, keep playing', { view: '.play-break .flight-view', controls: { home: '.session .topbar .icon-btn', 'keep playing': '.play-break .continue' } });
-      // The tiger stands at the stop with its wings open: wholly inside the screen, with room to spare.
+      // The tiger stands at the stop with its wings open: wholly inside the screen, with room to spare. Measured once the
+      // camera has come round beside it (about 3 s of the flight's clock after the stop), the pose a child looks at.
+      await page.waitForTimeout(Math.ceil(4000 / opts.speed) + 500);
       const t = await page.evaluate(() => window.__flight.tiger());
       const tiger = t && { x: t.x * s.w, y: t.y * s.h, w: t.w * s.w, h: t.h * s.h };
       problems.push(...boxProblems(`${name} ${sky} run-up stop`, { tiger }, vp, {}, TIGER_MARGIN));

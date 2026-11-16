@@ -4,6 +4,7 @@ import {
   CRUISE_Y,
   FLY_S,
   FLY_SPEED,
+  HINT_S,
   LAND_S,
   LAUNCH_S,
   ROAD_RUN,
@@ -19,6 +20,7 @@ import {
   phaseAt,
   power,
   runDistance,
+  showsHint,
   startFly,
   stepFly,
   type FlyEvent,
@@ -222,5 +224,31 @@ describe('the landing', () => {
     expect(d).toBeGreaterThan(1);
     expect(d).toBeLessThan(4);
     expect(landing(from, LAND_S * 0.5).landed).toBe(false);
+  });
+});
+
+describe('the drawn finger that shows how to steer', () => {
+  const touch = (x: number): Steer => ({ touching: true, target: { x, y: CRUISE_Y } });
+
+  it('shows from the start of the flying until the child first steers', () => {
+    // A flight starts with nobody steering, whatever was touched before it (the run-up, the leap): only the flying counts.
+    const s = startFly(layoutCourse(1));
+    expect(showsHint(s)).toBe(true);
+    for (let t = 0; t < 2; t += DT) stepFly(s, DT, hands());
+    expect(showsHint(s)).toBe(true);
+    stepFly(s, DT, touch(3));
+    expect(showsHint(s)).toBe(false);
+    // Lifting the finger does not bring it back.
+    for (let t = 0; t < 1; t += DT) stepFly(s, DT, hands());
+    expect(showsHint(s)).toBe(false);
+  });
+
+  it('goes by itself after HINT_S when the screen is never touched', () => {
+    const s = startFly(layoutCourse(1));
+    while (s.t < HINT_S - 0.05) stepFly(s, DT, hands());
+    expect(showsHint(s)).toBe(true);
+    while (s.t < HINT_S + 0.05) stepFly(s, DT, hands());
+    expect(showsHint(s)).toBe(false);
+    expect(HINT_S).toBe(6);
   });
 });

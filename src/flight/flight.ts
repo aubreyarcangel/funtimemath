@@ -21,6 +21,7 @@ import {
   power,
   runDistance,
   runSpeed,
+  showsHint,
   startFly,
   stepFly,
   type FlyEvent,
@@ -46,8 +47,6 @@ const MAX_FRAME_S = 1;
 const STEP_S = 0.05;
 /** The leap's camera: when it swings to the side and back (seconds into the leap). */
 const SWING = { out: [0.15, 0.9], back: [1.75, 0.95] } as const;
-/** The drag hint goes once the screen is touched, or after this long. */
-const HINT_S = 6;
 
 /** How the camera frames the tiger on a screen of this shape: closer on a wide screen, further and following more on a tall one. */
 interface Framing {
@@ -106,7 +105,6 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     }
     player.pointer = pointerAt(e);
     player.pointerId = e.pointerId;
-    player.touched = true;
     e.preventDefault();
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -147,7 +145,6 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     readonly ended: Promise<FlightEnd>;
     pointer: { x: number; y: number; h: number } | null = null;
     pointerId = -1;
-    touched = false;
     private finish!: (e: FlightEnd) => void;
     private done = false;
     private stopped = false;
@@ -448,9 +445,9 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
 
     private flyStep(at: number, dt: number) {
       const F = this.fly!;
-      if (this.hint && (this.touched || at > HINT_S)) this.hint.classList.remove('on');
       if (this.fill) this.fill.style.transform = `scaleX(${power(this.part, this.t).toFixed(3)})`;
       const events = stepFly(F, dt, this.steer(F));
+      if (this.hint && !showsHint(F)) this.hint.classList.remove('on');
       for (const e of events) this.caught(e);
       const prev = Math.sin(Math.PI * 2 * this.wingPh);
       this.wingPh = (this.wingPh + dt * 1.6) % 1;

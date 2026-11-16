@@ -250,6 +250,18 @@ export type FlyEvent =
   | { readonly kind: 'hoop'; readonly index: number }
   | { readonly kind: 'cloud'; readonly index: number };
 
+/** The drawn finger that shows how to steer goes once the child steers while flying, or after this long. */
+export const HINT_S = 6;
+
+/**
+ * Whether the drawn finger that shows how to steer is still shown: from the start of the flying until the child
+ * first steers (a finger on the screen while flying), or for HINT_S. A touch before the flying (in the run-up or
+ * the leap) does not count: it is not in the flying's state.
+ */
+export function showsHint(s: FlyState): boolean {
+  return s.sinceTouch === Infinity && s.t < HINT_S;
+}
+
 /** After the finger lifts, the tiger holds its line this long before it flies itself to the stars. */
 export const HOLD_AFTER_TOUCH_S = 1.5;
 const LOOP_S = 1.8;

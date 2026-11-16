@@ -1,5 +1,5 @@
 /**
- * Screens and navigation: picker -> hub -> session (with its play break) -> flight -> rest card.
+ * Screens and navigation: picker -> hub -> session (with its play break) -> flight -> rest card; hub -> My sky.
  *
  * All maths decisions come from the engine; this file only wires the screens.
  * Nothing leaves the device: no network calls, no analytics.
@@ -28,11 +28,14 @@ import { NO_PICK } from '../games/shared/tens-ones-pad';
 import { attachTensOnesPad, type TensOnesPadControl } from '../games/shared/tens-ones-pad-view';
 import {
   applyEvents,
+  constellationById,
   createCollectionStore,
   emptyCollection,
   markMasteryShown,
+  skyOf,
   unshownMastery,
   type Collection,
+  type Constellation,
   type Hatched,
 } from '../rewards';
 import { currentPresentStep, type RunnerEvent } from '../session';
@@ -40,6 +43,7 @@ import { drawCreature, findCreature, flatSticker, grownUpArt, pickerWorld, type 
 import { h } from '../ui/dom';
 import {
   LINES,
+  constellationName,
   nickname,
   spokenMsEstimate,
   themed,
@@ -65,6 +69,7 @@ import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
 import { renderGradePanel, renderGrownUpMenu, renderProgress } from './grown-up-view';
 import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
 import { loadFlight, skyFor, type Flight, type FlightRun, type LoadFlight, type SkyName } from '../flight/api';
+import { SKY_TIGER, backgroundStarsMarkup, constellationMarkup, createGlideShow, skyGrid, skyShapeMarkup } from './my-sky';
 
 export interface AppDeps {
   readonly doc: Document;
@@ -102,6 +107,8 @@ interface Current {
   readonly collectionCanSave: boolean;
   /** The hatchling the last finished session earned, for its rest card. */
   justHatched: Hatched | null;
+  /** The constellation the last finished session earned, for the end of its flight or its rest card (Interpretation 65). */
+  justStarred: string | null;
   /**
    * Set only in a grown-up's try-out: then `child` and `collection` are
    * throwaway and both saves are off (`canSave`, `collectionCanSave` false).
@@ -419,6 +426,7 @@ export function createApp(deps: AppDeps): void {
       collection: col.collection,
       collectionCanSave: col.canSave,
       justHatched: null,
+      justStarred: null,
       tryOut: null,
     };
     restoreMastery(current);
@@ -472,6 +480,7 @@ export function createApp(deps: AppDeps): void {
         iconButton('icon-btn', 'Who is playing', ICONS.back, showPicker),
         holdToOpen(nameTag(cur.profile), showGrownUps),
         h(doc, 'span', { class: 'spacer' }),
+        mySkyButton(),
         repeatButton(() => [LINES.pickAGame()]),
       ),
       h(doc, 'div', { class: 'tiles' }, ...tiles),
@@ -496,6 +505,7 @@ export function createApp(deps: AppDeps): void {
         const r = applyEvents(cur.collection, events, rosterFor(theme));
         cur.collection = r.collection;
         if (r.earned.hatchlings.length > 0) cur.justHatched = r.earned.hatchlings[r.earned.hatchlings.length - 1]!;
+        if (r.earned.constellations.length > 0) cur.justStarred = r.earned.constellations[r.earned.constellations.length - 1]!;
         saveCollection(cur);
       },
     };
@@ -891,9 +901,17 @@ export function createApp(deps: AppDeps): void {
       ),
       view,
     );
+    // The session's constellation snaps together over the glide down to the moon (Interpretation 65).
+    const star = cur.justStarred ? constellationById(cur.justStarred) : undefined;
+    let glided = false;
+    const gliding = (tiger: { readonly x: number; readonly y: number }) => {
+      if (my !== token || !star) return;
+      glided = true;
+      return createGlideShow(doc, view, star, tiger, () => void (my === token && say([starsMade(star)])));
+    };
     let run: FlightRun;
     try {
-      run = f.play(view, 'whole', sky, { flying: () => void (my === token && say(steer())) });
+      run = f.play(view, 'whole', sky, { flying: () => void (my === token && say(steer())), gliding });
     } catch {
       dropFlight();
       return void showRest(play);
@@ -904,9 +922,13 @@ export function createApp(deps: AppDeps): void {
     void run.ended.then((end) => {
       if (my !== token) return;
       if (end === 'failed') dropFlight();
-      void showRest(play);
+      // Seen only when the flight was flown to its end; otherwise the rest card shows it.
+      void showRest(play, end === 'ended' && glided);
     });
   }
+
+  /** "Your stars made a crown!" */
+  const starsMade = (c: Constellation) => LINES.starsMade(constellationName(c.id, c.name));
 
   function saveCollection(cur: Current) {
     if (cur.collectionCanSave) saveQuietly(() => collections.save(cur.collection));
@@ -999,6 +1021,7 @@ export function createApp(deps: AppDeps): void {
       collection: cur.tryOut ? cur.collection : emptyCollection(cur.profile.id),
       collectionCanSave: false,
       justHatched: null,
+      justStarred: null,
       tryOut: { skill, stage },
     };
     startGame(getSkill(skill).game);
@@ -1084,12 +1107,63 @@ export function createApp(deps: AppDeps): void {
     showHub();
   }
 
+  // ---------- My sky (Interpretation 65)
+
+  /**
+   * The way into My sky: a moon button on the hub's top bar. The one place it is made. Where My sky opens from is the
+   * ticket's default (issue #117) and not yet approved by the owner; moving it is a change here alone.
+   */
+  function mySkyButton() {
+    return iconButton('icon-btn my-sky-btn', 'My sky', ICONS.moon, showMySky);
+  }
+
+  /**
+   * Every constellation the profile has earned, each kind once, the newest twinkling, with the Sky Tiger sitting in it.
+   * Nothing on it starts or replays a flight, and it shows no number. Drawn in SVG and CSS: no 3D.
+   */
+  function showMySky() {
+    const cur = current;
+    if (!cur || cur.tryOut) return showHub();
+    const sky = skyOf(cur.collection.constellations);
+    const field = h(doc, 'div', { class: 'sky-field', 'aria-hidden': 'true' });
+    for (const s of sky) {
+      const c = constellationById(s.id);
+      if (c) field.append(fromMarkup(doc, skyShapeMarkup(c, s)));
+    }
+    const line = LINES.mySky(sky.length === 0);
+    const my = screen(
+      'my-sky',
+      cur.profile.theme,
+      fromMarkup(doc, backgroundStarsMarkup()),
+      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()), nameTag(cur.profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
+      h(doc, 'div', { class: 'sky-body', 'data-empty': sky.length === 0 ? '' : undefined }, field, h(doc, 'div', { class: 'sky-tiger', 'aria-hidden': 'true' }, fromMarkup(doc, SKY_TIGER))),
+    );
+    // The grid whose cells are largest for the field's size now; again whenever the screen changes size.
+    const fit = () => {
+      if (my !== token) {
+        win?.removeEventListener('resize', fit);
+        return;
+      }
+      const { cols, rows } = skyGrid(sky.length, field.clientWidth || 4, field.clientHeight || 3);
+      field.style.setProperty('--cols', String(cols));
+      field.style.setProperty('--rows', String(rows));
+    };
+    const win = doc.defaultView;
+    fit();
+    afterPaint(fit);
+    win?.addEventListener('resize', fit);
+    void sayScreen(line);
+  }
+
   // ---------- Rest card
 
-  async function showRest(play: Play) {
+  /** `starSeen`: the session's constellation was seen at the end of its flight, so the rest card does not show it again. */
+  async function showRest(play: Play, starSeen = false) {
     const cur = current;
     if (!cur) return showPicker();
     const theme = cur.profile.theme;
+    const star = !starSeen && cur.justStarred ? constellationById(cur.justStarred) : undefined;
+    cur.justStarred = null;
     // The collection already holds what this session earned. Show this session's
     // hatchling, and every mastery creature not yet shown (including any earned
     // in a session the child left before its rest card).
@@ -1103,7 +1177,10 @@ export function createApp(deps: AppDeps): void {
 
     const egg = h(doc, 'div', { class: 'art egg wobble', style: `--tint:${theme.egg.tint}`, 'aria-hidden': 'true' }, fromMarkup(doc, theme.world.egg));
     const name = h(doc, 'div', { class: 'name' });
-    const friends = h(doc, 'div', { class: 'friends' });
+    // Where no flight was seen to its end, the constellation is shown here instead, once the egg has hatched: first in
+    // the row under the hatchling, before any mastery creature.
+    const starCard = star ? h(doc, 'div', { class: 'rest-star hidden', 'data-constellation': star.id, 'aria-hidden': 'true' }, fromMarkup(doc, constellationMarkup(star))) : null;
+    const friends = h(doc, 'div', { class: 'friends' }, starCard);
     const offRow = h(doc, 'div', { class: 'offscreen hidden' }, repeatButton(() => offLine), h(doc, 'span', { class: 'off-art', 'aria-hidden': 'true' }, offScreenArt(off.kind, off.fact)));
     const tryOut = cur.tryOut;
     const actions = h(
@@ -1137,6 +1214,14 @@ export function createApp(deps: AppDeps): void {
       name.textContent = hatchling.name;
       const word = theme.flavourWords[cur.collection.hatchlings.length % Math.max(1, theme.flavourWords.length)];
       await sayScreen([...(word ? [LINES.flavour(themed(theme.id, word.id, word.text))] : []), LINES.meet(themed(theme.id, hatchling.id, hatchling.name))]);
+      if (!live()) return;
+    }
+    if (star && starCard) {
+      await untilVisible();
+      if (!live()) return;
+      starCard.classList.remove('hidden');
+      friends.classList.add('has-star');
+      await sayScreen([starsMade(star)]);
       if (!live()) return;
     }
     // A mastery creature arrives here, between sessions, never during a question.

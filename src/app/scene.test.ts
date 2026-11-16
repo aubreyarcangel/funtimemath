@@ -265,8 +265,8 @@ function rules(text: string): { selector: string; body: string; media: string }[
 describe('the stylesheet keeps a question still', () => {
   /** The app's stylesheet and the phone's, which adds one animation: Bond builder's part sliding up out of a stacked split. */
   const sheet = `${css}\n${phoneCss}`;
-  /** A selector that starts at a screen outside a session: `.hub …`, never `.hub-x` or `.session .hub`. */
-  const OUTSIDE = /^\.(picker|hub|rest|grown-up|flight)(?![\w-])/;
+  /** A selector that starts at a screen outside a session (My sky among them): `.hub …`, never `.hub-x` or `.session .hub`. */
+  const OUTSIDE = /^\.(picker|hub|rest|grown-up|flight|my-sky)(?![\w-])/;
   /** In the happy mood (after a right answer, in the play break) only the character and the burst may move. */
   const HAPPY = /^\.screen\[data-mood="happy"\] \.(character|burst)(?![\w-])/;
   /** Pieces that exist only after a right answer or in the play break: whole class names. */

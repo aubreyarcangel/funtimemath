@@ -8,7 +8,9 @@
  * URL parameters: inset (the bottom safe-area inset in px), speed (the
  * flight's clock, 1 = real time), clock=manual (the flight's clock stands still until
  * `__flight.advance(ms)` moves it on, a frame at a time: for screenshots of a given moment),
- * finished (Rex has already finished this many sessions, which chooses the sky: sky-rule.ts).
+ * finished (Rex has already finished this many sessions, which chooses the sky: sky-rule.ts), stars (Rex and Sparkle
+ * already have this many constellations, in roster order and round again: for stills of My sky), flight=none (no flight,
+ * as where it cannot be drawn: for stills of the rest card's constellation).
  * `__flight.busiest` is the most the flight drew in one frame since `__flight.resetBusiest()`.
  */
 import '../../src/app/styles.css';
@@ -18,12 +20,15 @@ import { createApp } from '../../src/app/app';
 import { fakeSpeech, questionStep, seeQuestion } from '../../src/app/test-support';
 import { canDraw3d } from '../../src/flight/api';
 import { createChildState, createMemoryStorage, serialize } from '../../src/engine';
+import { CONSTELLATION_ORDER } from '../../src/rewards';
 
 const q = new URLSearchParams(location.search);
 const inset = Number(q.get('inset') ?? 0);
 const speed = Number(q.get('speed') ?? 1);
 const manual = q.get('clock') === 'manual';
 const finished = Number(q.get('finished') ?? 0);
+const stars = Number(q.get('stars') ?? 0);
+const noFlight = q.get('flight') === 'none';
 let manualMs = 0;
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
@@ -58,6 +63,10 @@ const status = {
 const root = document.querySelector<HTMLElement>('#app')!;
 const storage = createMemoryStorage();
 if (finished > 0) storage.setItem('funtimemath:profile:rex', serialize({ ...createChildState('rex', 'K'), sessionsFinished: finished }));
+for (const who of stars > 0 ? ['rex', 'sparkle'] : []) {
+  const constellations = Array.from({ length: stars }, (_, i) => CONSTELLATION_ORDER[i % CONSTELLATION_ORDER.length]!);
+  storage.setItem(`funtimemath:collection:${who}`, JSON.stringify({ version: 2, profileId: who, hatchlings: [], mastery: [], constellations }));
+}
 const start = performance.now();
 createApp({
   doc: document,
@@ -71,7 +80,9 @@ createApp({
     game: 'flash-frame',
     steps: [questionStep(seeQuestion({ count: 3, flashMs: null })), { type: 'playBreak' }, questionStep(seeQuestion({ count: 1, flashMs: null }))],
   }),
-  flight: () =>
+  flight: noFlight
+    ? null
+    : () =>
     import('../../src/flight/flight').then((m) => {
       const f = m.createFlight(document, {
         now: manual ? () => manualMs : () => start + (performance.now() - start) * speed,

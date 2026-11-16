@@ -15,6 +15,7 @@ import {
   FLY_S,
   FLY_SPEED,
   LAND_GLIDE_S,
+  LAND_S,
   LAUNCH_S,
   endsAt,
   landing,
@@ -207,6 +208,8 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     private flaps = 0;
     private fly: FlyState | null = null;
     private landFrom: Vec | null = null;
+    /** The app's drawing over the glide (FlightHooks.gliding), called each frame with the seconds into the landing. */
+    private glide: ((seconds: number) => void) | null = null;
     private landed = false;
     private framing = framingFor(1.44);
     private size = { w: 0, h: 0 };
@@ -305,6 +308,10 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       for (let i = 0; i < n; i++) this.step(real / n);
       camera.position.copy(this.camPos);
       camera.lookAt(this.camLook);
+      if (this.glide) {
+        const { phase, at } = phaseAt(this.part, this.t);
+        this.glided(phase === 'done' ? LAND_S + at : at);
+      }
       world.skyGroup.position.copy(camera.position);
       renderer.render(world.scene, camera);
       const r = renderer.info.render;
@@ -376,6 +383,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
         this.hint?.classList.remove('on');
         this.hud?.classList.remove('on');
         setRoad(0, false);
+        this.startGlide();
       }
       if (first && phase === 'run') {
         const c = new THREE.Vector3();
@@ -383,6 +391,30 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
         roadFrame(world.road.start, c, d);
         this.camPos.copy(c).add(V(0, 3 + 1.3, -9 * this.framing.zoom));
         this.camLook.copy(c);
+      }
+    }
+
+    /** Tells the app the glide has begun and where the tiger is on the view; keeps what it gives to draw each frame. */
+    private startGlide() {
+      if (!this.hooks.gliding) return;
+      camera.position.copy(this.camPos);
+      camera.lookAt(this.camLook);
+      camera.updateMatrixWorld();
+      const v = tiger.group.position.clone().project(camera);
+      const at = { x: clamp((v.x + 1) / 2, 0, 1), y: clamp((1 - v.y) / 2, 0, 1) };
+      try {
+        this.glide = this.hooks.gliding(at) ?? null;
+      } catch {
+        this.glide = null;
+      }
+    }
+
+    private glided(seconds: number) {
+      try {
+        this.glide?.(seconds);
+      } catch {
+        // The app's drawing threw: it is not asked again, and the flight goes on.
+        this.glide = null;
       }
     }
 

@@ -397,10 +397,10 @@
  */
 @media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
   /* Compact top bars on the picker, the hub, ask-a-grown-up and the grown-up screens (the session's are above). */
-  .picker .topbar, .hub .topbar, .grown-up .topbar, .grown-ups .topbar { min-height: 0; gap: 10px; }
-  .picker .topbar .icon-btn, .hub .topbar .icon-btn, .grown-up .topbar .icon-btn, .grown-ups .topbar .icon-btn { width: 52px; height: 52px; border-radius: 17px; border-width: 4px; box-shadow: 0 4px 0 var(--sticker-ink); }
-  .picker .topbar .icon-btn svg, .hub .topbar .icon-btn svg, .grown-up .topbar .icon-btn svg, .grown-ups .topbar .icon-btn svg { width: 32px; height: 32px; }
-  .hub .topbar .who, .grown-up .topbar .who, .grown-ups .topbar .who { font-size: 20px; padding: 2px 14px; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .picker .topbar, .hub .topbar, .grown-up .topbar, .grown-ups .topbar, .my-sky .topbar { min-height: 0; gap: 10px; }
+  .picker .topbar .icon-btn, .hub .topbar .icon-btn, .grown-up .topbar .icon-btn, .grown-ups .topbar .icon-btn, .my-sky .topbar .icon-btn { width: 52px; height: 52px; border-radius: 17px; border-width: 4px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .picker .topbar .icon-btn svg, .hub .topbar .icon-btn svg, .grown-up .topbar .icon-btn svg, .grown-ups .topbar .icon-btn svg, .my-sky .topbar .icon-btn svg { width: 32px; height: 32px; }
+  .hub .topbar .who, .grown-up .topbar .who, .grown-ups .topbar .who, .my-sky .topbar .who { font-size: 20px; padding: 2px 14px; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
   /* A grown-up screen's top bar keeps its height, so the panel under it never rides up over its buttons. */
   .grown-ups .topbar { flex: none; }
 
@@ -424,6 +424,7 @@
   .rest-card { overflow-y: auto; border-radius: 30px; border-width: 5px; box-shadow: 0 7px 0 var(--sticker-ink); }
   .rest .rest-card .hatch-row .character { height: 112px; }
   .rest-card .art { width: 120px; height: 120px; }
+  .rest-card .rest-star { width: 84px; border-width: 4px; box-shadow: 0 4px 0 var(--sticker-ink); }
   .rest-card .art.mastery { width: 84px; height: 84px; box-shadow: 0 0 0 6px #ffe08a, 0 0 20px #ffe08a; }
   .rest-card .art .badge { font-size: 30px; }
   .rest .hatch > .name { font-size: 21px; white-space: normal; text-align: center; border-radius: 20px; max-width: 100%; }

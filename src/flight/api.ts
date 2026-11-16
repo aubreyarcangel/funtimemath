@@ -26,9 +26,23 @@ export interface FlightRun {
   stop(): void;
 }
 
+/** A point on the flight's view, as fractions of its width and height from its top left. */
+export interface ViewPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface FlightHooks {
   /** The flying begins (the whole flight only): the moment to say how to steer. */
   readonly flying?: () => void;
+  /**
+   * The glide down to the moon begins (the whole flight only), the tiger at `tiger` on the view. What it returns, if
+   * anything, is called every frame from then on with the seconds into the landing, by the flight's own clock (it stops
+   * with the flight, pauses with it and keeps to its speed): the app draws the constellation over the view with it
+   * (docs/app/65-a-constellation-from-each-flight.md). The flight knows nothing of what is drawn; a throw from it is
+   * caught and that drawing is not asked again, so it can never stop the flight.
+   */
+  readonly gliding?: (tiger: ViewPoint) => ((seconds: number) => void) | void;
 }
 
 export interface Flight {

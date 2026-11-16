@@ -15,6 +15,11 @@ export function themed(themeId: string, id: string, text: string): Piece {
   return { key: `theme:${themeId}:${id}`, text };
 }
 
+/** A constellation's name as a piece ("crown", "paw print"): its words come from the roster (src/rewards/constellations.ts). */
+export function constellationName(id: string, text: string): Piece {
+  return { key: `sky:${id}`, text };
+}
+
 /** A profile's nickname as a piece. Nicknames only. */
 export function nickname(profileId: string, text: string): Piece {
   return { key: `nick:${profileId}`, text };
@@ -238,6 +243,13 @@ export const LINES = {
   takeOff: () => line('!', w('finish-to-take-off', 'Finish the questions to take off')),
   /** The flying begins: how to steer. */
   dragToFly: () => line('!', w('drag-to-fly', 'Drag your finger to fly')),
+  /** The session's constellation has snapped together, at the end of the flight or on the rest card (docs/app/65-a-constellation-from-each-flight.md). */
+  starsMade: (name: Piece) => line('!', w('your-stars-made-a', 'Your stars made a'), name),
+  /** My sky opens; an empty one says what fills it. */
+  mySky: (empty: boolean): Utterance => [
+    line('!', w('your-night-sky', 'Your night sky')),
+    ...(empty ? [line('!', w('finish-a-game-stars-shine-here', 'Finish a game, and your stars will shine here'))] : []),
+  ],
 
   eggHatching: (): Utterance => [line('!', w('you-finished', 'You finished')), line('!', w('egg-hatching', 'Your egg is hatching'))],
   meet: (name: Piece) => line('!', w('meet', 'Meet'), name),
@@ -300,6 +312,9 @@ export function allSampleUtterances(): Utterance[] {
     [LINES.backToGame()],
     [LINES.takeOff()],
     [LINES.dragToFly()],
+    [LINES.starsMade(constellationName('paw-print', 'paw print'))],
+    LINES.mySky(false),
+    LINES.mySky(true),
     LINES.eggHatching(),
     [LINES.meet(name)],
     [LINES.specialFriend(name)],

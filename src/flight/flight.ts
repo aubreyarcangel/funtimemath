@@ -87,6 +87,8 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   const course = layoutCourse(PRINT_SKY.courseSeed);
   const flyY = world.road.end.y + CRUISE_Y;
   let lost = false;
+  /** A frame threw: nothing more is drawn in this visit. */
+  let broken = false;
   let player: Player | null = null;
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
@@ -147,6 +149,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     pointerId = -1;
     private finish!: (e: FlightEnd) => void;
     private done = false;
+    private failed = false;
     private stopped = false;
     private paused = false;
     private raf = 0;
@@ -212,7 +215,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       sound.pause();
     }
     resume() {
-      if (this.stopped || !this.paused) return;
+      if (this.stopped || !this.paused || this.failed) return;
       this.paused = false;
       sound.resume();
       this.last = clock();
@@ -227,7 +230,9 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       this.hint?.remove();
       if (player === this) player = null;
     }
+    /** It can no longer be drawn: its loop stops for good, and a part still playing ends as 'failed'. */
     fail() {
+      this.failed = true;
       if (!this.done) {
         this.done = true;
         this.finish('failed');
@@ -236,9 +241,20 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     }
 
     private frame() {
-      if (this.stopped || this.paused) return;
+      if (this.stopped || this.paused || this.failed) return;
       this.raf = win!.requestAnimationFrame(() => this.frame());
       if (lost) return this.fail();
+      try {
+        this.draw();
+      } catch {
+        // A frame that throws is a drawing that cannot go on, like a lost context: this loop stops (it would only
+        // throw again, every frame, under the questions), the part fails, and the flight is not played again.
+        broken = true;
+        this.fail();
+      }
+    }
+
+    private draw() {
       const t = clock();
       const real = clamp((t - this.last) / 1000, 0, MAX_FRAME_S);
       this.last = t;
@@ -528,7 +544,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
 
   return {
     play(host, part, _sky, hooks = {}) {
-      if (lost) throw new Error('the drawing context is lost');
+      if (lost || broken) throw new Error('the drawing context is lost, or a frame could not be drawn');
       player?.stop();
       player = new Player(host, part, hooks);
       return player;

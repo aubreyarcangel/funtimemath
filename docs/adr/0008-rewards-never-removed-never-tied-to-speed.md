@@ -1,6 +1,6 @@
 # Rewards are never removed and never tied to speed; only the mastery creature is tied to mastery
 
-Status: accepted. Amended 2026-11-12: a celebration lasts as long as its maths needs, not under 2 seconds. See also [ADR 0012](0012-the-rainbow-flight.md) (2026-11-16): the play break and the end of a session became a flight with the Sky Tiger; the egg and the mastery creature are unchanged, and the flight is not tied to score or speed. Amended 2026-11-16 (issue #117): the collection also holds a constellation per finished session, below.
+Status: accepted. Amended 2026-11-12: a celebration lasts as long as its maths needs, not under 2 seconds. See also [ADR 0012](0012-the-rainbow-flight.md) (2026-11-16): the play break and the end of a session became a flight with the Sky Tiger; the egg and the mastery creature are unchanged, and the flight is not tied to score or speed. Amended 2026-11-16 (issue #117): the collection also holds a constellation per finished session, below. Amended 2026-11-16 (owner decision): in My sky a constellation earned again shows one small gold star, never one for each time, so no tally grows with how much a child plays ("Rewards cannot be used as a lever to push speed or volume", below); recorded in [ADR 0012](0012-the-rainbow-flight.md).
 
 ## Context
 
@@ -16,7 +16,7 @@ Owner decision, from watching a grade 1 child play Make-ten mover on the iPad: t
 
 ### Amendment, 2026-11-16: constellations (issue #117)
 
-Owner, 2026-11-16, as part of Rainbow Launch ([ADR 0012](0012-the-rainbow-flight.md), amended): per finished session, with its egg, a **constellation**, whatever the score, the first tries, the speed or what was caught in the flight. It comes from a fixed roster in a fixed order, as hatchlings do, goes round again after the last, and is kept in the collection for good. It does not escalate: every one is one picture of the same kind, and none is rarer. The child sees them all in **My sky**, which shows no number; a constellation earned again is shown by small stars beside it, not a count.
+Owner, 2026-11-16, as part of Rainbow Launch ([ADR 0012](0012-the-rainbow-flight.md), amended): per finished session, with its egg, a **constellation**, whatever the score, the first tries, the speed or what was caught in the flight. It comes from a fixed roster in a fixed order, as hatchlings do, goes round again after the last, and is kept in the collection for good. It does not escalate: every one is one picture of the same kind, and none is rarer. The child sees them all in **My sky**, which shows no number; a constellation earned again is shown by a small star beside it, not a count (one star however many times, owner, 2026-11-16: [ADR 0012](0012-the-rainbow-flight.md)).
 
 ## Consequences
 

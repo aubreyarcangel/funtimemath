@@ -185,7 +185,7 @@ A picture made of stars and lines, one for every finished session whatever the s
 _Avoid_: Badge, trophy, prize, achievement, unlock
 
 **My sky**:
-A child's own night sky, opened from the moon button on the hub: every constellation the profile has earned, the newest twinkling, with the Sky Tiger sitting in it. It shows no number: a constellation earned more than once has a small star beside it for each time. It cannot start or replay a flight.
+A child's own night sky, opened from the moon button on the hub: every constellation the profile has earned, the newest twinkling, with the Sky Tiger sitting in it. It shows no number: a constellation earned more than once has one small gold star under it, however many times it was earned. It cannot start or replay a flight.
 _Avoid_: Gallery, trophy room, collection screen
 
 **Mastery creature**:

@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "measure": "node tools/measure/measure.js",
-    "walk": "node tools/walk/walk.js"
+    "walk": "node tools/walk/walk.js",
+    "flight-check": "node tools/flight/check.js"
   },
   "devDependencies": {
     "@types/three": "^0.186.0",

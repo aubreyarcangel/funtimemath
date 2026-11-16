@@ -84,12 +84,18 @@ Open; remove each line when it is fixed.
 
 - Flash frame, the two-ten-frame picture (k-teens, g1-see-to-20), 1024×768 with a bottom inset of 20 or 34 px: the celebration card covers the top of the panel (both worlds, 8 screens).
 
+## The flight
+
+The measure plays each skill's one question with no flight: its harness passes `flight: null` (and runs with reduced motion, where the app plays no flight anyway), so the screens it measures are drawn exactly as on `main` and its runs stay comparable with it; a ref older than the flight ignores the setting. Chosen for issue #115 as the smallest change: the measure never reached the play break or the rest card (one question, no break), so nothing it measures changed.
+
+The flight's own screens have their own check, `npm run flight-check` (`tools/flight/`; flags in `npm run flight-check -- --help`). It plays a session of two questions in Chromium, with WebGL drawn in software (SwiftShader), through the play break's run-up and the whole flight to the rest card, at the four iPad and four phone sizes (and the phone's insets), and checks each of the flight's screens: the 3D view fills the screen; the top bar's buttons, "Keep playing" when the run-up ends and the rainbow bar while flying are wholly on the screen and nothing covers them; the rest card comes after the flight; the page logs no error. A screen where the flight cannot be drawn (no WebGL) is a problem, not a quiet fallback. Software WebGL draws a few frames a second, and the flight keeps to its clock, so the check waits by the clock; its harness runs the flight's clock 4 times as fast (`--speed`). It takes about 4 minutes. `--shots DIR` saves a screenshot of each screen checked. CI runs it on every branch push as **flight (iPad and phone)**, red on any problem. The pure parts are in `tools/flight/lib.js`, tested by `npm test`.
+
 ## What is not measured
 
 - A real iPad or phone, or Safari: only Chromium at device scale 2 (an iPhone 16 is 3). Sizes other than the four iPad and four phone sizes, such as an iPhone SE (375×553, not a target).
 - The safe-area insets of a real device: the bottom inset is forced through `--pad-b`. A phone held sideways also has insets left and right (`--pad-l`, `--pad-r`); they are not measured.
 - The fonts of a real device. The app asks for a rounded font (`--font` in `src/app/styles.css`); a cloud session and CI have none, and draw `system-ui` with Inter (`.github/fonts/56-prefer-inter.conf`). A machine without that rule draws a wider fallback, and the numbers change: on a GitHub runner with DejaVu Sans, the written panel at the missing stage was off the screen or under the top bar at the phone sizes. Compare numbers only between machines with the same font (the report does not say which font drew it).
 - Keyboard focus rings, colours, and anything not in a box (what a drawing looks like inside its box: use the screenshots).
-- The hub, picker, rest card and grown-up screens; the play break.
+- The hub, picker, rest card and grown-up screens; the play break (its creatures, and what the flight draws inside its 3D view: the flight check looks only at boxes).
 - Motion: pages run with reduced motion, so each state is measured still.
 - Stages other than those asked (`--stages`, counters by default), and facts other than each skill's own.

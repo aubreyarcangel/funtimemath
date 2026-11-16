@@ -43,7 +43,7 @@ Each walk's plan step is built by the test kit's `questionStep` ([testing.md](te
 ## What it does not prove
 
 - Layout, colours, motion and anything a stylesheet decides: use `measure` and its screenshots.
-- The app around a game: the top bar, the hub, the picker, the rest card, the play break, the grown-up screens, and the theme's character on the celebration.
+- The app around a game: the top bar, the hub, the picker, the rest card, the play break, the flight, the grown-up screens, and the theme's character on the celebration. The flight (issue #115) is wholly outside what the walk draws, so the walk needed no change for it and stays comparable with `main`; its screens have their own check ([measuring.md](measuring.md#the-flight)).
 - Timing: the flash time, holds and waits are not run; a fixed clock is passed in.
 - Taps on the pad and the pad guard: the walk sends the runner its answers directly.
 - Paths that mix right and wrong across parts of one question, and wrong answers other than one below the right one (the view does not draw the tapped value).

@@ -41,6 +41,14 @@
   .session .topbar .icon-btn svg { width: 30px; height: 30px; }
   .session .topbar .who { font-size: 18px; padding: 2px 12px; border-width: 3px; }
   .session .topbar .tryout-mark { font-size: 14px; padding: 2px 8px; }
+  /* The flight's screen (Interpretation 64): the same compact top bar over the 3D view, in stickers as the play break's. */
+  .flight > .topbar { min-height: 0; gap: 10px; }
+  .flight > .topbar .icon-btn { width: 48px; height: 48px; border-radius: 16px; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .flight > .topbar .icon-btn svg { width: 30px; height: 30px; }
+  .flight > .topbar .who { font-size: 18px; padding: 2px 12px; border-width: 3px; }
+  .flight > .topbar .tryout-mark { font-size: 14px; padding: 2px 8px; }
+  .flight .flight-power { height: 16px; border-width: 3px; bottom: calc(10px + var(--pad-b)); }
+  .flight .flight-hint { width: 76px; height: 76px; margin-left: -38px; }
 
   /* The panels: a little less padding and rounding, the same look. */
   .session .picture, .session .picture.compare { padding: var(--pp); border-radius: 24px; }

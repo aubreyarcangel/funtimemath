@@ -30,7 +30,7 @@ Looked at by eye against the owner's photo of the print, on a turntable of the t
 
 Measured on branch `claude/pensive-tesla-beord9`, 2026-11-16, in the same headless Chromium with WebGL in software. Not checked on a real iPad or phone, or in Safari.
 
-**What each sky costs to draw.** `renderer.info` at the busiest frame of the whole flight (the most of each over every frame from the run-up to the landing, the flight's clock moved on 200 ms a frame by `tools/flight/harness.html?clock=manual&finished=N`; the same at 1180 × 820 and 390 × 844, since what is drawn does not depend on the screen). The busiest frames are mid-flight, with the course's stars, rings and hoops in view.
+**What each sky costs to draw.** `renderer.info` at the busiest frame of the whole flight (the most of each over every frame from the run-up to the landing, the flight's clock moved on 200 ms a frame by `tools/flight/harness.html?clock=manual&finished=N`; the same at 1180 × 820, 390 × 844 and 820 × 1180; at 852 × 393 one more call and 240 more triangles for every sky alike, a wide screen having more of the course in view). The busiest frames are mid-flight, with the course's stars, rings and hoops in view.
 
 | Sky | Draw calls | Triangles | Points | What the sky itself adds |
 | --- | --- | --- | --- | --- |

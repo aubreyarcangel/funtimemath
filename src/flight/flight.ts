@@ -512,15 +512,17 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
         sound.land();
         world.glitter.burst(p.clone().add(V(0, -1.2, 0)), 50, 4, 1.0, 0.4, true);
       }
-      // The camera goes from the chase to a front three-quarter view of the nest.
-      const k = ease(clamp(at / (LAND_GLIDE_S + 0.4), 0, 1));
+      // The camera follows behind, then swings out wide round the tiger to a front three-quarter view of the
+      // nest, so the tiger never passes through it.
+      const k = ease(clamp((at - 0.8) / (LAND_GLIDE_S - 0.6), 0, 1));
       const z = this.framing.zoom;
       const top = world.toWorld(L.top);
       const camEnd = top.clone().add(V(5.2 * z, 3.0 * z, 8.2 * z));
       const lookEnd = top.clone().add(V(0.6, 1.0, 0));
       const chase = p.clone().add(V(0, 2.2 * z, -8.5 * z));
-      this.camPos.copy(chase).lerp(camEnd, k);
-      this.camLook.copy(p.clone().add(V(0, 0.6, 8))).lerp(lookEnd, k);
+      const wide = Math.sin(Math.PI * k);
+      this.camPos.copy(chase).lerp(camEnd, k).add(V(9 * wide * z, 2 * wide * z, 0));
+      this.camLook.copy(p.clone().add(V(0, 0.6, lerp(8, 2, k)))).lerp(lookEnd, k * k);
       // The egg in the nest rocks a little: it hatches on the rest card.
       const te = at - (LAND_GLIDE_S + 0.4);
       world.moon.egg.rotation.z = te > 0 ? Math.sin(te * 7) * 0.12 * Math.min(1, te) : 0;

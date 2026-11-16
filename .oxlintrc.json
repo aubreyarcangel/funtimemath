@@ -45,18 +45,6 @@
       }
     },
     {
-      // Off in throwaway prototypes under public/prototype/: classic scripts using the untyped global THREE from a CDN,
-      // so every Three.js call is `any` to these rules.
-      "files": ["public/prototype/**/*.js"],
-      "rules": {
-        "typescript/no-unsafe-argument": "off",
-        "typescript/no-unsafe-assignment": "off",
-        "typescript/no-unsafe-call": "off",
-        "typescript/no-unsafe-member-access": "off",
-        "typescript/no-unsafe-return": "off"
-      }
-    },
-    {
       // Off in the measure and walk scripts: untyped JavaScript run by hand, where these rules mostly see `any`.
       "files": ["tools/**/*.js"],
       "rules": {

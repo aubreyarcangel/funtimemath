@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // The flight's chunk (src/flight, Three.js) is about 620 kB, 165 kB gzipped: over Vite's 500 kB warning, and loaded
+  // only with import() once a session is under way, never by the picker, hub or questions (docs/adr/0012).
+  build: { chunkSizeWarningLimit: 700 },
   test: {
     include: ['src/**/*.test.ts', 'tools/**/*.test.js'],
     environment: 'node',

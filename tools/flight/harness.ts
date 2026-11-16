@@ -45,6 +45,10 @@ const status = {
   error: null as string | null,
   /** The most drawn in one frame: draw calls, triangles and points (each its own most). */
   busiest: null as { calls: number; triangles: number; points: number } | null,
+  /** The box round the tiger on the view as last drawn, as fractions of the view (flight.ts, tigerOnView). */
+  tiger(): { x: number; y: number; w: number; h: number } | null {
+    return tigerBox?.() ?? null;
+  },
   resetBusiest() {
     status.busiest = null;
   },
@@ -67,6 +71,7 @@ for (const who of stars > 0 ? ['rex', 'sparkle'] : []) {
   const constellations = Array.from({ length: stars }, (_, i) => CONSTELLATION_ORDER[i % CONSTELLATION_ORDER.length]!);
   storage.setItem(`funtimemath:collection:${who}`, JSON.stringify({ version: 2, profileId: who, hatchlings: [], mastery: [], constellations }));
 }
+let tigerBox: (() => { x: number; y: number; w: number; h: number }) | null = null;
 const start = performance.now();
 createApp({
   doc: document,
@@ -87,6 +92,7 @@ createApp({
       const f = m.createFlight(document, {
         now: manual ? () => manualMs : () => start + (performance.now() - start) * speed,
         drew: (info) => {
+          tigerBox = info.tiger;
           const b = status.busiest ?? { calls: 0, triangles: 0, points: 0 };
           status.busiest = { calls: Math.max(b.calls, info.calls), triangles: Math.max(b.triangles, info.triangles), points: Math.max(b.points, info.points) };
         },

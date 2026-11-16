@@ -44,8 +44,17 @@ import { buildWorld } from './world';
 export interface FlightOptions {
   /** The clock in ms (default: the page's). The measuring harness runs it faster. */
   readonly now?: () => number;
-  /** Told what each frame drew (the flight check measures the busiest). */
-  readonly drew?: (info: { readonly calls: number; readonly triangles: number; readonly points: number }) => void;
+  /**
+   * Told what each frame drew (the flight check measures the busiest), and where the tiger was on the view: the box
+   * round it, wings and all, as fractions of the view's width and height from its top left (the check holds the held
+   * poses inside the screen).
+   */
+  readonly drew?: (info: {
+    readonly calls: number;
+    readonly triangles: number;
+    readonly points: number;
+    readonly tiger: () => { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  }) => void;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -163,6 +172,28 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   function pointerAt(e: PointerEvent) {
     const r = canvas.getBoundingClientRect();
     return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, h: r.height };
+  }
+
+  /**
+   * The box round the tiger on the view as last drawn: every few points of every part of it projected (for the flight
+   * check only, asked between frames; it costs nothing until it is asked).
+   */
+  const corner = new THREE.Vector3();
+  function tigerOnView() {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    tiger.group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      const pos = mesh.isMesh && mesh.visible ? mesh.geometry.attributes.position : undefined;
+      if (!pos) return;
+      for (let i = 0; i < pos.count; i += 3) {
+        corner.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).project(camera);
+        x0 = Math.min(x0, (corner.x + 1) / 2);
+        x1 = Math.max(x1, (corner.x + 1) / 2);
+        y0 = Math.min(y0, (1 - corner.y) / 2);
+        y1 = Math.max(y1, (1 - corner.y) / 2);
+      }
+    });
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
 
   // ---------------------------------------------------------------- placing things
@@ -315,7 +346,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       world.skyGroup.position.copy(camera.position);
       renderer.render(world.scene, camera);
       const r = renderer.info.render;
-      options.drew?.({ calls: r.calls, triangles: r.triangles, points: r.points });
+      if (options.drew) options.drew({ calls: r.calls, triangles: r.triangles, points: r.points, tiger: tigerOnView });
     }
 
     private resize() {
@@ -468,7 +499,9 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       placeTiger(c, dir);
       applyPose(tiger, p, this.time);
       const k = ease(at / 2.5);
-      const z = this.framing.zoom;
+      // On a narrow screen the camera stands a little further off, so the opened wings stay inside the screen with room
+      // to spare (the flight check holds them there).
+      const z = this.framing.zoom * lerp(1, 1.2, this.framing.narrow);
       const flat = V(dir.x, 0, dir.z).normalize();
       const side = new THREE.Vector3().crossVectors(flat, UP).normalize();
       const behind = c.clone().addScaledVector(flat, -8.1 * z).add(V(0, 2.6 * z, 0));
@@ -609,9 +642,10 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       // The camera follows behind, then swings out wide round the tiger to a front three-quarter view of the
       // nest, so the tiger never passes through it.
       const k = ease(clamp((at - 0.8) / (LAND_GLIDE_S - 0.6), 0, 1));
-      const z = this.framing.zoom;
+      const z = this.framing.zoom * lerp(1, 1.1, this.framing.narrow);
       const top = world.toWorld(L.top);
-      const camEnd = top.clone().add(V(5.2 * z, 3.0 * z, 8.2 * z));
+      // In front of it, so both its half-raised wings show either side of its head, the nest beside it.
+      const camEnd = top.clone().add(V(-1.0 * z, 3.0 * z, 9.4 * z));
       const lookEnd = top.clone().add(V(0.6, 1.0, 0));
       const chase = p.clone().add(V(0, 2.2 * z, -8.5 * z));
       const wide = Math.sin(Math.PI * k);

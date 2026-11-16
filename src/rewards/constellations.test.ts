@@ -56,16 +56,24 @@ describe('which constellation comes next', () => {
 });
 
 describe('the sky a child has', () => {
-  it('each shape once, in the order first earned, with how many times; the newest marked; ids it does not know left out', () => {
+  it('each shape once, in the order first earned, with whether it was earned again (never how many times); the newest marked; ids it does not know left out', () => {
     expect(skyOf(['crown', 'rocket', 'mystery', 'crown'])).toEqual([
-      { id: 'crown', times: 2, newest: true },
-      { id: 'rocket', times: 1, newest: false },
+      { id: 'crown', again: true, newest: true },
+      { id: 'rocket', again: false, newest: false },
     ]);
     expect(skyOf(['crown', 'rocket'])).toEqual([
-      { id: 'crown', times: 1, newest: false },
-      { id: 'rocket', times: 1, newest: true },
+      { id: 'crown', again: false, newest: false },
+      { id: 'rocket', again: false, newest: true },
     ]);
     expect(skyOf([])).toEqual([]);
+  });
+
+  it('a shape earned 13 times is earned again, the same as one earned twice: no count reaches My sky', () => {
+    const thirteen = Array.from({ length: 13 }, () => 'crown');
+    expect(skyOf([...thirteen, 'rocket'])).toEqual([
+      { id: 'crown', again: true, newest: false },
+      { id: 'rocket', again: false, newest: true },
+    ]);
   });
 
   it('a newest id it does not know marks nothing newest', () => {

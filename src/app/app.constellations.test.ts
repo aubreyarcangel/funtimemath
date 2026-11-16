@@ -244,17 +244,18 @@ describe('My sky', () => {
     expect(speech.texts().at(-1)).toBe('Your night sky! Finish a game, and your stars will shine here!');
   });
 
-  it('every one earned, each kind once in the order first earned; one earned again shows a small star for each time; the newest marked; no number anywhere', async () => {
-    const all = [...CONSTELLATION_ORDER, 'crown', 'rocket', 'a-later-shape', 'crown'];
+  it('every one earned, each kind once in the order first earned; one earned again shows one small star, however many times; the newest marked; no number anywhere', async () => {
+    const all = [...CONSTELLATION_ORDER, 'rocket', 'a-later-shape', ...Array.from({ length: 12 }, () => 'crown')];
     const { root, speech } = mountApp({ plan, storage: stored(all) });
     await pick(root);
     openMySky(root);
     await vi.advanceTimersByTimeAsync(5000);
     expect(inSky(root)).toEqual(CONSTELLATION_ORDER);
-    const times = (id: string) => root.querySelectorAll(`.sky-shape[data-constellation="${id}"] .sky-times i`).length;
-    expect(times('crown')).toBe(3);
-    expect(times('rocket')).toBe(2);
-    expect(times('kite')).toBe(0);
+    const stars = (id: string) => root.querySelectorAll(`.sky-shape[data-constellation="${id}"] i`).length;
+    expect(all.filter((id) => id === 'crown')).toHaveLength(13);
+    expect(stars('crown')).toBe(1);
+    expect(stars('rocket')).toBe(1);
+    expect(stars('kite')).toBe(0);
     expect([...root.querySelectorAll('.sky-shape.newest')].map((e) => e.getAttribute('data-constellation'))).toEqual(['crown']);
     expect(root.querySelector('.my-sky')!.textContent?.replace(/\s/g, '')).toBe('Rex');
     expect(root.querySelector('.my-sky')!.outerHTML).not.toMatch(/aria-label="[^"]*\d/);

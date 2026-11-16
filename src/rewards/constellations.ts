@@ -589,21 +589,22 @@ export function nextConstellation(ids: readonly string[], had: readonly string[]
   return ids.find((id) => !have.has(id)) ?? ids[had.length % ids.length] ?? 'unknown';
 }
 
-/** One shape in a child's sky: how many times it was earned, and whether it is the newest. */
+/** One shape in a child's sky: whether it was earned more than once (never how many times), and whether it is the newest. */
 export interface InSky {
   readonly id: string;
-  readonly times: number;
+  readonly again: boolean;
   readonly newest: boolean;
 }
 
 /**
- * What My sky shows: each shape once, in the order first earned, with how many times it was earned (shown as
- * small stars, never a number) and whether it is the one earned last. Ids not in the roster are kept in the
- * collection but not drawn.
+ * What My sky shows: each shape once, in the order first earned, whether it was earned again (shown as one small
+ * star, however many times: owner, 2026-11-16, ADR 0012) and whether it is the one earned last. No count leaves
+ * here, so none can grow with how much a child plays (ADR 0008); the collection still keeps every earning. Ids not
+ * in the roster are kept in the collection but not drawn.
  */
 export function skyOf(had: readonly string[]): readonly InSky[] {
-  const times = new Map<string, number>();
-  for (const id of had) if (constellationById(id)) times.set(id, (times.get(id) ?? 0) + 1);
+  const again = new Map<string, boolean>();
+  for (const id of had) if (constellationById(id)) again.set(id, again.has(id));
   const last = had.at(-1);
-  return [...times].map(([id, n]) => ({ id, times: n, newest: id === last }));
+  return [...again].map(([id, twice]) => ({ id, again: twice, newest: id === last }));
 }

@@ -155,10 +155,13 @@ export function skyGrid(n: number, w: number, h: number): { readonly cols: numbe
   return { cols: best.cols, rows: best.rows };
 }
 
-/** One shape in My sky: its picture, and under it a small gold star for each time it was earned, when more than once. */
+/**
+ * One shape in My sky: its picture, and under it one small gold star when it was earned more than once, never more
+ * (owner, 2026-11-16: no tally that grows with play, ADR 0012).
+ */
 export function skyShapeMarkup(c: Constellation, s: InSky): string {
-  const times = s.times > 1 ? `<span class="sky-times">${'<i></i>'.repeat(s.times)}</span>` : '';
-  return `<div class="sky-shape${s.newest ? ' newest' : ''}" data-constellation="${c.id}"><span class="sky-picture">${constellationMarkup(c)}</span>${times}</div>`;
+  const again = s.again ? '<i class="sky-again"></i>' : '';
+  return `<div class="sky-shape${s.newest ? ' newest' : ''}" data-constellation="${c.id}"><span class="sky-picture">${constellationMarkup(c)}</span>${again}</div>`;
 }
 
 /** The faint, fixed stars of the night behind My sky (the same every time: no randomness). */

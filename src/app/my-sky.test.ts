@@ -66,10 +66,12 @@ describe("My sky's grid", () => {
     expect(skyGrid(0, 100, 100)).toEqual({ cols: 1, rows: 1 });
   });
 
-  it('a shape earned again shows a small star for each time, never a number', () => {
+  it('a shape earned once shows no star; one earned again shows exactly one, never a row or a number', () => {
     const c = CONSTELLATIONS[1]!;
-    expect(skyShapeMarkup(c, { id: c.id, times: 1, newest: false })).not.toContain('sky-times');
-    expect(skyShapeMarkup(c, { id: c.id, times: 4, newest: true }).match(/<i><\/i>/g)).toHaveLength(4);
+    const stars = (markup: string) => markup.match(/<i\b/g)?.length ?? 0;
+    expect(stars(skyShapeMarkup(c, { id: c.id, again: false, newest: false }))).toBe(0);
+    expect(stars(skyShapeMarkup(c, { id: c.id, again: true, newest: true }))).toBe(1);
+    expect(skyShapeMarkup(c, { id: c.id, again: true, newest: false }).replace(/<[^>]*>/g, '')).toBe('');
     for (const k of CONSTELLATIONS) expect(constellationMarkup(k).replace(/<[^>]*>/g, '')).toBe('');
   });
 });

@@ -130,6 +130,7 @@ Each is in its own file in [app/](app/), named by its number, which never change
 | 60 | [Match maker's picture: one shape per number, and lanes](app/60-match-makers-picture-one-shape-per-number.md) | Match maker |
 | 61 | [Every screen fits a phone](app/61-every-screen-fits-a-phone.md) | Layout, all screens |
 | 62 | [Wide pictures are drawn stacked on a phone held upright](app/62-wide-pictures-stacked-on-a-phone-held-upright.md) | Pictures, all games but Match maker |
+| 63 | [Small screens accepted on a phone](app/63-small-screens-accepted-on-a-phone.md) | Measuring, phone |
 
 ## Known limits
 

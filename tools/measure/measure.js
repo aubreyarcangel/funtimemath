@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { CONTROLS, GAME_BOXES, KEYS, SKILL_GAMES } from './games.js';
+import { CONTROLS, GAME_BOXES, KEYS, KNOWN_SMALL, SKILL_GAMES } from './games.js';
 import {
   USAGE,
   checkShotsDir,
@@ -26,6 +26,8 @@ import {
   fmtBox,
   fmtNum,
   jobId,
+  knownSmall,
+  knownSmallLine,
   parseArgs,
   planJobs,
   screenOrder,
@@ -404,7 +406,14 @@ async function main() {
       if (process.stderr.isTTY) process.stderr.write(`\r${done}/${total} questions measured`);
     });
     if (process.stderr.isTTY) process.stderr.write('\n');
-    for (const t of trees) t.run.screens.sort(screenOrder);
+    for (const t of trees) {
+      t.run.screens.sort(screenOrder);
+      // The known small screens come off the problems; a listed one no longer small becomes one.
+      const k = knownSmall(t.run.screens, KNOWN_SMALL);
+      t.run.screens = k.screens;
+      t.run.problems.push(...k.stale);
+      t.listed = k.listed;
+    }
     if (shots) await contactSheets(browser, shots, trees.map((t) => t.label), trees.map((t) => t.run.screens));
 
     const branch = trees.at(-1);
@@ -432,6 +441,9 @@ async function main() {
     }
     const wall = (Date.now() - started) / 1000;
     out.skipped = skippedStages(opts);
+    out.knownSmall = branch.listed.map(({ ids, ...l }) => ({ ...l, screens: [...ids] }));
+    const known = knownSmallLine(branch.listed);
+    if (known) console.log(`\n${known}`);
     out.wallSeconds = wall;
     if (opts.json) fs.writeFileSync(opts.json, JSON.stringify(out, null, 1));
     if (skipped) console.log(`\n${skipped}`);

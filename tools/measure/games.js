@@ -217,3 +217,33 @@ export const DEFAULT_INSETS = {
 };
 
 export const WORLDS = ['rex', 'sparkle'];
+
+/**
+ * The known small screens: counters under their floor (lib.js FLOORS) that the owner has
+ * accepted, each recorded in an Interpretation. A run lists them in one line and does not
+ * fail them; one that no longer measures under the floor is reported, so the list stays true.
+ * An entry names the skills, stages, size, insets and counter (`counter`, or `small ten`) it
+ * covers, every state and world of them, and `least`, the smallest size accepted (in px, to
+ * 0.1): smaller still is a problem. Add an entry only with the owner's agreement and an
+ * Interpretation that records it (docs/agents/measuring.md).
+ */
+const FRAMES_TO_100 = ['k-see-21-to-50', 'k-see-51-to-100'];
+export const KNOWN_SMALL = [
+  // Ten frames to 100, a phone upright in Safari: limited by the height above the tens and ones pad.
+  { skills: FRAMES_TO_100, stages: ['numerals'], size: '393x659', insets: [0, 34], what: 'counter', least: 9.3, record: 'Interpretation 61' },
+  { skills: FRAMES_TO_100, stages: ['counters', 'blank'], size: '393x659', insets: [34], what: 'counter', least: 10.6, record: 'Interpretation 63' },
+  // A phone held sideways with Safari's tab bar is not rearranged: the pictures to 100 stay small.
+  { skills: FRAMES_TO_100, stages: ['counters', 'blank', 'numerals'], size: '852x283', insets: [0, 21], what: 'counter', least: 4.2, record: 'Interpretation 62' },
+  { skills: ['g1-add-across-next-ten', 'g1-subtract-within-100'], stages: ['counters', 'blank', 'numerals'], size: '852x283', insets: [0, 21], what: 'counter', least: 5.9, record: 'Interpretation 62' },
+  { skills: ['g1-shift-a-ten'], stages: STAGES, size: '852x283', insets: [21], what: 'counter', least: 6.8, record: 'Interpretation 62' },
+  { skills: ['g1-next-ten', 'g1-add-across-next-ten', 'g1-shift-a-ten', 'g1-subtract-within-100'], stages: STAGES, size: '852x283', insets: [0, 21], what: 'small ten', least: 1.2, record: 'Interpretation 62' },
+  // Within 20, sideways with the tab bar and the inset: not rearranged either.
+  { skills: ['g1-add-across-10', 'g1-add-across-10-other-way', 'g1-add-across-10-five-and-five'], stages: ['counters', 'blank', 'numerals'], size: '852x283', insets: [21], what: 'counter', least: 7.7, record: 'Interpretation 63' },
+  { skills: ['g1-compare-to-20'], stages: ['counters'], size: '852x283', insets: [21], what: 'counter', least: 9.3, record: 'Interpretation 63' },
+  { skills: ['k-teens'], stages: ['numerals'], size: '852x283', insets: [21], what: 'counter', least: 8.9, record: 'Interpretation 63' },
+  { skills: ['g1-see-to-20'], stages: ['numerals', 'missing'], size: '852x283', insets: [21], what: 'counter', least: 8.9, record: 'Interpretation 63' },
+  // Small tens upright at the numerals stage with the bottom inset.
+  { skills: ['g1-shift-a-ten'], stages: ['numerals'], size: '393x659', insets: [34], what: 'small ten', least: 5.9, record: 'Interpretation 63' },
+  { skills: ['g1-shift-a-ten'], stages: ['numerals'], size: '393x852', insets: [34], what: 'small ten', least: 5.3, record: 'Interpretation 63' },
+  { skills: ['g1-add-across-next-ten', 'g1-subtract-within-100'], stages: ['numerals'], size: '393x852', insets: [34], what: 'small ten', least: 5.9, record: 'Interpretation 63' },
+];

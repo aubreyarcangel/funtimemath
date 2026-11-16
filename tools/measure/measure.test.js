@@ -6,13 +6,15 @@ import { SKILLS, buildQuestion, factsForSkill } from '../../src/engine';
 import { GAME_MODULES } from '../../src/games/registry';
 import { layoutTensAndOnes } from '../../src/pictures/tens-and-ones';
 import { renderTensAndOnes } from '../../src/pictures/tens-and-ones-render';
-import { COMMON_BOXES, DEFAULT_SKILLS, GAME_BOXES, SKILL_GAMES, SKILL_PLANS, STAGES } from './games.js';
+import { COMMON_BOXES, DEFAULT_INSETS, DEFAULT_SKILLS, GAME_BOXES, KNOWN_SMALL, SKILL_GAMES, SKILL_PLANS, STAGES } from './games.js';
 import {
   checkShotsDir,
   classifyProblems,
   counterSizes,
   diffRuns,
   jobId,
+  knownSmall,
+  knownSmallLine,
   meets,
   outside,
   parseArgs,
@@ -78,6 +80,27 @@ describe('screen problems', () => {
     expect(rules(screen({ panel: box(200, 100, 600, 300), same: box(780, 200, 100, 100) }))).toEqual(['over the = key: panel']);
     expect(rules(screen({ panel: box(200, 100, 900, 300) }))).toEqual(['outside the screen: panel']);
     expect(rules(screen({}, { keys: [{ key: '3', ...box(40, 600, 60, 80) }] }))).toEqual(["over the character's drawing: key 3"]);
+  });
+
+  it('finds a counter under 12 px too small, and one at 12 px not', () => {
+    const at = (counter) => screenProblems(screen({ panel: box(200, 100, 600, 300) }, { counter }));
+    expect(at(11.94)).toEqual([{ rule: 'too small', what: 'counter', detail: '11.94 px, under the 12 px floor' }]);
+    expect(at(9.3)).toEqual([{ rule: 'too small', what: 'counter', detail: '9.3 px, under the 12 px floor' }]);
+    expect(at(12)).toEqual([]);
+    // Judged to 0.1 px, as the report gives sizes: Match maker's strip of 20 on a phone, accepted at 12 px, measures 11.97.
+    expect(at(11.97)).toEqual([]);
+    expect(at(11.95)).toEqual([]);
+    expect(at(null)).toEqual([]); // no counter drawn
+  });
+
+  it("holds a small ten's counter to its own floor, 6 px", () => {
+    const at = (smallTenCounter) => rules(screen({ panel: box(200, 100, 600, 300) }, { counter: 20.5, smallTenCounter }));
+    expect(at(5.9)).toEqual(['too small: small ten']);
+    expect(at(5.94)).toEqual(['too small: small ten']);
+    expect(at(6)).toEqual([]);
+    expect(at(5.96)).toEqual([]);
+    expect(at(8.8)).toEqual([]);
+    expect(at(null)).toEqual([]);
   });
 
   it('finds the celebration card over the pad, under a top-bar control and over the character', () => {
@@ -273,6 +296,78 @@ describe('problems on base and on the branch', () => {
     const { fresh, already } = classifyProblems(base, branch);
     expect(already).toEqual([p('a', 'over the pad')]);
     expect(fresh).toEqual([p('b', 'over the pad', 'y'), p('c', 'under the top bar')]);
+  });
+
+  it('treats a too-small screen like any other problem: on base too, it does not fail; new, it does', () => {
+    const small = (id, counter) => screenProblems({ viewport: { w: 393, h: 659 }, boxes: {}, counter }).map((x) => ({ ...x, id }));
+    const base = [...small('a', 9.3), ...small('b', 20), ...small('c', 9.3)];
+    const branch = [...small('a', 9.3), ...small('b', 9.3), ...small('c', 8)];
+    const { fresh, already } = classifyProblems(base, branch);
+    expect(already.map((x) => x.id)).toEqual(['a']);
+    expect(fresh.map((x) => `${x.id} ${x.detail}`)).toEqual(['b 9.3 px, under the 12 px floor', 'c 8 px, under the 12 px floor']);
+  });
+});
+
+describe('known small screens', () => {
+  const entry = { skills: ['k-see-21-to-50', 'k-see-51-to-100'], stages: ['numerals'], size: '393x659', insets: [0, 34], what: 'counter', least: 9.3, record: 'Interpretation 61' };
+  const screen = (counter, more = {}) => {
+    const s = { skill: 'k-see-21-to-50', stage: 'numerals', size: '393x659', inset: 34, world: 'rex', state: 'asked', counter, ...more };
+    s.id = [s.skill, `question@${s.stage}`, s.size, `i${s.inset}`, s.world, s.state].join('|');
+    s.problems = screenProblems({ viewport: { w: 393, h: 659 }, boxes: {}, ...s });
+    return s;
+  };
+  const problems = (r) => r.screens.flatMap((s) => s.problems.map((p) => `${s.id}: ${p.rule}: ${p.what}`));
+
+  it('lists a known small screen and does not fail it, in one line', () => {
+    const r = knownSmall([screen(9.3), screen(11.4, { inset: 0, world: 'sparkle' })], [entry]);
+    expect(problems(r)).toEqual([]);
+    expect(r.stale).toEqual([]);
+    expect(knownSmallLine(r.listed)).toBe('Known small screens, accepted by the owner (they do not fail the run): 2 screens under 1 entry of KNOWN_SMALL (tools/measure/games.js): counter 9.3 to 11.4 px (Interpretation 61).');
+    const tens = { ...entry, what: 'small ten', least: 1.2, record: 'Interpretation 62' };
+    const sideways = { ...entry, size: '852x283', least: 4.2, record: 'Interpretation 63' };
+    const both = knownSmall([screen(9.3, { smallTenCounter: 1.2 }), screen(4.2, { size: '852x283' })], [entry, tens, sideways]);
+    expect(problems(both)).toEqual([]);
+    expect(knownSmallLine(both.listed)).toBe(
+      'Known small screens, accepted by the owner (they do not fail the run): 2 screens under 3 entries of KNOWN_SMALL (tools/measure/games.js): counter 4.2 to 9.3 px, small ten 1.2 px (Interpretations 61, 62 and 63).',
+    );
+    expect(knownSmallLine(knownSmall([screen(20)], []).listed)).toBe(null);
+  });
+
+  it('still fails a small screen the list does not name, or one smaller than the list accepts', () => {
+    const other = (more) => problems(knownSmall([screen(9.3, more)], [entry]));
+    expect(other({ size: '852x283' })).toEqual(['k-see-21-to-50|question@numerals|852x283|i34|rex|asked: too small: counter']);
+    expect(other({ stage: 'counters' })).toEqual(['k-see-21-to-50|question@counters|393x659|i34|rex|asked: too small: counter']);
+    expect(other({ skill: 'k-teens' })).toEqual(['k-teens|question@numerals|393x659|i34|rex|asked: too small: counter']);
+    expect(other({ inset: 21 })).toEqual(['k-see-21-to-50|question@numerals|393x659|i21|rex|asked: too small: counter']);
+    expect(problems(knownSmall([screen(3)], [entry]))).toEqual(['k-see-21-to-50|question@numerals|393x659|i34|rex|asked: too small: counter']);
+    // A small ten's counter is listed apart from the working frame's.
+    expect(problems(knownSmall([screen(20, { smallTenCounter: 5.5 })], [{ ...entry, least: 1 }]))).toEqual(['k-see-21-to-50|question@numerals|393x659|i34|rex|asked: too small: small ten']);
+  });
+
+  it('reports a listed screen that now measures at or over the floor, each skill, stage and inset apart', () => {
+    const r = knownSmall([screen(12), screen(9.3, { inset: 0 }), screen(14, { skill: 'k-see-51-to-100' })], [entry]);
+    expect(r.stale).toEqual([
+      { id: 'k-see-21-to-50|numerals|393x659|i34', rule: 'no longer too small', what: 'counter', detail: 'listed as known small (Interpretation 61), now 12 px at the least' },
+      { id: 'k-see-51-to-100|numerals|393x659|i34', rule: 'no longer too small', what: 'counter', detail: 'listed as known small (Interpretation 61), now 14 px at the least' },
+    ]);
+    // What a run did not measure is not judged.
+    expect(knownSmall([screen(30, { size: '852x283' })], [entry]).stale).toEqual([]);
+  });
+});
+
+describe('the known small screens list', () => {
+  it('names only skills, stages, sizes and insets a run measures, a counter, a size under its floor and an Interpretation', () => {
+    for (const e of KNOWN_SMALL) {
+      const at = `${e.skills} ${e.size}`;
+      for (const s of e.skills) {
+        expect(SKILL_PLANS[s], at).toBeTruthy();
+        for (const st of e.stages) expect(stagesOf(s), at).toContain(st);
+      }
+      for (const i of e.insets) expect(DEFAULT_INSETS[e.size], at).toContain(i);
+      expect(['counter', 'small ten'], at).toContain(e.what);
+      expect(e.least, at).toBeLessThan(e.what === 'counter' ? 12 : 6);
+      expect(e.record, at).toMatch(/^Interpretation \d+$/);
+    }
   });
 });
 

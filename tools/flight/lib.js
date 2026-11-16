@@ -27,7 +27,10 @@ Plays sessions of two questions in Chromium (WebGL drawn in software) through th
 run-up and the whole flight to the rest card, at the four iPad and four phone sizes, and checks
 each of the flight's screens: the 3D view fills the screen, the buttons are on the screen and
 nothing covers them, the rainbow bar is on the screen, the rest card comes after the flight, and
-the page logs no error. Each screen plays its sessions in a row ("keep going" on the rest card),
+the page logs no error; the tiger at the play break's stop is inside the screen with 8 px to spare,
+and the constellation over the glide is on the screen and clear of the top bar. After its sessions,
+each screen opens the hub and My sky and checks their buttons, constellations and Sky Tiger. A
+screen whose only problems are waits that ran out is played once more. Each screen plays its sessions in a row ("keep going" on the rest card),
 on a profile that has already finished as many sessions as the screen's place in the list (round
 the five skies), so the screens between them fly every sky at the iPad and at the phone sizes;
 each session's sky must be the next in order, the run-up's the same as its flight's. Exit code 1
@@ -126,6 +129,28 @@ export function screenProblems(name, seen, viewport) {
     const b = c.box;
     if (b.x < -HALF || b.y < -HALF || b.x + b.w > viewport.w + HALF || b.y + b.h > viewport.h + HALF) out.push(`${name}: ${control} off the screen (${fmt(b)})`);
     else if (!c.hit) out.push(`${name}: ${control} covered at its centre`);
+  }
+  return out;
+}
+
+const overlap = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > HALF && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > HALF;
+
+/**
+ * The problems with pieces that must stand wholly on the screen, `margin` px inside its edges, and clear of the
+ * screen's controls (`avoid`, boxes by name): the constellation over the flight's glide, My sky's shapes and its tiger
+ * (issue #117). A piece that is null was not on the page.
+ */
+export function boxProblems(name, boxes, viewport, avoid = {}, margin = 0) {
+  const out = [];
+  for (const [piece, b] of Object.entries(boxes)) {
+    if (!b) {
+      out.push(`${name}: no ${piece}`);
+      continue;
+    }
+    if (b.x < margin - HALF || b.y < margin - HALF || b.x + b.w > viewport.w - margin + HALF || b.y + b.h > viewport.h - margin + HALF) {
+      out.push(`${name}: ${piece} not wholly on the screen${margin ? ` with ${margin} px to spare` : ''} (${fmt(b)})`);
+    }
+    for (const [control, c] of Object.entries(avoid)) if (c && overlap(b, c)) out.push(`${name}: ${piece} (${fmt(b)}) over ${control} (${fmt(c)})`);
   }
   return out;
 }

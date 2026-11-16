@@ -15,12 +15,15 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { USAGE, UsageError, fmt, parseArgs, screenProblems, screens, skyProblems } from './lib.js';
+import { USAGE, UsageError, boxProblems, fmt, parseArgs, screenProblems, screens, skyProblems } from './lib.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 /** WebGL in headless Chromium: drawn in software. */
 const GL_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const STEP_MS = 30_000;
+/** The longest wait for one step; software WebGL under load once took longer than 30 s (CI run 125). */
+const STEP_MS = 45_000;
+/** How far inside the screen's edges the tiger standing at the play break's stop must keep, wings and all (px). */
+const TIGER_MARGIN = 8;
 
 function loadPlaywright() {
   for (const attempt of [
@@ -69,6 +72,36 @@ function look(sel) {
   return { view: view ? box(view) : null, controls };
 }
 
+/** Runs in the page: the box round everything matched by `sel` (null when nothing is), and each control's box by name. */
+function boxesOf({ pieces, controls }) {
+  const union = (els) => {
+    const rs = els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 || r.height > 0);
+    if (rs.length === 0) return null;
+    const x = Math.min(...rs.map((r) => r.left));
+    const y = Math.min(...rs.map((r) => r.top));
+    return { x, y, w: Math.max(...rs.map((r) => r.right)) - x, h: Math.max(...rs.map((r) => r.bottom)) - y };
+  };
+  const out = { pieces: {}, controls: {} };
+  for (const [name, sel] of Object.entries(pieces)) {
+    if (sel.endsWith(' *each')) {
+      [...document.querySelectorAll(sel.slice(0, -6))].forEach((e, i) => (out.pieces[`${name} ${i + 1}`] = union([e])));
+    } else out.pieces[name] = union([...document.querySelectorAll(sel)]);
+  }
+  for (const [name, sel] of Object.entries(controls)) out.controls[name] = union([...document.querySelectorAll(sel)]);
+  return out;
+}
+
+/**
+ * A screen, played again once when its only problem was a wait that ran out: software WebGL on a loaded runner can
+ * take longer than any one step should (CI run 125). Any other problem, or a second wait that runs out, stands.
+ */
+async function checkOnce(browser, url, s, opts) {
+  const first = await checkScreen(browser, url, s, opts);
+  if (!(first.problems.length > 0 && first.problems.every((p) => / Timeout \d+ms exceeded/.test(p)))) return first;
+  const again = await checkScreen(browser, url, s, opts);
+  return { ...again, lines: [`  (played again: ${first.problems.join('; ')})`, ...again.lines] };
+}
+
 async function checkScreen(browser, url, s, opts) {
   const name = `${s.w}×${s.h}${s.inset ? ` i${s.inset}` : ''}`;
   const problems = [];
@@ -82,12 +115,21 @@ async function checkScreen(browser, url, s, opts) {
   const vp = { w: s.w, h: s.h };
   let sky = '';
   const shot = async (what) => {
-    if (opts.shots) await page.screenshot({ path: path.join(opts.shots, `${s.w}x${s.h}-i${s.inset}-${sky}-${what}.png`) });
+    // A screenshot that cannot be taken in time (software WebGL under load) is noted, not a problem of the app.
+    if (opts.shots) await page.screenshot({ path: path.join(opts.shots, `${s.w}x${s.h}-i${s.inset}-${sky}-${what}.png`) }).catch((e) => lines.push(`  (no screenshot of ${what}: ${String(e.message).split('\n')[0]})`));
   };
   const check = async (what, sel) => {
     const seen = await page.evaluate(look, sel);
     problems.push(...screenProblems(`${name} ${sky} ${what}`, seen, vp));
     lines.push(`  ${sky} ${what}: view ${seen.view ? fmt(seen.view) : 'none'}; ${Object.entries(seen.controls).map(([k, c]) => `${k} ${c ? fmt(c.box) : 'none'}`).join('; ')}`);
+    await shot(what);
+  };
+  /** Pieces that must be wholly on the screen and clear of the controls (issue #117). */
+  const checkBoxes = async (what, sel, margin = 0) => {
+    const seen = await page.evaluate(boxesOf, sel);
+    problems.push(...boxProblems(`${name} ${sky} ${what}`, seen.pieces, vp, seen.controls, margin));
+    const listed = Object.entries(seen.pieces);
+    lines.push(`  ${sky} ${what}: ${listed.length > 4 ? `${listed.length} pieces` : listed.map(([k, b]) => `${k} ${b ? fmt(b) : 'none'}`).join('; ')}`);
     await shot(what);
   };
   const skyOf = (sel) => page.evaluate((q) => document.querySelector(q)?.getAttribute('data-sky') ?? null, sel);
@@ -112,6 +154,11 @@ async function checkScreen(browser, url, s, opts) {
       await check('run-up', { view: '.play-break .flight-view', controls: { home: '.session .topbar .icon-btn', repeat: '.session .topbar .repeat' } });
       await page.waitForSelector('.play-break .continue:not(.hidden)', { timeout: STEP_MS * 2 });
       await check('run-up, keep playing', { view: '.play-break .flight-view', controls: { home: '.session .topbar .icon-btn', 'keep playing': '.play-break .continue' } });
+      // The tiger stands at the stop with its wings open: wholly inside the screen, with room to spare.
+      const t = await page.evaluate(() => window.__flight.tiger());
+      const tiger = t && { x: t.x * s.w, y: t.y * s.h, w: t.w * s.w, h: t.h * s.h };
+      problems.push(...boxProblems(`${name} ${sky} run-up stop`, { tiger }, vp, {}, TIGER_MARGIN));
+      lines.push(`  ${sky} run-up stop: tiger ${tiger ? fmt(tiger) : 'none'}`);
       await page.click('.play-break .continue');
       for (const v of [1, 4]) await page.click(`.num-btn[data-value="${v}"]`, { timeout: STEP_MS });
       await page.waitForSelector('.screen.flight canvas', { timeout: STEP_MS });
@@ -123,11 +170,29 @@ async function checkScreen(browser, url, s, opts) {
       await page.waitForSelector('.screen.flight .flight-power.on', { timeout: STEP_MS * 2 });
       await page.waitForTimeout(600);
       await check('flying', { view: '.screen.flight .flight-view', controls: { home: '.screen.flight .topbar .icon-btn', repeat: '.screen.flight .topbar .repeat', 'rainbow bar': '.screen.flight .flight-power' } });
+      // The glide: the session's constellation snaps together over the view, under the top bar (issue #117).
+      await page.waitForSelector('.screen.flight .flight-constellation', { timeout: STEP_MS * 3 });
+      await page.waitForTimeout(Math.ceil(3000 / opts.speed) + 400);
+      if (await page.$('.screen.flight .flight-constellation')) {
+        await checkBoxes('constellation', { pieces: { constellation: '.screen.flight .flight-constellation .sky-star' }, controls: { home: '.screen.flight .topbar .icon-btn', 'name tag': '.screen.flight .topbar .who', repeat: '.screen.flight .topbar .repeat' } });
+      }
       await page.waitForSelector('.rest', { timeout: STEP_MS * 3 });
       const b = await page.evaluate(() => window.__flight.busiest);
       lines.push(`  ${sky}: then the rest card; the busiest frame of the flight drew ${b ? `${b.calls} draw calls, ${b.triangles} triangles, ${b.points} points` : '(not measured)'}`);
     }
     problems.push(...skyProblems(name, flown, s.finished));
+    // Home, then the hub's moon button, then My sky with the constellations these sessions earned (issue #117).
+    sky = 'my-sky';
+    await page.click('.rest-actions:not(.hidden) .icon-btn', { timeout: STEP_MS * 2 });
+    await page.waitForSelector('.hub .my-sky-btn', { timeout: STEP_MS });
+    await check('hub', { view: '.hub', controls: { back: '.hub .topbar .icon-btn', moon: '.hub .topbar .my-sky-btn', repeat: '.hub .topbar .repeat' } });
+    await page.click('.hub .my-sky-btn');
+    await page.waitForSelector('.my-sky .sky-shape', { timeout: STEP_MS });
+    await page.waitForTimeout(700);
+    await check('my sky', { view: '.screen.my-sky', controls: { home: '.my-sky .topbar .icon-btn', repeat: '.my-sky .topbar .repeat' } });
+    const shapes = await page.$$eval('.my-sky .sky-shape', (els) => els.length);
+    if (shapes !== opts.sessions) problems.push(`${name} my sky: ${shapes} constellations after ${opts.sessions} sessions`);
+    await checkBoxes('my sky pieces', { pieces: { constellation: '.my-sky .sky-shape .constellation *each', tiger: '.my-sky .sky-tiger' }, controls: { home: '.my-sky .topbar .icon-btn', 'name tag': '.my-sky .topbar .who', repeat: '.my-sky .topbar .repeat' } });
   } catch (e) {
     problems.push(`${name}: ${String(e.message ?? e).split('\n')[0]}`);
     await shot('stopped').catch(() => undefined);
@@ -179,7 +244,7 @@ async function main() {
     const results = [];
     // Two at a time: WebGL in software is heavy.
     for (let i = 0; i < all.length; i += 2) {
-      results.push(...(await Promise.all(all.slice(i, i + 2).map((s) => checkScreen(browser, url, s, opts)))));
+      results.push(...(await Promise.all(all.slice(i, i + 2).map((s) => checkOnce(browser, url, s, opts)))));
     }
     for (const r of results) console.log(`${r.name}\n${r.lines.join('\n')}`);
     const problems = results.flatMap((r) => r.problems);

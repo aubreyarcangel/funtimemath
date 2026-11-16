@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKIES as APP_SKIES, skyFor } from '../../src/flight/sky-rule';
-import { IPAD, PHONE, SKIES, UsageError, parseArgs, screenProblems, screens, skyAfter, skyProblems } from './lib.js';
+import { IPAD, PHONE, SKIES, UsageError, boxProblems, parseArgs, screenProblems, screens, skyAfter, skyProblems } from './lib.js';
 
 const VP = { w: 1180, h: 820 };
 const full = { x: 0, y: 0, w: 1180, h: 820 };
@@ -78,5 +78,14 @@ describe('the flight check', () => {
       'flight: no bar',
     ]);
     expect(screenProblems('x', { view: null, controls: {} }, VP)).toEqual(['x: no 3D view on the screen']);
+  });
+
+  it('a piece must stand wholly on the screen, inside its margin, and clear of the controls', () => {
+    const home = { x: 16, y: 12, w: 76, h: 76 };
+    expect(boxProblems('s', { sky: { x: 100, y: 100, w: 200, h: 200 } }, VP, { home })).toEqual([]);
+    expect(boxProblems('s', { sky: { x: 50, y: 50, w: 200, h: 200 } }, VP, { home })).toEqual(['s: sky (200×200 @50,50) over home (76×76 @16,12)']);
+    expect(boxProblems('s', { sky: { x: 1000, y: 100, w: 200, h: 200 } }, VP)).toEqual(['s: sky not wholly on the screen (200×200 @1000,100)']);
+    expect(boxProblems('s', { tiger: { x: 5, y: 100, w: 200, h: 200 } }, VP, {}, 8)).toEqual(['s: tiger not wholly on the screen with 8 px to spare (200×200 @5,100)']);
+    expect(boxProblems('s', { tiger: null }, VP)).toEqual(['s: no tiger']);
   });
 });

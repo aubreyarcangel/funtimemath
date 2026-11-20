@@ -14,7 +14,7 @@ const asked = (runner: RunnerState) => runner.step?.type === 'question' && runne
 export const steadyScale: GameModule = {
   id: 'steady-scale',
   name: [LINES.gameName('steady-scale')],
-  // A placeholder the owner has not chosen (docs/teaching/steady-scale.md, open decision 8). It passes every
+  // A placeholder the owner has not chosen (docs/teaching/steady-scale.md, open decision 7). It passes every
   // colour test beside the four games before it.
   colour: { sky: '#cafe00', ink: '#4d5e00' },
   canPresent,

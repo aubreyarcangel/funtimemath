@@ -457,7 +457,7 @@ Checked by the builder against his teacher guide's notes (TG K U3, K U4, K U7, K
 | Words | "Expression", "equation", `>` and `<` (TG K U4, G1 U2) | Not used | Differs, for the owner |
 | See-saw puzzles | A missing value on a balanced or tipped beam, with shapes | Not built | Not built |
 
-Open, for the owner (the teaching page's "Open decisions"): the name; when a kindergarten child first meets it; the verdict keys; asking each side's total on every question; the mix of true and false; taking away; the stages; and, for every game, which lines count as reading an equation aloud (change 15).
+Open, for the owner (the teaching page's "Open decisions"): when a kindergarten child first meets it; the verdict keys; asking each side's total on every question; the mix of true and false; taking away; the stages; and, for every game, which lines count as reading an equation aloud (change 15).
 
 ## 20. Matching a picture to a bond or an equation (Many ways, issue #122, 2026-11-20)
 
@@ -477,7 +477,7 @@ Checked by the builder against his teacher guide's notes (TG K U3, K U7 matching
 | Other forms | Tallies, dice, fingers, number names, "2 ten 3" | Not used | Not built |
 | Stages | Every matching page has a picture on one side | Counters only, as Match maker | Matches; stages beyond counters are open |
 
-Open, for the owner (the teaching page's "Open decisions"): the name; anything of its own for grade 1; the tint of the second part; stages beyond counters; the other two cards; a drag to match; the place in each world.
+Open, for the owner (the teaching page's "Open decisions"): anything of its own for grade 1; the tint of the second part; stages beyond counters; the other two cards; a drag to match; the place in each world.
 
 ## Changes that would bring us closer, to him or to the evidence
 

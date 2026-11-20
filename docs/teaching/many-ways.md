@@ -9,6 +9,7 @@ Counters on a frame, in two parts, and three cards that each show a number bond 
 - **2026-11-20** (issue #122): a second throwaway prototype, matching one quantity shown as counters, a number bond, an equation and a numeral; within 10 for kindergarten, within 20 for grade 1 (branch `claude/wonderful-mendel-7ezs0u`, commit `9529e91`, `src/prototypes/same-number/`).
 - **2026-11-20**, after opening the prototype: build it as a real game now. The owner has not watched a child play it and has decided none of the points listed under "Open decisions" below but the tile's colour.
 - **2026-11-20**, the tile's colour, from a picture of four options on the real tiles (A pale pink, B pale lilac, C pale blue, D warm sand): **warm sand**, ink `#775015`; drawn as the cream `#fff9f2`, the shade of the family nearest the owner's `#f6e5cb` that passes every colour test (the owner's shade was too close to Match maker's green for the two common colour-vision differences). No sixth hue fits 45 degrees from the other five games' and clear of the tens, ones and highlight colours, so this one pale tile is let off the hue gap; the exact rule and its measures are in [the app's note](../app/67-many-ways.md).
+- **2026-11-20**: the name "Many ways" is accepted by the owner. Note: the game is now about parts more than about one number shown many ways.
 
 ## What changed from the prototype, and why
 
@@ -98,10 +99,9 @@ Research: no study tests a frame, a bond and an equation shown together at ages 
 
 ## Open decisions for the owner
 
-1. **The name** "Many ways" (a placeholder from the prototype; the game is now about parts more than about one number shown many ways).
-2. **Nothing of its own for grade 1.** Issue #122 asked for within 20 for grade 1; his guide has no such page. Two candidates, neither built: taking away within 10 as crossed-out counters (his G1 U2 page; needs a new strand in the skill model), or two parts across ten matched to `8 + 6 = ☐` (ours; close to Make-ten mover).
-3. **The tint** that marks the second part.
-4. **Stages beyond counters**: none built.
-5. **The other two cards**: which traps, and how often.
-6. **A drag to match**, as his pages have the child draw the line.
-7. **The place** in each world (the tile's colour is decided: above).
+1. **Nothing of its own for grade 1.** Issue #122 asked for within 20 for grade 1; his guide has no such page. Two candidates, neither built: taking away within 10 as crossed-out counters (his G1 U2 page; needs a new strand in the skill model), or two parts across ten matched to `8 + 6 = ☐` (ours; close to Make-ten mover).
+2. **The tint** that marks the second part.
+3. **Stages beyond counters**: none built.
+4. **The other two cards**: which traps, and how often.
+5. **A drag to match**, as his pages have the child draw the line.
+6. **The place** in each world (the tile's colour is decided: above).

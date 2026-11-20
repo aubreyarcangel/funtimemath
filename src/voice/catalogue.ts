@@ -41,8 +41,7 @@ export function offScreenKinds(fact: Fact): readonly OffScreenKind[] {
 }
 
 /**
- * Every game's spoken and written name. "Steady scale" and "Many ways" are placeholders from the prototypes
- * (issue #122): the owner has not accepted them (docs/teaching/steady-scale.md and many-ways.md, open decision 1).
+ * Every game's spoken and written name. "Steady scale" and "Many ways" were accepted by the owner on 2026-11-20.
  */
 const GAME_NAMES = {
   'flash-frame': 'Flash frame',

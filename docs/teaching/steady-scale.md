@@ -8,6 +8,7 @@ A written equation, a two-pan scale that stands for its equal sign, and each sid
 
 - **2026-11-20** (issue #122): a throwaway prototype of a balance game for the equal sign, to try with the two children (branch `claude/wonderful-mendel-7ezs0u`, commit `9529e91`, `src/prototypes/balance/`; its README holds what playing alone showed).
 - **2026-11-20**, after opening the prototype: build it as a real game now. The owner has not watched a child play it and has decided none of the points listed under "Open decisions" below.
+- **2026-11-20**: the name "Steady scale" is accepted by the owner.
 
 ## What changed from the prototype, and why
 
@@ -112,12 +113,11 @@ Research: one randomised trial (ages 7 to 8, tutor-led, four sessions) found pra
 
 ## Open decisions for the owner
 
-1. **The name** "Steady scale" (a placeholder from the prototype).
-2. **When a kindergarten child first meets it**: after the join's equation stage, as above, or earlier.
-3. **The verdict keys**: "True" and "False" with a small scale on each.
-4. **Asking each side's total first**, on every question.
-5. **The mix**: about half true; one false statement in the both-sides form is the trap.
-6. **Taking away**: not built.
-7. **Stages**: counters, numerals, missing; no blank, no speed.
-8. **The tile's colour and the place** in each world.
-9. **Which lines count as reading an equation aloud** (R20) is open for every game ([fidelity](../fidelity/README.md) change 15); this page reads every written statement with "is the same as".
+1. **When a kindergarten child first meets it**: after the join's equation stage, as above, or earlier.
+2. **The verdict keys**: "True" and "False" with a small scale on each.
+3. **Asking each side's total first**, on every question.
+4. **The mix**: about half true; one false statement in the both-sides form is the trap.
+5. **Taking away**: not built.
+6. **Stages**: counters, numerals, missing; no blank, no speed.
+7. **The tile's colour and the place** in each world.
+8. **Which lines count as reading an equation aloud** (R20) is open for every game ([fidelity](../fidelity/README.md) change 15); this page reads every written statement with "is the same as".

@@ -1,6 +1,6 @@
 # Steady scale
 
-A written equation, a two-pan scale that stands for its equal sign, and each side's counters on a pan. The child says what each side is worth, then whether the statement is true or false, and the scale is let go to check. At the last stage the child finds the missing number that keeps the scale level. Code: `src/games/steady-scale/`, the picture `src/pictures/balance.ts`. Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md). Issue [#122](https://github.com/aubreyarcangel/funtimemath/issues/122).
+A written equation, a two-pan scale that stands for its equal sign, and each side's counters on a pan. The child says what each side is worth, then whether the statement is true or false, and the scale is let go to check. At the last stage the child finds the missing number that keeps the scale balanced. Code: `src/games/steady-scale/`, the picture `src/pictures/balance.ts`. Shared notes and the rule for this page: [README.md](README.md). Words in **bold** are defined in [CONTEXT.md](../../CONTEXT.md). Issue [#122](https://github.com/aubreyarcangel/funtimemath/issues/122).
 
 **No child has played it.** Everything not marked "owner" below is the orchestrator's judgement, to be tuned by watching the children.
 
@@ -51,17 +51,17 @@ A statement has two sides; each side is one number or two numbers added. Three f
 
 | Part | What the child sees and hears | Answer | Why |
 | --- | --- | --- | --- |
-| **1. Each side that adds** | The statement along the beam; the scale held level by two stands; at the counters stage each side's counters on its pan, at the numerals stage each pan under a plain **cover**. The side asked about is highlighted. "What is 3 plus 2?" | The number pad. The total is then written under that side. | His child writes each sum under its expression first (TG K U3). Asked once for each side that has two numbers; a side that is one number is not asked. |
-| **2. The verdict** | The same picture with the totals written. "True, or false? 3 plus 2 is the same as 4." | Two keys, each a word and a small picture: **True** (a level scale) and **False** (a tipped scale, drawn the same on every question). | "=" means both sides have the same value (R20). |
-| **3. The check** | The stands drop. The beam stays level with its pointer in the notch, or tips toward the side with more; covers lift. "True. 3 plus 2 is the same as 5." or "False. 3 plus 2 is 5. 5 is not the same as 4." | | Predict, then check (R127). |
+| **1. Each side that adds** | The statement along the beam; the scale held flat by two stands (a held beam says nothing: its pointer is out of sight); at the counters stage each side's counters on its pan, at the numerals stage each pan under a plain **cover**. The side asked about is highlighted (its pan, in the highlight gold). "What's 3 plus 2?" | The number pad. The total is then written under that pan; a side of one number has its number written under its pan from the start. | His child writes each sum under its expression first (TG K U3). Asked once for each side that has two numbers; a side that is one number is not asked. |
+| **2. The verdict** | The same picture with the totals written. "True, or false? 3 plus 2 is the same as 4." | Two keys, each a word and a small picture: **True** (a balanced scale) and **False** (a tipped scale, drawn the same on every question). | "=" means both sides have the same value (R20). |
+| **3. The check** | The stands drop. The beam is balanced with its pointer in the notch, or tips toward the side with more; covers lift. "True. 3 plus 2 is the same as 5." or "False. 3 plus 2 is 5. 5 is not the same as 4." Where both sides add, each is worked out first: "True. 2 plus 3 is 5. 4 plus 1 is 5. 2 plus 3 is the same as 4 plus 1." The celebration card restates only true equations: the statement when it is true, each side that adds with its worth when it is false (`3 + 2 = 5`; for the trap `3 + 2 = 5` and `5 + 1 = 6`). | | Predict, then check (R127). |
 
-### Missing: the number that keeps it level
+### Missing: the number that keeps it balanced
 
 | Part | What the child sees and hears | Answer |
 | --- | --- | --- |
-| **1. The whole side, if it adds** | The statement with a blank (`3 + 2 = ☐ + 1`, `5 = 4 + ☐`), the scale held level, pans covered. "What is 3 plus 2?" | The number pad; the total is written under that side. |
-| **2. The missing number** | "3 plus 2 is the same as what, plus 1?" | The number pad. |
-| **3. The check** | The stands drop, covers lift, the beam is level: "3 plus 2 is the same as 4 plus 1." | |
+| **1. The whole side, if it adds** | The statement with a blank (`3 + 2 = ☐ + 1`, `5 = 4 + ☐`), the scale held, pans covered, the whole side highlighted. "What's 3 plus 2?" | The number pad; the total is written under that side. |
+| **2. The missing number** | Its side highlighted. In the first place of its side, as the statement reads: "3 plus 2 is the same as what, plus 1?", "What, plus 2 is the same as 5?". In the second place, "4 plus what" is a phrasing to avoid (R8), so his missing part is asked: "The total is 5. One part is 4. What's the other part?" | The number pad. |
+| **3. The check** | The stands drop, covers lift, the beam is balanced: "3 plus 2 is the same as 4 plus 1." (where both sides add, "3 plus 2 is 5. 4 plus 1 is 5." first, as above). | |
 
 His missing number with a scale is asked the same way: what the other side is worth, then how many more are needed (TG G1 U4: "What do you know about the other side?").
 
@@ -70,16 +70,19 @@ His missing number with a scale is asked the same way: what the other side is wo
 - The sides are never called left or right (R16); a side is picked out by a highlight.
 - The page holds no answer: each verdict key sends one fixed value whatever the statement, and nothing on the page differs between a true and a false statement before the verdict except the numbers written (tested, as for Match maker).
 - Nothing moves while a question is open. The stands drop and the beam moves only after the verdict, or as help.
+- The scale moves only on the page it is already on: when the beam is let go, the drawing starts as it was and is let go, so the move is seen; with reduced motion it is let go at once.
+- Within 20 each pan's two ten frames sit one over the other on a screen taller than it is wide, side by side otherwise.
 - Answers are untimed (R178). Nothing checks how a total was found (R179).
 
 ### After a wrong first try (practice and warm-up)
 
 No buzzer, no "wrong" (R177). "Let's look together.", the model, and the same part asked again.
 
-- **A wrong total**: at the counters stage that side's counters are highlighted; at the other stages that pan's cover lifts and stays lifted. A wrong fix: "It's 5. 3 plus 2 is 5."
+- **A wrong total**: at the counters stage that side's counters stay highlighted, as when it was asked (the help there is the line and the counters in view); at the other stages that pan's cover lifts and stays lifted for the rest of the question. Which earlier part was missed is not kept, so where two totals came before the verdict, both covers stay lifted. A wrong fix: "It's 5. 3 plus 2 is 5."
 - **A wrong verdict**: the stands drop and the beam shows the truth, with every cover lifted. The two keys still answer. A wrong fix: "It's false. 3 plus 2 is 5. 5 is not the same as 4."
-- **A wrong missing number**: the covers lift. The whole side's counters are on its pan, the other pan holds only the number that is written, and the beam tips toward the whole side. A wrong fix: "It's 4. 3 plus 2 is the same as 4 plus 1.", with the scale level.
+- **A wrong missing number**: the covers lift. The whole side's counters are on its pan, the other pan holds only the number that is written, and the beam tips toward the whole side. A wrong fix: "It's 4. 3 plus 2 is the same as 4 plus 1.", with the scale balanced.
 - Only the first try counts toward mastery.
+- A practice question that ends without a celebration (a total shown after a wrong fix, the rest right) says "Next one." with the scale let go and the covers lifted, since the verdict or the missing number was given.
 - **Delayed checks and placement** look and sound like practice until the answer; after a wrong part they move on with "Next one." as in the other games. Showing the model after a missed delayed check is decided and not built in any game ([fidelity](../fidelity/README.md) change 24).
 
 ## Following his teaching (ADR 0010)
@@ -88,7 +91,7 @@ No buzzer, no "wrong" (R177). "Let's look together.", the model, and the same pa
 | --- | --- | --- | --- |
 | R20 | "=" is "the same as" from the first equations | Every line that reads the statement aloud says "is the same as" | TG K U3, K U4, G1 U3; teacher guide notes read in full |
 | R20 | True or false statements; the total first; an operation on both sides | The three forms above | TG K U3, K U7, K U8, G1 U2, G1 U4; notes read in full |
-| | A scale stands for the equal sign: level is true, the lower side is the greater value | The same | TG K U3 ("Balanced = true"), K U4; notes read in full |
+| | A scale stands for the equal sign: balanced is true, the lower side is the greater value | The same | TG K U3 ("Balanced = true"), K U4; notes read in full |
 | | The child writes each side's sum, then judges | Each side's total is asked, then the verdict | TG K U3, G1 U2; notes read in full |
 | | A missing number found from the other side | The missing stage | TG G1 U4; notes read in full |
 | R127 | Predict, then check | The scale is held until the verdict | rule book |
@@ -105,7 +108,7 @@ Research: one randomised trial (ages 7 to 8, tutor-led, four sessions) found pra
 - **A numerals stage with the pans covered.** His scale always shows the frames; covering them follows the app's stages (counters, then numerals).
 - **Words and pictures on the verdict keys.** His buttons say "True" and "False"; ours add a small scale to each, because nothing may depend on reading.
 - **The words "expression" and "equation"** and the signs `>` and `<` (TG K U4, G1 U2) are not used.
-- **His see-saw puzzles** (a missing value on a level or tipped beam, with shapes) are not built.
+- **His see-saw puzzles** (a missing value on a balanced or tipped beam, with shapes) are not built.
 
 ## Open decisions for the owner
 

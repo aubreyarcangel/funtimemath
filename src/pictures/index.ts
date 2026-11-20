@@ -17,3 +17,4 @@ export { COMPARE_GEOMETRY, layoutCompare, renderCompare, type CompareLayout, typ
 export { STACK_GAP, type Arrangement } from './arrangement';
 export { SHIFT_ARROW_COLOUR, layoutShiftTen, renderShiftBond, renderShiftTen, type ShiftBond, type ShiftTenLayout, type ShiftTenOptions, type ShiftTenState } from './shift-ten';
 export { PARTS_GEOMETRY, PARTS_RING, PART_TINT, PART_TINT_RIM, layoutParts, partsBond, renderParts, ringOutline, type PartFill, type PartsBox, type PartsCounter, type PartsLayout, type PartsNumber, type PartsOptions, type PartsRing } from './parts';
+export { BALANCE_GEOMETRY, STAND_FILL, TILT_DEGREES, balanceKeyBalanced, balanceKeyTipped, beamFor, fitBalance, layoutBalance, renderBalance, setBeam, type BalanceGeometry, type BalanceLayout, type BalanceOptions, type BeamState, type PanFrames, type PanInput, type PanLayout, type Side } from './balance';

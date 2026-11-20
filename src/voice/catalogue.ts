@@ -523,7 +523,34 @@ export function allSampleUtterances(): Utterance[] {
     out.push(LINES.blankTeen(ones), LINES.numeralsTeen(ones), LINES.missingTeen(ones), [LINES.tenIsCalled(ones)], [LINES.itIs(10 + ones), LINES.tenIsCalled(ones)]);
     for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'teen', ones }));
   }
-  // ---- Steady scale's samples, for its game builder: start ----
+  // ---- Steady scale's samples, for its game builder (steadyScaleSamples, below) ----
+  out.push(...steadyScaleSamples());
+  // ---- Many ways' samples, for its game builder: start ----
+  out.push([LINES.gameName('many-ways')]);
+  // Two parts within 10 and a ten and some ones: the match asked and helped, the right card shown; the blank's
+  // questions, its fixes and the celebrations are the joins', bonds' and teens' samples above.
+  for (const card of ['bond', 'equation'] as const) out.push([LINES.whichMatches(card)], [LINES.letsLookTogether(), LINES.whichMatches(card)]);
+  for (let total = 2; total <= 19; total++) {
+    for (let a = 1; a < total; a++) {
+      const b = total - a;
+      if (total > 10 && a !== 10) continue;
+      out.push(LINES.thisOne(a, b), LINES.joinAsk(a, b), LINES.bondAsk(total, a), [LINES.letsLookTogether(), ...LINES.joinAsk(a, b)], [LINES.letsLookTogether(), ...LINES.bondAsk(total, a)]);
+      // A teen is "is called", never "make" (R5).
+      if (total <= 10) out.push([LINES.itIs(total), LINES.makes(a, b, total)], [LINES.itIs(b), LINES.makes(a, b, total)], [LINES.makes(a, b, total)]);
+      else out.push([LINES.itIs(total), LINES.tenIsCalled(b)], [LINES.itIs(b), LINES.tenIsCalled(b)], [LINES.tenIsCalled(b)]);
+    }
+  }
+  // ---- Many ways' samples: end ----
+  return out;
+}
+
+/**
+ * Steady scale's own samples, in the order `allSampleUtterances` gives them: its name, and every statement its
+ * skills ask, read as written and as true, with its checks and the missing number. Apart so a check over the
+ * whole catalogue can tell its lines from another game's (catalogue.test.ts).
+ */
+export function steadyScaleSamples(): Utterance[] {
+  const out: Utterance[] = [];
   out.push([LINES.gameName('steady-scale')]);
   // Every statement the scale's skills ask: as written (the totals and the verdict) and true (the missing number).
   for (const skill of ['k-balance-to-5', 'k-balance-to-10', 'g1-balance-to-20'] as const) {
@@ -551,22 +578,5 @@ export function allSampleUtterances(): Utterance[] {
       out.push(ask, [LINES.letsLookTogether(), ...ask], [LINES.itIs(blankSide[at]!), LINES.statement(f.left, f.right)]);
     }
   }
-  // ---- Steady scale's samples: end ----
-  // ---- Many ways' samples, for its game builder: start ----
-  out.push([LINES.gameName('many-ways')]);
-  // Two parts within 10 and a ten and some ones: the match asked and helped, the right card shown; the blank's
-  // questions, its fixes and the celebrations are the joins', bonds' and teens' samples above.
-  for (const card of ['bond', 'equation'] as const) out.push([LINES.whichMatches(card)], [LINES.letsLookTogether(), LINES.whichMatches(card)]);
-  for (let total = 2; total <= 19; total++) {
-    for (let a = 1; a < total; a++) {
-      const b = total - a;
-      if (total > 10 && a !== 10) continue;
-      out.push(LINES.thisOne(a, b), LINES.joinAsk(a, b), LINES.bondAsk(total, a), [LINES.letsLookTogether(), ...LINES.joinAsk(a, b)], [LINES.letsLookTogether(), ...LINES.bondAsk(total, a)]);
-      // A teen is "is called", never "make" (R5).
-      if (total <= 10) out.push([LINES.itIs(total), LINES.makes(a, b, total)], [LINES.itIs(b), LINES.makes(a, b, total)], [LINES.makes(a, b, total)]);
-      else out.push([LINES.itIs(total), LINES.tenIsCalled(b)], [LINES.itIs(b), LINES.tenIsCalled(b)], [LINES.tenIsCalled(b)]);
-    }
-  }
-  // ---- Many ways' samples: end ----
   return out;
 }

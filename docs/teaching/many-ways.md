@@ -61,6 +61,7 @@ No buzzer, no "wrong" (R177). "Let's look together.", the model, and the same pa
 
 - **A wrong match**: a ring goes round each part in the frame and its number is written beside it; the three cards still answer. A wrong fix shows the right card, picked out with the rings still drawn ("This one. 3 and 6."), and goes on to the blank, asked afresh with the rings gone, because their numbers would give it away; so is a blank after a right fix.
 - **A wrong blank**: the rings and numbers again. A wrong fix: "It's 9. 3 and 6 make 9." (or "It's 3. 5 and 3 make 8."; a teen "It's 14. A 10 and a 4 is called 14."), with the card's blank filled in.
+- **A right blank after the match was shown** (a wrong match twice): the question ends with "Next one.", not the celebration, as in every game once a part's answer has been shown. The rings and numbers come back with it, round the frame's parts, and the card is complete; nothing more is said.
 - Only the first try counts toward mastery.
 - **Delayed checks and placement** look and sound like practice until the answer; after a wrong part they move on with "Next one." as in the other games ([fidelity](../fidelity/README.md) change 24 is not built in any game).
 

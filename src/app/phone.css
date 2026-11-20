@@ -91,6 +91,16 @@
   /* ---- Steady scale, both phones: end ---- */
 
   /* ---- Many ways, both phones: its game builder's rules go here. Start ---- */
+  /* The same pieces, smaller: the panel's padding (--pw) and the cards' (styles.css has the sizes' one formula). */
+  .session .mw-stage {
+    --card-pad: 5px; --cards-gap: 8px; --mw-gap: 8px;
+    --mw-card-w: calc(var(--bond-h) * 1.334 + 2 * var(--card-pad) + 8px + 4px);
+    --fit-w: calc(100cqw - var(--pw));
+    --fit-h: calc(100cqh - var(--mw-card-h) - var(--mw-gap) - var(--pw));
+  }
+  .many-ways .mw-cards .mw-card { border-radius: 18px; box-shadow: var(--panel-edge), 0 4px 0 var(--lift); }
+  .many-ways .mw-cards .mw-card.matched { box-shadow: var(--panel-edge), 0 0 0 5px var(--look-here), 0 4px 0 var(--lift); }
+  .mw-eq .tok.box { border-width: 3px; border-radius: 7px; }
   /* ---- Many ways, both phones: end ---- */
 }
 
@@ -183,6 +193,14 @@
   /* ---- Steady scale, phone upright: end ---- */
 
   /* ---- Many ways, phone upright: its game builder's rules go here. Start ---- */
+  /* The card's strip at the top (as Flash frame's), the frame under it, the three cards at the foot of the stage
+     beside the character's corner (clear of it by --clear), so the frame keeps the height between. */
+  .session .mw-stage {
+    --cel-room: calc(var(--card-h) + 8px); --mw-pb: 0px;
+    --bond-h: min(84px, ((100vw - 20px - var(--clear) - 2 * 8px) / 3 - 2 * 5px - 12px) / 1.334);
+    justify-content: space-between;
+  }
+  .session .mw-stage > .mw-cards { align-self: flex-end; }
   /* ---- Many ways, phone upright: end ---- */
 
   /* ---- Stacked pictures (src/pictures/arrangement.ts; the views add `.stacked` and --r upright).
@@ -405,6 +423,15 @@
   /* ---- Steady scale, phone sideways: end ---- */
 
   /* ---- Many ways, phone sideways: its game builder's rules go here. Start ---- */
+  /* The top band kept for the card; the frame and the three cards side by side under it, the frame as large as
+     the room beside the cards allows. */
+  .session .mw-stage {
+    --cel-room: var(--top-band); --mw-pb: 6px;
+    --bond-h: min(96px, 100cqh - 2 * 5px - 8px);
+    --fit-w: calc(100cqw - 3 * var(--mw-card-w) - 2 * var(--cards-gap) - 16px - var(--pw));
+    --fit-h: calc(100cqh - var(--pw));
+    flex-direction: row; justify-content: center; align-items: center; gap: 16px;
+  }
   /* ---- Many ways, phone sideways: end ---- */
 }
 

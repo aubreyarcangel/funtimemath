@@ -79,6 +79,20 @@ export const GAME_BOXES = {
     steady: ['panel', 'drawing', 'same', 'halfTop', 'halfBottom', 'laneTop', 'laneBottom', 'pad'],
     parts: ['how-many'],
   },
+  'many-ways': {
+    boxes: {
+      panel: '.mw-stage > .picture.parts',
+      drawing: '.mw-stage > .picture.parts > svg',
+      // The row of three cards: held to the rules of written maths (under the top bar, over the pad, under the card).
+      written: '.mw-stage > .mw-cards',
+      cardFirst: '.mw-cards > .mw-card.first',
+      cardSecond: '.mw-cards > .mw-card.second',
+      cardThird: '.mw-cards > .mw-card.third',
+    },
+    counter: '.picture.parts [data-cell]',
+    steady: ['panel', 'drawing', 'written', 'cardFirst', 'cardSecond', 'cardThird', 'pad'],
+    parts: ['blank'],
+  },
 };
 
 /**
@@ -140,6 +154,17 @@ export const SKILL_PLANS = {
   'g1-add-across-next-ten': { fact: { kind: 'add-across', a: 65, b: 8 } },
   'g1-shift-a-ten': { fact: { kind: 'shift-ten', n: 43 } },
   'g1-subtract-within-100': { fact: { kind: 'subtract-across', a: 25, b: 6 } },
+  'k-forms-to-5': { stages: ['counters'], fact: { kind: 'forms', a: 3, b: 2, card: 'bond', cards: [[1, 4], [3, 2], [3, 1]] } },
+  'k-forms-to-10': {
+    stages: ['counters'],
+    fact: { kind: 'forms', a: 3, b: 6, card: 'bond', cards: [[7, 2], [3, 6], [3, 5]] },
+    also: [{ name: 'equation', fact: { kind: 'forms', a: 5, b: 3, card: 'equation', cards: [[4, 4], [5, 3], [5, 2]] } }],
+  },
+  'k-forms-teens': {
+    stages: ['counters'],
+    fact: { kind: 'forms', a: 10, b: 4, card: 'bond', cards: [[1, 4], [10, 4], [10, 3]] },
+    also: [{ name: 'ones', fact: { kind: 'forms', a: 10, b: 4, card: 'bond-part', cards: [[1, 13], [10, 4], [10, 3]] } }],
+  },
 };
 
 /** The game each skill is played in (src/engine/skills.ts; measure.test.js checks it). */
@@ -169,6 +194,9 @@ export const SKILL_GAMES = {
   'g1-add-across-next-ten': 'make-ten-mover',
   'g1-shift-a-ten': 'make-ten-mover',
   'g1-subtract-within-100': 'make-ten-mover',
+  'k-forms-to-5': 'many-ways',
+  'k-forms-to-10': 'many-ways',
+  'k-forms-teens': 'many-ways',
 };
 
 /**
@@ -184,6 +212,7 @@ export const DEFAULT_SKILLS = [
   'g1-subtract-within-100',
   'k-compare-to-10',
   'g1-compare-to-20',
+  'k-forms-teens',
 ];
 
 /** The four iPad sizes, in CSS px. */

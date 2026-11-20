@@ -12,7 +12,6 @@
 import { FORMS_PLACE, type FormsPlace } from '../../engine';
 import { layoutParts, renderBond, renderParts } from '../../pictures';
 import { h } from '../../ui/dom';
-import { arrangementFor, panelAttrs } from '../shared/arrangement';
 import { renderCelebration, renderPad, renderTokens, type Decor } from '../shared/view';
 import type { Card, Presentation } from './present';
 
@@ -40,9 +39,12 @@ function card(doc: Document, c: Card): HTMLElement {
 
 export function renderManyWays(doc: Document, p: Presentation, decor: Decor): HTMLElement {
   const { kind, parts, help } = p.picture;
-  const arrangement = arrangementFor(doc, kind === 'two-ten-frames' ? 'two-ten-frames' : 'one-frame');
-  const svg = renderParts(doc, layoutParts(kind, parts[0], parts[1], arrangement), { help });
-  const picture = h(doc, 'div', panelAttrs(`picture parts ${kind}`, svg, arrangement), svg);
+  // Always side by side, a teen's two frames too, even on a phone held upright (where the other games stack
+  // them): the frame shares the stage with the three cards, and stacked it leaves the cards too little height.
+  const layout = layoutParts(kind, parts[0], parts[1], 'wide');
+  const svg = renderParts(doc, layout, { help });
+  // --r, the drawing's width over its height, sizes the panel by its own proportions (styles.css, phone.css).
+  const picture = h(doc, 'div', { class: `picture parts ${kind}`, style: `--r: ${(layout.width / layout.height).toFixed(4)}` }, svg);
   const writtenAs = p.cards[0].bond ? 'bond' : 'equation';
   return h(
     doc,

@@ -169,6 +169,34 @@ A counter of the larger number with none beneath (or above) it to match; ringed 
 The rule that a quick repeat tap cannot answer the next part or the fix by accident: a press that began before an answer does not answer, nor does one that begins less than 400 ms after it on the same spot. A quick tap elsewhere answers. It is not a time limit on answers.
 _Avoid_: Cooldown, debounce
 
+**Statement**:
+A written equation the child judges (Steady scale). Each side is one number or two numbers added, in three forms: sum first (`3 + 2 = 4`), total first (`5 = 4 + 1`) and both sides (`2 + 3 = 4 + 1`). It is read aloud with "is the same as", never "the answer is". About half are true; a false one is out by 1. The child says what each side that adds is worth, then **True** or **False**.
+_Avoid_: Sentence, expression, equation (to the child)
+
+**Scale**:
+The two-pan picture that stands for a statement's equal sign: a beam on a pivot with a pan at each end, holding that side's counters. It is balanced, with its pointer in the notch, when the two sides are worth the same; otherwise the side worth more goes lower. The sides are never called left or right; a side is picked out by a highlight.
+_Avoid_: Seesaw, teeter-totter
+
+**Pan**:
+One of the scale's two dishes. It holds one side's counters: a five frame within 5, a ten frame within 10, two ten frames within 20 (the full one first). At the numerals stage it sits under a **cover**.
+
+**Stands**:
+The two props that hold the scale's beam still while a question is open. They drop only after the verdict, or as help, so the beam cannot be read before the child has answered.
+
+**Verdict keys**:
+The two keys that answer a statement: **True**, with a small balanced scale on it, and **False**, with a small tipped scale on it, drawn the same on every question. Each sends one fixed value whatever the statement.
+_Avoid_: Yes and no keys
+
+**Trap**:
+A false both-sides statement whose number straight after the equal sign is the first side's total (`3 + 2 = 5 + 1`): the known error of reading "=" as "the answer comes next".
+
+**Card**:
+One of the three choices in Many ways: a labelled number bond or an equation with one blank. One card shows the counters' two parts in the counters' order; the other two are wrong on purpose (the same total with different parts, or the same first part with a different second part). A card never shows the same two parts the other way round.
+_Avoid_: Option, tile
+
+**Tint**:
+How the second part is told from the first in one frame of Many ways: the same round counter in a clearly lighter shade of the same colour, with a dark rim. A ten and some ones need no tint; the ten is in the **tens colour** and the ones in the **ones colour**.
+
 ### Rewards, voice and theme
 
 **Collection**:

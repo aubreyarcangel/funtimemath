@@ -18,6 +18,7 @@ Owner's standing instruction:
 - Before writing or changing a test, read [docs/agents/testing.md](docs/agents/testing.md): take plan steps, runner walks and a child's saved state from its test kit, and follow its rules for a test that draws many pages in happy-dom.
 - Give every game a page in [docs/teaching/](docs/teaching/README.md), with sources labelled by how they were checked.
 - Before building or reviewing a branch, read [docs/agents/build-and-review.md](docs/agents/build-and-review.md).
+- Before adding a game or a skill, read [docs/agents/adding-a-game.md](docs/agents/adding-a-game.md).
 - Get an independent review before anything merges to `main`. `main` deploys to Vercel.
 - Run `npm run check` (typecheck, lint, tests, build); CI runs the same four on every push ([docs/agents/build-and-review.md](docs/agents/build-and-review.md#both)). Turn a rule off in `.oxlintrc.json` only with its reason beside it.
 - Work on a feature branch and open a pull request.

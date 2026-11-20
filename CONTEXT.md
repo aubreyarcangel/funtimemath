@@ -45,7 +45,7 @@ The two gates a skill stage must pass: at least 9 of the last 10 first-try answe
 _Avoid_: Streak, threshold
 
 **Delayed check**:
-A short, silent, unhelped question on a later calendar day, at roughly 1, 3 and 7 days after the accuracy gate. It looks like an ordinary question; the child is not told.
+A short, silent, unhelped question on a later calendar day, at roughly 1, 3 and 7 days after the accuracy gate. It looks like an ordinary question; the child is not told. Since 2026-11-20 "unhelped" means no help before the answer is recorded; showing the model after a recorded miss is decided and not built yet ([ADR 0002](docs/adr/0002-mastery-accuracy-window-plus-delayed-checks.md), clarified).
 _Avoid_: Review, quiz, test
 
 **Mastered**:

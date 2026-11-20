@@ -25,12 +25,21 @@ import type { Presentation } from './present';
 /** A number for a style: two decimals at most. */
 const pc = (v: number) => `${Math.round(v * 10000) / 100}%`;
 
+/** A screen taller than it is wide, an iPad's too. */
+export const UPRIGHT = '(orientation: portrait)';
+
 /**
- * How a pan's two ten frames sit: one over the other where the screen stacks wide pictures (a phone upright),
- * side by side everywhere else, as the other pictures within 20 are arranged (games/shared/arrangement.ts).
+ * How a pan's two ten frames sit: one over the other on a screen taller than wide (a phone upright, where the
+ * other pictures within 20 are stacked too, games/shared/arrangement.ts, and an iPad upright, where the scale
+ * is otherwise narrow and its counters small), side by side everywhere else and wherever `matchMedia` is
+ * missing. A phone turned is redrawn by the app (its arrangement changes); an iPad turned keeps its drawing,
+ * which the stylesheet still fits to the screen.
  */
 export function panFrames(doc: Document, kind: PictureKind): PanFrames {
-  return kind === 'two-ten-frames' && arrangementFor(doc, 'two-ten-frames') === 'wide' ? 'beside' : 'over';
+  if (kind !== 'two-ten-frames') return 'over';
+  if (arrangementFor(doc, 'two-ten-frames') === 'stacked') return 'over';
+  const view = doc.defaultView;
+  return typeof view?.matchMedia === 'function' && view.matchMedia(UPRIGHT)?.matches === true ? 'over' : 'beside';
 }
 
 /** One verdict key: its word and its small scale, sending one fixed value. */
@@ -101,12 +110,12 @@ export function renderSteadyScale(doc: Document, p: Presentation, decor: Decor):
     at(g.band.equalsX, renderToken(doc, { kind: 'op', text: '=' })),
     at(g.band.secondX, renderTokens(doc, p.statement.second, 'ss-side')),
   );
-  const scale = h(doc, 'div', { class: `ss-scale ${p.kind} ${frames}` }, svg, statement);
+  const scale = h(doc, 'div', { class: 'ss-scale' }, svg, statement);
   return h(
     doc,
     'div',
     { class: 'steady-scale' },
-    h(doc, 'div', { class: 'ss-stage' }, p.celebration ? celebration(doc, p.celebration, decor) : null, h(doc, 'div', { class: 'picture ss-panel' }, scale)),
+    h(doc, 'div', { class: 'ss-stage' }, p.celebration ? celebration(doc, p.celebration, decor) : null, h(doc, 'div', { class: 'picture ss-panel', 'data-kind': p.kind, 'data-frames': frames }, scale)),
     answerPlace(doc, p),
   );
 }

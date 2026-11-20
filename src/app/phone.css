@@ -88,6 +88,11 @@
   .screen.session .main .mtm-stage.written .numerals .work { font-variant-numeric: tabular-nums; }
 
   /* ---- Steady scale, both phones: its game builder's rules go here. Start ---- */
+  /* The verdict keys in the pad's kept place, smaller; a card with two equations a smaller face, so it fits. */
+  .session .ss-stage { gap: 0; }
+  .session .ss-verdict { top: var(--pt); gap: 10px; }
+  .session .ss-verdict .verdict-key { font-size: 30px; gap: 8px; padding: 0 10px 4px; border-radius: 16px; max-height: 76px; box-shadow: 0 4px 0 var(--quiet-edge); }
+  .session .celebrate .maths.ss-maths:has(.ss-eqn + .ss-eqn) { font-size: 22px; }
   /* ---- Steady scale, both phones: end ---- */
 
   /* ---- Many ways, both phones: its game builder's rules go here. Start ---- */
@@ -190,6 +195,21 @@
   }
 
   /* ---- Steady scale, phone upright: its game builder's rules go here. Start ---- */
+  /* The card's room at the top of the stage (its padding, so 100cqh is the rest), the panel under it, as large as the rest allows: as stacked
+     pictures are sized (below), the larger of the stage's full height beside the character (A) and its full
+     width above the character's corner (B). The 0 to 20 pad's keys a little shorter, as under a stacked picture. */
+  .screen.session:has(.steady-scale) { --kh21: clamp(48px, 7.3vh, 62px); }
+  .session .ss-stage { padding: calc(var(--card-h) + 8px) 0 0; justify-content: flex-start; align-items: stretch; }
+  .session .picture.ss-panel {
+    --H: 100cqh;
+    --A: min(calc(100cqw - var(--clear) - var(--pw)), calc((var(--H) - var(--pw)) * var(--vw) / var(--vh)));
+    --B: min(calc(100cqw - var(--pw)), calc((var(--H) - var(--char-pb) - var(--pw)) * var(--vw) / var(--vh)));
+    --sw: max(var(--A), var(--B));
+    --P: calc(var(--sw) + var(--pw));
+    align-self: flex-start;
+    margin-left: clamp(0px, max((100cqw - var(--P)) / 2, var(--clear)), 100cqw - var(--P));
+  }
+  .session .ss-stage .celebrate { position: absolute; top: 0; left: 50%; translate: -50% 0; margin: 0; }
   /* ---- Steady scale, phone upright: end ---- */
 
   /* ---- Many ways, phone upright: its game builder's rules go here. Start ---- */
@@ -420,6 +440,26 @@
   }
 
   /* ---- Steady scale, phone sideways: its game builder's rules go here. Start ---- */
+  /* The pad (or the keys) beside the scale, in a column of its own under the speaker, so the scale has the
+     screen's height: the top band for the card, the character's room on the left, the panel between. The pad
+     in rows of six, 1, 6, 11 and 16 in one column, as upright. */
+  .session .steady-scale { flex-direction: row; align-items: stretch; }
+  .session .ss-stage { padding: var(--top-band) 0 0 var(--char-room); justify-content: center; }
+  .session .picture.ss-panel { --room-w: calc(100cqw - var(--pw)); --room-h: calc(100cqh - var(--pw)); }
+  .screen.session .main .ss-answer { flex: none; width: 300px; margin-left: 8px; align-self: flex-end; }
+  .session .ss-answer .pad { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--row-gap) 6px; grid-auto-rows: var(--key-h); align-content: start; }
+  .session .ss-answer .pad[data-size="6"] { --rows: 1; --key-h: 56px; }
+  .session .ss-answer .pad[data-size="11"] { --rows: 2; --key-h: 54px; }
+  .session .ss-answer .pad[data-size="21"] { --rows: 4; --key-h: 42px; }
+  .session .ss-answer .pad .pad-row { display: contents; }
+  .session .ss-answer .pad .num-btn { max-width: none; height: var(--key-h); font-size: 26px; }
+  .session .ss-answer .pad[data-size="11"] .num-btn[data-value="6"],
+  .session .ss-answer .pad[data-size="21"] .num-btn[data-value="6"],
+  .session .ss-answer .pad[data-size="21"] .num-btn[data-value="11"],
+  .session .ss-answer .pad[data-size="21"] .num-btn[data-value="16"] { grid-column-start: 2; }
+  .session .ss-verdict .verdict-key { font-size: 26px; padding: 0 8px 4px; }
+  /* The card in the top band, centred on the screen between the top bar's controls, as every game's. */
+  .session .ss-stage .celebrate { top: 0; left: calc(50vw - 12px - var(--pad-l)); }
   /* ---- Steady scale, phone sideways: end ---- */
 
   /* ---- Many ways, phone sideways: its game builder's rules go here. Start ---- */

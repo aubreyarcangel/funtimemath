@@ -81,7 +81,15 @@ describe('Steady scale view: the statement along the beam, the totals under the 
     expect([...el.querySelectorAll('.ss-statement .ss-at')].map((p) => p.textContent)).toEqual(['3+2', '=', '+1']);
   });
 
-  it('within 20 the two ten frames sit side by side, except where the screen stacks wide pictures (a phone upright)', () => {
+  it('within 20 the two ten frames sit side by side, except on a screen taller than wide (a phone or an iPad upright)', () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query.includes('portrait'), media: query }) as MediaQueryList) as typeof window.matchMedia;
+    try {
+      expect(panFrames(document, 'two-ten-frames')).toBe('over');
+      expect(panFrames(document, 'five-frame')).toBe('over');
+    } finally {
+      window.matchMedia = original;
+    }
     expect(panFrames(document, 'two-ten-frames')).toBe('beside');
     expect(panFrames(document, 'ten-frame')).toBe('over');
     const el = render(at(q('g1-balance-to-20', 'counters', fact([14], [10, 4], 1)), []));

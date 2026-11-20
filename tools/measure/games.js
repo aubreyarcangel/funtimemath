@@ -79,6 +79,17 @@ export const GAME_BOXES = {
     steady: ['panel', 'drawing', 'same', 'halfTop', 'halfBottom', 'laneTop', 'laneBottom', 'pad'],
     parts: ['how-many'],
   },
+  'steady-scale': {
+    boxes: {
+      panel: '.ss-stage > .picture.ss-panel',
+      drawing: '.ss-stage .ss-scale > svg',
+      written: '.ss-stage .ss-statement',
+      verdict: '.ss-answer .ss-verdict',
+    },
+    counter: '.ss-stage .ss-scale [data-counters] > circle',
+    steady: ['panel', 'drawing', 'written', 'pad'],
+    parts: ['second', 'third'],
+  },
   'many-ways': {
     boxes: {
       panel: '.mw-stage > .picture.parts',
@@ -154,6 +165,10 @@ export const SKILL_PLANS = {
   'g1-add-across-next-ten': { fact: { kind: 'add-across', a: 65, b: 8 } },
   'g1-shift-a-ten': { fact: { kind: 'shift-ten', n: 43 } },
   'g1-subtract-within-100': { fact: { kind: 'subtract-across', a: 25, b: 6 } },
+  // A false statement within 5 (2 + 1 = 4), the trap within 10 (3 + 2 = 5 + 1) and within 20 (8 + 3 = 11 + 1).
+  'k-balance-to-5': { stages: ['counters', 'numerals', 'missing'], fact: { kind: 'balance', left: [2, 2], right: [4], place: 1, instead: 1 } },
+  'k-balance-to-10': { stages: ['counters', 'numerals', 'missing'], fact: { kind: 'balance', left: [3, 2], right: [4, 1], place: 2, instead: 5 } },
+  'g1-balance-to-20': { stages: ['counters', 'numerals', 'missing'], fact: { kind: 'balance', left: [8, 3], right: [10, 1], place: 2, instead: 11 } },
   'k-forms-to-5': { stages: ['counters'], fact: { kind: 'forms', a: 3, b: 2, card: 'bond', cards: [[1, 4], [3, 2], [3, 1]] } },
   'k-forms-to-10': {
     stages: ['counters'],
@@ -194,6 +209,9 @@ export const SKILL_GAMES = {
   'g1-add-across-next-ten': 'make-ten-mover',
   'g1-shift-a-ten': 'make-ten-mover',
   'g1-subtract-within-100': 'make-ten-mover',
+  'k-balance-to-5': 'steady-scale',
+  'k-balance-to-10': 'steady-scale',
+  'g1-balance-to-20': 'steady-scale',
   'k-forms-to-5': 'many-ways',
   'k-forms-to-10': 'many-ways',
   'k-forms-teens': 'many-ways',
@@ -212,6 +230,7 @@ export const DEFAULT_SKILLS = [
   'g1-subtract-within-100',
   'k-compare-to-10',
   'g1-compare-to-20',
+  'g1-balance-to-20',
   'k-forms-teens',
 ];
 

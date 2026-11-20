@@ -1,8 +1,11 @@
+// Rule book (docs/teaching/rules.md), held in this file: R35: visualise (the blank stage), then check against the real picture; R117: after a first miss the picture comes back and stays.
 import { describe, expect, it } from 'vitest';
-import type { AnswerKind, PlanStep, QuestionSpec } from '../../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import type { AnswerKind, QuestionSpec } from '../../engine';
+import { layoutFrame } from '../../pictures';
+import { type RunnerEvent } from '../../session';
 import { utteranceText } from '../../voice';
 import { canPresent, padFor, present, type Presentation } from './present';
+import { begin, drive } from '../../test-support';
 
 const T0 = 5_000_000;
 
@@ -18,7 +21,6 @@ function spec(over: Partial<QuestionSpec>): QuestionSpec {
     equation: 'none',
     expected: [7, 3],
     needsHearing: false,
-    makeTen: null,
     ...over,
   };
 }
@@ -36,17 +38,10 @@ const teen = spec({
 });
 const teenMissing = spec({ ...teen, stage: 'missing', frame: null, showCounters: false, flashMs: null, equation: 'missing-part', expected: [4] });
 
-function stepOf(question: QuestionSpec, kind: AnswerKind): PlanStep {
-  const helped = kind === 'practice' || kind === 'warmup';
-  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
-}
 
 const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') =>
-  startSession({ game: 'flash-frame', steps: [stepOf(q, kind)] }, T0);
+  begin(q, { kind, now: T0 });
 
-function drive(s: RunnerState, events: RunnerEvent[]): RunnerState {
-  return events.reduce((acc, e) => step(acc, e).state, s);
-}
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 const said = (p: Presentation) => (p.prompt ? utteranceText(p.prompt) : null);
 const shownCells = (p: Presentation) =>
@@ -67,6 +62,20 @@ describe('Flash frame presentation', () => {
     expect(p.picture?.counters).toBe('hidden');
     expect(said(p)).toBe('How many?');
     expect(p.pad).toEqual({ min: 0, max: 10 });
+  });
+
+  it('hidden, the picture is its frame laid out empty: no counter is drawn to read', () => {
+    let s = runner(counters);
+    const before = present(s).picture;
+    s = drive(s, [{ type: 'show' }, { type: 'flashEnded', now: T0 }]);
+    const after = present(s).picture;
+    for (const p of [before, after]) expect(p).toEqual({ counters: 'hidden', layout: layoutFrame('ten-frame', 0) });
+  });
+
+  it('after the flash, a wrong first try on a helped question shows the counters again', () => {
+    const p = present(drive(runner(counters), [{ type: 'show' }, { type: 'flashEnded', now: T0 }, tap(6)]));
+    expect(p.picture).toMatchObject({ counters: 'shown', layout: { kind: 'ten-frame', count: 7, more: 0 } });
+    expect(said(p)).toBe("Let's look together. How many?");
   });
 
   it('after a right count, the counters come back for "how many more"', () => {

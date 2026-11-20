@@ -1,0 +1,3 @@
+# Interpretation 45: Bond builder's joins
+
+45. **Bond builder's joins** (`k-join-to-5`, `k-join-to-10`; rules R103 to R105; [engine.md](../engine.md) Interpretation 33). Both parts are in view at once, the first in the part's own place and the other in the frame, nothing covered and nothing to tap (no presentation steps); the labelled bond shows a question mark for the total. Pads, help, the wrong fix ("It's 5. 2 and 3 make 5."), the celebration ("2 and 3 make 5." or "3 and 3 make 6. Two groups of 3 is 6.") and delayed checks are as for a split. A double is never the first question of a stage the child has not answered (R68).

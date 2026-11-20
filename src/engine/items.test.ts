@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R26: counters show quantities, blank a frame, numerals no frame; R69: make-ten items split the second addend first.
 import { describe, expect, it } from 'vitest';
 import { factsForSkill, generateQuestion, type QuestionSpec } from './items';
 import { seededRng } from './rng';
@@ -13,20 +14,28 @@ function numbersIn(q: QuestionSpec): number[] {
   };
   walk(q.fact);
   walk(q.expected);
-  walk(q.makeTen);
   return out;
 }
 
 /**
  * The grade caps from docs/design.md §2, written out independently of the engine.
- * K: within 10; teens only as 10 + n up to 19.
- * Grade 1: within 20; plus next-ten and single-digit-across-the-next-ten within 100.
+ * K: within 10; teens only as 10 + n up to 19; quantities from 21 to 99 seen as
+ * tens and ones (1 to 9 ones, never a multiple of ten; the ADR 0001 amendment).
+ * Grade 1: within 20; plus next-ten and single-digit-across-the-next-ten within 100; plus a single
+ * digit taken across a ten from 21 to 99 (the ADR 0001 amendment of 2026-11-12 for subtracting within
+ * 100); plus shifting a ten within 50 (21 to 49, never a multiple of ten; the ADR 0001 amendment of
+ * 2026-11-12 for shifting a ten, its own).
  */
 function violatesCap(q: QuestionSpec, grade: Grade): string | null {
   const nums = numbersIn(q);
   if (nums.some((n) => !Number.isInteger(n) || n < 0)) return 'non-whole or negative number';
   const max = Math.max(...nums);
   const f = q.fact;
+  // A kindergarten skill, in either grade (grade 1 places them).
+  if (f.kind === 'quantity') {
+    if (f.n < 21 || f.n > 99 || f.n % 10 === 0) return 'quantity outside 21-99 or a multiple of ten';
+    return max <= f.n ? null : 'quantity item over its own number';
+  }
   if (grade === 'K') {
     if (f.kind === 'teen') {
       if (f.ones < 1 || f.ones > 9) return 'teen outside 11-19';
@@ -43,6 +52,18 @@ function violatesCap(q: QuestionSpec, grade: Grade): string | null {
     if (f.b > 9) return 'second addend not a single digit';
     if ((f.a % 10) + f.b <= 10) return 'does not cross the next ten';
     if (f.a + f.b > 100) return 'sum past 100';
+    return max <= 100 ? null : 'over 100';
+  }
+  if (f.kind === 'shift-ten') {
+    if (f.n < 21 || f.n > 49 || f.n % 10 === 0) return 'shift a ten outside 21-49 or a multiple of ten';
+    return max <= f.n ? null : 'shift a ten item over its own number';
+  }
+  // Subtracting a single digit across a ten within 100 (the ADR 0001 amendment of 2026-11-12):
+  // 21 to 99, not a multiple of ten, take 2 to 9, more than its ones.
+  if (f.kind === 'subtract-across') {
+    if (f.a < 21 || f.a > 99 || f.a % 10 === 0) return 'start outside 21-99 or a multiple of ten';
+    if (f.b < 2 || f.b > 9) return 'take not 2 to 9';
+    if (f.b <= f.a % 10) return 'does not cross a ten';
     return max <= 100 ? null : 'over 100';
   }
   return max <= 20 ? null : `grade 1 item over 20 (${max})`;
@@ -77,10 +98,10 @@ describe('grade caps', () => {
     }
   });
 
-  it('kindergarten skills never show a number over 10 except a teen as 10 and n', () => {
+  it('kindergarten skills never show a number over 10 except a teen as 10 and n, or a quantity seen as tens and ones', () => {
     for (const def of skillsForGrade('K')) {
       for (const fact of factsForSkill(def.id)) {
-        if (fact.kind === 'teen') continue;
+        if (fact.kind === 'teen' || fact.kind === 'quantity') continue;
         const q = generateQuestion(def.id, 'counters', () => 0, 3000, fact);
         expect(Math.max(...numbersIn(q))).toBeLessThanOrEqual(10);
       }
@@ -89,16 +110,16 @@ describe('grade caps', () => {
 });
 
 describe('item generators', () => {
-  it('make-ten items split the second addend first', () => {
+  it('make-ten items split the second addend first: the first part asked is how many of the second fill the first\'s ten, and some of the second is left', () => {
+    // The split itself (toTen and rest) is the picture's: src/pictures/make-ten.test.ts lays out every fact.
     for (const skill of ['g1-add-across-10', 'g1-add-across-next-ten'] as const) {
       for (const fact of factsForSkill(skill)) {
         const q = generateQuestion(skill, 'counters', () => 0, 3000, fact);
         if (fact.kind !== 'add' && fact.kind !== 'add-across') throw new Error('wrong fact kind');
-        expect(q.makeTen?.split).toBe('second');
+        expect(fact).not.toHaveProperty('split');
         const toTen = 10 - (fact.a % 10);
-        expect(q.makeTen?.toTen).toBe(toTen);
-        expect(q.makeTen?.rest).toBe(fact.b - toTen);
-        expect(q.makeTen!.rest).toBeGreaterThan(0);
+        expect(q.expected[0]).toBe(toTen);
+        expect(fact.b - toTen).toBeGreaterThan(0);
       }
     }
   });
@@ -160,7 +181,10 @@ describe('item generators', () => {
             // How many fill the ten, worked out here rather than taken from the question.
             const toTen = 10 - (fact.a % 10);
             expect(q.expected).toEqual([toTen, fact.a + fact.b]);
-            expect(q.expected[0]! + q.makeTen!.rest).toBe(fact.b);
+            // The part that fills the ten is part of the second number, with some of it left. That it and the
+            // rest make the second number (toTen + rest = b) is the picture's, for every fact: checkLayout in
+            // src/pictures/make-ten.test.ts; Make-ten mover refuses a key whose first part is not that toTen.
+            expect(q.expected[0]!).toBeLessThan(fact.b);
           } else if (stage === 'missing') {
             expect(q.expected).toEqual([fact.b]);
           } else {
@@ -174,7 +198,7 @@ describe('item generators', () => {
   it('no skill whose facts add across a ten has a speed stage, so the two-part answer with the picture is only ever at counters', () => {
     // expectedFor asks two parts whenever the picture is shown (counters or fast); these skills never reach fast.
     const adding = SKILLS.filter((s) => factsForSkill(s.id).some((f) => f.kind === 'add' || f.kind === 'add-across'));
-    expect(adding.map((s) => s.id)).toEqual(['g1-add-across-10', 'g1-add-across-next-ten']);
+    expect(adding.map((s) => s.id)).toEqual(['g1-add-across-10', 'g1-add-across-next-ten', 'g1-add-across-10-other-way', 'g1-add-across-10-five-and-five']);
     for (const s of adding) {
       expect(s.speed, s.id).toBe(false);
       expect(s.stages, s.id).not.toContain('fast');

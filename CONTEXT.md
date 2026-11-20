@@ -12,11 +12,11 @@ One child's identity on the shared iPad: a nickname, an avatar, a grade, and tha
 _Avoid_: Account, user, player level
 
 **Grade cap**:
-The hard limit on number range for a profile's grade, set by an adult. Kindergarten is within 10, plus teens as "10 and n". Grade 1 is within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
+The hard limit on number range for a profile's grade, set by an adult. Kindergarten is within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 (never a multiple of ten) on ten frames as tens and ones. Grade 1 is within 20, plus make-the-next-ten, adding a single digit across the next ten within 100, and subtracting a single digit across a ten within 100 by taking to the ten first (21 to 99, never a multiple of ten, take 2 to 9 more than its ones).
 _Avoid_: Level limit, difficulty setting
 
 **Adult view**:
-The grown-up screen behind a hold-to-open gate (about 3 seconds). It shows each skill as solid, shaky or untouched, and holds the transfer probes and the grade setting.
+The grown-up screens behind a hold-to-open gate: holding the child's name tag on the hub for 3 seconds opens the grown-up menu (Progress, Grade, Try a game). The progress screen shows each skill as solid, shaky or untouched; the grade setting changes the child's grade after a 2-second held confirm. The transfer probes are not built yet.
 _Avoid_: Parent mode, dashboard
 
 ### Skills and mastery
@@ -34,7 +34,7 @@ How much support a skill is shown with. In order: counters shown, blank frame (v
 _Avoid_: Level, rung, tier
 
 **Speed stage**:
-An extra "fast" stage that applies only within 5 for kindergarten and within 10 for grade 1. Teens (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
+An extra "fast" stage that applies only within 5 for kindergarten and within 10 for grade 1. Teens and quantities past 20 (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
 _Avoid_: Timed mode, race
 
 **First try**:
@@ -51,6 +51,10 @@ _Avoid_: Review, quiz, test
 **Mastered**:
 A skill that has passed all three delayed checks. Only then does the mastery creature arrive.
 
+**Grade complete**:
+Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote; the grown-up progress screen shows it as a banner. The engine never promotes: a grown-up moves the child up from the grown-up menu.
+_Avoid_: Level up, finished, graduated
+
 **Slip**:
 A failed delayed check. The skill returns to practice, framed to the child as "let's practise this one". Nothing earned is visibly removed; only the adult view shows the true state.
 _Avoid_: Demotion, drop, lose a level
@@ -58,18 +62,33 @@ _Avoid_: Demotion, drop, lose a level
 ### Playing
 
 **Session**:
-One sitting of about 12 to 15 questions with a play break at the midpoint. It has no time limit and no daily cap.
+One sitting of about 12 to 15 questions with a play break at the midpoint, then the flight and the rest card. It has no time limit and no daily cap.
 _Avoid_: Round, level
 
 **Try-out**:
-A grown-up's session of any skill at any stage, opened by holding the child's name tag on the hub. It plays like a session but saves nothing: neither the skill model nor the collection changes.
+A grown-up's session of any skill at any stage, opened from the grown-up menu (Try a game). It plays like a session but saves nothing: neither the skill model nor the collection changes.
 _Avoid_: Demo mode, test mode
 
 **Play break**:
-The unscored break at the midpoint of a session.
+The unscored break at the midpoint of a session: the run-up, then a "Keep playing" button. Where the flight cannot be drawn, or motion is reduced, it is creatures to tap instead.
+
+**Flight**:
+The Sky Tiger's 3D flight after a session's last question, before the rest card, through one of five skies: the run-up, the leap off the end of the rainbow, flying by dragging a finger, and a glide down to the egg's nest on the moon, as the session's constellation snaps together ahead of it. Its length is fixed; nothing in it can be failed or lost, no number is shown, and it cannot be replayed.
+_Avoid_: Level, round, bonus game, mini-game
+
+**Run-up**:
+The first part of the flight: the Sky Tiger gallops up a glowing rainbow. At the play break it is all there is, and the tiger stops before the rainbow's end.
+
+**Sky Tiger**:
+The flight's hero, the same for both profiles and outside the theme: a tiger with gold wings, a gold horn and gold sunglasses, drawn in code after a print the owner owns.
+_Avoid_: Creature, character (those are the theme's)
+
+**Sky**:
+What is around the Sky Tiger in one flight, one of five in this order: cloud canyon, aurora, comet shower, ringed planet, star whale. A session's sky comes from how many sessions the profile had finished before it, round and round, never from the score, first tries or speed; the run-up at its play break shows the same sky. A try-out starts at the first. The run-up, the course, the length and the landing on the moon are the same in every sky.
+_Avoid_: Level, world (the theme's), unlock, prize
 
 **Rest card**:
-The screen at the end of a session where the egg hatches. It has a keep-going button.
+The screen at the end of a session, after the flight, where the egg hatches. It has a keep-going button.
 
 **Off-screen prompt**:
 The one request at the end of each session to do the maths away from the screen: show it on fingers, build it with real cubes, or say it to a grown-up. The app does not check it.
@@ -112,7 +131,11 @@ _Avoid_: Names of our own for his ways
 The two counter colours every game shares. A full ten is drawn in the tens colour only beside more ones; every other counter, a single full frame included, is in the ones colour.
 
 **Small tens**:
-Full tens within 100, each drawn as a small filled ten frame in the tens colour, in a row with a gap after the fifth. 65 is six small tens and 5 on the working frame.
+Full tens within 100, each drawn as a small filled ten frame in the tens colour, in a row with a gap after the fifth. 65 is six small tens and 5 on the working frame. On a phone held upright they stand in two rows of five instead, the first five on top (the rows stand for the gap after the fifth).
+
+**Arrangement**:
+Where a picture's pieces stand, everything else the same: **wide**, side by side (the iPad, either way up, and a phone held sideways); **stacked**, one above the other (a phone held upright); and, within 100 on an upright phone under 700 px tall, **rows** (the small tens in two rows of five, the working frame and the second place still side by side). The counters, colours, covers and moves are the same in every arrangement. A picture of one frame is never rearranged.
+_Avoid_: Layout (that is the screen's), orientation (the arrangement follows the screen, not only how it is held)
 
 **Working frame**:
 The one normal-size ten frame beside the small tens, holding a number's ones with its empty boxes in view. Every move within 100 happens on it, as on the ten frame within 20.
@@ -125,6 +148,23 @@ _Avoid_: Mask, curtain
 The pad for a two-digit total: a row of tens keys (10 to 90) and a row of ones keys (0 to 9), with a readout of the child's picks. The tap that completes the pair answers. It takes the 0 to 20 pad's place exactly.
 _Avoid_: Keypad, digit keys
 
+**Compare**:
+Two numbers, each as one strip of boxes in one unbroken board, five marked inside it, one strip over the other, box over box, each on its own tinted lane (Match maker). In his order: are they the same; if not, which has more (or fewer); then how many more (or fewer). Said with "more" and "fewer", never "less"; never tied to adding or taking away.
+_Avoid_: Less, bigger/smaller (for counts), difference (to the child)
+
+**Strip**:
+One number in Match maker drawn as one row of boxes (5, 10 or 20) in one unbroken board, so its partner's boxes line up straight beneath it. Five is marked inside the board by a little space and a light dashed divider; in a strip of 20, ten by more space and one dashed line down through both strips. The gap between the two strips is at least twice the widest gap inside one. Used only for comparing; every other game draws the two-by-five ten frame.
+_Avoid_: Number line, track
+
+**Same key**:
+The "=" key beside a comparing picture: the answer when the two numbers are the same.
+
+**Match them up**:
+The comparing help model: a line joins each counter to the one beneath it, and a ring goes round each **extra**.
+
+**Extra**:
+A counter of the larger number with none beneath (or above) it to match; ringed in the help model. "How many more" is how many extras.
+
 **Pad guard**:
 The rule that a quick repeat tap cannot answer the next part or the fix by accident: a press that began before an answer does not answer, nor does one that begins less than 400 ms after it on the same spot. A quick tap elsewhere answers. It is not a time limit on answers.
 _Avoid_: Cooldown, debounce
@@ -132,13 +172,21 @@ _Avoid_: Cooldown, debounce
 ### Rewards, voice and theme
 
 **Collection**:
-Everything a child has earned: eggs, hatchlings and mastery creatures. It only grows; nothing is removed. It holds more than 12 creatures.
+Everything a child has earned: eggs, hatchlings, mastery creatures and constellations. It only grows; nothing is removed. It holds more than 12 creatures.
 
 **Egg**:
 Earned for every finished session whatever the score; hatches on the rest card into a hatchling.
 
 **Hatchling**:
-A creature from a named family that hatches from an egg.
+A creature that hatches from an egg: one of a named family, or one of the four newcomers per world, each a kind of its own, that hatch after every family member.
+
+**Constellation**:
+A picture made of stars and lines, one for every finished session whatever the score: at the end of the flight the stars fly out ahead of the gliding Sky Tiger and snap into it (on the rest card instead where no flight was seen to its end). One of a roster of original shapes a child can name (a crown, a rocket, a kite...), in a fixed order, round again after the last. Kept in the collection for good and shown in My sky.
+_Avoid_: Badge, trophy, prize, achievement, unlock
+
+**My sky**:
+A child's own night sky, opened from the moon button on the hub: every constellation the profile has earned, the newest twinkling, with the Sky Tiger sitting in it. It shows no number: a constellation earned more than once has one small gold star under it, however many times it was earned. It cannot start or replay a flight.
+_Avoid_: Gallery, trophy room, collection screen
 
 **Mastery creature**:
 A rarer creature earned when a skill passes its delayed checks. It is the only reward tied to mastery.

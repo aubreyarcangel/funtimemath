@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuestion, factsForSkill, type AnswerKind, type PlanStep, type QuestionSpec, type Stage, type SubtractMethod } from '../../engine';
-import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { buildQuestion, factsForSkill, type AnswerKind, type QuestionSpec, type Stage, type SubtractMethod } from '../../engine';
+import { currentPresentStep, type RunnerEvent } from '../../session';
 import { utteranceText } from '../../voice';
 import type { Token, Work } from '../shared/view';
-import { GROUP_MOVE_MS, canPresent, padFor, partSteps, present, presentSteps, type Presentation } from './present';
+import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, canPresent, padFor, partSteps, present, presentSteps, type Presentation } from './present';
+import { begin, drive } from '../../test-support';
 
 const T0 = 9_000_000;
 const SKILL = 'g1-subtract-across-10';
@@ -16,12 +17,7 @@ const STAGES = ['counters', 'blank', 'numerals', 'missing'] as const;
 const sub = (total: number, take: number, method: SubtractMethod, stage: Stage = 'counters'): QuestionSpec =>
   buildQuestion({ skill: SKILL_OF[method], stage, fact: { kind: 'subtract', total, take, method }, flashMs: 3000 });
 
-function stepOf(question: QuestionSpec, kind: AnswerKind): PlanStep {
-  const helped = kind === 'practice' || kind === 'warmup';
-  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
-}
-const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => startSession({ game: 'make-ten-mover', steps: [stepOf(q, kind)] }, T0, presentSteps, partSteps);
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (q: QuestionSpec, kind: AnswerKind = 'practice') => begin(q, { kind, now: T0, presentSteps, partSteps });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 + 1 });
 /** A presentation step done: the child's tap on the picture, or a group that has landed. */
 const done: RunnerEvent = { type: 'presented', now: T0 + 2 };
@@ -53,15 +49,18 @@ describe('Subtracting across 10, the counters stage: predict, then check, in Bon
     }
   });
 
-  it('take to ten: the tap starts the 4 ones moving, then the 2 from the ten, each for 600 ms with nothing said; then "14 take away 6. How many are left?"', () => {
+  it('take to ten: the tap starts the 4 ones, highlighted then moving, then the 2 from the ten, the same, each held 500 ms and moved in 600 ms with nothing said; then "14 take away 6. How many are left?"', () => {
     const q = sub(14, 6, 'take-to-ten');
-    expect(presentSteps(q)).toEqual([{ kind: 'tap' }, { kind: 'wait', ms: GROUP_MOVE_MS }, { kind: 'wait', ms: GROUP_MOVE_MS }]);
-    const first = present(drive(runner(q), [done]));
+    expect(presentSteps(q)).toEqual([{ kind: 'tap' }, { kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true }, { kind: 'wait', ms: GROUP_MOVE_MS }, { kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true }, { kind: 'wait', ms: GROUP_MOVE_MS }]);
+    const at = (n: number) => present(drive(runner(q), Array<RunnerEvent>(n).fill(done)));
+    expect(shown(at(1))).toEqual({ kind: 'highlighted', group: 0, ms: 600 });
+    const first = at(2);
     expect(shown(first)).toEqual({ kind: 'moving', group: 0, ms: 600 });
     expect(first.picture).toMatchObject({ layout: { groups: [{ from: 'second', moves: { length: 4 } }, { from: 'first', moves: { length: 2 } }] } });
-    const second = present(drive(runner(q), [done, done]));
+    expect(shown(at(3))).toEqual({ kind: 'highlighted', group: 1, ms: 600 });
+    const second = at(4);
     expect(shown(second)).toEqual({ kind: 'moving', group: 1, ms: 600 });
-    for (const p of [first, second]) {
+    for (const p of [at(1), first, at(3), second]) {
       expect(p.prompt).toBeNull();
       expect(p.pad).toBeNull();
       expect(tapped(p)).toBe(false);
@@ -72,10 +71,11 @@ describe('Subtracting across 10, the counters stage: predict, then check, in Bon
     expect(a.pad).toEqual({ min: 0, max: 10 });
   });
 
-  it('take from ten: one move, the 6 leaving the ten; then the same question', () => {
+  it('take from ten: one move, the 6 leaving the ten, highlighted first; then the same question', () => {
     const q = sub(14, 6, 'take-from-ten');
-    expect(presentSteps(q)).toEqual([{ kind: 'tap' }, { kind: 'wait', ms: GROUP_MOVE_MS }]);
-    const moving = present(drive(runner(q), [done]));
+    expect(presentSteps(q)).toEqual([{ kind: 'tap' }, { kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true }, { kind: 'wait', ms: GROUP_MOVE_MS }]);
+    expect(shown(present(drive(runner(q), [done])))).toEqual({ kind: 'highlighted', group: 0, ms: 600 });
+    const moving = present(drive(runner(q), [done, done]));
     expect(shown(moving)).toEqual({ kind: 'moving', group: 0, ms: 600 });
     expect(moving.picture).toMatchObject({ layout: { groups: [{ from: 'first', moves: { length: 6 } }] } });
     expect(moving.prompt).toBeNull();
@@ -169,7 +169,9 @@ describe('Subtracting across 10, the counters stage: predict, then check, in Bon
     for (const f of factsForSkill(SKILL)) {
       if (f.kind !== 'subtract') throw new Error('wrong fact kind');
       const q = sub(f.total, f.take, f.method);
-      const waits = presentSteps(q).filter((s) => s.kind === 'wait').length;
+      const waits = presentSteps(q).filter((s) => s.kind === 'wait' && !s.still).length;
+      // Each move after its highlight, held still (R49, R131).
+      expect(presentSteps(q).filter((s) => s.kind === 'wait' && s.still).length, q.itemKey).toBe(waits);
       expect(waits, q.itemKey).toBe(f.method === 'take-to-ten' ? 2 : f.method === 'take-from-ten' ? 1 : 0);
       expect(presentSteps(q)[0], q.itemKey).toEqual({ kind: 'tap' });
     }

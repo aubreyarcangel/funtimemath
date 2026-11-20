@@ -119,10 +119,11 @@ describe('the two worlds', () => {
 // ---------- The game colours on a tile
 
 describe('the game colours', () => {
-  /** The highlight's gold: the ring round today's suggestion. */
+  /** The highlight's gold: the ring round today's suggestion, `--look-here` (also the tiles under a group about to move). */
   const gold = () => {
     const body = /\.tile\.highlighted\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    return /0 0 0 \d+px (#[0-9a-f]{6})/i.exec(body)?.[1]?.toLowerCase();
+    if (!/0 0 0 \d+px var\(--look-here\)/.test(body)) return undefined;
+    return /--look-here:\s*(#[0-9a-f]{6})/i.exec(css)?.[1]?.toLowerCase();
   };
 
   it('stay clear of the highlight’s gold and of the tens and ones colours', () => {
@@ -164,7 +165,7 @@ describe('the hub’s tiles', () => {
   it('each is a place in the child’s world, in the game’s colour, with the game’s name as its one name', () => {
     const { root } = hubOf('sparkle', sparkleWithMakeTen());
     const tiles = tilesOf(root);
-    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover']);
+    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker']);
     for (const t of tiles) {
       const g = gameModule(t.dataset.game as never)!;
       const name = nameOf(g.id);
@@ -217,15 +218,37 @@ describe('the hub’s tiles', () => {
     idsOwn(root, 'hub again');
   });
 
-  it('keeps ids unique when the same place appears more than once on a page', () => {
+  it('draws every place with no ids and no url(#…) references, so it can repeat on a page as it is', () => {
+    // The sticker places are flat: no gradients, filters or clip paths of their own. A later place
+    // that needs one must give it an id (and drop this test); the repeat check below then covers it.
+    for (const theme of THEMES) {
+      for (const g of GAME_MODULES) {
+        const markup = theme.world.places[g.id](g.colour.sky);
+        expect(markup, `${theme.id} ${g.id}`).not.toMatch(/\bid="/);
+        expect(markup, `${theme.id} ${g.id}`).not.toMatch(/url\(#/);
+      }
+    }
+  });
+
+  it('keeps ids unique when the hub’s drawings appear more than once on a page', () => {
     document.body.innerHTML = '';
     startDrawing(document);
     for (const theme of THEMES) {
       for (const g of GAME_MODULES) {
         for (let i = 0; i < 2; i++) document.body.append(fromMarkup(document, theme.world.places[g.id](g.colour.sky)));
       }
+      // The characters beside the places carry ids (their sticker drop's filter): two copies of each.
+      for (let i = 0; i < 2; i++) document.body.append(fromMarkup(document, theme.world.character('calm')));
     }
     expect(document.body.querySelectorAll('svg[data-place]')).toHaveLength(THEMES.length * GAME_MODULES.length * 2);
-    idsOwn(document.body, 'repeated places');
+    idsOwn(document.body, 'repeated drawings');
+  });
+
+  it('the id check goes red for a drawing that uses one id twice, however many copies are made', () => {
+    document.body.innerHTML = '';
+    startDrawing(document);
+    const twice = '<svg><defs><filter id="dinosaurs-x"></filter><filter id="dinosaurs-x"></filter></defs><g filter="url(#dinosaurs-x)"></g></svg>';
+    for (let i = 0; i < 2; i++) document.body.append(fromMarkup(document, twice));
+    expect(() => idsOwn(document.body, 'a drawing with one id twice')).toThrow();
   });
 });

@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
+// Rule book (docs/teaching/rules.md), held in this file: R25: every picture stage shows the bond (the pictorial step) with the picture.
 import { describe, expect, it } from 'vitest';
-import type { PlanStep, QuestionSpec } from '../../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import type { QuestionSpec } from '../../engine';
+import { type RunnerEvent, type RunnerState } from '../../session';
 import { present, presentSteps } from './present';
 import { renderBondBuilder } from './view';
+import { begin, drive } from '../../test-support';
 
 const T0 = 1_000;
 const base: QuestionSpec = {
@@ -17,14 +19,9 @@ const base: QuestionSpec = {
   equation: 'none',
   expected: [5],
   needsHearing: false,
-  makeTen: null,
 };
 
-function runner(question: QuestionSpec): RunnerState {
-  const s: PlanStep = { type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
-  return startSession({ game: 'bond-builder', steps: [s] }, T0, presentSteps);
-}
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (question: QuestionSpec): RunnerState => begin(question, { now: T0, presentSteps });
 const render = (s: RunnerState) => renderBondBuilder(document, present(s), { cheer: (d: Document) => d.createElement('span') });
 const presented: RunnerEvent = { type: 'presented', now: T0 };
 

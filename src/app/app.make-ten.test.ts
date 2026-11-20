@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryStorage, deserialize, type AnswerKind, type QuestionSpec } from '../engine';
-import { GROUP_MOVE_MS } from '../games/make-ten-mover';
-import { addQuestion, click, mountApp, padButton, planOf, qstep, sparkleWithMakeTen } from './test-support';
+import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS } from '../games/make-ten-mover';
+import { addQuestion, click, mountApp, padButton, questionStep, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';
@@ -15,7 +15,7 @@ function sparkle() {
 
 async function openMakeTen(questions: QuestionSpec[], kind: AnswerKind = 'practice', options: { reducedMotion?: boolean } = {}) {
   const storage = sparkle();
-  const app = mountApp({ storage, lineMs: 400, games: ['flash-frame', 'bond-builder', GAME], plan: () => ({ game: GAME, steps: questions.map((q) => qstep(q, kind)) }), ...options });
+  const app = mountApp({ storage, lineMs: 400, games: ['flash-frame', 'bond-builder', GAME], plan: () => ({ game: GAME, steps: questions.map((q) => questionStep(q, kind)) }), ...options });
   click(app.root.querySelector('.card.sparkle'));
   await vi.advanceTimersByTimeAsync(3000);
   const before = app.speech.log.length;
@@ -26,6 +26,8 @@ async function openMakeTen(questions: QuestionSpec[], kind: AnswerKind = 'practi
 
 const keys = (root: HTMLElement) => [...root.querySelectorAll('.num-btn')].map((b) => Number(b.getAttribute('data-value')));
 const moving = (root: HTMLElement) => root.querySelector('.make-ten .moving') !== null;
+/** The group highlighted before it moves (R49, R131): its counters on gold tiles, held still. */
+const held = (root: HTMLElement) => root.querySelector('.make-ten .held') !== null;
 
 async function until(cond: () => boolean, limit = 5000): Promise<number> {
   for (let t = 0; t < limit; t++) {
@@ -58,7 +60,15 @@ describe('Make-ten mover in the running app', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(said()).toContain('Here are 8 and 6. What goes with 8 to make 10?');
     click(padButton(root, 2));
-    expect(moving(root)).toBe(true);
+    // First the 2 are highlighted, held still with nothing said and nothing to tap (R49, R131).
+    expect(held(root)).toBe(true);
+    expect(root.querySelectorAll('.held [data-highlight]')).toHaveLength(2);
+    expect(moving(root)).toBe(false);
+    expect(keys(root)).toEqual([]);
+    const hold = await until(() => moving(root));
+    expect(hold).toBeGreaterThanOrEqual(HIGHLIGHT_HOLD_MS);
+    expect(hold).toBeLessThan(HIGHLIGHT_HOLD_MS + 100);
+    expect(held(root)).toBe(false);
     expect(keys(root)).toEqual([]);
     // The pad's place is kept while the group moves.
     expect(root.querySelector('.pad.off')?.getAttribute('data-size')).toBe('21');
@@ -114,12 +124,15 @@ describe('Make-ten mover in the running app', () => {
     for (const text of seen) expect(text).not.toMatch(/break[\s_-]*apart/i);
   });
 
-  it('with reduced motion nothing slides: the made ten appears and the total is asked at once', async () => {
+  it('with reduced motion nothing slides: the 2 are highlighted, still, for the hold, then the made ten appears and the total is asked at once', async () => {
     const { root } = await openMakeTen([addQuestion(8, 6)], 'practice', { reducedMotion: true });
     await until(() => padButton(root, 0) !== null);
     click(padButton(root, 2));
+    expect(held(root)).toBe(true);
     const waited = await until(() => keys(root).length === 21);
-    expect(waited).toBeLessThan(5);
+    // The hold is a still picture, kept with reduced motion (R49, R131); the move is not.
+    expect(waited).toBeGreaterThanOrEqual(HIGHLIGHT_HOLD_MS);
+    expect(waited).toBeLessThan(HIGHLIGHT_HOLD_MS + 100);
     expect(root.querySelectorAll('[data-cell="ten"]')).toHaveLength(10);
   });
 
@@ -199,7 +212,8 @@ describe('Make-ten mover in the running app', () => {
     // The equation's own tokens (the work's hidden place stands beside them).
     expect([...root.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('')).toBe('9+4=');
     click(padButton(root, 13));
-    await until(() => keys(root).length === 11);
+    // The celebration of the work stays for its line, then its hold (issue #33): about 6 s.
+    await until(() => keys(root).length === 11, 10_000);
     expect([...root.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('')).toBe('9+=13');
     click(padButton(root, 2));
     expect(root.querySelector('.picture.make-ten:not(.room)')).not.toBeNull();

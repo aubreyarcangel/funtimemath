@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// Rule book (docs/teaching/rules.md), held in this file: R45: one colour for every ten, another for every one, the same everywhere.
 import { describe, expect, it } from 'vitest';
 import { layoutFrame } from './layout';
 import { ONES_COLOUR, TENS_COLOUR, renderFrames } from './render';
@@ -24,6 +25,20 @@ describe('frame renderer', () => {
     expect(shown.querySelector('[data-counters]')!.getAttribute('visibility')).toBe('visible');
     // Hidden counters are not drawn one by one: no counter carries its own visibility.
     expect(hidden.querySelectorAll('[data-cell][visibility]')).toHaveLength(0);
+  });
+
+  it('a hidden picture emits no counters (no shine, no "more" outline): only its frames, the same for every count, at the shown size', () => {
+    for (const kind of ['five-frame', 'ten-frame', 'two-ten-frames'] as const) {
+      const empty = renderFrames(document, layoutFrame(kind, 0), { counters: 'hidden' });
+      for (const [count, more] of kind === 'five-frame' ? [[2, 0], [4, 1], [5, 0]] : kind === 'ten-frame' ? [[3, 0], [8, 2], [10, 0]] : [[12, 0], [17, 3], [20, 0]]) {
+        const hidden = renderFrames(document, layoutFrame(kind, count!, more!), { counters: 'hidden' });
+        expect(hidden.querySelector('[data-counters]')!.childNodes).toHaveLength(0);
+        expect(hidden.querySelectorAll('[data-cell], ellipse')).toHaveLength(0);
+        expect(hidden.outerHTML).toBe(empty.outerHTML);
+        // The box it keeps is the shown picture's.
+        expect(hidden.getAttribute('viewBox')).toBe(renderFrames(document, layoutFrame(kind, count!, more!), { counters: 'shown' }).getAttribute('viewBox'));
+      }
+    }
   });
 
   it('draws the "more" part as outlined counters, distinct from ones and tens', () => {

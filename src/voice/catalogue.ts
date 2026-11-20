@@ -3,7 +3,7 @@
  * builds spoken text. Words that come from a theme (names, flavour words) are
  * passed in as pieces made with `themed`.
  */
-import type { Fact } from '../engine';
+import { COMPARE_MOST_APART, type CompareAsk, type Fact } from '../engine';
 import type { Line, Piece, Utterance } from './line';
 
 const w = (key: string, text: string): Piece => ({ key: `w:${key}`, text });
@@ -15,6 +15,11 @@ export function themed(themeId: string, id: string, text: string): Piece {
   return { key: `theme:${themeId}:${id}`, text };
 }
 
+/** A constellation's name as a piece ("crown", "paw print"): its words come from the roster (src/rewards/constellations.ts). */
+export function constellationName(id: string, text: string): Piece {
+  return { key: `sky:${id}`, text };
+}
+
 /** A profile's nickname as a piece. Nicknames only. */
 export function nickname(profileId: string, text: string): Piece {
   return { key: `nick:${profileId}`, text };
@@ -22,7 +27,18 @@ export function nickname(profileId: string, text: string): Piece {
 
 export type OffScreenKind = 'fingers' | 'cubes' | 'grown-up';
 
-const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover' } as const;
+const ALL_OFF_SCREEN: readonly OffScreenKind[] = ['fingers', 'cubes', 'grown-up'];
+const NO_FINGERS: readonly OffScreenKind[] = ['cubes', 'grown-up'];
+
+/**
+ * The off-screen prompts a fact can take. A quantity past 20 has no fingers
+ * prompt: it does not fit on a child's ten fingers.
+ */
+export function offScreenKinds(fact: Fact): readonly OffScreenKind[] {
+  return fact.kind === 'quantity' ? NO_FINGERS : ALL_OFF_SCREEN;
+}
+
+const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover', 'match-maker': 'Match maker' } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
 /** "counter" for one, "counters" otherwise. */
@@ -33,8 +49,9 @@ const counterWord = (count: number): Piece => (count === 1 ? w('counter', 'count
  * part is 2. What's the other part?". Said only where the picture labels the
  * total and the parts (R55). "total", never "whole" (R7, owner decision).
  */
+const totalIs = (total: number): Line => line('.', w('the-total-is', 'The total is'), n(total));
 const bondAsk = (total: number, part: number): Line[] => [
-  line('.', w('the-total-is', 'The total is'), n(total)),
+  totalIs(total),
   line('.', w('one-part-is', 'One part is'), n(part)),
   line('?', w('whats-the-other-part', "What's the other part")),
 ];
@@ -54,6 +71,13 @@ const article = (value: number): Piece =>
   value === 8 || value === 11 || value === 18 || (value >= 80 && value <= 89) || (value >= 800 && value <= 899) ? w('an', 'an') : w('a', 'a');
 /** "A 10 and a 4", "A 10 and an 8" (R5). */
 const tenAndA = (ones: number): Piece[] => [w('a-ten-and', 'A 10 and'), article(ones), n(ones)];
+
+/** A quantity past 20 as tens and ones, in expanded form: 37 as 30 and 7. */
+const tensOnes = (value: number): [number, number] => [value - (value % 10), value % 10];
+const tensAndOnes = (value: number): Piece[] => {
+  const [tens, ones] = tensOnes(value);
+  return [n(tens), w('and', 'and'), n(ones)];
+};
 
 export const LINES = {
   whoIsPlaying: () => line('?', w('whos-playing', "Who's playing")),
@@ -93,6 +117,12 @@ export const LINES = {
   missingSee: (count: number, target: number): Utterance => (count === target ? LINES.numeralsSee(count, target) : [goesWith(count, target)]),
   /** 10 + ☐ = 14: "The total is 14. One part is 10. What's the other part?" (R8). */
   missingTeen: (ones: number): Utterance => bondAsk(10 + ones, 10),
+  /** Quantities to 100, blank stage: "Picture 30 and 7. What number is that?" (as the teens' "Picture a 10 and a 4"). */
+  blankQuantity: (value: number): Utterance => [line('.', w('picture', 'Picture'), ...tensAndOnes(value)), line('?', w('what-number', 'What number is that'))],
+  /** Quantities to 100, numerals stage (30 + 7): "30 and 7. What number is that?". */
+  numeralsQuantity: (value: number): Utterance => [line('.', ...tensAndOnes(value)), line('?', w('what-number', 'What number is that'))],
+  /** 30 + ☐ = 37: "The total is 37. One part is 30. What's the other part?" (R8). */
+  missingQuantity: (value: number): Utterance => bondAsk(value, tensOnes(value)[0]),
   /** "What goes with 8 to make 10?", "What goes with 87 to make 90?" (R2, R3). */
   goesWith: (count: number, target: number) => goesWith(count, target),
   /** "A 10 and a 4 is called 14." (R5) */
@@ -115,6 +145,15 @@ export const LINES = {
     line('.', w('break-apart-the', 'Break apart the'), n(whole), w('into', 'into'), n(fill), w('and', 'and'), n(rest)),
   goesWithIt: (fill: number, first: number) => line('.', n(fill), w('goes-with', 'goes with'), n(first)),
   thatMakes: (ten: number) => (ten === 10 ? line('.', w('that-makes-a-ten', 'That makes a 10')) : line('.', w('that-makes', 'That makes'), n(ten))),
+  /**
+   * Five and five (R73; issue #18): the ten is the two top rows (R16: "top row", "bottom row"). "The top
+   * rows make 10.", "How many are in the bottom rows?", "Look at the bottom rows.", and a number broken at
+   * 5: "9 is 5 and 4." (where this comes from: docs/teaching/make-ten-mover.md, "Adding across 10 with five and five").
+   */
+  topRowsMakeTen: () => line('.', w('the-top-rows-make', 'The top rows make'), n(10)),
+  howManyBottomRows: () => line('?', w('how-many-are-in-the-bottom-rows', 'How many are in the bottom rows')),
+  lookAtBottomRows: () => line('.', w('look-at-the-bottom-rows', 'Look at the bottom rows')),
+  isAnd: (whole: number, a: number, b: number) => line('.', n(whole), w('is', 'is'), n(a), w('and', 'and'), n(b)),
 
   /** Bond builder, counters stage: the whole, before it is split. */
   hereAre: (total: number) => (total === 1 ? line('.', w('here-is', 'Here is'), n(total)) : line('.', w('here-are', 'Here are'), n(total))),
@@ -134,14 +173,62 @@ export const LINES = {
     line('.', n(total), w('take-away', 'take away'), n(take)),
     line('?', w('how-many-are-left', 'How many are left')),
   ],
-  /** Subtracting across 10, the take methods' celebration, as the card shows it (14 − 6 = 8): "14 take away 6 is 8." */
-  takeAwayIs: (total: number, take: number, left: number) => line('.', n(total), w('take-away', 'take away'), n(take), w('is', 'is'), n(left)),
+  /**
+   * Subtracting across 10, the take methods' celebration, as the card shows it (14 − 6 = 8): "14 take away 6 is 8."
+   * Within 100 the two steps are said first, in order (R10): "25 take away 5 is 20. Then 20 take away 1 is 19."
+   */
+  takeAwayIs: (total: number, take: number, left: number, then = false) =>
+    then
+      ? line('.', w('then', 'Then'), n(total), w('take-away', 'take away'), n(take), w('is', 'is'), n(left))
+      : line('.', n(total), w('take-away', 'take away'), n(take), w('is', 'is'), n(left)),
   /** Make-ten mover, counters stage: both numbers, as the question starts. */
   hereAreTwo: (a: number, b: number) => line('.', w('here-are', 'Here are'), n(a), w('and', 'and'), n(b)),
   /** Blank stage: both numbers are only spoken. */
   pictureTwo: (a: number, b: number) => line('.', w('picture', 'Picture'), n(a), w('and', 'and'), n(b)),
   /** Make-ten mover's next ten, blank stage: "Picture 65." */
   pictureNumber: (value: number) => line('.', w('picture', 'Picture'), n(value)),
+
+  /**
+   * Comparing (Match maker): his order, are they the same, then which has more
+   * or fewer, then how many more or fewer (R90), in fresh words. "more" and "fewer", never "less" (R15), and
+   * nothing that ties "more" to adding or "fewer" to taking away (R142). Rows are
+   * "the top" and "the bottom", never left or right (R16).
+   */
+  compareAsk: (ask: CompareAsk): Utterance => [
+    line('?', w('are-they-the-same', 'Are they the same')),
+    line('?', w(`or-does-one-have-${ask}`, `Or does one have ${ask}`)),
+  ],
+  howManyOn: (ask: CompareAsk, row: 'top' | 'bottom') => line('?', w(`how-many-${ask}-on-the-${row}`, `How many ${ask} on the ${row}`)),
+  /** Said with the help model: lines join the counters one to one, rings go round the extras (R51). */
+  matchThemUp: () => line('.', w('match-them-up', 'Match them up')),
+  rowHas: (ask: CompareAsk, row: 'top' | 'bottom') => line('.', w(`the-${row}-has-${ask}`, `The ${row} has ${ask}`)),
+  theyAreTheSame: () => line('.', w('theyre-the-same', "They're the same")),
+  /** "6 and 6 are the same." */
+  bothTheSame: (value: number) => line('.', n(value), w('and', 'and'), n(value), w('are-the-same', 'are the same')),
+  /** "7 is 3 more than 4." */
+  moreThan: (big: number, extra: number, small: number) => line('.', n(big), w('is', 'is'), n(extra), w('more-than', 'more than'), n(small)),
+  /** "4 is 3 fewer than 7." (R15: "fewer", said on purpose.) */
+  fewerThan: (small: number, extra: number, big: number) => line('.', n(small), w('is', 'is'), n(extra), w('fewer-than', 'fewer than'), n(big)),
+
+  /**
+   * Shifting a ten (rules R8, R19, R20, R85): the second part of a bond asked as a missing part, "One part
+   * is 30. What's the other part?", after "Here are 43.", "Picture 43." or "Shift a ten.".
+   */
+  otherPartAsk: (part: number): Line[] => [line('.', w('one-part-is', 'One part is'), n(part)), line('?', w('whats-the-other-part', "What's the other part"))],
+  /**
+   * Both parts of a bond asked (issue #49; rules R6, R19, R85): "What are the two parts?" after "Here are
+   * 43.", "Picture 43." or "The total is 43.", and "Shift a ten. What are the two parts now?". The child
+   * gives one part, then is asked the other as a missing part: "One part is 30. What's the other part?" (R8).
+   */
+  whatAreTheTwoParts: () => line('?', w('what-are-the-two-parts', 'What are the two parts')),
+  whatAreTheTwoPartsNow: () => line('?', w('what-are-the-two-parts-now', 'What are the two parts now')),
+  /** "The total is 43.", the first line of a bond asked (`bondAsk`), said alone before "What are the two parts?". */
+  theTotalIs: (total: number) => totalIs(total),
+  shiftATen: () => line('.', w('shift-a-ten', 'Shift a ten')),
+  /** The help after a wrong second step: the move itself (R49). */
+  crossOutATen: () => line('.', w('cross-out-a-ten-and-move-it-over', 'Cross out a ten and move it over')),
+  /** "40 and 3 is the same as 30 and 13." (R20). */
+  sameAs: (a: number, b: number, c: number, d: number) => line('.', n(a), w('and', 'and'), n(b), w('is-the-same-as', 'is the same as'), n(c), w('and', 'and'), n(d)),
 
   letsLookTogether: () => line('.', w('lets-look-together', "Let's look together")),
   lookAtEmptyBoxes: () => line('.', w('look-at-empty-boxes', 'Look at the empty boxes')),
@@ -152,6 +239,17 @@ export const LINES = {
 
   playTime: (creatures: Piece): Utterance => [line('!', w('play-time', 'Play time')), line('!', w('tap-the', 'Tap the'), creatures)],
   backToGame: () => line('!', w('back-to-game', 'Back to the game')),
+  /** The play break's run-up has stopped short of the end of the rainbow (docs/app/64-the-rainbow-flight.md). */
+  takeOff: () => line('!', w('finish-to-take-off', 'Finish the questions to take off')),
+  /** The flying begins: how to steer. */
+  dragToFly: () => line('!', w('drag-to-fly', 'Drag your finger to fly')),
+  /** The session's constellation has snapped together, at the end of the flight or on the rest card (docs/app/65-a-constellation-from-each-flight.md). */
+  starsMade: (name: Piece) => line('!', w('your-stars-made-a', 'Your stars made a'), name),
+  /** My sky opens; an empty one says what fills it. */
+  mySky: (empty: boolean): Utterance => [
+    line('!', w('your-night-sky', 'Your night sky')),
+    ...(empty ? [line('!', w('finish-a-game-stars-shine-here', 'Finish a game, and your stars will shine here'))] : []),
+  ],
 
   eggHatching: (): Utterance => [line('!', w('you-finished', 'You finished')), line('!', w('egg-hatching', 'Your egg is hatching'))],
   meet: (name: Piece) => line('!', w('meet', 'Meet'), name),
@@ -165,6 +263,12 @@ export const LINES = {
       if (kind === 'cubes') return [line('!', w('build-a-ten-and', 'Build a 10 and'), article(fact.ones), n(fact.ones), w('with-real-cubes', 'with real cubes')), line('?', w('what-number', 'What number is that'))];
       if (kind === 'fingers') return [line('!', w('show-a-grown-up', 'Show a grown-up'), n(total), w('with-fingers', 'with fingers')), line('!', ...tenAndA(fact.ones))];
       return [line('!', w('tell-a-grown-up-what-a-ten-and', 'Tell a grown-up what a 10 and'), article(fact.ones), n(fact.ones), w('is-called', 'is called'))];
+    }
+    if (fact.kind === 'quantity') {
+      // As the teens' prompts are, with the number in expanded form (30 and 7).
+      if (kind === 'cubes') return [line('!', w('build', 'Build'), ...tensAndOnes(fact.n), w('with-real-cubes', 'with real cubes')), line('?', w('what-number', 'What number is that'))];
+      if (kind === 'fingers') throw new Error(`no fingers prompt for ${fact.n}: see offScreenKinds`);
+      return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), ...LINES.numeralsQuantity(fact.n)];
     }
     if (fact.kind === 'join') {
       const ask = joinAsk(fact.a, fact.b);
@@ -206,6 +310,11 @@ export function allSampleUtterances(): Utterance[] {
     [LINES.flavour(name)],
     LINES.playTime(name),
     [LINES.backToGame()],
+    [LINES.takeOff()],
+    [LINES.dragToFly()],
+    [LINES.starsMade(constellationName('paw-print', 'paw print'))],
+    LINES.mySky(false),
+    LINES.mySky(true),
     LINES.eggHatching(),
     [LINES.meet(name)],
     [LINES.specialFriend(name)],
@@ -246,6 +355,18 @@ export function allSampleUtterances(): Utterance[] {
       out.push([LINES.letsLookTogether(), ...moves, LINES.whatIsTenCalled(rest)], [LINES.letsLookTogether(), ...moves, LINES.whatsPlus(a, b)]);
     }
   }
+  // Five and five (R73): both numbers 6 to 9.
+  for (let a = 6; a <= 9; a++) {
+    out.push([LINES.isAnd(a, 5, a - 5)]);
+    for (let b = 6; b <= 9; b++) {
+      const left = a - 5 + (b - 5);
+      out.push([LINES.hereAreTwo(a, b), LINES.topRowsMakeTen(), LINES.howManyBottomRows()], [LINES.lookAtBottomRows(), LINES.howManyBottomRows()]);
+      out.push([LINES.itIs(left), LINES.makes(a - 5, b - 5, left)], [LINES.whatIsTenCalled(left)], [LINES.itIs(a + b), LINES.tenIsCalled(left)], LINES.bondAsk(a + b, a), [LINES.itIs(b), LINES.makes(a, b, a + b)]);
+      out.push([LINES.plusIs(5, 5, 10), LINES.plusIs(a - 5, b - 5, left), LINES.plusIs(10, left, a + b, true), LINES.plusIs(a, b, a + b)]);
+      const breaks = [LINES.isAnd(a, 5, a - 5), LINES.isAnd(b, 5, b - 5), LINES.makes(5, 5, 10), LINES.makes(a - 5, b - 5, left)];
+      out.push([LINES.letsLookTogether(), ...breaks, LINES.whatIsTenCalled(left)], [LINES.letsLookTogether(), ...breaks, LINES.whatsPlus(a, b)]);
+    }
+  }
   // Within 100: the next ten (65 → 70) and adding across it (87 + 7).
   for (let value = 21; value <= 99; value++) {
     if (value % 10 === 0) continue;
@@ -261,6 +382,25 @@ export function allSampleUtterances(): Utterance[] {
       out.push([LINES.letsLookTogether(), ...moves, LINES.whatsPlus(ten, b - more)], [LINES.letsLookTogether(), ...moves, LINES.whatsPlus(value, b)]);
     }
   }
+  // Shifting a ten within 50: 21 to 49, never a multiple of ten (43 is 40 and 3, then 30 and 13).
+  for (let value = 21; value <= 49; value++) {
+    if (value % 10 === 0) continue;
+    const tens = value - (value % 10);
+    const ones = value % 10;
+    const first = LINES.otherPartAsk(tens);
+    const second = [LINES.shiftATen(), ...LINES.otherPartAsk(tens - 10)];
+    out.push([LINES.hereAre(value), ...first], [LINES.pictureNumber(value), ...first], LINES.bondAsk(value, tens), second);
+    out.push([LINES.letsLookTogether(), LINES.hereAre(value), ...first], [LINES.letsLookTogether(), LINES.pictureNumber(value), ...first], [LINES.letsLookTogether(), ...LINES.bondAsk(value, tens)]);
+    out.push([LINES.letsLookTogether(), LINES.crossOutATen(), ...LINES.otherPartAsk(tens - 10)]);
+    out.push([LINES.itIs(ones), LINES.isAnd(value, tens, ones)], [LINES.itIs(ones + 10), LINES.isAnd(value, tens - 10, ones + 10)], [LINES.sameAs(tens, ones, tens - 10, ones + 10)]);
+    // Both parts of each bond (issue #49): asked, helped, and a tens part's answer shown.
+    const both = [LINES.whatAreTheTwoParts()];
+    const now = [LINES.shiftATen(), LINES.whatAreTheTwoPartsNow()];
+    out.push([LINES.hereAre(value), ...both], [LINES.pictureNumber(value), ...both], [LINES.theTotalIs(value), ...both], now, LINES.otherPartAsk(tens), LINES.otherPartAsk(tens - 10));
+    out.push([LINES.letsLookTogether(), LINES.hereAre(value), ...both], [LINES.letsLookTogether(), LINES.pictureNumber(value), ...both], [LINES.letsLookTogether(), LINES.theTotalIs(value), ...both]);
+    out.push([LINES.letsLookTogether(), ...LINES.otherPartAsk(tens)], [LINES.letsLookTogether(), LINES.crossOutATen(), LINES.whatAreTheTwoPartsNow()]);
+    out.push([LINES.itIs(tens)], [LINES.itIs(tens - 10)]);
+  }
   // Subtracting across 10: totals 11 to 18, take 2 to 9, the difference under 10.
   for (let total = 11; total <= 18; total++) {
     out.push([LINES.hereAre(total)], [LINES.pictureNumber(total)]);
@@ -269,6 +409,44 @@ export function allSampleUtterances(): Utterance[] {
       out.push(LINES.takeAwayHowMany(total, take), LINES.bondAsk(total, take), LINES.bondAsk(total, left));
       out.push([LINES.letsLookTogether(), ...LINES.takeAwayHowMany(total, take)], [LINES.pictureNumber(total), ...LINES.takeAwayHowMany(total, take)]);
       out.push([LINES.itIs(left)], [LINES.itIs(take)], [LINES.makes(take, left, total)], [LINES.takeAwayIs(total, take, left)]);
+    }
+  }
+  // Subtracting within 100: 21 to 98, take 2 to 9 more than the ones (25 − 6).
+  for (let a = 21; a <= 98; a++) {
+    if (a % 10 === 0) continue;
+    const ones = a % 10;
+    const ten = a - ones;
+    out.push([LINES.hereAre(a)], [LINES.pictureNumber(a)]);
+    for (let b = ones + 1; b <= 9; b++) {
+      const left = a - b;
+      out.push(LINES.takeAwayHowMany(a, b), LINES.bondAsk(a, left), [LINES.letsLookTogether(), ...LINES.takeAwayHowMany(a, b)], [LINES.pictureNumber(a), ...LINES.takeAwayHowMany(a, b)]);
+      out.push([LINES.letsLookTogether(), ...LINES.bondAsk(a, left)], [LINES.itIs(left), LINES.makes(b, left, a)], [LINES.itIs(b), LINES.makes(b, left, a)]);
+      out.push([LINES.takeAwayIs(a, ones, ten), LINES.takeAwayIs(ten, b - ones, left, true), LINES.takeAwayIs(a, b, left)]);
+    }
+  }
+  // Quantities to 100: 21 to 99, never a multiple of ten.
+  for (let value = 21; value <= 99; value++) {
+    if (value % 10 === 0) continue;
+    const [tens, ones] = tensOnes(value);
+    out.push(LINES.blankQuantity(value), LINES.numeralsQuantity(value), LINES.missingQuantity(value), [LINES.letsLookTogether(), ...LINES.missingQuantity(value)]);
+    out.push([LINES.makes(tens, ones, value)], [LINES.itIs(value), LINES.makes(tens, ones, value)], [LINES.itIs(ones), LINES.makes(tens, ones, value)]);
+    for (const kind of offScreenKinds({ kind: 'quantity', n: value })) out.push(LINES.offScreen(kind, { kind: 'quantity', n: value }));
+  }
+  // Comparing: every pair to 20 the games ask (at most COMPARE_MOST_APART apart), asked with "more"
+  // and with "fewer", and the same pairs.
+  out.push([LINES.gameName('match-maker')], [LINES.theyAreTheSame()]);
+  for (const ask of ['more', 'fewer'] as const) {
+    out.push(LINES.compareAsk(ask), [LINES.letsLookTogether(), LINES.matchThemUp(), ...LINES.compareAsk(ask)]);
+    for (const row of ['top', 'bottom'] as const) {
+      out.push([LINES.howManyOn(ask, row)], [LINES.letsLookTogether(), LINES.matchThemUp(), LINES.howManyOn(ask, row)], [LINES.rowHas(ask, row)]);
+    }
+  }
+  for (let big = 1; big <= 20; big++) {
+    out.push([LINES.theyAreTheSame(), LINES.bothTheSame(big)]);
+    for (let small = Math.max(1, big - COMPARE_MOST_APART); small < big; small++) {
+      const d = big - small;
+      out.push([LINES.itIs(d), LINES.moreThan(big, d, small)], [LINES.itIs(d), LINES.fewerThan(small, d, big)]);
+      out.push([LINES.moreThan(big, d, small), LINES.fewerThan(small, d, big)], [LINES.fewerThan(small, d, big), LINES.moreThan(big, d, small)]);
     }
   }
   for (let ones = 1; ones <= 9; ones++) {

@@ -7,8 +7,8 @@
 
 export type Grade = 'K' | '1';
 
-export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover';
-export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover'];
+export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker';
+export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker'];
 
 /**
  * Stages in order of fading support. `fast` is the speed stage and exists only
@@ -19,7 +19,7 @@ export const STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missi
 const SUPPORT_STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing'];
 
 /** The picture a skill uses when a frame is shown. */
-export type FrameKind = 'five-frame' | 'ten-frame' | 'two-ten-frames' | 'tens-and-ones';
+export type FrameKind = 'five-frame' | 'ten-frame' | 'two-ten-frames' | 'tens-and-ones' | 'frames-to-100';
 
 export type SkillId =
   | 'k-see-to-5'
@@ -30,14 +30,23 @@ export type SkillId =
   | 'k-split-to-5'
   | 'k-split-to-10'
   | 'k-teens'
+  | 'k-see-21-to-50'
+  | 'k-see-51-to-100'
   | 'g1-pairs-to-10'
   | 'g1-see-to-20'
   | 'g1-add-across-10'
+  | 'g1-add-across-10-other-way'
+  | 'g1-add-across-10-five-and-five'
   | 'g1-subtract-across-10'
   | 'g1-subtract-from-ten'
   | 'g1-subtract-missing-part'
   | 'g1-next-ten'
-  | 'g1-add-across-next-ten';
+  | 'g1-add-across-next-ten'
+  | 'g1-subtract-within-100'
+  | 'k-compare-to-5'
+  | 'k-compare-to-10'
+  | 'g1-compare-to-20'
+  | 'g1-shift-a-ten';
 
 export interface SkillDef {
   readonly id: SkillId;
@@ -60,10 +69,22 @@ export interface SkillDef {
   readonly frame: FrameKind;
   /** Whether the counters stage flashes the picture (Flash frame skills). */
   readonly flashCounters: boolean;
+  /**
+   * The shortest flash this skill steps down to, in ms: one of
+   * `DEFAULTS.flashDurationsMs`. The last of them unless set.
+   */
+  readonly shortestFlashMs?: number;
 }
 
-function skill(def: Omit<SkillDef, 'stages'>): SkillDef {
-  return { ...def, stages: def.speed ? [...SUPPORT_STAGES, 'fast'] : SUPPORT_STAGES };
+/**
+ * A skill with every support stage, plus `fast` where the speed stage applies.
+ * `onlyStages` limits a skill to the stages its teaching supports (comparing:
+ * counters only, docs/teaching/match-maker.md); it is never used to skip a stage
+ * a skill's teaching has.
+ */
+function skill(def: Omit<SkillDef, 'stages'> & { readonly onlyStages?: readonly Stage[] }): SkillDef {
+  const { onlyStages, ...rest } = def;
+  return { ...rest, stages: onlyStages ?? (def.speed ? [...SUPPORT_STAGES, 'fast'] : SUPPORT_STAGES) };
 }
 
 /** Every skill, in teaching order. Kindergarten first. */
@@ -151,6 +172,56 @@ export const SKILLS: readonly SkillDef[] = [
     frame: 'two-ten-frames',
     flashCounters: true,
   }),
+  // Quantities past 20 at a glance, 20 to 50 and later 50 to 100 (rules R95, owner decision
+  // 2026-11-11, issue #13), on ten ten frames, flashed down to 1 second (R116), not shorter.
+  skill({
+    id: 'k-see-21-to-50',
+    grade: 'K',
+    title: 'See 21 to 50 at a glance on ten frames, as tens and ones',
+    game: 'flash-frame',
+    prerequisites: ['k-teens'],
+    speed: false,
+    frame: 'frames-to-100',
+    flashCounters: true,
+    shortestFlashMs: 1000,
+  }),
+  skill({
+    id: 'k-see-51-to-100',
+    grade: 'K',
+    title: 'See 51 to 100 at a glance on ten frames, as tens and ones',
+    game: 'flash-frame',
+    prerequisites: ['k-see-21-to-50'],
+    speed: false,
+    frame: 'frames-to-100',
+    flashCounters: true,
+    shortestFlashMs: 1000,
+  }),
+  // Comparing two quantities, both in view, box over box (Match maker; docs/teaching/match-maker.md):
+  // which has more or the same, then how many more (rules R48, R51, R90). Within 5 on five frames,
+  // as seeing 1 to 5 is (R41), then within 10 on ten frames (R92). Counters only: no other stage
+  // has support yet. Each needs the quantities it compares seen first.
+  skill({
+    id: 'k-compare-to-5',
+    grade: 'K',
+    title: 'Compare two numbers within 5 on five frames: are they the same, which has more or fewer, and how many',
+    game: 'match-maker',
+    prerequisites: ['k-see-to-5'],
+    speed: false,
+    frame: 'five-frame',
+    flashCounters: false,
+    onlyStages: ['counters'],
+  }),
+  skill({
+    id: 'k-compare-to-10',
+    grade: 'K',
+    title: 'Compare two numbers within 10 on ten frames: are they the same, which has more or fewer, and how many',
+    game: 'match-maker',
+    prerequisites: ['k-compare-to-5', 'k-see-6-to-10'],
+    speed: false,
+    frame: 'ten-frame',
+    flashCounters: false,
+    onlyStages: ['counters'],
+  }),
   // Grade 1 (Sparkle). The kindergarten skills above are placed first.
   skill({
     id: 'g1-pairs-to-10',
@@ -171,6 +242,19 @@ export const SKILLS: readonly SkillDef[] = [
     speed: false,
     frame: 'two-ten-frames',
     flashCounters: true,
+  }),
+  // Comparing within 20, after seeing to 20 (its prerequisite). Each number on two ten frames,
+  // so the tens match frame for frame.
+  skill({
+    id: 'g1-compare-to-20',
+    grade: '1',
+    title: 'Compare two numbers within 20 on two ten frames each: are they the same, which has more or fewer, and how many',
+    game: 'match-maker',
+    prerequisites: ['k-compare-to-10', 'g1-see-to-20'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+    onlyStages: ['counters'],
   }),
   skill({
     id: 'g1-add-across-10',
@@ -234,6 +318,66 @@ export const SKILLS: readonly SkillDef[] = [
     prerequisites: ['g1-next-ten'],
     speed: false,
     frame: 'tens-and-ones',
+    flashCounters: false,
+  }),
+  // Shifting a ten, within 50 (rules R19, R85, R87, R101; issue #11 part A): 43 is 40 and 3, then a ten
+  // shifted, 30 and 13. After breaking a number into tens and ones (R61, R68), on the next ten's picture.
+  // Listed right after adding across the next ten and before subtracting within 100, so subtracting within
+  // 100 is still the focus once it opens, and the other ways of adding across 10 stay the last two.
+  skill({
+    id: 'g1-shift-a-ten',
+    grade: '1',
+    title: 'Shift a ten within 50: 43 is 40 and 3, and also 30 and 13',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-next-ten', 'k-see-21-to-50'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+  }),
+  // Subtracting a single digit across a ten within 100 by the make 10 strategy (rules R81, R100;
+  // issue #12; the ADR 0001 amendment of 2026-11-12): 25 − 6, the 5 ones first to reach 20, then 1.
+  // Take to ten only (owner decision on the issue). Listed with the other skills within 100, before the
+  // other way and five and five, so those stay the last two and each is the session's focus once it opens
+  // (owner decision, 2026-11-12).
+  skill({
+    id: 'g1-subtract-within-100',
+    grade: '1',
+    title: 'Subtract a single digit across a ten within 100 by the make 10 strategy: take the ones to reach the ten, then the rest',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-subtract-across-10', 'g1-next-ten'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+  }),
+  // The other make-ten way (docs/teaching/rules.md R72): the first number is broken and a part of it
+  // fills the second number's ten (owner decision, 2026-11-11). It waits until the first way is secure,
+  // as each later subtracting method waits for the one before. Last of the game's skills (owner
+  // decision, 2026-11-11), so once open it is the session's focus (the planner focuses the
+  // furthest-listed skill with a stage in practice).
+  skill({
+    id: 'g1-add-across-10-other-way',
+    grade: '1',
+    title: 'Add across 10 by making ten the other way, splitting the first number to fill the second number\'s ten',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-add-across-10'],
+    prerequisiteStage: 'missing',
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+  }),
+  // The third make-ten way, five and five (docs/teaching/rules.md R73; issue #18): nothing moves; the
+  // ten is the two top rows of the two ten frames (9 + 6: 5 + 5 = 10, 4 + 1 = 5, 10 + 5 = 15). It waits
+  // until the other way is secure (R72, R73, Q6: the owner agreed that order), and is listed last (owner
+  // decision, 2026-11-12), so once open it is the session's focus.
+  skill({
+    id: 'g1-add-across-10-five-and-five',
+    grade: '1',
+    title: 'Add across 10 with five and five: the two fives make the ten, then add what is left of each number',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-add-across-10-other-way'],
+    prerequisiteStage: 'missing',
+    speed: false,
+    frame: 'two-ten-frames',
     flashCounters: false,
   }),
 ];

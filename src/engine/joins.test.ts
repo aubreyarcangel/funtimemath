@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R136, R137: a double is never the first bond a child meets; R141: the first question about a bond asks the total from two parts (result unknown).
 /**
  * Bond builder asks two parts for the total before it asks for a missing part
  * (docs/teaching/rules.md R103 to R105: the result unknown first). The total
@@ -8,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { GAMES, SKILLS, buildQuestion, createChildState, deserialize, factsForSkill, finishSession, getSkill, planSession, recordAnswer, seededRng, serialize, type Fact } from './index';
-import { at, passGate } from './test-helpers';
+import { at, passGate, stagesAt } from './test-helpers';
 
 const NOW = at(2026, 11, 11);
 const ids = () => SKILLS.map((d) => d.id);
@@ -153,10 +154,10 @@ describe('a double is not the first bond a child meets (R68, R137)', () => {
     const k = () => {
       let s = createChildState('rex');
       s = passGate(s, 'k-see-to-5', 'counters', NOW);
-      const raw = JSON.parse(serialize(s));
+      // Split 1 to 5 open, in a save from before the joins: it holds no record of them.
+      const raw = JSON.parse(serialize(stagesAt(s, 'k-split-to-5', { kind: 'open' }, NOW, ['counters'])));
       delete raw.skills['k-join-to-5'];
       delete raw.skills['k-join-to-10'];
-      raw.skills['k-split-to-5'].stages.counters.status = 'practice';
       return deserialize(JSON.stringify(raw));
     };
     expect(firstShownNotDouble(g1, 25)).toBeGreaterThan(0);

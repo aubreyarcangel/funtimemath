@@ -1,13 +1,71 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../engine';
 import { ONES_COLOUR, TENS_COLOUR } from '../pictures';
 import { applyEvents, emptyCollection } from '../rewards';
+import { hexToHsl } from './colour';
 import { dinosaurs } from './dinosaurs';
-import { pickerWorld } from './sky';
+import { grownUpArt, pickerWorld } from './shared';
 import { hatchlingOrder, type Theme } from './types';
 import { unicorns } from './unicorns';
 
 const THEMES: Theme[] = [dinosaurs, unicorns];
+
+/**
+ * The docs say how many skills share the mastery creatures, and which repeat. Rather than pin a
+ * number here, each place they say it is read and checked against the skill model, so a skill
+ * added without its docs (or docs changed without a skill) fails here.
+ */
+describe('the documented skill count', () => {
+  const docs = (path: string) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../docs', path), 'utf8');
+  const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
+
+  it('app.md\'s Rewards rule gives the skill model\'s count, and the repeats it names follow from it', () => {
+    const app = docs('app.md');
+    const creatures = THEMES[0]!.masteryCreatures.length;
+    for (const t of THEMES) expect(t.masteryCreatures.length).toBe(creatures);
+    const extra = SKILLS.length - creatures;
+    if (extra <= creatures) {
+      const said = /there are (\d+) skills .*?each world has (\d+) mastery creatures, dealt in order, so the 13th to (\d+)(?:st|nd|rd|th) skills mastered bring the first (\w+) creatures again/.exec(app);
+      expect(said, 'the Rewards rule in docs/app.md').not.toBeNull();
+      const [, skills, perWorld, last, first] = said!;
+      expect(Number(skills)).toBe(SKILLS.length);
+      expect(Number(last)).toBe(SKILLS.length);
+      expect(Number(perWorld)).toBe(creatures);
+      expect(WORDS.indexOf(first!)).toBe(extra);
+    } else {
+      // Past twice the roster the deal goes round a third time: the whole roster again, then the first ones once
+      // more, as many as the skills past twice the roster ("the 25th the first one", "the 25th to 26th the first
+      // two ones").
+      const said = /there are (\d+) skills .*?each world has (\d+) mastery creatures, dealt in order, so the 13th to (\d+)(?:st|nd|rd|th) skills mastered bring all (\w+) creatures again, and the (\d+)(?:st|nd|rd|th)(?: to (\d+)(?:st|nd|rd|th))? the first (?:(\w+) ones|one) a third time/.exec(app);
+      expect(said, 'the Rewards rule in docs/app.md').not.toBeNull();
+      const [, skills, perWorld, second, all, from, to, howMany] = said!;
+      const third = SKILLS.length - 2 * creatures;
+      expect(Number(skills)).toBe(SKILLS.length);
+      expect(Number(perWorld)).toBe(creatures);
+      expect(WORDS.indexOf(all!)).toBe(creatures);
+      expect(Number(second)).toBe(2 * creatures);
+      expect(Number(from)).toBe(2 * creatures + 1);
+      expect(Number(to ?? from)).toBe(SKILLS.length);
+      // How many come a third time, as the deal gives it: one is "the first one", more are "the first <n> ones".
+      expect(howMany === undefined ? 1 : WORDS.indexOf(howMany)).toBe(third);
+      expect(to === undefined).toBe(third === 1);
+    }
+  });
+
+  it('each game\'s teaching page that says how many skills share the creatures gives the same count', () => {
+    let pages = 0;
+    for (const page of ['teaching/flash-frame.md', 'teaching/bond-builder.md', 'teaching/make-ten-mover.md']) {
+      const m = /\*\*(\d+) skills share 12 mastery creatures\*\*/.exec(docs(page));
+      expect(m, page).not.toBeNull();
+      expect(Number(m![1]), page).toBe(SKILLS.length);
+      pages++;
+    }
+    expect(pages).toBe(3);
+  });
+});
 
 function hue(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -30,9 +88,11 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
     for (const c of all) expect(c.name.trim()).not.toBe('');
   });
 
-  it('has a roster of 12 mastery creatures, fewer than the skills: repeats are accepted until the restyle (owner decision, 2026-11-11)', () => {
+  it('has a roster of 12 mastery creatures, fewer than the skills: repeats are accepted (owner decision, 2026-11-11); the restyle left this roster as it was, and filling it is a separate owner decision', () => {
     expect(theme.masteryCreatures.length).toBeGreaterThanOrEqual(12);
-    expect(SKILLS.length).toBe(16);
+    // Pinned, and the docs read below ("the documented skill count") must say the same number.
+    expect(SKILLS.length).toBe(25);
+    expect(SKILLS.length).toBeGreaterThan(theme.masteryCreatures.length);
   });
 
   it('every skill mastered earns a creature, kept for good; past the roster\'s end a creature may repeat, and a repeat is still awarded and kept', () => {
@@ -51,9 +111,10 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
     }
     expect(collection.mastery).toHaveLength(SKILLS.length);
     expect(new Set(collection.mastery.map((m) => m.skill)).size).toBe(SKILLS.length);
-    // With 16 skills and 12 creatures, the last four repeat the first four, and every one is kept.
+    // With 25 skills and 12 creatures, the deal goes round the roster: the 13th to 24th repeat all twelve, the
+    // 25th the first one a third time, and every one is kept.
     const repeats = collection.mastery.slice(roster.mastery.length).map((m) => m.creatureId);
-    expect(repeats).toEqual(roster.mastery.slice(0, SKILLS.length - roster.mastery.length));
+    expect(repeats).toEqual(Array.from({ length: SKILLS.length - roster.mastery.length }, (_, i) => roster.mastery[i % roster.mastery.length]));
     // Mastering a skill again earns nothing more and takes nothing away.
     const again = applyEvents(collection, [{ type: 'skillMastered', skill: SKILLS[0]!.id, day: 200 }], roster);
     expect(again.earned.mastery).toEqual([]);
@@ -70,6 +131,13 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
       .slice(0, theme.hatchlingFamilies.length)
       .map((c) => theme.hatchlingFamilies.findIndex((f) => f.members.includes(c)));
     expect(families).toEqual(theme.hatchlingFamilies.map((_, i) => i));
+  });
+
+  it('washes every question’s world in a calm colour, and stands the pad on it: light, and clear of the tens and ones colours (issues #19 and #37)', () => {
+    const [, , l] = hexToHsl(theme.world.calm);
+    expect(l).toBeGreaterThanOrEqual(90);
+    expect(hueGap(theme.world.calm, TENS_COLOUR)).toBeGreaterThanOrEqual(40);
+    expect(hueGap(theme.world.calm, ONES_COLOUR)).toBeGreaterThanOrEqual(40);
   });
 
   it('keeps its profile colour well clear of the tens and ones colours', () => {
@@ -137,6 +205,20 @@ describe('stored creature ids', () => {
     },
   };
 
+  /** The newcomers (owner's choice, issue #19): hatched after every family's members, in this order. */
+  const NEWCOMERS: Record<string, [string, string][]> = {
+    dinosaurs: [['bramble', 'Bramble the Thornfrill'], ['maple', 'Maple the Treetopper'], ['kite', 'Kite the Cliffswooper'], ['clonk', 'Clonk the Acorntail']],
+    unicorns: [['button', 'Button the Daisyfoal'], ['feather', 'Feather the Skyhoof'], ['splish', 'Splish the Shellfin'], ['skip', 'Skip the Meadowhorn']],
+  };
+
+  it.each(THEMES.map((t) => [t.id, t] as const))('%s: the four newcomers hatch after every earlier hatchling, in their fixed order', (id, theme) => {
+    const order = hatchlingOrder(theme);
+    expect(order.slice(0, FROZEN[id]!.hatchlings.length).map((c) => c.id).sort()).toEqual([...FROZEN[id]!.hatchlings].sort());
+    expect(order.slice(FROZEN[id]!.hatchlings.length).map((c) => [c.id, c.name])).toEqual(NEWCOMERS[id]);
+    // Named as every hatchling is: "Given name the Kind".
+    for (const [, name] of NEWCOMERS[id]!) expect(name).toMatch(/^[A-Z][a-z]+ the [A-Z][a-z]+$/);
+  });
+
   it.each(THEMES.map((t) => [t.id, t] as const))('%s: every stored id is still there, in its place', (id, theme) => {
     const frozen = FROZEN[id]!;
     const hatchlings = theme.hatchlingFamilies.flatMap((f) => f.members.map((c) => c.id));
@@ -157,6 +239,17 @@ describe('scene colours', () => {
     ...THEMES.map((t) => [t.id, [...t.world.sky, t.world.heavens, t.world.far, t.world.ground, t.world.left, t.world.right].join(' ')] as const),
     ['picker', [...pickerWorld.sky, pickerWorld.heavens, pickerWorld.ground].join(' ')] as const,
   ];
+
+  const drawn = [
+    ...THEMES.map((t) => [t.id, [t.world.character('calm'), t.world.character('happy'), t.world.egg, ...Object.values(t.world.kinds)].join(' ')] as const),
+    ['the ask-a-grown-up card', grownUpArt] as const,
+  ];
+
+  it.each(drawn)('%s: every colour of the character, the egg and the newcomers keeps its distance from the tens and ones colours', (_id, markup) => {
+    const colours = [...new Set([...markup.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];
+    expect(colours.length).toBeGreaterThan(5);
+    expect(colours.filter((c) => apart(c, TENS_COLOUR) < 70 || apart(c, ONES_COLOUR) < 70)).toEqual([]);
+  });
 
   it.each(worlds)('%s: every scene colour keeps its distance from the tens and ones colours', (_id, markup) => {
     const colours = [...new Set([...markup.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];

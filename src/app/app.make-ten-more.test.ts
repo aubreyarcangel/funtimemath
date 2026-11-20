@@ -5,12 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage, deserialize, serialize, type AnswerKind, type QuestionSpec, type SkillId } from '../engine';
 import { GROUP_MOVE_MS } from '../games/make-ten-mover';
 import { PAD_GUARD_MS } from './pad-guard';
-import { addQuestion, click, mountApp, padButton, passCounters, planOf, qstep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
+import { addQuestion, click, mountApp, padButton, pageMarkup, passCounters, planOf, questionStep, seeQuestion, setHidden, sparkleWithMakeTen } from './test-support';
+import { stagesAt } from '../test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const GAME = 'make-ten-mover';
 
 const nextTen = (n: number, stage: QuestionSpec['stage'] = 'counters') => buildQuestion({ skill: 'g1-next-ten', stage, fact: { kind: 'next-ten', n }, flashMs: 3000 });
+/** Five and five (9 + 6): nothing moves between its parts. */
+const fives = (a: number, b: number) => buildQuestion({ skill: 'g1-add-across-10-five-and-five', stage: 'counters', fact: { kind: 'add', a, b, split: 'fives' }, flashMs: 3000 });
 const across = (a: number, b: number, stage: QuestionSpec['stage'] = 'counters') =>
   buildQuestion({ skill: 'g1-add-across-next-ten', stage, fact: { kind: 'add-across', a, b }, flashMs: 3000 });
 
@@ -19,12 +22,8 @@ function sparkle(open: SkillId[] = [], passed: SkillId[] = []) {
   const storage = createMemoryStorage();
   let state = deserialize(sparkleWithMakeTen());
   for (const skill of passed) state = passCounters(state, skill, NOW);
-  const raw = JSON.parse(serialize(state));
-  for (const skill of open) {
-    const counters = raw.skills[skill].stages.counters;
-    raw.skills[skill].stages.counters = { ...counters, status: 'practice' };
-  }
-  storage.setItem('funtimemath:profile:sparkle', JSON.stringify(raw));
+  for (const skill of open) state = stagesAt(state, skill, { kind: 'open' }, NOW, ['counters']);
+  storage.setItem('funtimemath:profile:sparkle', serialize(state));
   return storage;
 }
 const saved = (storage: ReturnType<typeof createMemoryStorage>) => deserialize(storage.getItem('funtimemath:profile:sparkle')!);
@@ -37,7 +36,7 @@ async function open(questions: QuestionSpec[], options: { kind?: AnswerKind; red
     lineMs: options.lineMs ?? 400,
     reducedMotion: options.reducedMotion ?? false,
     games: ['flash-frame', 'bond-builder', GAME],
-    plan: () => ({ game, steps: questions.map((q) => qstep(q, options.kind ?? 'practice')) }),
+    plan: () => ({ game, steps: questions.map((q) => questionStep(q, options.kind ?? 'practice')) }),
   });
   click(app.root.querySelector('.card.sparkle'));
   await vi.advanceTimersByTimeAsync(3000);
@@ -49,7 +48,8 @@ async function open(questions: QuestionSpec[], options: { kind?: AnswerKind; red
 }
 
 const keys = (root: HTMLElement) => [...root.querySelectorAll('.num-btn[data-value]')].map((b) => Number(b.getAttribute('data-value')));
-const moving = (root: HTMLElement) => root.querySelector('.make-ten .moving') !== null;
+/** A group under way: highlighted before its move (R49, R131), or moving. */
+const moving = (root: HTMLElement) => root.querySelector('.make-ten .moving, .make-ten .held') !== null;
 const tensKey = (root: HTMLElement, row: 'tens' | 'ones', v: number) => root.querySelector<HTMLElement>(`.tens-ones-pad [data-row="${row}"][data-key="${v}"]`);
 const picked = (root: HTMLElement) => [...root.querySelectorAll('.tens-ones-pad [aria-pressed="true"]')].map((b) => `${b.getAttribute('data-row')}:${b.getAttribute('data-key')}`);
 
@@ -107,6 +107,88 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
     });
   });
 
+  describe('the next ten: a hidden picture gives nothing away', () => {
+    /**
+     * Every distinct state of the whole page, from the tile's tap until the question has been asked
+     * and heard, then (`answer`) just after a tap on that key. At each one, no hidden counters group
+     * holds anything.
+     */
+    async function pages(q: QuestionSpec, kind: AnswerKind, answer: number | null) {
+      const { root, said } = await open([q], { kind });
+      const seen: string[] = [];
+      const look = () => {
+        expect(root.querySelectorAll('[data-counters][visibility="hidden"] *')).toHaveLength(0);
+        expect(root.querySelectorAll('.picture.room [data-cell], .picture.room [data-small-ten]')).toHaveLength(0);
+        const html = pageMarkup(root);
+        if (seen.at(-1) !== html) seen.push(html);
+      };
+      look();
+      for (let t = 0; t < 2000 || padButton(root, 0) === null; t += 10) {
+        look();
+        await vi.advanceTimersByTimeAsync(10);
+      }
+      look();
+      if (answer !== null) {
+        click(padButton(root, answer));
+        look();
+        await vi.advanceTimersByTimeAsync(10);
+        look();
+        // An unhelped miss: "Next one.", with nothing revealed.
+        expect(said().at(-1)).toBe('Next one.');
+      }
+      return seen;
+    }
+
+    // 62 and 67: the same tens, different ones, so different answers (8 and 3).
+    it('blank stage: before the answer the whole page is the same for 62 and 67, with no counter in it', async () => {
+      const a = await pages(nextTen(62, 'blank'), 'practice', null);
+      const b = await pages(nextTen(67, 'blank'), 'practice', null);
+      expect(a).toEqual(b);
+      expect(a.at(-1)).toContain('num-btn');
+      for (const html of a) expect(html).not.toMatch(/data-cell|data-small-ten/);
+    });
+
+    it('blank stage, unhelped: through a wrong answer and "Next one." the page is the same for 62 and 67', async () => {
+      const a = await pages(nextTen(62, 'blank'), 'check', 0);
+      const b = await pages(nextTen(67, 'blank'), 'check', 0);
+      expect(a).toEqual(b);
+      for (const html of a) expect(html).not.toMatch(/data-cell|data-small-ten/);
+    });
+
+    it('blank stage: a different number of tens does not show either', async () => {
+      expect(await pages(nextTen(27, 'blank'), 'check', 0)).toEqual(await pages(nextTen(87, 'blank'), 'check', 0));
+    });
+
+    it('numerals and missing stages: the model\'s kept place holds no counter', async () => {
+      for (const stage of ['numerals', 'missing'] as const) {
+        const seen = await pages(nextTen(65, stage), 'check', 0);
+        for (const html of seen) expect(html).toContain('picture tens-and-ones room');
+      }
+    });
+
+    it('the helped wrong try, the answer and the celebration still show the counters', async () => {
+      const { root } = await open([nextTen(62, 'blank'), nextTen(67, 'blank')]);
+      await until(() => padButton(root, 0) !== null);
+      click(padButton(root, 0));
+      expect(root.querySelector('[data-counters]')!.getAttribute('visibility')).toBe('visible');
+      expect(root.querySelectorAll('[data-small-ten]')).toHaveLength(6);
+      expect(root.querySelectorAll('[data-cell="one"]')).toHaveLength(2);
+      expect(root.querySelectorAll('[data-cell="ten"]')).toHaveLength(60);
+      expect(root.querySelectorAll('[data-cell="more"]')).toHaveLength(8);
+      await vi.advanceTimersByTimeAsync(10);
+      click(padButton(root, 1));
+      // A wrong fix: the answer, with the model.
+      expect(root.querySelectorAll('[data-cell="more"]')).toHaveLength(8);
+      // The next question, asked with its picture hidden.
+      await until(() => root.querySelector('[data-counters]')?.getAttribute('visibility') === 'hidden');
+      await until(() => padButton(root, 0) !== null);
+      click(padButton(root, 3));
+      // The celebration: the working frame filled.
+      expect(root.querySelector('.celebrate')).not.toBeNull();
+      expect(root.querySelectorAll('[data-working] ~ [data-counters] [data-cell="one"]')).toHaveLength(10);
+    });
+  });
+
   describe('adding across the next ten, on the tens and ones pad', () => {
     it('87 + 7: 3 fill the ten and move as one group, then 90 and 4 is tapped as tens and ones; the celebration', async () => {
       const { root, said, storage } = await open([across(87, 7)]);
@@ -159,7 +241,8 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
       await until(() => root.querySelector('.tens-ones-pad:not(.off)') !== null);
       click(tensKey(root, 'tens', 90));
       click(tensKey(root, 'ones', 4));
-      await until(() => [...root.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('') === '65+8=');
+      // The celebration of the work stays for its line, then its hold (issue #33): about 7 s.
+      await until(() => [...root.querySelectorAll('.numerals > .tok')].map((t) => t.textContent).join('') === '65+8=', 10_000);
       await until(() => root.querySelector('.tens-ones-pad:not(.off)') !== null);
       expect(picked(root)).toEqual([]);
       click(tensKey(root, 'ones', 3));
@@ -237,50 +320,66 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
 
   describe('a repeat tap cannot answer the next part', () => {
     it('with reduced motion, a double tap on the first part’s key does not answer the total; a deliberate tap does', async () => {
-      const { root, said, storage } = await open([addQuestion(8, 6)], { reducedMotion: true });
+      // Five and five: nothing moves between its parts, so with reduced motion the 0 to 20 pad replaces the 0 to 10
+      // pad at once, under the finger. (Where a group moves it is highlighted first, with no pad: below.)
+      const { root, said } = await open([fives(9, 6)], { reducedMotion: true });
       await until(() => padButton(root, 0) !== null);
       await vi.advanceTimersByTimeAsync(1500);
-      tap(padButton(root, 2));
+      tap(padButton(root, 5));
       await vi.advanceTimersByTimeAsync(1);
       expect(keys(root)).toHaveLength(21);
       // The second tap of a double tap lands on the new pad, under the same finger.
       await vi.advanceTimersByTimeAsync(150);
       tap(padButton(root, 13));
-      expect(root.querySelector('[data-cell="more"]')).toBeNull();
       expect(keys(root)).toHaveLength(21);
       await vi.advanceTimersByTimeAsync(1500);
       expect(said().some((t) => t.startsWith("Let's look together."))).toBe(false);
       // Answers are untimed: once the guard has passed, a tap answers as usual, however long it takes.
+      tap(padButton(root, 15));
+      expect(root.querySelector('.celebrate')).not.toBeNull();
+    });
+
+    it('with reduced motion, where a group moves: a double tap meets no pad, as the group is highlighted first (R49, R131); the total is answered on the pad after it', async () => {
+      const { root, said } = await open([addQuestion(8, 6)], { reducedMotion: true });
+      await until(() => padButton(root, 0) !== null);
+      await vi.advanceTimersByTimeAsync(1500);
+      tap(padButton(root, 2));
+      await vi.advanceTimersByTimeAsync(150);
+      expect(root.querySelector('.held')).not.toBeNull();
+      expect(keys(root)).toEqual([]);
+      await until(() => keys(root).length === 21);
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(said().some((t) => t.startsWith("Let's look together."))).toBe(false);
       tap(padButton(root, 14));
       expect(root.querySelector('.celebrate')).not.toBeNull();
-      expect(saved(storage).skills['g1-add-across-10']!.stages.counters!.window).toEqual([true]);
     });
 
     it('a finger still down when it answered holds the next pad until it is lifted, then for the guard', async () => {
-      const { root } = await open([addQuestion(8, 6)], { reducedMotion: true });
+      const { root } = await open([fives(9, 6)], { reducedMotion: true });
       await until(() => padButton(root, 0) !== null);
-      const key = padButton(root, 2)!;
+      const key = padButton(root, 5)!;
       key.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 }));
       key.click();
       await vi.advanceTimersByTimeAsync(1);
       expect(keys(root)).toHaveLength(21);
       await vi.advanceTimersByTimeAsync(2000);
-      click(padButton(root, 14));
+      click(padButton(root, 15));
       expect(root.querySelector('.celebrate')).toBeNull();
       document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 }));
       await vi.advanceTimersByTimeAsync(PAD_GUARD_MS);
-      click(padButton(root, 14));
+      click(padButton(root, 15));
       expect(root.querySelector('.celebrate')).not.toBeNull();
     });
 
-    it('a double tap on the 0 to 10 pad does not pick on the tens and ones pad that replaces it', async () => {
+    it('a double tap on the 0 to 10 pad does not pick on the tens and ones pad that follows: the 3 are highlighted first, with no pad (R49, R131)', async () => {
       const { root } = await open([across(87, 7)], { reducedMotion: true });
       await until(() => padButton(root, 0) !== null);
       tap(padButton(root, 3));
-      await vi.advanceTimersByTimeAsync(1);
-      expect(root.querySelector('.tens-ones-pad:not(.off)')).not.toBeNull();
       await vi.advanceTimersByTimeAsync(120);
-      tap(tensKey(root, 'ones', 3));
+      expect(root.querySelector('.held')).not.toBeNull();
+      expect(root.querySelector('.tens-ones-pad:not(.off)')).toBeNull();
+      expect(keys(root)).toEqual([]);
+      await until(() => root.querySelector('.tens-ones-pad:not(.off)') !== null);
       expect(picked(root)).toEqual([]);
       await vi.advanceTimersByTimeAsync(PAD_GUARD_MS);
       tap(tensKey(root, 'tens', 90));
@@ -290,7 +389,7 @@ describe('Make-ten mover in the running app: within 100, and around the move', (
 
     it('Flash frame: a double tap on "how many" does not answer "how many more"', async () => {
       const storage = createMemoryStorage();
-      const app = mountApp({ storage, lineMs: 300, plan: () => planOf(qstep(seeQuestion({ count: 3, flashMs: 1000 }))) });
+      const app = mountApp({ storage, lineMs: 300, plan: () => planOf(questionStep(seeQuestion({ count: 3, flashMs: 1000 }))) });
       click(app.root.querySelector('.card.rex'));
       await vi.advanceTimersByTimeAsync(3000);
       click(app.root.querySelector('.tile[data-game="flash-frame"]'));

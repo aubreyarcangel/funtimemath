@@ -2,8 +2,9 @@
  * A repeat tap cannot answer the next part (app.md, "Pad guard").
  *
  * When a tap answers one part of a question (or a first try), the next pad can
- * appear at once under the child's finger: with reduced motion the 0 to 20 pad
- * replaces the 0 to 10 pad, in Flash frame "how many more" follows "how many"
+ * appear at once under the child's finger: in Make-ten mover's five and five
+ * the 0 to 20 pad replaces the 0 to 10 pad (where a group moves, it is first
+ * highlighted for a moment with no pad, even with reduced motion), in Flash frame "how many more" follows "how many"
  * on a pad of the same size, and after a wrong first try (in all three games)
  * the fix is asked on the same pad. A quick double tap would then answer the
  * next part (or the fix) by accident, and count as a wrong try.

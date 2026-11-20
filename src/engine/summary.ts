@@ -1,10 +1,11 @@
 /**
  * The adult view's picture of a profile: each skill as untouched, shaky or
- * solid, plus the true stage and check state.
+ * solid, plus the true stage and check state, and whether the grade is complete.
  *
  * solid: every stage of the skill is mastered (all three delayed checks passed).
  * untouched: no answer has been scored on any stage and no placement answer given.
  * shaky: anything else: in practice, slipped, awaiting checks, or placed and awaiting checks.
+ * gradeComplete: every skill of the profile's grade is solid.
  */
 import { dayNumber, dayToIsoDate } from './calendar';
 import { checkAnswersToday, isCheckDue, nextCheckDay } from './checks';
@@ -42,11 +43,17 @@ export interface SkillSummary {
   readonly stages: readonly StageSummary[];
 }
 
+export interface AdultSummary {
+  /** Every skill of the profile's grade is solid (ADR 0001: the adult must know when to promote). */
+  readonly gradeComplete: boolean;
+  readonly skills: readonly SkillSummary[];
+}
+
 const iso = (day: number | null): string | null => (day === null ? null : dayToIsoDate(day));
 
-export function adultSummary(state: ChildState, now: number): SkillSummary[] {
+export function adultSummary(state: ChildState, now: number): AdultSummary {
   const today = dayNumber(now);
-  return skillsForGrade(state.grade).map((def) => {
+  const skills = skillsForGrade(state.grade).map((def): SkillSummary => {
     const rec = state.skills[def.id];
     const stages: StageSummary[] = def.stages.flatMap((stage) => {
       const s = rec?.stages[stage];
@@ -85,4 +92,5 @@ export function adultSummary(state: ChildState, now: number): SkillSummary[] {
       stages,
     };
   });
+  return { gradeComplete: skills.every((s) => s.rating === 'solid'), skills };
 }

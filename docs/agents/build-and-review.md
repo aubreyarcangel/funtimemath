@@ -1,0 +1,47 @@
+# Building and reviewing a branch
+
+A **builder** makes the change a ticket asks for, on a feature branch. A **reviewer** checks that branch independently before anything merges to `main`. These rules were learned in practice; each carries its reason, so you can apply it to a case it does not name.
+
+## Setup
+
+A brief gives the ticket, the branch and what is particular to the task; the rest is here. Run the `git worktree` commands from the primary checkout; they leave its files and branch as they are. Put the worktree beside the primary checkout, in the folder the brief names or else `wt-<ticket>` (builder) or `wt-<ticket>-review` (reviewer).
+
+- Builder: make a new branch from `origin/main`, with `--no-track` so it pushes to its own name and never to `main`: `git fetch origin main && git worktree add --no-track -b <branch> ../<folder> origin/main`. Push first with `git push -u origin <branch>`, then with `git push`.
+- Reviewer: make your own worktree detached at the branch's head: `git fetch origin <branch> && git worktree add --detach ../<folder> origin/<branch>`. Another worktree may hold the branch name, and git refuses to check out a branch another worktree holds.
+- Run `npm ci` in the worktree when the task runs code.
+- Reach GitHub through the GitHub tools.
+- Leave opening the pull request to the orchestrator.
+- Push without `--force`: add commits on top of what is already pushed.
+- At the end, a reviewer removes its worktree (`git worktree remove ../<folder>`); a builder says that its worktree remains.
+- Report the result first, then each check you ran with its result, then what you did not verify.
+
+## Both
+
+- Work only in your own worktree, however short the round, and leave the primary checkout alone. Others share it, and a command run there moves it under them. The one exception is a reviewer putting it back after the `code-review` skill moved it (below), which restores what the others expect.
+- Read CI for the full runs. Every push to a branch other than `main` runs, as jobs beside the quick check: the measure of all 25 skills at the iPad sizes against `origin/main`, the measure at the phone sizes at every stage, the walk against `origin/main`, and the flight check at the iPad and phone sizes (`.github/workflows/ci.yml`; each measure is split into shards, one job each; [measuring.md](measuring.md#the-flight)). Push, then read the result for the branch's head commit with the GitHub tools: `actions_list` (`list_workflow_runs` filtered by the branch, then `list_workflow_jobs`), and `get_job_logs` with `return_content` for a job's report (the same report the job's summary shows a person). A measure job is red only on a new problem (the phone: on any problem), the walk job only on a walk that throws; both list the differences from `main`, and whether a difference is meant is yours to judge from them. Run the measure and the walk locally only for the skills and sizes you are working on. CI takes about 12 minutes; run by hand, the full runs took about 9 to 18 minutes each and were run by the builder, again by the reviewer and planned a third time, which cost hours on one ticket (#107).
+- Wait for CI by polling the GitHub tools between other work, or with a background command; a newer push to the branch cancels the older run still going, so read the run for the commit you mean.
+
+## Builders
+
+- Read the ticket as your first step. A brief or a summary can disagree with the ticket; the ticket wins, because it is the spec the owner wrote.
+- Push after every commit. A container can restart mid-task, and only pushed work is sure to survive it.
+- Confirm a review's evidence before changing code for it: rerun its test, read the lines it names. Review findings can be wrong, and a fix for a wrong finding adds a bug.
+
+## Reviewers
+
+- Use the built-in `code-review` skill in every review round, whatever the diff's size; `mattpocock-skills:code-review` shares the name but is a different skill. A small diff can still hide a bug, and a round without the skill misses what it would have caught.
+- Give the skill effort `low`. In about 22 runs `low` never moved the primary checkout, and in the runs with planted bugs it found every one; `high` moved it once in 5. Effort is not shown to be the cause.
+- After the effort level, give a commit-id range, `<base-id>..<tip-id>`. The tip is `git rev-parse origin/<branch>`; the base is `git merge-base origin/main origin/<branch>` in round one, then the last commit already reviewed. The skill runs where your session started, and a `cd` does not change that; assume the primary checkout, so no target, a target built on `HEAD` or a path reviews the wrong thing.
+- Before each run, note the primary checkout's branch with `git -C <primary> branch --show-current` (`<primary>` is the first path in `git worktree list`), and run it again after; it prints nothing when the checkout is detached. Once (at `high`) the skill checked out the range's tip there and left it.
+- If it now prints nothing and `git -C <primary> rev-parse HEAD` is the tip id you gave the skill, put it back with `git -C <primary> checkout <branch noted before>`; git refuses if that would overwrite local changes. In any other case, such as HEAD elsewhere or detached before the run, leave it. Report a move either way.
+- The skill does not say what it reviewed, so a "(none)" tells you nothing. Your own reading of the diff and your own breaks are the review.
+- Verify each of the skill's findings before you report it: open the lines, run the case. Its findings have often been wrong (bad line numbers, claims that do not hold); the real findings came from reviewers running their own tests.
+- Prove every new test yourself, by breaking the code it guards ([testing.md](testing.md#prove-every-new-test)). Do your own breaks rather than trust the builder's, because an independent review checks the builder's claims.
+- Report findings and leave the branch as you found it: no edits, commits or pushes. The builder owns the branch; a reviewer's change is a change nobody reviewed.
+- From round two on, review the commits added since the last round. Run the full review again when the new commits carry risk beyond themselves, such as a change to shared code or to a test's setup.
+
+## Orchestrator
+
+- A "ready" verdict ends the rounds. When a review says ready and its findings change only tests or records, put them in a follow-up ticket and go on to the pull request. Start another build round only for a finding that changes what a child sees or hears, or when the owner asks. A round costs most of an hour (one round for low-severity test gaps after a ready review took 48 minutes, #105), and such findings wait safely: what a child meets is the same with or without them.
+
+- Before merging or cleaning up in the primary checkout, confirm that `git branch --show-current` prints its branch. If it prints nothing, the `code-review` skill has left it detached: check out its branch once `git status` shows nothing to lose and `git branch -r --contains HEAD` prints a branch. If that prints nothing, HEAD holds an unpushed commit: give it a branch name (`git branch <name>`), then check out the branch. A commit made while it is detached belongs to no branch.

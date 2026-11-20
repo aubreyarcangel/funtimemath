@@ -1,18 +1,22 @@
 /**
- * Screens and navigation: picker -> hub -> session (with its play break) -> rest card.
+ * Screens and navigation: picker -> hub -> session (with its play break) -> flight -> rest card; hub -> My sky.
  *
  * All maths decisions come from the engine; this file only wires the screens.
  * Nothing leaves the device: no network calls, no analytics.
  */
 import {
+  adultSummary,
   createKeyValueAdapter,
   dayNumber,
   getSkill,
+  masteryAwardedSkills,
+  setGrade,
   tryOutState,
   type ChildState,
   type EngineEvent,
   type Fact,
   type GameId,
+  type Grade,
   type KeyValueStorage,
   type ProfileId,
   type Rng,
@@ -24,19 +28,24 @@ import { NO_PICK } from '../games/shared/tens-ones-pad';
 import { attachTensOnesPad, type TensOnesPadControl } from '../games/shared/tens-ones-pad-view';
 import {
   applyEvents,
+  constellationById,
   createCollectionStore,
   emptyCollection,
   markMasteryShown,
+  skyOf,
   unshownMastery,
   type Collection,
+  type Constellation,
   type Hatched,
 } from '../rewards';
 import { currentPresentStep, type RunnerEvent } from '../session';
-import { creatureColours, findCreature, pickerWorld, type Creature, type Theme } from '../theme';
+import { drawCreature, findCreature, flatSticker, grownUpArt, pickerWorld, type Creature, type Theme } from '../theme';
 import { h } from '../ui/dom';
 import {
   LINES,
+  constellationName,
   nickname,
+  spokenMsEstimate,
   themed,
   utteranceText,
   type Line,
@@ -53,9 +62,14 @@ import { createPadGuard } from './pad-guard';
 import { createPresenting } from './presenting';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
 import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles';
-import { CELEBRATION_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, pickOffScreen } from './rest';
+import { CELEBRATION_HOLD_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, holdMs, pickOffScreen } from './rest';
 import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
+import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
+import { renderGradePanel, renderGrownUpMenu, renderProgress } from './grown-up-view';
+import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
+import { loadFlight, skyFor, type Flight, type FlightRun, type LoadFlight, type SkyName } from '../flight/api';
+import { SKY_TIGER, backgroundStarsMarkup, constellationMarkup, createGlideShow, skyGrid, skyShapeMarkup } from './my-sky';
 
 export interface AppDeps {
   readonly doc: Document;
@@ -77,6 +91,12 @@ export interface AppDeps {
    * test reach a game still being built (registry.ts); the app never sets it.
    */
   readonly games?: readonly GameId[];
+  /**
+   * How to load the flight (Interpretation 64): it is asked for once a session is under way and used only
+   * once it is ready. Defaults to loadFlight (WebGL, then the flight's own chunk). null: no flight at all,
+   * as where it cannot be drawn (the measuring harness, and tests that do not test the flight).
+   */
+  readonly flight?: LoadFlight | null;
 }
 
 interface Current {
@@ -87,6 +107,8 @@ interface Current {
   readonly collectionCanSave: boolean;
   /** The hatchling the last finished session earned, for its rest card. */
   justHatched: Hatched | null;
+  /** The constellation the last finished session earned, for the end of its flight or its rest card (Interpretation 65). */
+  justStarred: string | null;
   /**
    * Set only in a grown-up's try-out: then `child` and `collection` are
    * throwaway and both saves are off (`canSave`, `collectionCanSave` false).
@@ -105,12 +127,39 @@ export function createApp(deps: AppDeps): void {
   const reducedMotion =
     deps.reducedMotion ?? (() => doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   startDrawing(doc);
+  // The flight (Interpretation 64): fetched in the background when a session starts, never waited for.
+  let flight: Flight | null = null;
+  let flightAsked = false;
+  const fetchFlight = () => {
+    if (flightAsked || deps.flight === null || reducedMotion()) return;
+    flightAsked = true;
+    const load = deps.flight ?? (() => loadFlight(doc));
+    load().then(
+      (f) => void (flight = f),
+      () => undefined,
+    );
+  };
+  /** The flight when it is ready to play and motion is not reduced; otherwise null: the play break and rest card as before. */
+  const readyFlight = () => (reducedMotion() ? null : flight);
+  /** The part playing now: stopped on every screen change. */
+  let flightRun: FlightRun | null = null;
+  const stopFlight = () => {
+    flightRun?.stop();
+    flightRun = null;
+  };
+  /** A part that could not be drawn: no flight again in this visit, so nothing half-drawn is ever met twice. */
+  const dropFlight = () => {
+    stopFlight();
+    flight = null;
+  };
   const adapter = createKeyValueAdapter(deps.storage);
   const collections = createCollectionStore(deps.storage);
   let token = 0; // bumped on every screen change, so async steps of the old screen stop
   let current: Current | null = null;
   let onVisible: (() => void) | null = null;
   let onHidden: (() => void) | null = null;
+  /** The screen crossed a line the pictures' arrangement reads (a phone turned): set by a session screen. */
+  let onTurn: (() => void) | null = null;
 
   // Timers and frames of the current screen's effects. All are cleared on every
   // phase change, when the page is hidden, and on every screen change; each run
@@ -214,7 +263,9 @@ export function createApp(deps: AppDeps): void {
     token++;
     onVisible = null;
     onHidden = null;
+    onTurn = null;
     cancelEffects();
+    stopFlight();
     section = h(
       doc,
       'section',
@@ -224,7 +275,7 @@ export function createApp(deps: AppDeps): void {
         'data-stands': theme?.world.stands,
         'data-mood': 'calm',
         'data-motion': reducedMotion() ? 'reduced' : 'full',
-        style: theme ? `--profile:${theme.profileColour}` : undefined,
+        style: theme ? `--profile:${theme.profileColour};--calm:${theme.world.calm}` : undefined,
       },
       renderScene(doc, theme ? theme.world : pickerWorld),
       ...children,
@@ -261,13 +312,13 @@ export function createApp(deps: AppDeps): void {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     return el;
   };
-  /** A hatchling or mastery creature: one of the theme's kind, in its own colours, on its tinted disc. */
+  /** A hatchling or mastery creature, on its tinted disc: one of the theme's kind in its own colours, or a newcomer in its own shape. */
   const creatureArt = (theme: Theme, c: Creature, cls: string) =>
     h(
       doc,
       'div',
       { class: cls, style: `--tint:${c.art.tint}`, 'aria-hidden': 'true' },
-      renderCreature(doc, theme.world, creatureColours(theme, c.id)),
+      fromMarkup(doc, drawCreature(theme, c.id)),
       c.art.badge ? h(doc, 'span', { class: 'badge' }, c.art.badge) : null,
     );
 
@@ -308,6 +359,7 @@ export function createApp(deps: AppDeps): void {
     for (const resume of waiting) resume();
     onVisible?.();
   });
+  watchArrangement(doc, () => onTurn?.());
 
   // ---------- Who's playing?
 
@@ -342,6 +394,7 @@ export function createApp(deps: AppDeps): void {
         'h1',
         { class: 'title', 'aria-label': "Who's playing?" },
         h(doc, 'span', { class: 'title-top', 'aria-hidden': 'true' }, 'Who’s'),
+        // oxlint-disable-next-line typescript/no-misused-spread -- plain ASCII: each code point is one letter
         h(doc, 'span', { class: 'title-big', 'aria-hidden': 'true' }, ...[...'playing?'].map((ch, i) => h(doc, 'span', { style: `--i:${i}` }, ch))),
       ),
       h(doc, 'div', { class: 'cards' }, ...cards),
@@ -373,6 +426,7 @@ export function createApp(deps: AppDeps): void {
       collection: col.collection,
       collectionCanSave: col.canSave,
       justHatched: null,
+      justStarred: null,
       tryOut: null,
     };
     restoreMastery(current);
@@ -385,7 +439,7 @@ export function createApp(deps: AppDeps): void {
       'grown-up',
       profile.theme,
       h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back', ICONS.back, showPicker), nameTag(profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
-      h(doc, 'div', { class: 'big-art', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'bubble' }, '🧑‍🏫')),
+      h(doc, 'div', { class: 'big-art', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'bubble' }, fromMarkup(doc, grownUpArt))),
       renderCharacter(doc, profile.theme.world),
     );
     void sayScreen([hello, ...line]);
@@ -424,8 +478,9 @@ export function createApp(deps: AppDeps): void {
         'div',
         { class: 'topbar' },
         iconButton('icon-btn', 'Who is playing', ICONS.back, showPicker),
-        holdToOpen(nameTag(cur.profile), showTryOuts),
+        holdToOpen(nameTag(cur.profile), showGrownUps),
         h(doc, 'span', { class: 'spacer' }),
+        mySkyButton(),
         repeatButton(() => [LINES.pickAGame()]),
       ),
       h(doc, 'div', { class: 'tiles' }, ...tiles),
@@ -450,15 +505,27 @@ export function createApp(deps: AppDeps): void {
         const r = applyEvents(cur.collection, events, rosterFor(theme));
         cur.collection = r.collection;
         if (r.earned.hatchlings.length > 0) cur.justHatched = r.earned.hatchlings[r.earned.hatchlings.length - 1]!;
+        if (r.earned.constellations.length > 0) cur.justStarred = r.earned.constellations[r.earned.constellations.length - 1]!;
         saveCollection(cur);
       },
     };
+    fetchFlight();
+    // The sky this session's flight goes through, and its run-up: from how many sessions the profile had finished
+    // before it (ADR 0012). A try-out counts only its own sessions, from its throwaway collection (one egg each),
+    // so it starts at the first sky and never moves the profile's on.
+    const sky = skyFor(cur.tryOut ? cur.collection.hatchlings.length : cur.child.sessionsFinished);
     let play: Play = beginPlay(cur.child, game, now(), rng, playDeps, deps.plan);
     cur.child = play.child; // beginPlay may already have finished the session
     let lastKey = '';
     const main = h(doc, 'div', { class: 'main' });
+    /** What the play break shows: the flight's run-up, or the creatures to tap (Interpretations 64 and 15). */
+    let breakKind: 'runUp' | 'creatures' | null = null;
     const promptNow = (): Utterance | null =>
-      play.runner.phase.kind === 'playBreak' ? LINES.playTime(themed(theme.id, 'creatures', theme.creaturesWord)) : mod.prompt(play.runner);
+      play.runner.phase.kind === 'playBreak'
+        ? breakKind === 'runUp'
+          ? [LINES.takeOff()]
+          : LINES.playTime(themed(theme.id, 'creatures', theme.creaturesWord))
+        : mod.prompt(play.runner);
     const my = screen(
       'session',
       theme,
@@ -489,7 +556,6 @@ export function createApp(deps: AppDeps): void {
     // Every prompt, automatic or repeated, is said through here. Each result is
     // tied to the question and prompt it was said for and judged by the voice gate.
     let heardIndex: number | null = null;
-    let latestPrompt: Promise<SpeakResult> | null = null;
     const sayPrompt = (u: Utterance): Promise<SpeakResult> => {
       const spokenFor = { index: play.runner.index, text: utteranceText(u) };
       const p = say(u).then((r) => {
@@ -505,19 +571,50 @@ export function createApp(deps: AppDeps): void {
         if (event) dispatch({ type: event });
         return r;
       });
-      latestPrompt = p;
+      latestLine = { said: p, at: now(), text: spokenFor.text };
       return p;
     };
-    /** Wait until the latest prompt line has finished (a repeat replaces the one it cut off). */
-    const promptFinished = async (first: Promise<SpeakResult>): Promise<SpeakResult> => {
-      let p = first;
-      let r = await p;
-      while (r.outcome === 'cancelled' && latestPrompt !== null && latestPrompt !== p) {
-        p = latestPrompt;
-        r = await p;
-      }
-      return r;
+    /** A line said on this screen: its result, when it was started, and its words (for its estimated length). */
+    interface SaidLine {
+      readonly said: Promise<SpeakResult>;
+      readonly at: number;
+      readonly text: string;
+    }
+    /** The line said last on this screen, by the screen or by the repeat button. */
+    let latestLine: SaidLine | null = null;
+    const sayLine = (u: Utterance): SaidLine => {
+      latestLine = { said: say(u), at: now(), text: utteranceText(u) };
+      return latestLine;
     };
+    /** Wait until a line has finished; a line cut off by a later one (a repeat) is followed to that one. */
+    const finished = async (first: SaidLine): Promise<{ readonly line: SaidLine; readonly result: SpeakResult }> => {
+      let line = first;
+      let result = await line.said;
+      while (result.outcome === 'cancelled' && latestLine !== null && latestLine.said !== line.said) {
+        line = latestLine;
+        result = await line.said;
+      }
+      return { line, result };
+    };
+    /** Wait until the latest prompt line has finished (a repeat replaces the one it cut off). */
+    const promptFinished = async (first: Promise<SpeakResult>): Promise<SpeakResult> => (await finished({ said: first, at: now(), text: '' })).result;
+    // A screen that shows worked maths stays until its line has been said (rest.ts): the later of its
+    // real end and its estimated length from when it was started, so the screen never rests on the
+    // device's speech events alone; then the hold. A repeat tapped during the line replaces it, and
+    // one tapped after it (in the estimate's wait or the hold) is waited for in the same way.
+    const sayAndHold = async (u: Utterance, holdFor: number): Promise<void> => {
+      let line = sayLine(u);
+      for (;;) {
+        line = (await finished(line)).line;
+        const left = line.at + spokenMsEstimate(line.text) - now();
+        if (left > 0) await wait(left);
+        await wait(holdFor);
+        if (latestLine === null || latestLine === line) return;
+        line = latestLine;
+      }
+    };
+    /** The hold after a line on this screen: it grows with the maths shown (rest.ts). */
+    const hold = (base: number) => holdMs(base, mod.mathsShown?.(play.runner) ?? 1);
 
     // A game's presentation steps (tap to split, let it settle): see presenting.ts.
     const presenting = createPresenting({
@@ -533,15 +630,23 @@ export function createApp(deps: AppDeps): void {
       if (!live()) return;
       play = advancePlay(play, e, now(), playDeps);
       cur.child = play.child;
-      update();
+      void update();
     };
 
-    const renderBreak = () => {
-      // Little ones of the theme's kind, one from each family in turn, to tap.
+    const keepPlaying = () =>
+      iconButton('big-btn continue', 'Keep playing', ICONS.play, () => {
+        void say([LINES.backToGame()]).then(() => dispatch({ type: 'next', now: now() }));
+      });
+    /** The creatures to tap: the play break where the flight cannot be drawn or motion is reduced (Interpretation 15). */
+    const renderCreatures = () => {
+      breakKind = 'creatures';
+      delete stage.dataset.flight;
+      // Little ones of the theme's kind, one from each family in turn, to tap. They drift all the time,
+      // so each is drawn flat: its sticker drop is a shape, not a filter to recompute as it moves.
       const families = theme.hatchlingFamilies;
       const floaters = Array.from({ length: 6 }, (_, i) => {
         const colours = families.length > 0 ? families[i % families.length]!.colours : undefined;
-        const f = button(`floater pos-${i}`, 'Tap', renderCreature(doc, theme.world, colours), () => {
+        const f = button(`floater pos-${i}`, 'Tap', fromMarkup(doc, flatSticker(theme.world.character('happy', colours))), () => {
           if (f.dataset.pop) return;
           f.dataset.pop = '1';
           setTimeout(() => {
@@ -550,10 +655,41 @@ export function createApp(deps: AppDeps): void {
         });
         return f;
       });
-      const go = iconButton('big-btn continue', 'Keep playing', ICONS.play, () => {
-        void say([LINES.backToGame()]).then(() => dispatch({ type: 'next', now: now() }));
+      main.replaceChildren(h(doc, 'div', { class: 'play-break' }, ...floaters, keepPlaying()));
+    };
+    /**
+     * The play break: the flight's run-up when it is ready (Interpretation 64). When the tiger has stopped, the
+     * line to take off, then "Keep playing". A run-up that cannot be drawn gives way to the creatures.
+     */
+    const renderBreak = () => {
+      const f = readyFlight();
+      if (!f) return renderCreatures();
+      const view = h(doc, 'div', { class: 'flight-view', 'data-sky': sky });
+      const go = keepPlaying();
+      go.classList.add('hidden');
+      main.replaceChildren(h(doc, 'div', { class: 'play-break run-up' }, view, go));
+      let run: FlightRun;
+      try {
+        run = f.play(view, 'runUp', sky);
+      } catch {
+        dropFlight();
+        return renderCreatures();
+      }
+      flightRun = run;
+      breakKind = 'runUp';
+      stage.dataset.flight = 'run-up';
+      void run.ended.then(async (end) => {
+        if (!live() || flightRun !== run) return;
+        if (end === 'failed') {
+          dropFlight();
+          renderCreatures();
+          const p = promptNow();
+          if (p) void say(p);
+          return;
+        }
+        await sayScreen([LINES.takeOff()]);
+        if (live() && flightRun === run) go.classList.remove('hidden');
       });
-      main.replaceChildren(h(doc, 'div', { class: 'play-break' }, ...floaters, go));
     };
 
     /** Where the last tap on a pad key landed, on the screen (null when the page has no layout to tell). */
@@ -573,14 +709,27 @@ export function createApp(deps: AppDeps): void {
     // state, and a fix or the next question starts from nothing picked.
     let tensOnes: { readonly key: string; readonly control: TensOnesPadControl } | null = null;
 
+    /**
+     * The arrangements a picture would be given on this screen now: one without a second place and one with
+     * (games/shared/arrangement.ts). A turn redraws only when these differ from the screen's last drawing.
+     */
+    const arrangementsNow = () => `${arrangementFor(doc, 'two-ten-frames')} ${arrangementFor(doc, 'within-100-placed')}`;
+    let drawnIn = '';
     const update = (force = false) => {
       if (!live()) return;
-      if (play.finished) return showRest(play);
+      if (play.finished) return endSession(play, sky);
       const phase = play.runner.phase;
       const key = `${play.runner.index}:${JSON.stringify(phase)}`;
+      // From the phase alone, never the question: every part of a question is "calm" (the child's world,
+      // softened under its calm colour; styles.css), the play break is "world" (the world at full strength).
+      stage.dataset.scene = phase.kind === 'playBreak' ? 'world' : 'calm';
       if (phase.kind === 'playBreak') {
         if (!main.querySelector('.play-break')) renderBreak();
       } else {
+        if (breakKind === 'runUp') stopFlight();
+        breakKind = null;
+        delete stage.dataset.flight;
+        drawnIn = arrangementsNow();
         main.replaceChildren(mod.render(doc, play.runner, { cheer: (d) => renderCreature(d, theme.world, undefined, 'happy') }));
       }
       const tensOnesPad = main.querySelector<HTMLElement>('.tens-ones-pad:not(.off)');
@@ -641,18 +790,18 @@ export function createApp(deps: AppDeps): void {
           return;
         }
         case 'showAnswer':
-          if (prompt) await say(prompt);
-          await wait(SHOW_ANSWER_MS);
+        case 'celebrate': {
+          const after = hold(phase.kind === 'celebrate' ? CELEBRATION_HOLD_MS : SHOW_ANSWER_MS);
+          await (prompt ? sayAndHold(prompt, after) : wait(after));
           return next();
-        case 'celebrate':
-          await Promise.all([prompt ? say(prompt) : null, wait(CELEBRATION_MS)]);
-          return next();
+        }
         case 'moveOn':
           if (prompt) await say(prompt);
           await wait(MOVE_ON_MS);
           return next();
         case 'playBreak':
-          if (prompt) void say(prompt);
+          // The run-up's line waits until the tiger has stopped (renderBreak).
+          if (prompt && breakKind !== 'runUp') void say(prompt);
           return;
         case 'finished':
           return;
@@ -690,15 +839,96 @@ export function createApp(deps: AppDeps): void {
     onHidden = () => {
       presenting.close();
       cancelEffects();
+      flightRun?.pause();
+    };
+    // A phone turned: the question on screen is drawn again in the arrangement the screen now asks for
+    // (games/shared/arrangement.ts), its effects left running, so nothing is said again and a half-made pick
+    // is kept (update keeps it for the same state). Never during a move or a flash, nor a tap step's
+    // picture: the next state is drawn in the new arrangement anyway. A turn that changes no arrangement
+    // (a window crossing 700 px tall, anything but a phone upright) redraws nothing, so no entry animation
+    // plays again.
+    onTurn = () => {
+      if (!live() || arrangementsNow() === drawnIn) return;
+      const kind = play.runner.phase.kind;
+      if (kind === 'present' || kind === 'flash' || kind === 'playBreak' || kind === 'finished') return;
+      void update();
     };
     onVisible = () => {
       if (!live()) return;
+      flightRun?.resume();
       const before = play.runner;
       dispatch({ type: 'interrupted' }); // a flash not yet answered goes back to ready, with fresh effects
-      if (play.runner === before) update(true); // otherwise run the current state's effects again, once
+      if (play.runner === before) void update(true); // otherwise run the current state's effects again, once
     };
-    update();
+    void update();
   }
+
+  // ---------- The flight, after the last question (Interpretation 64)
+
+  /** The session is over: the flight, when it can be drawn, then the rest card; otherwise the rest card at once. */
+  function endSession(play: Play, sky: SkyName): Promise<void> {
+    const f = readyFlight();
+    if (!f) return showRest(play);
+    showFlight(f, play, sky);
+    return Promise.resolve();
+  }
+
+  /**
+   * The whole flight. It ends by itself and then the rest card comes; it has no button to start it again. The
+   * child can leave from it as from a session: what the session earned is already kept (play.ts). The page
+   * hidden pauses it; a flight that cannot be drawn goes straight on to the rest card.
+   */
+  function showFlight(f: Flight, play: Play, sky: SkyName) {
+    const cur = current;
+    if (!cur) return showPicker();
+    const theme = cur.profile.theme;
+    const view = h(doc, 'div', { class: 'flight-view', 'data-sky': sky });
+    const steer = () => [LINES.dragToFly()];
+    const my = screen(
+      'flight',
+      theme,
+      h(
+        doc,
+        'div',
+        { class: 'topbar' },
+        cur.tryOut
+          ? iconButton('icon-btn', 'Back to the try-out list', ICONS.home, leaveTryOut)
+          : iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()),
+        nameTag(cur.profile),
+        cur.tryOut ? tryOutMark() : null,
+        h(doc, 'span', { class: 'spacer' }),
+        repeatButton(steer),
+      ),
+      view,
+    );
+    // The session's constellation snaps together over the glide down to the moon (Interpretation 65).
+    const star = cur.justStarred ? constellationById(cur.justStarred) : undefined;
+    let glided = false;
+    const gliding = (tiger: { readonly x: number; readonly y: number }) => {
+      if (my !== token || !star) return;
+      glided = true;
+      return createGlideShow(doc, view, star, tiger, () => void (my === token && say([starsMade(star)])));
+    };
+    let run: FlightRun;
+    try {
+      run = f.play(view, 'whole', sky, { flying: () => void (my === token && say(steer())), gliding });
+    } catch {
+      dropFlight();
+      return void showRest(play);
+    }
+    flightRun = run;
+    onHidden = () => run.pause();
+    onVisible = () => run.resume();
+    void run.ended.then((end) => {
+      if (my !== token) return;
+      if (end === 'failed') dropFlight();
+      // Seen only when the flight was flown to its end; otherwise the rest card shows it.
+      void showRest(play, end === 'ended' && glided);
+    });
+  }
+
+  /** "Your stars made a crown!" */
+  const starsMade = (c: Constellation) => LINES.starsMade(constellationName(c.id, c.name));
 
   function saveCollection(cur: Current) {
     if (cur.collectionCanSave) saveQuietly(() => collections.save(cur.collection));
@@ -714,9 +944,9 @@ export function createApp(deps: AppDeps): void {
     // A collection that cannot be saved (from a newer app, or storage out of reach)
     // gets nothing restored: it would show the same creatures on every rest card.
     if (!cur.collectionCanSave) return;
-    const missing = (Object.entries(cur.child.skills) as [SkillId, { masteryAwarded: boolean }][])
-      .filter(([skill, rec]) => rec.masteryAwarded && !cur.collection.mastery.some((m) => m.skill === skill))
-      .map(([skill]): EngineEvent => ({ type: 'skillMastered', skill, day: dayNumber(now()) }));
+    const missing = masteryAwardedSkills(cur.child)
+      .filter((skill) => !cur.collection.mastery.some((m) => m.skill === skill))
+      .map((skill): EngineEvent => ({ type: 'skillMastered', skill, day: dayNumber(now()) }));
     if (missing.length === 0) return;
     cur.collection = applyEvents(cur.collection, missing, rosterFor(cur.profile.theme)).collection;
     saveCollection(cur);
@@ -763,7 +993,7 @@ export function createApp(deps: AppDeps): void {
     screen(
       'tryouts',
       cur.profile.theme,
-      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.back, () => showHub()), nameTag(cur.profile), tryOutMark(), h(doc, 'span', { class: 'spacer' })),
+      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the grown-up menu', ICONS.back, showGrownUps), nameTag(cur.profile), tryOutMark(), h(doc, 'span', { class: 'spacer' })),
       h(
         doc,
         'div',
@@ -791,6 +1021,7 @@ export function createApp(deps: AppDeps): void {
       collection: cur.tryOut ? cur.collection : emptyCollection(cur.profile.id),
       collectionCanSave: false,
       justHatched: null,
+      justStarred: null,
       tryOut: { skill, stage },
     };
     startGame(getSkill(skill).game);
@@ -804,12 +1035,136 @@ export function createApp(deps: AppDeps): void {
     showTryOuts();
   }
 
+  // ---------- The grown-ups' screens (#17, #20): reached only by holding the name tag on the hub
+
+  /** A grown-up screen's top bar: back, the name tag (only a label here), the "Grown-ups" mark and a title. */
+  const grownUpsBar = (cur: Current, backLabel: string, onBack: () => void, title?: string) =>
+    h(
+      doc,
+      'div',
+      { class: 'topbar' },
+      iconButton('icon-btn', backLabel, ICONS.back, onBack),
+      nameTag(cur.profile),
+      h(doc, 'span', { class: 'gu-mark' }, 'Grown-ups'),
+      title ? h(doc, 'span', { class: 'gu-title' }, title) : null,
+      h(doc, 'span', { class: 'spacer' }),
+    );
+
+  /** The grown-up menu: Progress, Grade, Try a game. Nothing is said. */
+  function showGrownUps() {
+    const cur = current;
+    if (!cur || cur.tryOut) return showHub();
+    speaker.stop();
+    const menu = renderGrownUpMenu(doc, cur.profile.nickname, cur.child.grade, { onProgress: showProgress, onGrade: openGradePanel, onTryOut: showTryOuts });
+    screen('grown-ups gu-menu', cur.profile.theme, grownUpsBar(cur, 'Back to the games', () => showHub()), menu);
+  }
+
+  /** Read only: the adult summary of the skill model in memory, which is what is saved. Nothing is written. */
+  function showProgress() {
+    const cur = current;
+    if (!cur) return showPicker();
+    const view = progressView(adultSummary(cur.child, now()), cur.child.grade, cur.profile.nickname);
+    screen('grown-ups gu-progress', cur.profile.theme, grownUpsBar(cur, 'Back to the grown-up menu', showGrownUps, view.title), renderProgress(doc, view));
+  }
+
+  /**
+   * The grade panel over the menu, as a modal dialog: what is behind it is inert, focus starts on Cancel
+   * and returns to Grade when it closes. Only the held "Yes" changes the grade; the page hidden mid-hold stops it.
+   */
+  function openGradePanel() {
+    const cur = current;
+    if (!cur || section.querySelector('.gu-veil')) return;
+    const my = token;
+    const spoken = (g: GameId) => gameModule(g)!.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
+    const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, spoken);
+    const opener = section.querySelector<HTMLElement>('[data-go="grade"]');
+    const behind = [...section.children];
+    const close = () => {
+      panel.hold.cancel();
+      panel.el.remove();
+      for (const el of behind) el.removeAttribute('inert');
+      if (my === token) {
+        onHidden = null;
+        opener?.focus();
+      }
+    };
+    const panel = renderGradePanel(doc, change, GRADE_CONFIRM_HOLD_MS, close, () => {
+      if (my === token && !doc.hidden) changeGrade(change.to);
+    });
+    for (const el of behind) el.setAttribute('inert', '');
+    section.append(panel.el);
+    panel.cancel.focus();
+    onHidden = () => panel.hold.cancel();
+  }
+
+  /** setGrade, saved at once (it removes nothing; rewards are a separate save and are not touched), then the hub. */
+  function changeGrade(to: Grade) {
+    const cur = current;
+    if (!cur) return showPicker();
+    const next = setGrade(cur.child, to);
+    if (cur.canSave) saveQuietly(() => adapter.save(next));
+    cur.child = next;
+    showHub();
+  }
+
+  // ---------- My sky (Interpretation 65)
+
+  /**
+   * The way into My sky: a moon button on the hub's top bar, beside the repeat button. The one place it is made. Its
+   * place is the owner's decision of 2026-11-16 (ADR 0012, amended), with a risk to revisit: a child may not find it,
+   * and then it grows or the rest card points to it. Moving it is a change here alone.
+   */
+  function mySkyButton() {
+    return iconButton('icon-btn my-sky-btn', 'My sky', ICONS.moon, showMySky);
+  }
+
+  /**
+   * Every constellation the profile has earned, each kind once, the newest twinkling, with the Sky Tiger sitting in it.
+   * Nothing on it starts or replays a flight, and it shows no number. Drawn in SVG and CSS: no 3D.
+   */
+  function showMySky() {
+    const cur = current;
+    if (!cur || cur.tryOut) return showHub();
+    const sky = skyOf(cur.collection.constellations);
+    const field = h(doc, 'div', { class: 'sky-field', 'aria-hidden': 'true' });
+    for (const s of sky) {
+      const c = constellationById(s.id);
+      if (c) field.append(fromMarkup(doc, skyShapeMarkup(c, s)));
+    }
+    const line = LINES.mySky(sky.length === 0);
+    const my = screen(
+      'my-sky',
+      cur.profile.theme,
+      fromMarkup(doc, backgroundStarsMarkup()),
+      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()), nameTag(cur.profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
+      h(doc, 'div', { class: 'sky-body', 'data-empty': sky.length === 0 ? '' : undefined }, field, h(doc, 'div', { class: 'sky-tiger', 'aria-hidden': 'true' }, fromMarkup(doc, SKY_TIGER))),
+    );
+    // The grid whose cells are largest for the field's size now; again whenever the screen changes size.
+    const fit = () => {
+      if (my !== token) {
+        win?.removeEventListener('resize', fit);
+        return;
+      }
+      const { cols, rows } = skyGrid(sky.length, field.clientWidth || 4, field.clientHeight || 3);
+      field.style.setProperty('--cols', String(cols));
+      field.style.setProperty('--rows', String(rows));
+    };
+    const win = doc.defaultView;
+    fit();
+    afterPaint(fit);
+    win?.addEventListener('resize', fit);
+    void sayScreen(line);
+  }
+
   // ---------- Rest card
 
-  async function showRest(play: Play) {
+  /** `starSeen`: the session's constellation was seen at the end of its flight, so the rest card does not show it again. */
+  async function showRest(play: Play, starSeen = false) {
     const cur = current;
     if (!cur) return showPicker();
     const theme = cur.profile.theme;
+    const star = !starSeen && cur.justStarred ? constellationById(cur.justStarred) : undefined;
+    cur.justStarred = null;
     // The collection already holds what this session earned. Show this session's
     // hatchling, and every mastery creature not yet shown (including any earned
     // in a session the child left before its rest card).
@@ -823,7 +1178,10 @@ export function createApp(deps: AppDeps): void {
 
     const egg = h(doc, 'div', { class: 'art egg wobble', style: `--tint:${theme.egg.tint}`, 'aria-hidden': 'true' }, fromMarkup(doc, theme.world.egg));
     const name = h(doc, 'div', { class: 'name' });
-    const friends = h(doc, 'div', { class: 'friends' });
+    // Where no flight was seen to its end, the constellation is shown here instead, once the egg has hatched: first in
+    // the row under the hatchling, before any mastery creature.
+    const starCard = star ? h(doc, 'div', { class: 'rest-star hidden', 'data-constellation': star.id, 'aria-hidden': 'true' }, fromMarkup(doc, constellationMarkup(star))) : null;
+    const friends = h(doc, 'div', { class: 'friends' }, starCard);
     const offRow = h(doc, 'div', { class: 'offscreen hidden' }, repeatButton(() => offLine), h(doc, 'span', { class: 'off-art', 'aria-hidden': 'true' }, offScreenArt(off.kind, off.fact)));
     const tryOut = cur.tryOut;
     const actions = h(
@@ -859,6 +1217,14 @@ export function createApp(deps: AppDeps): void {
       await sayScreen([...(word ? [LINES.flavour(themed(theme.id, word.id, word.text))] : []), LINES.meet(themed(theme.id, hatchling.id, hatchling.name))]);
       if (!live()) return;
     }
+    if (star && starCard) {
+      await untilVisible();
+      if (!live()) return;
+      starCard.classList.remove('hidden');
+      friends.classList.add('has-star');
+      await sayScreen([starsMade(star)]);
+      if (!live()) return;
+    }
     // A mastery creature arrives here, between sessions, never during a question.
     for (const { skill, creature } of masters) {
       await untilVisible();
@@ -883,6 +1249,7 @@ export function createApp(deps: AppDeps): void {
 export function offScreenArt(kind: OffScreenKind, fact: Fact): string {
   const icon = kind === 'fingers' ? '🖐️' : kind === 'cubes' ? '🧊' : '🗣️';
   if (fact.kind === 'teen') return `${icon} 10 + ${fact.ones}`;
+  if (fact.kind === 'quantity') return `${icon} ${fact.n - (fact.n % 10)} + ${fact.n % 10}`;
   if (fact.kind === 'see') return `${icon} ${fact.count} → ${fact.target}`;
   if (fact.kind === 'bond') return `${icon} ${fact.total} = ${fact.part} + ?`;
   if (fact.kind === 'join') return `${icon} ${fact.a} + ${fact.b} = ?`;

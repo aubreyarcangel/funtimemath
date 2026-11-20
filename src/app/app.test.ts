@@ -65,6 +65,10 @@ describe('the app', () => {
     click(root.querySelector('.card.sparkle'));
     expect(root.querySelector('.grown-up')).not.toBeNull();
     expect(root.querySelector('.tile')).toBeNull();
+    // Its big picture is a sticker drawing (a grown-up and a child, and a question), not an emoji.
+    const art = root.querySelector('.grown-up .big-art')!;
+    expect(art.textContent).toBe('');
+    expect(art.querySelector('svg')!.outerHTML).toContain('stroke="#2b2340"');
     expect(storage.getItem('funtimemath:profile:sparkle')).toBe(newer);
   });
 });
@@ -74,6 +78,7 @@ describe('the off-screen prompt\'s card', () => {
     expect(offScreenArt('cubes', { kind: 'join', a: 2, b: 3 })).toBe('🧊 2 + 3 = ?');
     expect(offScreenArt('fingers', { kind: 'bond', total: 5, part: 2 })).toBe('🖐️ 5 = 2 + ?');
     expect(offScreenArt('grown-up', { kind: 'teen', ones: 4 })).toBe('🗣️ 10 + 4');
+    expect(offScreenArt('cubes', { kind: 'quantity', n: 37 })).toBe('🧊 30 + 7');
     expect(offScreenArt('fingers', { kind: 'see', count: 7, target: 10 })).toBe('🖐️ 7 → 10');
   });
 });

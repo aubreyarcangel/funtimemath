@@ -10,6 +10,7 @@
  * ones colour); they are told apart only by where they sit. The rest can sit
  * under a plain, neutral cover, which belongs to the pictures, not to any theme.
  */
+import { STACK_GAP, type Arrangement } from './arrangement';
 import { capacity } from './layout';
 import { FRAME_LINE, ONES_COLOUR, board, counter, well } from './render';
 
@@ -74,24 +75,32 @@ function el<K extends keyof SVGElementTagNameMap>(doc: Document, tag: K, attrs: 
   return node;
 }
 
-export function renderSplit(doc: Document, layout: SplitLayout, state: SplitState): SVGSVGElement {
+/**
+ * `arrangement` (arrangement.ts): `stacked` (or `rows`) stands the part's place above the frame,
+ * each the full width, and the part moves up out of the frame instead of across. Default `wide`.
+ */
+export function renderSplit(doc: Document, layout: SplitLayout, state: SplitState, arrangement: Arrangement = 'wide'): SVGSVGElement {
   const rows = layout.whole.length;
   const placeW = ROW * CELL;
   const placeH = rows * CELL;
+  const stacked = arrangement !== 'wide';
   const trayX = PAD;
-  const frameX = PAD + placeW + GAP;
-  const svg = el(doc, 'svg', { viewBox: `0 0 ${2 * placeW + GAP + 2 * PAD} ${placeH + 2 * PAD}`, role: 'img', class: 'split' });
+  const frameX = stacked ? PAD : PAD + placeW + GAP;
+  const trayY = PAD;
+  const frameY = stacked ? PAD + placeH + STACK_GAP : PAD;
+  const viewBox = stacked ? `0 0 ${placeW + 2 * PAD} ${2 * placeH + STACK_GAP + 2 * PAD}` : `0 0 ${2 * placeW + GAP + 2 * PAD} ${placeH + 2 * PAD}`;
+  const svg = el(doc, 'svg', { viewBox, role: 'img', class: 'split' });
   svg.setAttribute('aria-hidden', 'true');
   const shown = state.kind !== 'empty' && state.kind !== 'hidden';
   const visibility = shown ? 'visible' : 'hidden';
   const split = state.kind !== 'whole' && state.kind !== 'empty';
   /** A group of counters at x0. Only drawn counters are emitted, so an undrawn group says nothing about its count. */
-  const counters = (name: string, cells: Group, x0: number, draw: boolean) => {
+  const counters = (name: string, cells: Group, x0: number, y0: number, draw: boolean) => {
     const g = el(doc, 'g', { 'data-group': name, visibility });
     if (!draw) return g;
     cells.forEach((row, r) =>
       row.forEach((cell, c) => {
-        if (cell === 'one') counter(doc, g, 'one', x0 + c * CELL + CELL / 2, PAD + r * CELL + CELL / 2, CELL * 0.36, ONES_COLOUR);
+        if (cell === 'one') counter(doc, g, 'one', x0 + c * CELL + CELL / 2, y0 + r * CELL + CELL / 2, CELL * 0.36, ONES_COLOUR);
       }),
     );
     return g;
@@ -99,31 +108,32 @@ export function renderSplit(doc: Document, layout: SplitLayout, state: SplitStat
 
   // The part's own place, shown once the whole is split.
   svg.appendChild(
-    el(doc, 'rect', { 'data-tray': 'part', x: trayX, y: PAD, width: placeW, height: placeH, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 22, visibility: split ? 'visible' : 'hidden' }),
+    el(doc, 'rect', { 'data-tray': 'part', x: trayX, y: trayY, width: placeW, height: placeH, fill: 'none', stroke: FRAME_LINE, 'stroke-width': 4, 'stroke-dasharray': '14 12', rx: 22, visibility: split ? 'visible' : 'hidden' }),
   );
   // The skill's frame, where the whole sits and the rest stays.
   const frame = el(doc, 'g', { 'data-frame': '' });
-  frame.appendChild(board(doc, frameX, PAD, placeW, placeH));
+  frame.appendChild(board(doc, frameX, frameY, placeW, placeH));
   for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < ROW; c++) frame.appendChild(well(doc, frameX + c * CELL, PAD + r * CELL, CELL));
+    for (let c = 0; c < ROW; c++) frame.appendChild(well(doc, frameX + c * CELL, frameY + r * CELL, CELL));
   }
   svg.appendChild(frame);
 
   if (!split) {
-    svg.appendChild(counters('whole', layout.whole, frameX, shown));
+    svg.appendChild(counters('whole', layout.whole, frameX, frameY, shown));
     return svg;
   }
   const covered = state.kind === 'covered' || state.kind === 'hidden';
-  svg.appendChild(counters('rest', layout.covered, frameX, shown && !covered));
+  svg.appendChild(counters('rest', layout.covered, frameX, frameY, shown && !covered));
   if (covered) {
-    svg.appendChild(el(doc, 'rect', { 'data-cover': '', x: frameX - 6, y: PAD - 6, width: placeW + 12, height: placeH + 12, rx: 26, fill: COVER_COLOUR, visibility }));
+    svg.appendChild(el(doc, 'rect', { 'data-cover': '', x: frameX - 6, y: frameY - 6, width: placeW + 12, height: placeH + 12, rx: 26, fill: COVER_COLOUR, visibility }));
   }
   // The part is drawn last, so it is seen leaving the frame in front of the cover.
-  const part = counters('part', layout.visible, trayX, shown);
+  const part = counters('part', layout.visible, trayX, trayY, shown);
   if (state.kind === 'covered' && state.moveMs !== null) {
     part.setAttribute('class', 'moving');
     // Where the same counters sat in the frame; the stylesheet slides the group from there.
-    part.setAttribute('style', `--split-from: ${frameX - trayX}px; animation-duration: ${state.moveMs}ms`);
+    // Stacked, it slides up from the frame under its place (phone.css: split-out-y).
+    part.setAttribute('style', stacked ? `--split-from: 0px; --split-from-y: ${frameY - trayY}px; animation-duration: ${state.moveMs}ms` : `--split-from: ${frameX - trayX}px; animation-duration: ${state.moveMs}ms`);
   }
   svg.appendChild(part);
   return svg;

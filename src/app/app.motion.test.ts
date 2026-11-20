@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildQuestion, createMemoryStorage } from '../engine';
 import { createApp } from './app';
-import { click, fakeSpeech, qstep, sparkleWithMakeTen } from './test-support';
+import { click, fakeSpeech, questionStep, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const question = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'counters', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }, flashMs: 3000 });
@@ -24,7 +24,7 @@ async function open() {
     speaker: speech.speaker,
     now: () => Date.now(),
     rng: Math.random,
-    plan: () => ({ game: 'make-ten-mover', steps: [qstep(question)] }),
+    plan: () => ({ game: 'make-ten-mover', steps: [questionStep(question)] }),
   });
   click(root.querySelector('.card.sparkle'));
   await vi.advanceTimersByTimeAsync(3000);
@@ -32,7 +32,10 @@ async function open() {
   await vi.advanceTimersByTimeAsync(1000);
   return root;
 }
-/** After the tap, how long until the pad shows (two 600 ms moves with full motion; none with reduced). */
+/**
+ * After the tap, how long until the pad shows: two groups, each highlighted for 500 ms and then moved in 600 ms with
+ * full motion; with reduced motion the two highlights are still held (still pictures, R49, R131) and the moves are not.
+ */
 async function padAfterTap(root: HTMLElement): Promise<number> {
   click(root.querySelector('[data-present]'));
   for (let t = 0; t < 5000; t++) {
@@ -55,24 +58,26 @@ describe('reduced motion from the device setting', () => {
     window.matchMedia = original;
   });
 
-  it('the setting on: no moves, the question at once, as the stylesheet shows it', async () => {
+  it('the setting on: no moves, only the two highlights held, then the question, as the stylesheet shows it', async () => {
     reduce = true;
     const root = await open();
     expect(root.querySelector('.session')!.getAttribute('data-motion')).toBe('reduced');
-    expect(await padAfterTap(root)).toBeLessThan(50);
+    const t = await padAfterTap(root);
+    expect(t).toBeGreaterThanOrEqual(1000);
+    expect(t).toBeLessThan(1100);
   });
 
-  it('the setting off: the two moves, 600 ms each', async () => {
+  it('the setting off: the two highlights, 500 ms each, and the two moves, 600 ms each', async () => {
     reduce = false;
     const root = await open();
-    expect(await padAfterTap(root)).toBeGreaterThanOrEqual(1100);
+    expect(await padAfterTap(root)).toBeGreaterThanOrEqual(2200);
   });
 
   it('the setting changed while playing is read at the next presentation', async () => {
     reduce = false;
     const root = await open();
     reduce = true;
-    expect(await padAfterTap(root)).toBeLessThan(50);
+    expect(await padAfterTap(root)).toBeLessThan(1100);
   });
 
   it('no matchMedia at all: full motion, no error', async () => {

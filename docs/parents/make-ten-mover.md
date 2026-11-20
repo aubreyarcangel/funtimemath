@@ -10,7 +10,7 @@ Part of one number moves, as one group, to fill a ten. Then your child says the 
 
 Why it matters: counting on gets the right answer but breaks down for big sums. A child who makes a ten can do 37 + 8 as "37 and 3 is 40, and 5 more".
 
-The game has three parts: **adding across 10** (8 + 6), **taking away across 10** (14 − 6), and **the next ten** (65 to 70, and 87 + 7).
+The game has seven parts: **adding across 10** (8 + 6), **taking away across 10** (14 − 6), **the next ten** (65 to 70, and 87 + 7), **taking away within 100** (25 − 6), **shifting a ten** (43 is 40 and 3, and also 30 and 13), **adding across 10 the other way** (9 + 6, splitting the 9 instead) and **five and five** (9 + 6 as 5 and 4 and 5 and 1, nothing moved). Taking away and the next ten start once adding across 10 is under way; shifting a ten once the next ten is under way; taking away within 100 once both of those are; the other way comes later still, once adding across 10 is secure, and five and five once the other way is.
 
 ## 2. What your child sees and does
 
@@ -30,7 +30,15 @@ The game has three parts: **adding across 10** (8 + 6), **taking away across 10*
 
 **Taking away across 10.** Your child sees 14 on two ten frames ("Here are 14."). After a tap, counters move away in groups and the rest is covered. "14 take away 6. How many are left?" There are three ways, met one at a time: **take to ten** (the 4 ones, then 2 from the ten), **take from the ten** (6 from the ten, add back the 4 left), and **missing part** ("The total is 14. One part is 6. What's the other part?"). Each opens once the one before has passed 9 of 10 at every stage, without waiting for later checks. The game does not name the ways to your child.
 
+**Taking away within 100.** Later in grade 1, the same take-to-ten idea with bigger numbers: "Here are 25." After a tap, the 5 ones move away, a ten comes down to the big frame, and 1 more moves away from under a cover. "25 take away 6. How many are left?" The celebration says the two steps: "25 take away 5 is 20. Then 20 take away 1 is 19." It starts once taking away across 10 and the next ten are under way.
+
 **The next ten.** "Here are 65. How many more make 70?" Later, "Here are 87 and 7. What goes with 87 to make 90?" Totals over 20 are tapped as tens and ones on two rows of keys.
+
+**Shifting a ten.** Numbers to 50, such as 43. "Here are 43. One part is 40. What's the other part?" Your child taps 3. Then one ten moves over to the ones (on paper you would cross it out and draw it again), and your child gives both new parts, one after the other: "Shift a ten. What are the two parts now?" Your child taps 30 (on a row of tens: 10, 20, 30 …), then hears "One part is 30. What's the other part?" and taps 13, and the voice says "40 and 3 is the same as 30 and 13." This is the step that makes taking away with regrouping easy later (73 − 5 as 60 and 13, take 5). At the stage your progress screen calls **"Numbers only"**, this part shows the numbers as a **number bond** (43 on top, 40 and ? below; then the 40 and the 3 crossed out beside two new question marks, the one being asked ringed, and an arrow marked 10), with no counters (if your child misses, the help adds the counters picture); numbers alone, 43 = 40 + ☐ and then 43 = ☐ + ☐, come at "Missing number".
+
+**Adding across 10 the other way.** This part comes later, usually after taking away and the next ten have begun. Here your child splits the *first* number instead. For 9 + 6, the 9 sits in a dashed place and the 6 is on the ten frame. "Here are 9 and 6. What goes with 6 to make 10?" Your child taps 4, and 4 of the 9 move across to fill the 6's frame; 5 are left. "What's a 10 and a 5 called?" The celebration says "6 plus 4 is 10. Then 10 plus 5 is 15. 9 plus 6 is 15." The same four stages are used; at the missing-part stage the first number is the one hidden (☐ + 6 = 15). This way opens only after the first way has passed 9 of 10 at every stage. When it opens, sessions concentrate on it for a while: any other part of this game your child is still practising, such as taking away, comes up only now and then, as review, until the other way is learned. Each question uses one way only. At most 5 counters ever move this way, so a sum like 9 + 2 (moving 8 of the 9) is not asked. He teaches it because a child who only ever moves counters onto the bigger number gets stuck when the numbers grow. Which number he splits is our reading of an automatic transcript of one of his talks, so it may be corrected if his own lesson shows otherwise.
+
+**Five and five.** This part comes last, once the other way has passed 9 of 10 at every stage. Nothing moves: both numbers sit on ten frames, and the ten is the two full top rows. For 9 + 6: "Here are 9 and 6. The top rows make 10. How many are in the bottom rows?" Your child taps 5 (4 and 1). The two top rows change colour to show the ten. "What's a 10 and a 5 called?" The celebration shows two number bonds (9 is 5 and 4, 6 is 5 and 1) beside three steps, and says "5 plus 5 is 10. 4 plus 1 is 5. Then 10 plus 5 is 15. 9 plus 6 is 15." Only numbers from 6 to 9 are used, so each has a full top row and some in its bottom row. When it opens, sessions concentrate on it for a while, as with the other way. Each question uses one way only, but a session can still bring back the other two ways now and then, as review or as a later-day check, so all three ways can come up in one session. He teaches it because the same thinking carries into two-digit sums a month or so later in grade 1.
 
 ## 3. What happens when they get one wrong
 
@@ -54,7 +62,8 @@ The game has three parts: **adding across 10** (8 + 6), **taking away across 10*
 
 - **Agreed:** both numbers are on screen before the first question (he asks "What do you hope I add?" first); "Were you right?" is left out; the ten turns a colour instead of being ringed; the work shows only after a miss or an answer, so it never gives the answer away.
 - **Not yet agreed:** the bond sits beside the two steps, not under the 6; taken counters move to a place, not crossed off.
-- **Not built yet:** breaking the first number, and "five and five"; the child moving the group; shifting a ten; taking away within 100; "Show me" and "How do you know?".
+- **Shifting a ten:** how the crossed-out ten is written on screen is ours; his material says to cross it out and move it over. His teaching tool, recorded in words since 2026-11-19, crosses out one ten in the picture and puts a 10 in the ones; ours does the same with the counters, and on the written stages crosses out the old numbers in the bond.
+- **Not built yet:** the child moving the group; choosing the bond to take away with (73 − 5); taking away within 100 from the ten or as a missing part (taking down to the ten first is built); "Show me" and "How do you know?".
 - **Answers are not timed**, a rule of this app. His Breakapart game runs a clock.
 - **Not copied:** his names, pictures, worksheets and screens.
 
@@ -65,10 +74,13 @@ The game has three parts: **adding across 10** (8 + 6), **taking away across 10*
 3. **Think 10.** For any sum across ten, ask "What could you do to make a 10?" Say "Think 10."
 4. **Draw it when they are ready.** On paper, draw circles in a ten frame, cross off and redraw the group that moves, and circle the ten. Then write two steps: 8 + 2 = 10, then 10 + 4 = 14. Do not jump straight to equations.
 5. **Take-away the same way.** For 15 − 6: take away 5 first to make a ten, then 1 more. Ask "How many are left?" Counting down one by one is the habit to avoid.
-6. **A bigger one, later.** When 8 + 6 is easy, try 37 + 8. Ask "What do you hope I add to the 37?" The hoped-for answer is 3.
+6. **Shift a ten with real things.** Build 43 as 4 tens (cubes in tens, or bundles of ten straws) and 3 ones. Ask "What are the two parts?" (40 and 3). Then cross out a ten on paper, or unbundle it and move it over: "What's 40 and 3 the same as?" (30 and 13).
+7. **A bigger one, later.** When 8 + 6 is easy, try 37 + 8. Ask "What do you hope I add to the 37?" The hoped-for answer is 3.
 
 Counting is fine to start with. Try to move on to groups as soon as your child is ready, and do not rush them.
 
 ## 7. What "mastered" means here
 
 At each stage, 9 of the last 10 first tries must be right. Then three checks on later days (about 1, 3 and 7 days afterwards) must be passed: 6 questions with no help, 5 right. A failed check sends the stage back to practice.
+
+**When a new skill is added.** When we add a new skill to a grade, as the other way of adding across 10 was added, a child who had finished that grade shows as not finished again until they learn the new skill. Nothing they have earned is lost: every creature and every mastered skill stays.

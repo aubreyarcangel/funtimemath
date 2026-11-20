@@ -13,6 +13,7 @@ import type { Utterance } from '../voice';
 import { bondBuilder } from './bond-builder';
 import { flashFrame } from './flash-frame';
 import { makeTenMover } from './make-ten-mover';
+import { matchMaker } from './match-maker';
 import type { Decor } from './shared/view';
 
 /**
@@ -47,11 +48,16 @@ export interface GameModule {
   readonly partSteps?: PartSteps;
   /** What to say on entering the runner's current state; also what the repeat button says. */
   prompt(runner: RunnerState): Utterance | null;
+  /**
+   * How many pieces of maths the screen shows (each equation, bond or written step is one), for
+   * how long a celebration or a shown answer holds after its line (src/app/rest.ts). One if omitted.
+   */
+  mathsShown?(runner: RunnerState): number;
   render(doc: Document, runner: RunnerState, decor: Decor): HTMLElement;
 }
 
 /** Every game with a module, built or still being built. */
-export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover];
+export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover, matchMaker];
 
 /**
  * Games still being built: they can present only some of their skills. None

@@ -3,21 +3,20 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildQuestion, type PlanStep, type QuestionSpec, type Stage } from '../../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import { buildQuestion, type Fact, type QuestionSpec, type SkillId, type Stage } from '../../engine';
+import { type RunnerEvent, type RunnerState } from '../../session';
 import { partSteps, present, presentSteps } from './present';
 import { renderMakeTenMover } from './view';
+import { along, begin, drive, walk } from '../../test-support';
 
 const T0 = 1_000;
 const add = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10', stage, fact: { kind: 'add', a, b }, flashMs: 3000 });
-function runner(question: QuestionSpec): RunnerState {
-  const s: PlanStep = { type: 'question', question, meta: { kind: 'practice', hints: true, scored: true, droppedFrom: null } };
-  return startSession({ game: 'make-ten-mover', steps: [s] }, T0, presentSteps, partSteps);
-}
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (question: QuestionSpec): RunnerState => begin(question, { now: T0, presentSteps, partSteps });
 const render = (s: RunnerState) => renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
 const tap = (value: number): RunnerEvent => ({ type: 'tap', value, now: T0 });
 const moved: RunnerEvent = { type: 'presented', now: T0 };
+/** The group's highlight held, then its move: two steps (rules R49, R131). */
+const past: RunnerEvent[] = [moved, moved];
 const keys = (el: Element) => [...el.querySelectorAll('.num-btn')].map((b) => Number(b.getAttribute('data-value')));
 /** The pad's kept place: the largest pad the question answers on. */
 const kept = (el: Element) => el.querySelector('.pad.off')?.getAttribute('data-size') ?? null;
@@ -31,12 +30,16 @@ describe('Make-ten mover view', () => {
     expect(el.querySelector('.moving')).toBeNull();
   });
 
-  it('while the group moves, nothing can be answered and the pad’s place is kept; then the 0 to 20 pad', () => {
-    const moving = render(drive(runner(add(8, 6)), [tap(2)]));
+  it('while the group is highlighted and while it moves, nothing can be answered and the pad’s place is kept; then the 0 to 20 pad', () => {
+    const held = render(drive(runner(add(8, 6)), [tap(2)]));
+    expect(held.querySelectorAll('.held')).toHaveLength(1);
+    expect(keys(held)).toEqual([]);
+    expect(kept(held)).toBe('21');
+    const moving = render(drive(runner(add(8, 6)), [tap(2), moved]));
     expect(moving.querySelectorAll('.moving')).toHaveLength(1);
     expect(keys(moving)).toEqual([]);
     expect(kept(moving)).toBe('21');
-    const asked = render(drive(runner(add(8, 6)), [tap(2), moved]));
+    const asked = render(drive(runner(add(8, 6)), [tap(2), ...past]));
     expect(asked.querySelector('.moving')).toBeNull();
     expect(keys(asked)).toEqual(Array.from({ length: 21 }, (_, i) => i));
     expect(asked.querySelector('.pad-slot')).toBeNull();
@@ -44,14 +47,14 @@ describe('Make-ten mover view', () => {
   });
 
   it('the picture is the same element shape, at one size, in every state of a question', () => {
-    const states = [[], [tap(2)], [tap(2), moved], [tap(2), moved, tap(14)]].map((e) => render(drive(runner(add(8, 6)), e)));
+    const states = [[], [tap(2)], [tap(2), ...past], [tap(2), ...past, tap(14)]].map((e) => render(drive(runner(add(8, 6)), e)));
     const boxes = states.map((el) => el.querySelector('.picture svg')!.getAttribute('viewBox'));
     expect(new Set(boxes).size).toBe(1);
     expect(states.map((el) => el.querySelector('.picture')!.className)).toEqual(Array(4).fill('picture make-ten'));
   });
 
   it('a celebration: the card with the work (the bond of 6 as 2 and 4, then 8 + 2 = 10 and 10 + 4 = 14), the made ten under it', () => {
-    const el = render(drive(runner(add(8, 6)), [tap(2), moved, tap(14)]));
+    const el = render(drive(runner(add(8, 6)), [tap(2), ...past, tap(14)]));
     // Was 8 + 6 = 14 alone on the card.
     const bond = el.querySelector('.celebrate .work-bond svg.bond')!;
     expect([...bond.querySelectorAll('[data-value]')].map((t) => t.textContent)).toEqual(['6', '2', '4']);
@@ -71,7 +74,7 @@ describe('Make-ten mover view', () => {
     expect(place.getAttribute('aria-hidden')).toBe('true');
     expect([...place.querySelectorAll('.step')].map((s) => s.textContent)).toEqual([' + =  ', '  + =  ']);
     // The counters stage has no equation: the work has the panel to itself, above the picture.
-    const counters = render(drive(runner(add(8, 6)), [tap(2), moved, tap(13)]));
+    const counters = render(drive(runner(add(8, 6)), [tap(2), ...past, tap(13)]));
     expect(counters.querySelector('.numerals .work')).not.toBeNull();
     expect(counters.querySelectorAll('.numerals > .tok')).toHaveLength(0);
   });
@@ -100,7 +103,7 @@ describe('Make-ten mover view', () => {
     expect(kept(first)).toBe('21');
     expect(first.querySelectorAll('[data-small-ten]')).toHaveLength(8);
     expect(kept(render(drive(runner(q), [tap(3)])))).toBe('21');
-    const asked = render(drive(runner(q), [tap(3), moved]));
+    const asked = render(drive(runner(q), [tap(3), ...past]));
     const pad = asked.querySelector('.pad.tens-ones-pad:not(.off)')!;
     expect(pad).not.toBeNull();
     expect(pad.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
@@ -133,10 +136,40 @@ describe('Make-ten mover view', () => {
     }
   });
 
-  it('subtracting: the whole is one tap target until tapped; then each group moves with nothing to answer; then the 0 to 10 pad', () => {
+  it('the stage element says which stage the question is at, in every state of it, so a phone layout can give each stage its room', () => {
+    const facts: [SkillId, Fact][] = [
+      ['g1-add-across-10', { kind: 'add', a: 8, b: 6 }],
+      ['g1-add-across-10-five-and-five', { kind: 'add', a: 9, b: 6, split: 'fives' }],
+      ['g1-subtract-across-10', { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }],
+      ['g1-add-across-next-ten', { kind: 'add-across', a: 87, b: 7 }],
+      ['g1-shift-a-ten', { kind: 'shift-ten', n: 43 }],
+      ['g1-subtract-within-100', { kind: 'subtract-across', a: 25, b: 6 }],
+    ];
+    for (const [skill, fact] of facts) {
+      for (const stage of ['counters', 'blank', 'numerals', 'missing'] as const) {
+        const q = buildQuestion({ skill, stage, fact, flashMs: 3000 });
+        for (const path of ['right', 'fixed', 'wrong'] as const) {
+          for (const s of walk(runner(q), along(path), { now: T0 })) {
+            const marks = [...render(s).querySelectorAll('[data-stage]')].map((m) => [m.className.split(' ')[0], m.getAttribute('data-stage')]);
+            expect(marks, `${skill} ${stage} ${path} ${s.phase.kind}`).toEqual([['mtm-stage', stage]]);
+          }
+        }
+      }
+    }
+  });
+
+  it('subtracting: the whole is one tap target until tapped; then each group is highlighted and moves with nothing to answer; then the 0 to 10 pad', () => {
     const q = buildQuestion({ skill: 'g1-subtract-across-10', stage: 'counters', fact: { kind: 'subtract', total: 14, take: 6, method: 'take-to-ten' }, flashMs: 3000 });
-    const states = [[], [moved], [moved, moved], [moved, moved, moved], [moved, moved, moved, tap(8)]].map((e) => render(drive(runner(q), e)));
+    // The tap, then each group's highlight and move (R49, R131).
+    const after = (n: number) => Array<RunnerEvent>(n).fill(moved);
+    const states = [[], after(2), after(4), after(5), [...after(5), tap(8)]].map((e) => render(drive(runner(q), e)));
     const [before, first, second, asked, celebrated] = states as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    for (const n of [1, 3]) {
+      const held = render(drive(runner(q), after(n)));
+      expect(held.querySelectorAll('.held'), String(n)).toHaveLength(1);
+      expect(keys(held)).toEqual([]);
+      expect(kept(held)).toBe('11');
+    }
     const target = before.querySelector('button[data-present]')!;
     expect(target).not.toBeNull();
     expect(target.querySelectorAll('.picture.take-across-ten svg.take-across-ten')).toHaveLength(1);
@@ -280,5 +313,57 @@ describe('Make-ten mover view: the equation never moves when the work joins it (
     expect(css).toMatch(/\.work-slot \{ display: grid; \}/);
     expect(css).toMatch(/\.work-slot > \.work \{ grid-area: 1 \/ 1; \}/);
     expect(css).toMatch(/\.work\.place, \.work\.place \* \{ visibility: hidden; \}/);
+  });
+});
+
+describe('five and five in the view (issue #18): only two-bond work is marked, and the stage is laid out as for 8 + 6', () => {
+  const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
+  const fives = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10-five-and-five', stage, fact: { kind: 'add', a, b, split: 'fives' }, flashMs: 3000 });
+  const other = (a: number, b: number, stage: Stage = 'counters'): QuestionSpec => buildQuestion({ skill: 'g1-add-across-10-other-way', stage, fact: { kind: 'add', a, b, split: 'first' }, flashMs: 3000 });
+
+  it('work with one bond carries no data-bonds, so the stylesheet\'s two-bond rules never reach the other ways\' work', () => {
+    // A wrong total (help with the work), then the celebration, for the first way, the other way and across the next ten.
+    const across = buildQuestion({ skill: 'g1-add-across-next-ten', stage: 'numerals', fact: { kind: 'add-across', a: 87, b: 7 }, flashMs: 3000 });
+    const cases = [
+      [add(8, 6, 'numerals'), 13, 14],
+      [other(9, 6, 'numerals'), 14, 15],
+      [across, 93, 94],
+    ] as const;
+    for (const [q, wrong, right] of cases) {
+      for (const events of [[tap(wrong)], [tap(right)]]) {
+        const el = render(drive(runner(q), events));
+        const works = [...el.querySelectorAll('.work')];
+        expect(works.length, q.itemKey).toBeGreaterThan(0);
+        for (const w of works) {
+          expect(w.hasAttribute('data-bonds'), q.itemKey).toBe(false);
+          expect(w.querySelectorAll('.work-bond svg.bond'), q.itemKey).toHaveLength(1);
+        }
+      }
+    }
+    // Five and five's work has the attribute, with both bonds in the one bond box.
+    for (const events of [[tap(14)], [tap(15)]]) {
+      const el = render(drive(runner(fives(9, 6, 'numerals')), events));
+      for (const w of el.querySelectorAll('.work')) {
+        expect(w.getAttribute('data-bonds')).toBe('side-by-side');
+        expect(w.querySelectorAll('.work-bond svg.bond')).toHaveLength(2);
+      }
+    }
+    // Every two-bond rule in the stylesheet is scoped by the attribute.
+    for (const rule of css.match(/^[^\n{]*work-bond[^\n{]*\{/gm) ?? []) if (/display: flex; gap: 0\.12em|flex-direction: column/.test(css.slice(css.indexOf(rule), css.indexOf('}', css.indexOf(rule))))) expect(rule).toContain('[data-bonds');
+  });
+
+  it('is never `tall`, at any stage or state, so its panel and card stand where 8 + 6\'s do and its landscape gap rule applies', () => {
+    for (const stage of ['counters', 'blank', 'numerals', 'missing'] as const) {
+      const q = fives(9, 6, stage);
+      const runs = stage === 'counters' ? [[], [tap(5)], [tap(5), tap(14)], [tap(5), tap(15)]] : [[], [tap(0)], [tap(q.expected[0]!)]];
+      for (const e of runs) {
+        const el = render(drive(runner(q), e));
+        const st = el.querySelector('.mtm-stage')!;
+        expect(st.classList.contains('tall'), `${stage} ${e.length}`).toBe(false);
+        expect(el.querySelector('.picture.five-and-five'), `${stage} ${e.length}`).not.toBeNull();
+      }
+    }
+    // The stylesheet rule that depends on it: a stage that is not written and holds this picture.
+    expect(css).toMatch(/\.mtm-stage:not\(\.written\):has\(\.picture\.five-and-five\) \{ gap: 12px; \}/);
   });
 });

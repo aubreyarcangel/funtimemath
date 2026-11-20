@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { AnswerKind, PlanStep, QuestionSpec, SessionPlan } from '../engine';
+import type { PlanStep, QuestionSpec, SessionPlan } from '../engine';
 import { currentPresentStep, startSession, step, type RunnerEvent, type RunnerState } from './runner';
+import { questionStep } from '../test-support';
 
 const T0 = 1_000_000;
 
@@ -16,7 +17,6 @@ const flashed: QuestionSpec = {
   equation: 'none',
   expected: [7, 3],
   needsHearing: false,
-  makeTen: null,
 };
 
 /** A one-part question with nothing flashed: the blank stage. */
@@ -29,10 +29,7 @@ const blank: QuestionSpec = {
   needsHearing: true,
 };
 
-function q(question: QuestionSpec, kind: AnswerKind = 'practice'): PlanStep {
-  const helped = kind === 'practice' || kind === 'warmup';
-  return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom: null } };
-}
+const q = questionStep;
 
 function plan(...steps: PlanStep[]): SessionPlan {
   return { game: 'flash-frame', steps };
@@ -236,7 +233,6 @@ describe('session runner: presentation steps a game declares', () => {
     equation: 'none',
     expected: [3],
     needsHearing: false,
-    makeTen: null,
   };
   const steps = (question: QuestionSpec) => (question.stage === 'counters' && question.flashMs === null ? [{ kind: 'tap' } as const, { kind: 'wait', ms: 500 } as const] : []);
   const presented = (now: number): RunnerEvent => ({ type: 'presented', now });
@@ -307,7 +303,6 @@ describe('session runner: presentation steps between the parts of a question', (
     equation: 'none',
     expected: [2, 14],
     needsHearing: false,
-    makeTen: { split: 'second', toTen: 2, rest: 4 },
   };
   /** Nothing before the question; the group moves before the second part. */
   const steps = (_question: QuestionSpec, part: number) => (part === 1 ? [{ kind: 'wait', ms: 600 } as const] : []);

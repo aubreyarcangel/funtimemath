@@ -20,11 +20,18 @@ export {
   type Stage,
 } from './skills';
 export {
+  OTHER_WAY_MOST_MOVED,
+  COMPARE_CHOICE,
+  COMPARE_MOST_APART,
+  SHIFT_FIRST_STEP_BOTH_PARTS,
   buildQuestion,
   factsForSkill,
+  shiftParts,
+  type ShiftPart,
   type AnswerKind,
+  type CompareAsk,
+  type CompareChoice,
   type Fact,
-  type MakeTenSplit,
   type QuestionSpec,
   type SubtractMethod,
 } from './items';
@@ -33,6 +40,7 @@ export {
   PROFILES,
   createChildState,
   isStageOffered,
+  masteryAwardedSkills,
   setGrade,
   type ChildState,
   type ItemDrop,
@@ -56,7 +64,8 @@ export {
   type SessionPlan,
 } from './plan';
 export { tryOutState } from './tryout';
-export { adultSummary, type SkillRating, type SkillSummary, type StageSummary } from './summary';
+export { adultSummary, type AdultSummary, type SkillRating, type SkillSummary, type StageSummary } from './summary';
+export { gradeChangeSummary, type GradeChangeDown, type GradeChangeSummary, type GradeChangeUp } from './grade-change';
 export {
   MIGRATIONS,
   SaveLoadError,

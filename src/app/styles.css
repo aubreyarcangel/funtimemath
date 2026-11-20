@@ -1,6 +1,9 @@
 /*
- * Bright worlds, chunky pieces, a calm maths panel. System rounded type, no web fonts.
- * iPad Safari landscape first; large touch targets.
+ * Bright worlds drawn as bold stickers (owner's choice, issue #19, direction B: ink outlines,
+ * white sticker edges, hard ink drops), and plain, calm question screens: the child's world softened under
+ * its calm colour (issue #37), the picture on its white panel, a small calm character in the corner and
+ * plain keys on the calm colour, so the maths picture is the loudest thing.
+ * System rounded type, no web fonts. iPad Safari landscape first; large touch targets.
  *
  * Motion: only the picker, the hub, the rest card, the ask-a-grown-up card, the
  * celebration and its burst, the play break, the character's happy pose and
@@ -10,6 +13,8 @@
  * on the question, so :active styles are allowed; the maths picture never moves.
  */
 :root {
+  /* --ink, --ink-soft, --btn-edge, --panel-edge, --glow and --lift are the plain, soft look that the grown-ups'
+     screens (the try-out list here, and grown-up.css) keep on purpose: they stay defined through the restyle. */
   --font: ui-rounded, "SF Pro Rounded", "Nunito", "Arial Rounded MT Bold", "Avenir Next Rounded", system-ui, -apple-system, sans-serif;
   --ink: #23345c;
   --ink-soft: #5b6a8c;
@@ -25,6 +30,12 @@
   --pad-r: env(safe-area-inset-right, 0px);
   --pad-b: env(safe-area-inset-bottom, 0px);
   --pad-l: env(safe-area-inset-left, 0px);
+  /* The sticker style's ink (the theme's INK) and the question screens' quiet key edge. */
+  --sticker-ink: #2b2340;
+  --quiet-edge: #c3c9dd;
+  /* "Look here": the hub's suggested tile, and the gold tiles under a group about to move (pictures/render.ts,
+     HIGHLIGHT_FILL, tested equal). */
+  --look-here: #ffd23f;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
@@ -59,12 +70,27 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .scene .edge { bottom: 0; height: 44%; aspect-ratio: 320 / 520; }
 .scene .edge.left { left: 0; right: auto; }
 .scene .edge.right { right: 0; left: auto; }
-/* In a session the world steps back: softer, so the maths panel is what the eye finds. */
-/* A veil softens the world behind the panel. A world whose character is lighter than it (data-stands)
-   keeps the veil off the ground, so what stands behind the character stays deep. */
-.session .scene::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.22); }
-.session[data-stands="lighter"] .scene::after { background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.22) 40%, rgba(255, 255, 255, 0) 56%); }
-.session .scene .edge { height: 34%; }
+/* A question stands in the child's world, softened (owner's decision from the live site, 2026-11-12, issue #37):
+   the world as on the hub, under a wash of the world's calm colour. --world-wash is the one setting for how
+   strong the world is: 1 is the flat calm colour (as after issue #19), 0 the world at the hub's strength,
+   0.6 "soft", the owner's pick from pictures (2026-11-12).
+   The wash depends only on the screen (a question, not the play break), never on the question. Still. */
+.session { --world-wash: 0.6; }
+.session:not([data-scene="world"]) .scene::after {
+  content: ""; position: absolute; inset: 0; background: var(--calm, #fff6e4); opacity: var(--world-wash);
+}
+/* The pad stands on the calm colour: nothing of the world shows between or behind its keys. The band is flat
+   up to 12 px above the pad's top (--char-bottom, where the character stands, is at or above the pad's top
+   measured from the screen's padding; the screen's bottom padding also holds the safe-area inset, --pad-b),
+   and fades into the world over 40 px above that. */
+.session:not([data-scene="world"]) .scene::before {
+  --band: calc(var(--char-bottom) + var(--pad-b) + 12px);
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  height: calc(var(--band) + 40px);
+  background: linear-gradient(to top, var(--calm, #fff6e4) var(--band), transparent);
+}
+/* Scenery drawn for the world only (round dots that could pass for counters, behind the pad): not on a question. */
+.session:not([data-scene="world"]) .scene .play-only { display: none; }
 
 /* ---------- The character: drawn in one pose at a time, the screen's data-mood (see setMood). */
 .character { position: absolute; z-index: 1; aspect-ratio: 1; pointer-events: none; }
@@ -75,37 +101,43 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .topbar { display: flex; align-items: center; gap: 14px; min-height: 80px; }
 .topbar .spacer { flex: 1; }
 .icon-btn {
-  width: 76px; height: 76px; border-radius: 26px; border: 0; padding: 0; color: var(--ink);
-  background: rgba(255, 255, 255, 0.9); display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: 0 6px 0 var(--lift), 0 10px 20px var(--glow);
+  width: 76px; height: 76px; border-radius: 24px; border: 5px solid var(--sticker-ink); padding: 0; color: var(--sticker-ink);
+  background: #fff; display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 0 var(--sticker-ink);
 }
 .icon-btn svg { width: 46px; height: 46px; }
-.icon-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--lift), 0 4px 10px var(--glow); }
+.icon-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--sticker-ink); }
 .who {
-  padding: 8px 24px; border-radius: 999px; font-size: 30px; font-weight: 900; color: #fff; letter-spacing: .02em;
-  background: var(--profile); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22); box-shadow: 0 5px 0 color-mix(in srgb, var(--profile) 62%, #000);
+  padding: 4px 22px; border-radius: 999px; font-size: 30px; font-weight: 900; color: #fff; letter-spacing: .02em;
+  background: var(--profile); border: 4px solid var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink);
 }
 .big-btn {
-  min-height: 88px; min-width: 200px; padding: 0 40px; border-radius: 44px; border: 5px solid rgba(255, 255, 255, 0.7);
+  min-height: 88px; min-width: 200px; padding: 0 40px; border-radius: 44px; border: 5px solid var(--sticker-ink);
   font-size: 40px; font-weight: 900; color: #fff; background: var(--profile);
   display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25), 0 14px 26px var(--glow);
-  box-shadow: 0 8px 0 color-mix(in srgb, var(--profile) 60%, #000), 0 14px 26px var(--glow);
+  box-shadow: 0 8px 0 var(--sticker-ink);
 }
 .big-btn svg { width: 54px; height: 54px; }
-.big-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+.big-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--sticker-ink); }
 
 /* ---------- Picker: two windows into the children's worlds */
 .picker .title { margin: 0 0 3vh; text-align: center; line-height: 1; font-weight: 900; }
 .picker .title-top {
-  display: block; font-size: clamp(28px, 5vmin, 48px); color: #fff; letter-spacing: .04em;
-  text-shadow: 0 3px 0 var(--ink), 0 6px 14px rgba(35, 52, 92, 0.35);
+  display: block; font-size: clamp(28px, 5vmin, 48px); color: #fff; letter-spacing: .06em;
+  text-shadow:
+    -2px -2px 0 var(--sticker-ink), 2px -2px 0 var(--sticker-ink), -2px 2px 0 var(--sticker-ink), 2px 2px 0 var(--sticker-ink),
+    0 -3px 0 var(--sticker-ink), 0 3px 0 var(--sticker-ink), -3px 0 0 var(--sticker-ink), 3px 0 0 var(--sticker-ink), 0 6px 0 var(--sticker-ink);
 }
-.picker .title-big { display: inline-flex; gap: .02em; font-size: clamp(56px, 11vmin, 108px); }
+/* Sticker letters: each in its own colour, outlined in the ink, on a white sticker edge with a hard ink drop
+   (outline, edge and drop are text shadows, so no filter is recomputed as the letters bob). */
+.picker .title-big { display: inline-flex; gap: .06em; font-size: clamp(56px, 11vmin, 108px); }
 .picker .title-big span {
   display: inline-block; color: var(--c, #ff5d8f);
-  text-shadow: -4px -4px 0 #fff, 4px -4px 0 #fff, -4px 4px 0 #fff, 4px 4px 0 #fff, 0 -5px 0 #fff, 0 5px 0 #fff, -5px 0 0 #fff, 5px 0 0 #fff, 0 10px 0 var(--ink);
+  text-shadow:
+    -3px -3px 0 var(--sticker-ink), 3px -3px 0 var(--sticker-ink), -3px 3px 0 var(--sticker-ink), 3px 3px 0 var(--sticker-ink),
+    0 -4px 0 var(--sticker-ink), 0 4px 0 var(--sticker-ink), -4px 0 0 var(--sticker-ink), 4px 0 0 var(--sticker-ink),
+    -7px -7px 0 #fff, 7px -7px 0 #fff, -7px 7px 0 #fff, 7px 7px 0 #fff, 0 -9px 0 #fff, 0 9px 0 #fff, -9px 0 0 #fff, 9px 0 0 #fff,
+    -5px 13px 0 var(--sticker-ink), 5px 13px 0 var(--sticker-ink), 0 15px 0 var(--sticker-ink);
   transform: rotate(calc((var(--i) - 3.5) * 2deg));
   animation: letter-bob 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.3s);
 }
@@ -116,32 +148,38 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .picker .title-big span:nth-child(6n + 5) { --c: #2f9ff0; }
 .picker .title-big span:nth-child(6n + 6) { --c: #f05ab5; }
 .cards { flex: 1; display: flex; gap: 6vmin; align-items: center; justify-content: center; flex-wrap: wrap; padding-bottom: 2vh; }
+/* Each card is a white sticker like a hub tile: an ink outline and a hard ink drop, the child's world
+   inset in it with its own ink line, and the child's name on a pill in their colour. */
 .card {
-  width: min(40vmin, 330px); padding: 12px 12px 10px; border-radius: 40px; border: 6px solid #fff;
-  color: #fff; background: var(--profile);
+  width: min(40vmin, 330px); padding: 12px 12px 10px; border-radius: 40px; border: 6px solid var(--sticker-ink);
+  color: #fff; background: #fff;
   display: flex; flex-direction: column; align-items: stretch; gap: 6px;
-  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.25), 0 22px 36px var(--glow);
-  box-shadow: 0 10px 0 color-mix(in srgb, var(--profile) 58%, #000), 0 22px 36px var(--glow);
+  box-shadow: 0 10px 0 var(--sticker-ink);
 }
 .picker .card { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); animation: rise .6s cubic-bezier(.3, 1.5, .5, 1) both; }
 .picker .card.rex { transform: rotate(-3deg); }
 .picker .card.sparkle { transform: rotate(3deg); animation-delay: .08s; }
-.picker .card:active { transform: translateY(6px) scale(.98); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25); }
+.picker .card:active { transform: translateY(6px) scale(.98); box-shadow: 0 4px 0 var(--sticker-ink); }
 .card .window {
   position: relative; display: block; width: 100%; aspect-ratio: 1 / 0.86; border-radius: 30px; overflow: hidden;
-  background: linear-gradient(180deg, var(--sky-top), var(--sky-low));
-  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.5);
+  background: var(--sky-top);
 }
-/* The card's sky leans to its light horizon behind a deeper character, and to its deeper top behind a lighter one. */
-.card[data-stands="deeper"] .window { background: linear-gradient(180deg, var(--sky-top) -80%, var(--sky-low) 42%); }
-.card[data-stands="lighter"] .window { background: linear-gradient(180deg, var(--sky-top) 30%, var(--sky-low) 130%); }
+/* The window's own ink line, drawn over the world inside it. */
+.card .window::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 4px var(--sticker-ink); pointer-events: none; }
+/* The card's sky is flat: its light horizon behind a deeper character, its deeper top behind a lighter one. */
+.card[data-stands="deeper"] .window { background: var(--sky-low); }
+.card[data-stands="lighter"] .window { background: var(--sky-top); }
 .card .window-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 88%; }
 .card .window-far { position: absolute; left: -40%; right: -40%; bottom: 44%; height: 86%; }
 .card .window-ground svg, .card .window-far svg { display: block; width: 100%; height: 100%; }
 .card .character { left: 50%; bottom: 4%; height: 88%; transform: translateX(-50%); }
 .picker .card .character .pose.calm { animation: bob 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
 .picker .card.sparkle .character .pose.calm { animation-delay: -1.4s; }
-.card .nick { text-align: center; font-size: clamp(32px, 6vmin, 54px); font-weight: 900; line-height: 1.1; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); }
+.card .nick {
+  align-self: center; max-width: 100%; margin-top: 4px; padding: 0 .55em .04em; border-radius: 999px;
+  text-align: center; font-size: clamp(32px, 6vmin, 54px); font-weight: 900; line-height: 1.1;
+  background: var(--profile); border: 4px solid var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink);
+}
 
 /* ---------- Hub: the games as chunky pieces; today's suggestion glows */
 .tiles { flex: 1; display: flex; gap: 6vmin; align-items: center; align-content: center; justify-content: center; flex-wrap: wrap; padding-bottom: 18vh; }
@@ -154,32 +192,31 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    game's name on a white pill in the game's ink (--game-ink); app.md, Interpretation 40. The white edge stays on
    every tile, so the highlight's gold ring, outside it, reads on any colour. */
 .tile {
-  position: relative; width: min(40vmin, 340px); aspect-ratio: 1.2; border-radius: 36px; padding: 0;
-  background: var(--game, var(--panel)); border: 6px solid #fff;
+  position: relative; width: min(40vmin, 340px); aspect-ratio: 1.2; border-radius: 34px; padding: 0;
+  background: #fff; border: 5px solid var(--sticker-ink);
   display: block;
-  --edge: color-mix(in srgb, var(--game, #b9c6de) 62%, #1d2440);
-  box-shadow: 0 10px 0 var(--edge), 0 22px 34px var(--glow);
+  --edge: var(--sticker-ink);
+  box-shadow: 0 8px 0 var(--edge);
 }
-.tile-place { position: absolute; inset: 0; display: block; border-radius: 30px; overflow: hidden; }
+/* The place sits inside the tile's white sticker edge, outlined in ink again. */
+.tile-place { position: absolute; inset: 6px; display: block; border-radius: 24px; overflow: hidden; background: var(--game, var(--panel)); }
+.tile-place::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 4px var(--sticker-ink); pointer-events: none; }
 .tile-place svg { display: block; width: 100%; height: 100%; }
 .tile-name {
   position: absolute; left: 50%; bottom: 7%; translate: -50% 0; max-width: calc(100% - 20px);
   white-space: nowrap; overflow: hidden; text-overflow: clip;
   font-family: var(--font); font-weight: 900; font-size: clamp(17px, 3.1vmin, 28px); line-height: 1.15; letter-spacing: .01em;
-  color: var(--game-ink, var(--ink)); background: #fff; padding: .16em .8em .2em; border-radius: 999px;
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--game-ink, var(--ink)) 40%, transparent);
+  color: var(--game-ink, var(--ink)); background: #fff; padding: .1em .7em .14em; border-radius: 999px;
+  border: 4px solid var(--sticker-ink);
 }
 .hub .tile { transform: rotate(-2deg); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); animation: rise .55s cubic-bezier(.3, 1.5, .5, 1) both; }
 .hub .tile:nth-child(2n) { transform: rotate(2deg); animation-delay: .08s; }
 .hub .tile:active { transform: translateY(6px) scale(.98); }
-.tile.highlighted { box-shadow: 0 10px 0 var(--edge), 0 0 0 9px #ffd23f, 0 10px 0 9px #e0a800, 0 0 0 16px rgba(255, 210, 63, 0.4), 0 22px 34px var(--glow); }
+.tile.highlighted { box-shadow: 0 8px 0 var(--edge), 0 0 0 6px #fff, 0 0 0 9px var(--sticker-ink), 0 0 0 18px var(--look-here), 0 0 0 21px var(--sticker-ink); }
+/* Today's suggestion: a gold star sticker on the corner, outlined in ink. */
 .tile.highlighted::after {
-  content: ""; position: absolute; right: -24px; top: -24px; width: 64px; height: 64px; z-index: 2;
-  background: #ffd23f; border: 5px solid #fff; border-radius: 50%; box-shadow: 0 5px 0 #e0a800;
-}
-.tile.highlighted::before {
-  content: ""; position: absolute; right: -8px; top: -8px; width: 32px; height: 32px; z-index: 3; background: #fff;
-  clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 35%);
+  content: ""; position: absolute; right: -34px; top: -38px; width: 78px; height: 78px; z-index: 2;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-44 -44 88 88'%3E%3Cg transform='rotate(10)'%3E%3Cpath d='M0 -38L11 -12L38 -11L17 6L25 33L0 17L-25 33L-17 6L-38 -11L-11 -12Z' fill='%23fff' stroke='%23fff' stroke-width='11' stroke-linejoin='round'/%3E%3Cpath d='M0 -38L11 -12L38 -11L17 6L25 33L0 17L-25 33L-17 6L-38 -11L-11 -12Z' fill='%23ffd23f' stroke='%232b2340' stroke-width='5' stroke-linejoin='round'/%3E%3Cellipse cx='-6' cy='-8' rx='6' ry='4' fill='%23fff' opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
 }
 .hub .tile.highlighted { animation: rise .55s cubic-bezier(.3, 1.5, .5, 1) both, nudge 2.6s ease-in-out 1s infinite; }
 .hub .character, .grown-up .character { left: calc(1.5vw + var(--pad-l)); bottom: calc(2vh + var(--pad-b)); height: min(32vh, 270px); }
@@ -187,11 +224,19 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 
 /* ---------- Session */
 .session .main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-/* The character stands in the scene, low on the left, above the pad and behind the maths panel. */
+/* The character stands in the scene, low on the left, above the pad and behind the maths panel.
+   --char-bottom is measured from the screen's padding, as the pad is: the screen's bottom padding holds the
+   safe-area inset (--pad-b), so the character rises with the pad by the inset and never meets its keys (issue #45). */
 .session { --char-bottom: 114px; --char-h: min(23vh, 200px); }
 .session:has(.pad[data-size="6"]) { --char-bottom: 128px; }
 .session:has(.pad[data-size="21"]) { --char-bottom: 186px; --char-h: min(19vh, 170px); }
-.session .character { left: calc(2px + var(--pad-l)); bottom: var(--char-bottom); height: var(--char-h); }
+.session .character { left: calc(2px + var(--pad-l)); bottom: calc(var(--char-bottom) + var(--pad-b)); height: var(--char-h); }
+/* Small and calm in its corner: drawn smaller inside its place, which keeps the layout's size. */
+.session .character .pose svg { transform: scale(.8); transform-origin: 0 100%; }
+/* A plain top bar: quiet buttons with a soft edge and a plain name tag. */
+.session .topbar .icon-btn { border: 3px solid var(--quiet-edge); box-shadow: 0 6px 0 var(--quiet-edge); }
+.session .topbar .icon-btn:active { box-shadow: 0 2px 0 var(--quiet-edge); }
+.session .topbar .who { border-color: transparent; box-shadow: none; }
 /* Wide pictures span the screen: the stage keeps the character's corner clear, so the panel never covers it. */
 /* Bond builder's picture stands on that clear corner and never moves when the celebration
    joins the stage above it: the stage fills from the bottom, so the card grows upward. */
@@ -324,7 +369,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3vh; min-height: 0; position: relative;
   padding-bottom: calc(var(--char-h) + 6px);
 }
-.picture.make-ten svg { width: min(calc(100vw - 80px), 1100px); }
+.picture.make-ten svg, .picture.take-within-100 svg { width: min(calc(100vw - 80px), 1100px); }
 .mtm-stage .numerals {
   order: -1; padding: 0.1em 0.5em; border-radius: 36px; background: var(--panel); border: 4px solid #fff;
   box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
@@ -353,26 +398,113 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
     position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; margin: 0;
   }
 }
-/* The group fills the ten as one, lifted, carried and set down (owner decision): in the first fifth the
-   whole group rises a little (--lift) and a soft shadow grows under it, in the next three fifths every
+/* The group fills the ten as one, lifted, carried and set down (owner decision): it rose a little (--lift),
+   with a soft shadow under it, while it was highlighted (`.held`, below); in the first fifth it stays raised
+   where it stands, in the next three fifths every
    counter travels from its box in the place (--dx, --dy, set by the renderer) to the box it fills, still
    raised, and in the last fifth the group settles and the shadow goes. Every counter shares that one
    timing, and the shadow is the group's, so it reads as one group carried over the counters that stay.
-   Only between the two parts. */
-.make-ten .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
-.make-ten .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
+   Only between the two parts. Subtracting within 100 (take-within-100-render.ts) moves its groups on the
+   same timing, before the question: its ten that comes down is one piece that also grows from the small
+   ten's size (--s, from its top-left corner) to the working frame's on the way; every other piece has no --s. */
+/* Shifting a ten (shift-ten.ts) moves its ten the same way, growing from the small ten's size (--s) as it lands. */
+/* Before every move the group is highlighted (issue #48, owner decision 2026-11-12; rules R49, R131): it stands
+   where it is on gold tiles, drawn as a `.held` group, and in the first fifth of the move's time (--move-ms) it
+   rises a little (--lift) with the soft shadow under it, then stays raised for the rest of the hold. The move
+   that follows starts raised, so the group is lifted once, during the hold, and travels and settles after it.
+   With reduced motion it does not rise (the reduced-motion rules below stop every animation): the tiles show, still, for the hold. A group lifted at the picture's
+   top edge (a small ten in the row) may rise past the drawing's box, so these pictures do not clip. */
+.make-ten-mover .picture svg { overflow: visible; }
+.make-ten-mover .picture .held { animation-name: held-rise; animation-duration: calc(var(--move-ms) / 5); animation-timing-function: ease-out; animation-fill-mode: both; }
+@keyframes held-rise {
+  from { transform: translate(0px, 0px); filter: drop-shadow(0 0 0 rgba(35, 52, 92, 0)); }
+  to { transform: translate(0px, calc(0px - var(--lift))); filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); }
+}
+.make-ten .moving, .picture.shift-ten .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
+.make-ten .moving > g, .picture.shift-ten .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
 @keyframes make-ten-move {
-  0% { transform: translate(var(--dx), var(--dy)); animation-timing-function: ease-out; }
-  20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))); animation-timing-function: ease-in-out; }
+  0% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))) scale(var(--s, 1)); }
+  20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))) scale(var(--s, 1)); animation-timing-function: ease-in-out; }
   80% { transform: translate(0px, calc(0px - var(--lift))); animation-timing-function: ease-in; }
   100% { transform: translate(0px, 0px); }
 }
 @keyframes make-ten-lift {
-  0% { filter: drop-shadow(0 0 0 rgba(35, 52, 92, 0)); animation-timing-function: ease-out; }
+  0% { filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); }
   20% { filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); }
   80% { filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); animation-timing-function: ease-in; }
   100% { filter: drop-shadow(0 0 0 rgba(35, 52, 92, 0)); }
 }
+/* Match maker: two numbers box over box, in one panel, with the same key (=) beside it. The stage fills
+   from the bottom and stands above the character's corner, as Make-ten mover's does. The panel is as large
+   as the stage allows (a container query on its height) and keeps one size and place in every state: the
+   help model's lines and rings are drawn into it, and the pad's place is kept below. The top and bottom
+   halves of the panel are the first part's two tap targets. */
+.match-maker { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.mm-stage {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2vh; min-height: 0; position: relative;
+  padding-bottom: calc(var(--char-h) + 6px); container-type: size;
+}
+.mm-row { --same: clamp(96px, 13vmin, 150px); --gap: 24px; display: flex; align-items: center; gap: var(--gap); }
+/* Each number is one strip (5, 10 or 20 boxes), one strip over the other; the picture is wide and low, so
+   the panel keeps a height of its own (the strips centred in it) and each half stays a large target.
+   --strip-w is the drawing's width: as large as the stage allows, by the picture's own width over height
+   (tested against compare.ts). --lane-band is the white band between the two lanes: 0.45 of the gap between
+   the strips as drawn, so each lane still wraps its strip with room to spare, and never under 12 px. */
+.picture.compare {
+  position: relative; padding: 18px; align-items: center; min-height: 304px; box-sizing: border-box;
+  --fit-w: calc(100vw - 32px - var(--same) - var(--gap) - 44px); --fit-h: calc(100cqh - 44px); --lane-in: 8px;
+}
+.picture.compare.strip-5 { --strip-w: min(640px, var(--fit-w), calc(var(--fit-h) * 512 / 252)); --lane-band: max(12px, calc(var(--strip-w) * 0.45 * 40 / 512)); }
+.picture.compare.strip-10 { --strip-w: min(1100px, var(--fit-w), calc(var(--fit-h) * 1026 / 276)); --lane-band: max(12px, calc(var(--strip-w) * 0.45 * 64 / 1026)); }
+.picture.compare.strip-20 { --strip-w: min(1100px, var(--fit-w), calc(var(--fit-h) * 2074 / 340)); --lane-band: max(12px, calc(var(--strip-w) * 0.45 * 104 / 2074)); }
+.picture.compare svg { max-height: none; width: var(--strip-w); }
+/* The strips are drawn over the lanes, and a tap goes through them to the lane beneath. */
+.picture.compare svg { position: relative; z-index: 1; pointer-events: none; }
+/* The halves of the panel: the whole of each half is the target (as before the lanes), drawn as nothing
+   itself. Inside it, its lane (owner's choice, 2026-11-12): a softly tinted rounded band behind its strip,
+   8 px in from the panel's edge and stopping half the white band short of the middle, the same for both,
+   so the two numbers are two things to tap. The lanes look the same in both parts: when the halves no
+   longer answer they stay drawn as they were, so nothing on the panel changes (tested in lanes.test.ts). */
+.picture.compare .choice {
+  position: absolute; left: 0; right: 0; height: 50%; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; opacity: 1;
+  box-shadow: none; max-width: none; border-radius: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.picture.compare .choice.top { top: 0; }
+.picture.compare .choice.bottom { bottom: 0; }
+.picture.compare .choice::before { content: ''; position: absolute; left: var(--lane-in); right: var(--lane-in); background: #e8eef9; border-radius: 26px; }
+.picture.compare .choice.top::before { top: var(--lane-in); bottom: calc(var(--lane-band) / 2); }
+.picture.compare .choice.bottom::before { top: calc(var(--lane-band) / 2); bottom: var(--lane-in); }
+/* A half never moves when pressed (a pad key presses down; the picture does not): its lane only shades. */
+.picture.compare .choice { transform: none !important; }
+.picture.compare .num-btn.choice:active::before { background: #d5dff2; }
+.picture.compare .choice.off { pointer-events: none; }
+/* As specific as a pad key's rules, which come later, so the key keeps its own size and face. */
+.mm-row .same-key {
+  flex: none; width: var(--same); height: var(--same); max-width: none; border-radius: 36px; padding: 0 0 8px;
+  border: 3px solid var(--quiet-edge); background: #fff;
+  font-size: calc(var(--same) * 0.62); font-weight: 900; line-height: 1; color: var(--sticker-ink);
+  box-shadow: 0 6px 0 var(--quiet-edge);
+}
+/* In the second part the key keeps its place, quiet: only the pad answers. */
+.mm-row .same-key.off { opacity: 0.35; }
+/* The celebration's maths: the two numbers top over bottom, the extras' count ringed beside them. */
+.celebrate .maths.compare:not(.same) { display: grid; grid-template-columns: auto auto; grid-auto-flow: column; grid-template-rows: auto auto; column-gap: 0.4em; row-gap: 0; line-height: 1.05; }
+.celebrate .maths.compare .tok.extra { grid-row: 1 / span 2; align-self: center; border: 0.09em solid var(--ink); border-radius: 50%; width: 1.3em; height: 1.3em; display: grid; place-items: center; }
+.celebrate .maths.compare .tok.extra[data-row="top"] { grid-row: 1; }
+.celebrate .maths.compare .tok.extra[data-row="bottom"] { grid-row: 2; }
+.mm-stage .celebrate { position: static; order: -1; transform: none; animation: pop-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@media (orientation: landscape) {
+  /* The card stands in the band beside the character's corner, under the panel, as Make-ten mover's does. */
+  .mm-stage .celebrate { position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; margin: 0; }
+}
+@media (orientation: portrait) {
+  /* Portrait: the key under the panel, so the panel has the screen's width; the card above it, in room
+     kept for it (156 px: the card with the two numbers one over the other), so nothing moves when it comes. */
+  .mm-stage { padding-bottom: calc(var(--char-h) + 4vh); }
+  .mm-row { flex-direction: column; --gap: 2vh; }
+  .picture.compare { --fit-w: calc(100vw - 32px - 44px); --fit-h: calc(100cqh - 44px - var(--same) - var(--gap) - 2vh - 156px); }
+}
+
 /* A pad smaller than its question's largest (0 to 10 before 0 to 20) stands at the foot of the larger
    pad's kept place, so nothing above it moves between the parts. */
 .pad-slot { position: relative; }
@@ -380,7 +512,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* Reduced motion: no slide; the split simply appears. And nothing else moves either. */
 @media (prefers-reduced-motion: reduce) {
   .split .moving { animation: none; }
-  .make-ten .moving, .make-ten .moving > g { animation: none; }
+  .make-ten .moving, .make-ten .moving > g, .picture.shift-ten .moving, .picture.shift-ten .moving > g { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation: none !important; transition: none !important; }
@@ -405,6 +537,30 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 /* A part-and-total equation's numbers are labelled under them while those words are said (R55). */
 .tok[data-label] { position: relative; }
+/* Shifting a ten, numerals only: a number written over, small and crossed out above the one that took
+   its place (43 = 30 + ☐, the 40 above the 30 and the 3 above the box); the panel makes room above. */
+.tok.has-was { position: relative; }
+.tok .was {
+  position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 0.04em;
+  font-size: 0.42em; line-height: 1; color: var(--ink-soft); white-space: nowrap;
+  text-decoration: line-through; text-decoration-color: var(--pop); text-decoration-thickness: 0.14em;
+}
+.numerals:has(.tok.has-was) { padding-top: 0.5em; font-variant-numeric: tabular-nums; }
+.tok .was.room { visibility: hidden; }
+/* Both parts asked (issue #49): a number and a box take the same width, so the panel never changes size as
+   the parts are given; of two boxes, the one asked now is edged in the pop colour. */
+.numerals:has(.tok.has-was) .tok.has-was { min-width: 1.4em; text-align: center; }
+.tok.box.asking { border-color: var(--pop); box-shadow: 0 0 0 5px rgba(224, 69, 123, 0.3), inset 0 5px 0 rgba(35, 52, 92, 0.08); }
+/* The tens pad (10 to 90, issue #49): one row of nine keys in the tens colour, as the tens and ones pad's
+   tens row (its --tens is the pictures' tens colour, tested). The keys keep the default pad's height and face. */
+.pad.tens-pad { --tens: #7a3fc2; --key-h: 88px; --rows: 1; }
+.pad.tens-pad .num-btn { color: var(--tens); font-size: 46px; }
+/* Narrow screens: nine keys are about 72 px wide at 744 px, so two digits get a smaller face, as the other pads' do. */
+@media (max-width: 860px) { .pad.tens-pad .num-btn { font-size: 40px; } }
+/* Shifting a ten, the numerals stage: the bond in the equation's panel. */
+.shift-bond-panel svg.shift-bond { display: block; height: clamp(150px, 22vh, 250px); width: auto; }
+/* In landscape the panel stands in the band beside the character's corner, so the bond fits that band. */
+@media (orientation: landscape) { .shift-bond-panel svg.shift-bond { height: calc(var(--char-h) - 28px); } }
 .tok[data-label]::after {
   content: attr(data-label); position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
   margin-top: 0.06em; font-size: 0.26em; line-height: 1; font-weight: 800; color: var(--ink-soft); white-space: nowrap;
@@ -450,7 +606,23 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* The work's panel is the landscape written equation's size, whether or not there is an equation in it,
    in portrait too (at the portrait size an equation and its work are wider than the screen); a written
    adding question keeps that size in every state, so nothing changes size when the work joins it. */
-.mtm-stage .numerals.with-work, .mtm-stage.written:has(.picture.make-ten) .numerals { font-size: clamp(40px, 6.5vmin, 64px); }
+.mtm-stage .numerals.with-work, .mtm-stage.written:has(.picture.make-ten) .numerals, .mtm-stage.written:has(.picture.five-and-five) .numerals { font-size: clamp(40px, 6.5vmin, 64px); }
+/* Five and five (issue #18): two ten frames, the make-ten picture's size; its work is two bonds beside three
+   steps. How the two bonds stand is one word in src/games/shared/view.ts (TWO_BONDS): side by side (option B,
+   the owner's choice, 2026-11-12) or stacked (option C, the bonds smaller so the panel is no taller than the three steps). */
+.picture.five-and-five svg { width: min(calc(100vw - 80px), 1100px); }
+.work[data-bonds] .work-bond { display: flex; gap: 0.12em; }
+/* Three steps set a little closer than two, and in landscape the work alone (counters and blank help) a
+   little closer to the picture, so it stays clear of the top bar's band, as the first way's does (measured in
+   Chromium at 1180×820: the panel's top 98 px, the band's foot 92 px). The picture does not move. */
+.work[data-bonds] .work-steps { gap: 0; }
+.work[data-bonds] .step { line-height: 1; }
+@media (orientation: landscape) {
+  .mtm-stage:not(.written):has(.picture.five-and-five) { gap: 12px; }
+}
+.work[data-bonds="stacked"] .work-bond { flex-direction: column; gap: 0.04em; }
+.work[data-bonds="stacked"] .work-bond svg.bond { height: 1.6em; }
+.celebrate .maths.work[data-bonds="stacked"] .work-bond svg.bond { height: 1.1em; }
 
 /* The number pad: chunky keys that press down. */
 /* A pad's height comes from its size alone (key height × rows, plus the gaps and the top space), so
@@ -466,41 +638,132 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .pad.off { visibility: hidden; }
 .pad-row { display: flex; gap: 8px; justify-content: center; }
 .num-btn {
-  flex: 1 1 0; min-width: 0; max-width: 140px; height: var(--key-h); border-radius: 26px; padding: 0 0 4px;
-  border: 4px solid #fff; background: linear-gradient(180deg, #ffffff 0%, #eef3fb 100%);
-  font-size: 46px; font-weight: 900; color: var(--ink);
-  box-shadow: 0 7px 0 var(--btn-edge), 0 12px 18px var(--glow);
+  flex: 1 1 0; min-width: 0; max-width: 140px; height: var(--key-h); border-radius: 22px; padding: 0 0 4px;
+  border: 3px solid var(--quiet-edge); background: #fff;
+  font-size: 46px; font-weight: 900; color: var(--sticker-ink);
+  box-shadow: 0 6px 0 var(--quiet-edge);
 }
 .pad[data-size="6"] .num-btn { max-width: 160px; font-size: 56px; }
 .pad[data-size="21"] .num-btn { font-size: 40px; }
 /* Narrow screens: a row of 11 keys is about 57 px wide, so "10" gets a smaller face. */
 @media (max-width: 860px) { .pad[data-size="11"] .num-btn, .pad[data-size="21"] .num-btn { font-size: 36px; } }
-.num-btn:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--btn-edge), 0 4px 8px var(--glow); background: #e6edf9; }
+.num-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--quiet-edge); background: #f1f3f9; }
 
 /* ---------- Play break: little ones of the theme's kind to tap */
 .play-break { position: absolute; inset: 0; }
+/* The play break is not a question: the child's world comes back, in stickers, with sticker buttons. */
+.session[data-scene="world"] .topbar .icon-btn { border: 5px solid var(--sticker-ink); box-shadow: 0 6px 0 var(--sticker-ink); }
+.session[data-scene="world"] .topbar .icon-btn:active { box-shadow: 0 2px 0 var(--sticker-ink); }
+.session[data-scene="world"] .topbar .who { border-color: var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink); }
+/* Each floater is a white sticker disc, an ink outline and a hard ink drop, with a little one drawn flat on it
+   (its drop a shape, not a filter: app.ts). Only the disc's transform moves, so nothing inside is redrawn. */
 .floater {
-  position: absolute; width: clamp(110px, 17vmin, 160px); height: clamp(110px, 17vmin, 160px); border: 0; padding: 8px;
-  border-radius: 50%; background: rgba(255, 255, 255, 0.55); box-shadow: 0 6px 0 rgba(255, 255, 255, 0.35);
+  position: absolute; width: clamp(110px, 17vmin, 160px); height: clamp(110px, 17vmin, 160px); padding: 8px;
+  border-radius: 50%; background: #fff; border: 5px solid var(--sticker-ink); box-shadow: 0 6px 0 var(--sticker-ink);
 }
 .floater svg { display: block; width: 100%; height: 100%; }
-.play-break .floater { animation: drift 3s ease-in-out infinite alternate; }
+.play-break .floater { animation: drift 3s ease-in-out infinite alternate; will-change: transform; }
 .play-break .floater[data-pop] { animation: tapped .35s cubic-bezier(.3, 1.8, .5, 1); background: #fff6b0; }
 .play-break .floater.pos-0 { left: 20%; top: 4%; }
 .play-break .floater.pos-1 { left: 46%; top: 2%; animation-duration: 2.6s; }
 .play-break .floater.pos-2 { left: 72%; top: 8%; animation-duration: 3.4s; }
-.play-break .floater.pos-3 { left: 30%; top: 40%; animation-duration: 2.2s; }
-.play-break .floater.pos-4 { left: 56%; top: 34%; animation-duration: 3.8s; }
-.play-break .floater.pos-5 { left: 76%; top: 46%; animation-duration: 2.8s; }
+/* Two rows, 26% apart across and at least 28% apart down: no two floaters' boxes meet at any point of their
+   drift (±18 px across, ±12 px down, a 4° turn) from 744 px wide up, and none reaches the top bar or the button. */
+.play-break .floater.pos-3 { left: 24%; top: 40%; animation-duration: 2.2s; }
+.play-break .floater.pos-4 { left: 50%; top: 36%; animation-duration: 3.8s; }
+.play-break .floater.pos-5 { left: 76%; top: 44%; animation-duration: 2.8s; }
 .play-break .continue { position: absolute; right: 4%; bottom: 6%; }
+
+/* ---------- The flight (Interpretation 64): the 3D view fills the whole screen, behind the top bar. At the play
+   break it is the run-up, inside the session's main (so the top bar is lifted over it and the character, who
+   would stand on the sky, is not drawn); after the last question it is a screen of its own. */
+.flight-view { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #0e0c11; touch-action: none; }
+.session[data-flight] > .topbar { z-index: 3; }
+.session[data-flight] > .character { display: none; }
+.play-break.run-up .continue { z-index: 2; }
+.screen.flight > .topbar { z-index: 3; }
+/* The rainbow's power, running down while the tiger flies: a bar at the foot of the screen, no number. */
+.flight .flight-power {
+  position: absolute; left: 50%; bottom: calc(18px + var(--pad-b)); width: min(420px, 64%); height: 22px; transform: translateX(-50%);
+  border-radius: 12px; border: 4px solid var(--sticker-ink); background: rgba(255, 255, 255, .16); overflow: hidden;
+  box-shadow: 0 0 14px rgba(255, 220, 140, .35); opacity: 0; transition: opacity .5s; pointer-events: none;
+}
+.flight .flight-power.on { opacity: 1; }
+.flight .flight-power-fill {
+  height: 100%; width: 100%; transform-origin: left center;
+  background: linear-gradient(90deg, #3d7be0, #45b04f, #f2d23b, #f39a2e, #e6383e);
+}
+/* How to steer: a finger sliding to and fro over the sky, until the screen is touched. */
+.flight .flight-hint {
+  position: absolute; left: 50%; bottom: calc(60px + var(--pad-b)); width: 96px; height: 96px; margin-left: -48px;
+  opacity: 0; transition: opacity .4s; pointer-events: none; filter: drop-shadow(0 0 10px rgba(255, 246, 226, .6));
+}
+.flight .flight-hint.on { opacity: 1; animation: drag-hint 2.2s ease-in-out infinite; }
+@keyframes drag-hint { 0%, 100% { transform: translateX(-120px); } 50% { transform: translateX(120px); } }
+
+/* ---------- Constellations (Interpretation 65): stars joined by lines, the same picture over the flight's glide, on
+   the rest card and in My sky. Pale gold lines, white sparkles with a soft glow: nothing in the theme's colours. */
+.constellation { display: block; width: 100%; height: 100%; overflow: visible; }
+.constellation .sky-lines line { stroke: #fff1bf; stroke-width: 1.7; stroke-linecap: round; opacity: .72; }
+.sky-star .sky-glow { fill: rgba(255, 236, 170, .35); }
+.sky-star .sky-point { fill: #fffbea; }
+/* Over the flight: drawn by the flight's clock (my-sky.ts), touching nothing. */
+.flight-constellation { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+.flight-constellation .sky-lines { stroke: #fff1bf; stroke-linecap: round; }
+.flight-constellation .sky-star { filter: drop-shadow(0 0 4px rgba(255, 240, 190, .9)); }
+
+/* ---------- My sky: a deep night with faint fixed stars, every constellation in a grid that fits the screen, the
+   newest glowing and twinkling, the Sky Tiger sitting on a little moon in the corner. No 3D. */
+.my-sky { background: linear-gradient(180deg, #0a1033 0%, #182063 62%, #2c2b78 100%); }
+.my-sky > .scene { display: none; }
+.my-sky > .sky-night { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; fill: #fff; opacity: .5; pointer-events: none; }
+.sky-body { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; gap: 2vmin; align-items: stretch; }
+.sky-field {
+  flex: 1; min-width: 0; min-height: 0; display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr));
+}
+.sky-shape { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2%; padding: 5%; }
+.sky-picture { flex: 1; min-height: 0; width: 100%; display: flex; }
+.my-sky .sky-shape .sky-picture .constellation { animation: pop-in .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+/* Earned more than once: one small gold star, however many times; never a row or a number (owner, 2026-11-16). */
+.sky-again {
+  display: block; flex: none; width: clamp(8px, 1.5vmin, 14px); aspect-ratio: 1; background: #ffd23f;
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 77%, 20% 100%, 30% 60%, 0 38%, 38% 36%);
+}
+.sky-shape.newest .sky-picture { filter: drop-shadow(0 0 5px rgba(255, 233, 160, .9)) drop-shadow(0 0 16px rgba(255, 214, 110, .55)); }
+.my-sky .sky-shape.newest .sky-point { animation: twinkle 1.8s ease-in-out infinite; }
+.my-sky .sky-shape.newest .s1 .sky-point { animation-delay: -.6s; }
+.my-sky .sky-shape.newest .s2 .sky-point { animation-delay: -1.2s; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.sky-tiger { order: -1; align-self: flex-end; flex: none; height: min(36vh, 270px); aspect-ratio: 200 / 220; }
+.sky-tiger svg { display: block; width: 100%; height: 100%; }
+.sky-body[data-empty] { justify-content: center; align-items: center; }
+.sky-body[data-empty] .sky-field { display: none; }
+.sky-body[data-empty] .sky-tiger { align-self: center; height: min(52vh, 380px); }
+/* Upright: the sky above, the tiger small at the foot. */
+@media (orientation: portrait) {
+  .sky-body { flex-direction: column; }
+  .sky-tiger { order: 1; align-self: flex-start; height: min(20vh, 220px); }
+}
+/* The way in, on the hub: a night-blue button with a gold moon. */
+.icon-btn.my-sky-btn { background: #26307a; }
+/* On the rest card, where no flight was seen to its end: the constellation on a night-sky disc beside the egg. */
+.rest-star {
+  width: clamp(110px, 17vmin, 160px); aspect-ratio: 1; flex: none; border-radius: 50%; padding: 4%;
+  background: radial-gradient(circle at 50% 40%, #2c3486 0%, #121845 75%); border: 5px solid var(--sticker-ink);
+  box-shadow: 0 6px 0 var(--sticker-ink);
+}
+/* Kept hidden (and taking no room) until it is shown: the row under the hatchling stays as before until then. */
+.friends:not(.has-star) > .rest-star.hidden { display: none; }
+.rest .rest-star:not(.hidden) { animation: hatch-pop .7s cubic-bezier(.3, 1.6, .5, 1) both; }
 
 /* ---------- Rest card: the egg hatches beside the character */
 .rest { align-items: center; justify-content: center; }
 .rest-card {
   display: flex; flex-direction: column; align-items: center; gap: 2vh; text-align: center;
-  width: min(760px, 94vw); max-height: 100%; padding: 2.5vh 4vw 3vh; border-radius: 44px;
-  background: rgba(255, 255, 255, 0.95); border: 6px solid #fff;
-  box-shadow: 0 10px 0 var(--lift), 0 26px 50px var(--glow);
+  width: min(760px, 94vw); max-height: 100%; padding: 2.5vh 4vw 3vh; border-radius: 40px;
+  background: #fff; border: 6px solid var(--sticker-ink);
+  box-shadow: 0 10px 0 var(--sticker-ink);
 }
 .rest .rest-card { animation: rise .6s cubic-bezier(.3, 1.5, .5, 1) both; }
 .hatch-row { display: flex; align-items: flex-end; justify-content: center; gap: 4vw; }
@@ -510,7 +773,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   position: relative; width: clamp(140px, 24vmin, 220px); height: clamp(140px, 24vmin, 220px); border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 50% 45%, #fff 0 35%, var(--tint, #f3e6c8) 72%);
-  box-shadow: inset 0 -8px 0 rgba(35, 52, 92, 0.08);
 }
 .art svg { display: block; width: 86%; height: 86%; }
 .art.egg svg { width: 64%; height: 76%; }
@@ -520,23 +782,28 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .rest .hatch .burst { top: 40%; }
 .art.mastery { width: clamp(110px, 17vmin, 160px); height: clamp(110px, 17vmin, 160px); box-shadow: 0 0 0 8px #ffe08a, 0 0 30px #ffe08a; }
 .rest .art.mastery { animation: hatch-pop .7s cubic-bezier(.3, 1.6, .5, 1) both, shine 1.6s ease-in-out .7s infinite; }
-.rest .name { font-size: clamp(28px, 5vmin, 44px); font-weight: 900; min-height: 1.3em; color: var(--profile); text-shadow: 0 3px 0 rgba(35, 52, 92, 0.12); }
+.rest .name { font-size: clamp(28px, 5vmin, 44px); font-weight: 900; min-height: 1.3em; color: var(--profile); }
+/* A hatchling's name on a sticker pill in the child's colour; the pill appears with the name, in the place kept for it. */
+.rest .hatch > .name { padding: .04em .7em .08em; border: 4px solid transparent; border-radius: 999px; line-height: 1.2; white-space: nowrap; font-size: clamp(24px, 4vmin, 38px); }
+.rest .hatch > .name:not(:empty) { color: #fff; background: var(--profile); border-color: var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink); }
 .friends { display: flex; gap: 24px; }
-.friends:empty { display: none; }
+.friends:empty, .friends:not(.has-star):has(> .rest-star:only-child) { display: none; }
 .friend .name { font-size: clamp(22px, 3.6vmin, 32px); }
 .offscreen {
   display: flex; align-items: center; gap: 16px; font-size: clamp(34px, 6vmin, 52px); font-weight: 900;
-  padding: 8px 26px 8px 8px; border-radius: 999px; background: #f2f6fd; box-shadow: inset 0 -5px 0 rgba(35, 52, 92, 0.08);
+  padding: 4px 22px 4px 4px; border-radius: 999px; background: #fff4c2; border: 4px solid var(--sticker-ink); color: var(--sticker-ink);
 }
 .rest-actions { display: flex; gap: 22px; align-items: center; }
 
 /* ---------- Ask a grown-up */
 .grown-up .big-art { flex: 1; display: flex; align-items: center; justify-content: center; }
+/* A white sticker disc, like the rest card: an ink outline and a hard ink drop, with a grown-up and a child in it. */
 .grown-up .bubble {
   display: flex; align-items: center; justify-content: center; width: clamp(200px, 40vmin, 340px); height: clamp(200px, 40vmin, 340px);
-  font-size: clamp(110px, 24vmin, 200px); border-radius: 50%; background: rgba(255, 255, 255, 0.92); border: 6px solid #fff;
-  box-shadow: 0 10px 0 var(--lift), 0 26px 50px var(--glow);
+  border-radius: 50%; background: #fff; border: 6px solid var(--sticker-ink);
+  box-shadow: 0 10px 0 var(--sticker-ink);
 }
+.grown-up .bubble svg { display: block; width: 80%; height: 80%; }
 .grown-up .big-art { animation: rise .6s cubic-bezier(.3, 1.5, .5, 1) both; }
 
 /* ---------- Keyframes */
@@ -567,14 +834,14 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    two keys wide; the ones row is ten keys. Each row, its picked key and its readout slot are in the
    pictures' tens or ones colour (the same values as src/pictures/render.ts, tested). A picked key stays
    picked by colour alone; only the press moves it. Nothing here animates. */
-.picture.tens-and-ones svg { width: min(calc(100vw - 80px), 1100px); }
+.picture.tens-and-ones svg, .picture.shift-ten svg { width: min(calc(100vw - 80px), 1100px); }
 .pad.tens-ones-pad { --tens: #7a3fc2; --tens-edge: #55279a; --ones: #0f8a7e; --ones-edge: #08615a; --key-h: 76px; --rows: 2; --key-w: calc((100% - 10 * 8px) / 11); }
 .tens-ones-pad .pad-row { justify-content: flex-start; }
 .tens-ones-pad .num-btn { flex: 0 0 var(--key-w); font-size: 40px; }
 .tens-ones-pad .tens-row .num-btn { color: var(--tens); }
 .tens-ones-pad .ones-row .num-btn { color: var(--ones); }
-.tens-ones-pad .tens-row .num-btn[aria-pressed="true"] { color: #fff; background: var(--tens); box-shadow: 0 7px 0 var(--tens-edge), 0 12px 18px var(--glow); }
-.tens-ones-pad .ones-row .num-btn[aria-pressed="true"] { color: #fff; background: var(--ones); box-shadow: 0 7px 0 var(--ones-edge), 0 12px 18px var(--glow); }
+.tens-ones-pad .tens-row .num-btn[aria-pressed="true"] { color: #fff; background: var(--tens); border-color: var(--tens-edge); box-shadow: 0 6px 0 var(--tens-edge); }
+.tens-ones-pad .ones-row .num-btn[aria-pressed="true"] { color: #fff; background: var(--ones); border-color: var(--ones-edge); box-shadow: 0 6px 0 var(--ones-edge); }
 @media (max-width: 860px) { .tens-ones-pad .num-btn { font-size: 36px; } }
 /* The readout fills its two keys' place in the tens row and is never taller than a key. */
 .tens-ones-readout {
@@ -617,16 +884,21 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
     left: calc(50% + (var(--char-h) - 6px) / 2); bottom: 70px;
   }
 }
+/* The group's shadow is the held group's, carried on: a soft drop shadow of the tiles (make-ten-lift, as the
+   make-ten group's), on from the start because the group rose during its highlight, gone as it settles. The
+   round shadow discs under each counter lie under its gold tile and do not show. (Issue #48: the held group's
+   square shadow used to vanish as the move began.) */
+.take-across-ten .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
 .take-across-ten .moving .piece { animation-name: take-lift; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
 .take-across-ten .moving .shadow { animation-name: take-shadow; animation-duration: var(--move-ms); animation-timing-function: ease-in-out; animation-fill-mode: both; }
 @keyframes take-lift {
-  0% { transform: translate(var(--dx), var(--dy)); }
+  0% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))); }
   20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))); }
   80% { transform: translate(0px, calc(0px - var(--lift))); }
   100% { transform: translate(0px, 0px); }
 }
 @keyframes take-shadow {
-  0% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+  0% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
   20% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
   80% { transform: translate(0px, 0px); opacity: 1; }
   100% { transform: translate(0px, 0px); opacity: 0; }
@@ -660,3 +932,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   background: #fff; color: var(--ink); font-size: 18px; font-weight: 800;
 }
 .tryout-stage:active { background: #eef2fa; }
+
+/* ---------- Ten ten frames, for kindergarten quantities to 100 (src/pictures/frames-to-100-render.ts;
+   Flash frame, issue #13). Two rows of five full-size ten frames, as wide as two ten frames are drawn,
+   and placed on the stage as they are: just above the character's corner in landscape, centred in
+   portrait. The answer pad is the tens and ones pad above (its own rules). */
+.picture.frames-to-100 svg { width: min(calc(100vw - 80px), 1100px); }
+.ff-stage:not(.written):has(.picture.frames-to-100) { justify-content: flex-end; padding-bottom: calc(var(--char-h) + 6px); }
+@media (orientation: portrait) { .ff-stage:not(.written):has(.picture.frames-to-100) { justify-content: center; padding-bottom: 0; } }
+@media (orientation: landscape) { .ff-stage.written .picture.frames-to-100 svg { width: min(88vw, 1100px); } }
+/* ---------- end of ten ten frames */

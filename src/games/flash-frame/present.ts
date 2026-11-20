@@ -7,18 +7,28 @@
  * exactly like practice until the child answers (tested).
  */
 import type { Fact, FrameKind, QuestionSpec } from '../../engine';
-import { isPictureKind, layoutFrame, type FrameLayout, type PictureKind } from '../../pictures';
+import { isPictureKind, layoutFrame, layoutFramesTo100, type FrameLayout, type FramesTo100Layout, type PictureKind } from '../../pictures';
 import type { RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
 import { eq, labelled, num, plus, type Pad, type Token } from '../shared/view';
 
+/** A number past 20 is tapped as tens and ones (owner decision): quantities to 100 answer on that pad. */
+export const TENS_ONES = 'tens-ones';
+export type AnswerPad = Pad | typeof TENS_ONES;
+/** The tens and ones pad takes the 0 to 20 pad's place exactly, so its kept place is that pad's. */
+const TENS_ONES_ROOM: Pad = { min: 0, max: 20 };
+
+/** The pictures Flash frame draws: a five frame, a ten frame, two ten frames, or ten ten frames (quantities to 100). */
+export type FlashPictureKind = PictureKind | 'frames-to-100';
+export type FlashLayout = FrameLayout | FramesTo100Layout;
+
 export interface Presentation {
-  readonly picture: { readonly layout: FrameLayout; readonly counters: 'shown' | 'hidden' } | null;
+  readonly picture: { readonly layout: FlashLayout; readonly counters: 'shown' | 'hidden' } | null;
   readonly numerals: readonly Token[] | null;
   /** Said on entering this state; the repeat button says it again. */
   readonly prompt: Utterance | null;
-  /** The number pad, sized for the question's range, or null when nothing is asked. */
-  readonly pad: Pad | null;
+  /** The number pad, sized for the question's range (or the tens and ones pad), or null when nothing is asked. */
+  readonly pad: AnswerPad | null;
   /**
    * The pad this question answers on, from the question alone: its place is
    * kept at this size while nothing is asked, so the picture never moves.
@@ -30,44 +40,59 @@ export interface Presentation {
    * On a written question with no picture of its own: the model's frame, empty.
    * Its place is kept while the model is not shown, so nothing jumps when it appears.
    */
-  readonly modelPlace: FrameLayout | null;
+  readonly modelPlace: FlashLayout | null;
   /** The maths restated by a celebration. */
   readonly celebration: readonly Token[] | null;
 }
 
-type PlayableFact = Extract<Fact, { kind: 'see' } | { kind: 'teen' }>;
+type PlayableFact = Extract<Fact, { kind: 'see' } | { kind: 'teen' } | { kind: 'quantity' }>;
 
 function playableFact(f: Fact): f is PlayableFact {
-  return f.kind === 'see' || f.kind === 'teen';
+  return f.kind === 'see' || f.kind === 'teen' || f.kind === 'quantity';
 }
+
+const isFlashPicture = (kind: string): kind is FlashPictureKind => kind === 'frames-to-100' || isPictureKind(kind);
+
+/** A picture laid out with `count` counters (and `more` to fill, on the frames that have it). */
+function layoutPicture(kind: FlashPictureKind, count: number, more = 0): FlashLayout {
+  if (kind !== 'frames-to-100') return layoutFrame(kind, count, more);
+  if (more !== 0) throw new RangeError('ten ten frames mark no "more"');
+  return layoutFramesTo100(count);
+}
+
+/** 37 as 30 and 7. */
+const tensOf = (n: number) => n - (n % 10);
 
 /** Whether Flash frame can present this question. Anything else is a bug in the plan or the game. */
 export function canPresent(q: QuestionSpec): boolean {
   if (!playableFact(q.fact)) return false;
-  if (q.frame !== null && !isPictureKind(q.frame)) return false;
+  if (q.frame !== null && !isFlashPicture(q.frame)) return false;
+  // Ten ten frames hold a quantity past 20, and a quantity past 20 is drawn on nothing else.
+  if (q.frame !== null && (q.fact.kind === 'quantity') !== (q.frame === 'frames-to-100')) return false;
   const parts = q.fact.kind === 'see' && q.showCounters ? 2 : 1;
   if (q.expected.length !== parts) return false;
   try {
-    layoutFrame(modelFrame(q), total(q.fact));
+    layoutPicture(modelFrame(q), total(q.fact));
     return true;
   } catch {
     return false;
   }
 }
 
-function assertPlayable(q: QuestionSpec): asserts q is QuestionSpec & { fact: PlayableFact; frame: PictureKind | null } {
+function assertPlayable(q: QuestionSpec): asserts q is QuestionSpec & { fact: PlayableFact; frame: FlashPictureKind | null } {
   if (!canPresent(q)) throw new Error(`Flash frame cannot present ${q.skill}/${q.stage} ${q.itemKey}`);
 }
 
-const total = (f: Fact): number => (f.kind === 'teen' ? 10 + f.ones : f.kind === 'see' ? f.count : NaN);
+export const total = (f: Fact): number => (f.kind === 'teen' ? 10 + f.ones : f.kind === 'see' ? f.count : f.kind === 'quantity' ? f.n : NaN);
 
 /** The picture the model is drawn on when the question itself shows none. */
-function modelFrame(q: QuestionSpec): PictureKind {
+function modelFrame(q: QuestionSpec): FlashPictureKind {
   if (q.frame !== null) {
-    if (!isPictureKind(q.frame)) throw new Error(`no picture for ${q.frame}`);
+    if (!isFlashPicture(q.frame)) throw new Error(`no picture for ${q.frame}`);
     return q.frame;
   }
   const f = q.fact;
+  if (f.kind === 'quantity') return 'frames-to-100';
   const target = f.kind === 'see' ? f.target : 20;
   const byTarget: Record<number, FrameKind> = { 5: 'five-frame', 10: 'ten-frame', 20: 'two-ten-frames' };
   const kind = byTarget[target];
@@ -75,24 +100,31 @@ function modelFrame(q: QuestionSpec): PictureKind {
   return kind;
 }
 
-/** The pad for an answer part: 0 up to the largest number the part could be. */
-export function padFor(q: QuestionSpec, _part: number): Pad {
+/**
+ * The pad for an answer part: 0 up to the largest number the part could be. A
+ * quantity past 20 is tapped on the tens and ones pad; its missing ones, as a
+ * teen's, on the 0 to 10 pad.
+ */
+export function padFor(q: QuestionSpec, _part: number): AnswerPad {
   const f = q.fact;
   if (f.kind === 'see') return { min: 0, max: f.target };
   if (f.kind === 'teen') return q.stage === 'missing' ? { min: 0, max: 10 } : { min: 0, max: 20 };
+  if (f.kind === 'quantity') return q.stage === 'missing' ? { min: 0, max: 10 } : TENS_ONES;
   throw new Error(`no pad for ${f.kind}`);
 }
 
 function numeralsFor(q: QuestionSpec & { fact: PlayableFact }): Token[] | null {
   const f = q.fact;
   if (q.equation === 'numerals') {
-    return f.kind === 'see' ? [num(f.count), { kind: 'to' }, num(f.target)] : [num(10), plus, num(f.ones)];
+    if (f.kind === 'see') return [num(f.count), { kind: 'to' }, num(f.target)];
+    const [tens, ones] = parts(f);
+    return [num(tens), plus, num(ones)];
   }
   if (q.equation === 'missing-part') {
-    // A teen's missing part is asked with "total" and "part" (R8), so the equation's numbers are labelled (R55).
-    return f.kind === 'see'
-      ? [num(f.count), plus, { kind: 'box' }, eq, num(f.target)]
-      : [labelled(num(10), 'part'), plus, labelled({ kind: 'box' }, 'part'), eq, labelled(num(10 + f.ones), 'total')];
+    // A teen's (and a quantity's) missing part is asked with "total" and "part" (R8), so the equation's numbers are labelled (R55).
+    if (f.kind === 'see') return [num(f.count), plus, { kind: 'box' }, eq, num(f.target)];
+    const [tens, , value] = parts(f);
+    return [labelled(num(tens), 'part'), plus, labelled({ kind: 'box' }, 'part'), eq, labelled(num(value), 'total')];
   }
   return null;
 }
@@ -110,6 +142,11 @@ function ask(q: QuestionSpec & { fact: PlayableFact }, part: number): Utterance 
     if (q.equation === 'numerals') return LINES.numeralsSee(f.count, f.target);
     return LINES.blankSee(f.count, f.target);
   }
+  if (f.kind === 'quantity') {
+    if (q.equation === 'missing-part') return LINES.missingQuantity(f.n);
+    if (q.equation === 'numerals') return LINES.numeralsQuantity(f.n);
+    return LINES.blankQuantity(f.n);
+  }
   if (q.equation === 'missing-part') return LINES.missingTeen(f.ones);
   if (q.equation === 'numerals') return LINES.numeralsTeen(f.ones);
   return LINES.blankTeen(f.ones);
@@ -123,7 +160,8 @@ function askAgain(q: QuestionSpec & { fact: PlayableFact }, part: number): Utter
   if (asksMore && f.count === f.target) return [LINES.letsLookTogether(), LINES.howManyMoreNeed(f.target)];
   if (asksMore) return [LINES.lookAtEmptyBoxes(), LINES.howManyMore(f.target)];
   if (f.kind === 'teen' && q.equation === 'missing-part') return [LINES.letsLookTogether(), ...LINES.missingTeen(f.ones)];
-  return [LINES.letsLookTogether(), f.kind === 'teen' ? LINES.whatNumber() : LINES.howMany()];
+  if (f.kind === 'quantity' && q.equation === 'missing-part') return [LINES.letsLookTogether(), ...LINES.missingQuantity(f.n)];
+  return [LINES.letsLookTogether(), f.kind === 'see' ? LINES.howMany() : LINES.whatNumber()];
 }
 
 /**
@@ -134,18 +172,24 @@ function askAgain(q: QuestionSpec & { fact: PlayableFact }, part: number): Utter
 function restate(f: PlayableFact, afterFix = false): Utterance {
   const [a, b, t] = sum(f);
   if (f.kind === 'see' && f.count === f.target) return afterFix ? [LINES.haveAlready(t)] : [LINES.haveAlready(t), LINES.needZeroMore()];
+  // "is called" is a teen's name (R5); past 20 the number is said in expanded form, "30 and 7 make 37".
   return [f.kind === 'teen' ? LINES.tenIsCalled(f.ones) : LINES.makes(a, b, t)];
+}
+
+/** A teen or a quantity past 20 as its ten(s) and ones, and the number: [30, 7, 37]. */
+function parts(f: Extract<PlayableFact, { kind: 'teen' } | { kind: 'quantity' }>): [number, number, number] {
+  return f.kind === 'teen' ? [10, f.ones, 10 + f.ones] : [tensOf(f.n), f.n % 10, f.n];
 }
 
 /** a + b = total, as the maths is restated. */
 function sum(f: PlayableFact): [number, number, number] {
-  return f.kind === 'see' ? [f.count, f.target - f.count, f.target] : [10, f.ones, 10 + f.ones];
+  return f.kind === 'see' ? [f.count, f.target - f.count, f.target] : parts(f);
 }
 
 function model(q: QuestionSpec & { fact: PlayableFact }, withMore: boolean): Presentation['picture'] {
   const f = q.fact;
   const more = withMore && f.kind === 'see' ? f.target - f.count : 0;
-  return { layout: layoutFrame(modelFrame(q), total(f), more), counters: 'shown' };
+  return { layout: layoutPicture(modelFrame(q), total(f), more), counters: 'shown' };
 }
 
 const EMPTY: Presentation = { picture: null, numerals: null, prompt: null, pad: null, room: null, written: false, modelPlace: null, celebration: null };
@@ -157,7 +201,8 @@ export function present(state: RunnerState): Presentation {
   const q = st.question;
   assertPlayable(q);
   const written = numeralsFor(q) !== null;
-  return { ...shown, room: padFor(q, 0), written, modelPlace: written && q.frame === null ? layoutFrame(modelFrame(q), 0) : null };
+  const pad = padFor(q, 0);
+  return { ...shown, room: pad === TENS_ONES ? TENS_ONES_ROOM : pad, written, modelPlace: written && q.frame === null ? layoutPicture(modelFrame(q), 0) : null };
 }
 
 function presentPhase(state: RunnerState): Presentation {
@@ -167,9 +212,10 @@ function presentPhase(state: RunnerState): Presentation {
   assertPlayable(q);
   const f = q.fact;
   const numerals = numeralsFor(q);
-  // The question's own picture, as it is before any answer.
+  // The question's own picture, as it is before any answer. Hidden, it is the same frame laid
+  // out empty: its place and size are kept, and the page holds no counter to read.
   const own = (counters: 'shown' | 'hidden'): Presentation['picture'] =>
-    q.frame === null ? null : { layout: layoutFrame(q.frame, q.showCounters ? total(f) : 0), counters };
+    q.frame === null ? null : { layout: layoutPicture(q.frame, q.showCounters && counters === 'shown' ? total(f) : 0), counters };
   const phase = state.phase;
   switch (phase.kind) {
     case 'present':

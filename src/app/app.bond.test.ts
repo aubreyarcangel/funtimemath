@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, deserialize, serialize, suggestedGame, type AnswerKind, type QuestionSpec, type SkillId } from '../engine';
 import { SPLIT_MOVE_MS } from '../games/bond-builder/present';
-import { bondQuestion, click, mountApp, padButton, passCounters, planOf, qstep, setHidden, splitVisible } from './test-support';
+import { bondQuestion, click, mountApp, padButton, passCounters, planOf, questionStep, setHidden, splitVisible } from './test-support';
 
 const NOW = new Date(2026, 10, 10, 10).getTime();
 
@@ -17,7 +17,7 @@ function rexWithBond(...passed: SkillId[]) {
 
 async function openBond(question: QuestionSpec, kind: AnswerKind = 'practice', options: { lineMs?: number; storage?: ReturnType<typeof createMemoryStorage> } = {}) {
   const storage = options.storage ?? rexWithBond();
-  const app = mountApp({ storage, lineMs: options.lineMs ?? 400, plan: () => planOf(qstep(question, kind)) });
+  const app = mountApp({ storage, lineMs: options.lineMs ?? 400, plan: () => planOf(questionStep(question, kind)) });
   click(app.root.querySelector('.card.rex'));
   await vi.advanceTimersByTimeAsync(3000);
   const before = app.speech.log.length;
@@ -131,7 +131,7 @@ describe('Bond builder in the running app', () => {
 
     it('when speech fails, the tap is open at once', async () => {
       const storage = rexWithBond();
-      const app = mountApp({ storage, lineMs: 1000, plan: () => planOf(qstep(bondQuestion({ total: 5, part: 2 }))) });
+      const app = mountApp({ storage, lineMs: 1000, plan: () => planOf(questionStep(bondQuestion({ total: 5, part: 2 }))) });
       click(app.root.querySelector('.card.rex'));
       await vi.advanceTimersByTimeAsync(3000);
       app.speech.setFailing(true);
@@ -193,7 +193,7 @@ describe('Bond builder in the running app', () => {
 
     it('with reduced motion the split appears in place and the question is asked at once', async () => {
       const storage = rexWithBond();
-      const app = mountApp({ storage, lineMs: 400, reducedMotion: true, plan: () => planOf(qstep(bondQuestion({ total: 5, part: 2 }))) });
+      const app = mountApp({ storage, lineMs: 400, reducedMotion: true, plan: () => planOf(questionStep(bondQuestion({ total: 5, part: 2 }))) });
       click(app.root.querySelector('.card.rex'));
       await vi.advanceTimersByTimeAsync(3000);
       const before = app.speech.log.length;
@@ -432,18 +432,18 @@ describe('the hub and placement with Bond builder', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('shows both games, each with its own place in his world, for a profile that has both unlocked', async () => {
+  it('shows every game he has unlocked (Match maker opens with Bond builder), each with its own place in his world', async () => {
     const storage = rexWithBond();
     const { root } = mountApp({ storage });
     click(root.querySelector('.card.rex'));
     const tiles = [...root.querySelectorAll<HTMLElement>('.tile')];
-    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder']);
+    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
     // Each tile is named for its game, for a screen reader; the name written on it is hidden from one, so it is said once.
-    expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(['Flash frame', 'Bond builder']);
-    expect(tiles.map((t) => t.textContent)).toEqual(['Flash frame', 'Bond builder']);
-    expect(tiles.map((t) => t.querySelector('.tile-name')!.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+    expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(['Flash frame', 'Bond builder', 'Match maker']);
+    expect(tiles.map((t) => t.textContent)).toEqual(['Flash frame', 'Bond builder', 'Match maker']);
+    expect(tiles.map((t) => t.querySelector('.tile-name')!.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true']);
     // Each picture is a different place in Rex's world (the dinosaurs theme's art).
-    expect(tiles.map((t) => t.querySelector('.tile-place > svg')!.getAttribute('data-place'))).toEqual(['peeking-cave', 'log-bridge']);
+    expect(tiles.map((t) => t.querySelector('.tile-place > svg')!.getAttribute('data-place'))).toEqual(['peeking-cave', 'log-bridge', 'footprint-flat']);
     // The highlight rule is unchanged: the engine's suggestion, which is shown.
     const state = deserialize(storage.getItem('funtimemath:profile:rex')!);
     expect(root.querySelectorAll('.tile.highlighted')).toHaveLength(1);
@@ -461,7 +461,7 @@ describe('the hub and placement with Bond builder', () => {
     const { root } = mountApp({ storage });
     click(root.querySelector('.card.sparkle'));
     await vi.advanceTimersByTimeAsync(3000);
-    expect([...root.querySelectorAll<HTMLElement>('.tile')].map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder']);
+    expect([...root.querySelectorAll<HTMLElement>('.tile')].map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
     click(root.querySelector('.tile[data-game="bond-builder"]'));
     let splits = 0;
     for (let i = 0; i < 800 && !root.querySelector('.rest'); i++) {

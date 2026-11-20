@@ -13,8 +13,13 @@ Owner's standing instruction:
 ## How work goes
 
 - Write the test first for logic.
+- Measure every visual change with `npm run measure`, against `main` with `--base`; CI runs the full measure on every branch push ([docs/agents/measuring.md](docs/agents/measuring.md)).
+- Prove a change meant to leave the games as they are (a refactor) with the walk against `origin/main`; CI runs it on every branch push ([docs/agents/walking.md](docs/agents/walking.md)).
+- Before writing or changing a test, read [docs/agents/testing.md](docs/agents/testing.md): take plan steps, runner walks and a child's saved state from its test kit, and follow its rules for a test that draws many pages in happy-dom.
 - Give every game a page in [docs/teaching/](docs/teaching/README.md), with sources labelled by how they were checked.
+- Before building or reviewing a branch, read [docs/agents/build-and-review.md](docs/agents/build-and-review.md).
 - Get an independent review before anything merges to `main`. `main` deploys to Vercel.
+- Run `npm run lint` with the tests, typecheck and build; CI runs all four, and on every branch push also the full measure and walk ([docs/agents/build-and-review.md](docs/agents/build-and-review.md#both)). Turn a rule off in `.oxlintrc.json` only with its reason beside it.
 - Work on a feature branch and open a pull request.
 - Push to the feature branch without asking, once the tests, typecheck and build pass and the push conflicts with nothing (owner, 2026-11-11). Say what was pushed. Opening a pull request and merging to `main` still need the owner's go, an independent review, and the originality and fidelity records.
 
@@ -38,3 +43,19 @@ Each is a recorded decision in [docs/adr/](docs/adr/). If the owner asks to chan
 
 - Use nicknames only; never add a child's real name or personal data anywhere.
 - Collect nothing from players. Progress stays on the device.
+
+## Agent skills
+
+The skills in [.claude/skills/](.claude/skills/) are copied from mattpocock/skills so every session has them. Use `pr` for every pull request body.
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { cssLength, cssRules, declarationsOf, selectorsOf } from '../../test-support';
+import { ONES_KEYS, TENS_KEYS } from './tens-ones-pad';
 import { PAD_LAYOUT, padButtonWidth, padRows } from './view';
 
 const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/styles.css'), 'utf8');
@@ -90,5 +92,131 @@ describe('the pad’s place is exactly as tall as the pad, shown or hidden', () 
       .map((m) => m[1]!.trim())
       .filter((s) => s !== '.pad' && s !== '.num-btn');
     expect(bad).toEqual([]);
+  });
+});
+
+/*
+ * On a phone (src/app/phone.css; app.md Interpretation 61): upright, the pads stand in rows of five lined up
+ * like a ten frame (0 1 2 3 4 5 over 6 7 8 9 10, 6 under 1); sideways, one row of up to eleven beside the
+ * character. Read from the stylesheet itself, at the phone's sizes.
+ */
+describe('the pad on a phone', () => {
+  const phone = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/phone.css'), 'utf8');
+  const UPRIGHT = { query: '(orientation: portrait) and (max-width: 600px)', sizes: [{ w: 393, h: 659 }, { w: 393, h: 852 }] };
+  const SIDEWAYS = { query: '(orientation: landscape) and (max-height: 500px)', sizes: [{ w: 852, h: 393 }, { w: 852, h: 283 }] };
+  type Way = typeof UPRIGHT;
+
+  /** The declarations of the rules in this orientation's queries whose selector list holds `selector`, merged in order. */
+  const decl = (way: Way, selector: string): Record<string, string> =>
+    Object.assign({}, ...cssRules(phone).filter((r) => r.media.includes(way.query) && selectorsOf(r.selector).includes(selector)).map((r) => declarationsOf(r.body)));
+  /** The custom properties a pad of this kind reads: the session's, the pad's and its own, as the cascade gives them. */
+  const PADS = [
+    { name: '0 to 5', sel: '.pad[data-size="6"]', values: [0, 1, 2, 3, 4, 5] },
+    { name: '0 to 10', sel: '.pad[data-size="11"]', values: Array.from({ length: 11 }, (_, i) => i) },
+    { name: '0 to 20', sel: '.pad[data-size="21"]', values: Array.from({ length: 21 }, (_, i) => i) },
+    { name: 'tens', sel: '.pad[data-size="9"]', values: [10, 20, 30, 40, 50, 60, 70, 80, 90] },
+    { name: 'tens and ones', sel: '.pad.tens-ones-pad', values: [] as number[] },
+  ];
+  const varsOf = (way: Way, sel: string) => ({ ...decl(way, '.session'), ...decl(way, '.session .pad'), ...decl(way, `.session ${sel}`) });
+  /** The height the session keeps for a pad (--ph, which the character and the calm band stand on). */
+  const keptOf = (way: Way, sel: string) => ({ ...decl(way, '.session'), ...decl(way, `.screen.session:has(${sel === '.pad.tens-ones-pad' ? '.tens-ones-pad' : sel})`) });
+  /** A pad's height by the `.pad` rule's own formula (styles.css), with its custom properties. */
+  const height = (v: Record<string, string>, at: { w: number; h: number }) =>
+    cssLength('calc(var(--pad-top) + var(--rows) * var(--key-h) + (var(--rows) - 1) * var(--row-gap))', v, at);
+
+  it('every pad reads its top, gap, key height and rows from the session’s numbers, in both ways', () => {
+    for (const way of [UPRIGHT, SIDEWAYS]) {
+      const p = decl(way, '.session .pad');
+      expect(p['--pad-top']).toBe('var(--pt)');
+      expect(p['--row-gap']).toBe('var(--rg)');
+      for (const pad of PADS) {
+        const v = varsOf(way, pad.sel);
+        expect(v['--rows'], `${pad.name}`).toMatch(/^\d+$/);
+        expect(v['--key-h'], `${pad.name}`).toMatch(/^var\(--kh(6|11|21|9|to)\)$/);
+      }
+    }
+  });
+
+  /** Upright: how many rows a grid of `columns` makes of these keys, 6, 11 and 16 starting their row under 1. */
+  const gridRows = (values: readonly number[], columns: number, underOne: readonly number[]) => {
+    let row = 0;
+    let col = columns;
+    for (const v of values) {
+      if (underOne.includes(v)) {
+        row++;
+        col = 2;
+      } else if (col >= columns) {
+        row++;
+        col = 1;
+      } else col++;
+    }
+    return row;
+  };
+
+  it('upright, each pad’s rows are its keys in rows of five beside 0 (six columns), or of five (the tens)', () => {
+    const v = (sel: string) => decl(UPRIGHT, `.session ${sel}`);
+    expect(v('.pad[data-size="11"]')['grid-template-columns']).toBe('repeat(6, minmax(0, 1fr))');
+    expect(v('.pad[data-size="21"]')['grid-template-columns']).toBe('repeat(6, minmax(0, 1fr))');
+    expect(v('.pad[data-size="9"]')['grid-template-columns']).toBe('repeat(5, minmax(0, 1fr))');
+    expect(v('.pad.tens-ones-pad')['grid-template-columns']).toBe('repeat(5, minmax(0, 1fr))');
+    for (const n of [6, 11, 16]) expect(decl(UPRIGHT, `.session .pad[data-size="21"] .num-btn[data-value="${n}"]`)['grid-column-start'], `${n}`).toBe('2');
+    expect(decl(UPRIGHT, '.session .pad[data-size="11"] .num-btn[data-value="6"]')['grid-column-start']).toBe('2');
+    const rows = (sel: string) => Number(varsOf(UPRIGHT, sel)['--rows']);
+    expect(rows('.pad[data-size="6"]')).toBe(1);
+    expect(rows('.pad[data-size="11"]')).toBe(gridRows(PADS[1]!.values, 6, [6]));
+    expect(rows('.pad[data-size="21"]')).toBe(gridRows(PADS[2]!.values, 6, [6, 11, 16]));
+    expect(rows('.pad[data-size="9"]')).toBe(gridRows(PADS[3]!.values, 5, []));
+    // The readout's strip, then the tens (10–50, 60–90) and the ones (0–4, 5–9), each in rows of five.
+    expect(rows('.pad.tens-ones-pad')).toBe(1 + gridRows(TENS_KEYS, 5, []) + gridRows(ONES_KEYS, 5, []));
+    // The grid's rows are the key's height and its gap the pad's row gap, so the grid is the formula's height.
+    expect(v('.pad[data-size="11"]')['grid-auto-rows']).toBe('var(--key-h)');
+    expect(v('.pad[data-size="11"]').gap).toBe('var(--row-gap) 8px');
+    expect(decl(UPRIGHT, '.session .pad .num-btn').height).toBe('var(--key-h)');
+  });
+
+  it('the place the session keeps for each pad (--ph) is the pad’s own height, shown or hidden, at every phone size', () => {
+    for (const way of [UPRIGHT, SIDEWAYS]) {
+      for (const at of way.sizes) {
+        for (const pad of PADS) {
+          expect(cssLength('var(--ph)', keptOf(way, pad.sel), at), `${pad.name} at ${at.w}×${at.h}`).toBeCloseTo(height(varsOf(way, pad.sel), at), 6);
+        }
+      }
+    }
+  });
+
+  it('the tens and ones pad takes the 0 to 20 pad’s place exactly, as on the iPad', () => {
+    for (const way of [UPRIGHT, SIDEWAYS]) {
+      for (const at of way.sizes) {
+        expect(height(varsOf(way, '.pad.tens-ones-pad'), at), `${at.w}×${at.h}`).toBeCloseTo(height(varsOf(way, '.pad[data-size="21"]'), at), 6);
+      }
+    }
+  });
+
+  it('upright at 393 px, every key is at least 44 px on its smaller side: 55.5 px wide in six columns', () => {
+    // padding: top right bottom left, each calc(Npx + the safe-area inset).
+    const screen = decl(UPRIGHT, '.screen.session').padding!.match(/calc\([^()]*\([^()]*\)\)/g)!;
+    expect(screen).toHaveLength(4);
+    // The right and left gutters, each without its inset (0 upright on an iPhone).
+    const right = cssLength(screen[1]!.replace(/var\(--pad-r\)/, '0px'), {}, UPRIGHT.sizes[0]!);
+    const left = cssLength(screen[3]!.replace(/var\(--pad-l\)/, '0px'), {}, UPRIGHT.sizes[0]!);
+    expect([left, right]).toEqual([10, 10]);
+    const width = (columns: number) => (393 - left - right - (columns - 1) * 8) / columns;
+    expect(width(6)).toBeCloseTo(55.5, 6);
+    expect(width(6)).toBeGreaterThanOrEqual(PAD_LAYOUT.minTouchPx);
+    expect(width(5)).toBeGreaterThanOrEqual(PAD_LAYOUT.minTouchPx);
+    for (const at of UPRIGHT.sizes) {
+      for (const pad of PADS) expect(cssLength('var(--key-h)', varsOf(UPRIGHT, pad.sel), at), `${pad.name} at ${at.w}×${at.h}`).toBeGreaterThanOrEqual(PAD_LAYOUT.minTouchPx);
+    }
+  });
+
+  it('sideways at 852 px, eleven keys in a row beside the character are at least 44 px on their smaller side', () => {
+    const s = decl(SIDEWAYS, '.session');
+    const room = cssLength(s['--char-room']!, s, SIDEWAYS.sizes[0]!);
+    expect(decl(SIDEWAYS, '.session .pad-row').gap).toBe('6px');
+    const width = (852 - 2 * 12 - room - 10 * 6) / 11;
+    expect(width).toBeGreaterThanOrEqual(PAD_LAYOUT.minTouchPx);
+    for (const at of SIDEWAYS.sizes) {
+      for (const pad of PADS) expect(cssLength('var(--key-h)', varsOf(SIDEWAYS, pad.sel), at), `${pad.name} at ${at.w}×${at.h}`).toBeGreaterThanOrEqual(PAD_LAYOUT.minTouchPx);
+    }
   });
 });

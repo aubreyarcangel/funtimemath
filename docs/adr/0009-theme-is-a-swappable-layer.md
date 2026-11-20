@@ -1,6 +1,6 @@
 # Theme is a swappable layer
 
-Status: accepted
+Status: accepted. See also [ADR 0012](0012-the-rainbow-flight.md): the Sky Tiger of the flight is one hero for both profiles, outside the theme.
 
 ## Context
 

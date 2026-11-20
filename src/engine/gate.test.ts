@@ -1,3 +1,4 @@
+// Rule book (docs/teaching/rules.md), held in this file: R24, R134: numerals are not offered until the counters stage has passed ("order rule"); R30: a second miss drops the item one stage, not the skill; R119, R120, R144: response time is recorded but changes nothing else.
 import { describe, expect, it } from 'vitest';
 import { factsForSkill, factKey } from './items';
 import { unlockedGames } from './plan';
@@ -74,10 +75,10 @@ describe('accuracy gate', () => {
     expect(passGate(u, 'k-join-to-10', 'counters', NOW).skills['k-split-to-10']!.stages.counters!.status).toBe('practice');
   });
 
-  it('opens Bond builder for a fresh kindergarten child after k-see-to-5 counters', () => {
+  it('opens Bond builder (and Match maker) for a fresh kindergarten child after k-see-to-5 counters', () => {
     expect(unlockedGames(start)).toEqual(['flash-frame']);
     const t = passGate(start, 'k-see-to-5', 'counters', NOW);
-    expect(unlockedGames(t)).toEqual(['flash-frame', 'bond-builder']);
+    expect(unlockedGames(t)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
   });
 
   it('a newly opened skill still starts at counters; numerals wait for its own counters gate', () => {

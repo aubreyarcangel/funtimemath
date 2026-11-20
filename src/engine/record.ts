@@ -9,14 +9,14 @@
 import { dayNumber } from './calendar';
 import { checkAnswersToday, isCheckDue } from './checks';
 import { DEFAULTS } from './config';
-import { SHORTEST_FLASH_INDEX, stageFlashes, stepFlash } from './flash';
+import { SHORTEST_FLASH_INDEX, shortestFlashIndex, stageFlashes, stepFlash } from './flash';
 import { factKey, factsForSkill, type AnswerKind } from './items';
 import { getSkill, needsHearing, stageAbove, stageBelow, type GameId, type SkillId, type Stage } from './skills';
 import {
-  PLACEMENT_TRACK_STAGE,
   clampFutureDays,
   isStageOffered,
   newStageRecord,
+  placementTrackStage,
   refreshUnlocks,
   stageRecord,
   withSkill,
@@ -103,7 +103,7 @@ function recordPractice(state: ChildState, answer: Answer, rec0: StageRecord, to
   // The speed stage only counts first tries given at the shortest flash.
   const counts = stage !== 'fast' || rec0.flashIndex === SHORTEST_FLASH_INDEX;
   let rec = remember(rec0, answer.responseMs);
-  if (stageFlashes(skill, stage)) rec = stepFlash(rec, firstTryCorrect);
+  if (stageFlashes(skill, stage)) rec = stepFlash(rec, firstTryCorrect, shortestFlashIndex(skill));
   if (counts) rec = { ...rec, window: [...rec.window, firstTryCorrect].slice(-DEFAULTS.windowSize) };
 
   let next = withStage(state, skill, stage, rec);
@@ -239,21 +239,23 @@ export function settlePlacement(
   const passed = results.filter(Boolean).length >= DEFAULTS.placementPassCount;
   const stages: Partial<Record<Stage, StageRecord>> = { ...skillRec.stages };
   if (passed) {
-    // Every support stage counts as through the gate. Only the missing stage
-    // carries delayed checks (one track per placed skill); the others follow it.
+    // Every support stage counts as through the gate. Only the track stage (missing,
+    // or a counters-only skill's counters) carries delayed checks (one track per
+    // placed skill); the others follow it.
     for (const stage of def.stages) {
       if (stage === 'fast') {
         stages.fast = { ...stages.fast!, status: 'practice' };
-      } else if (stage === PLACEMENT_TRACK_STAGE) {
+      } else if (stage === placementTrackStage(def)) {
         stages[stage] = gatePassedRecord(stages[stage]!, today);
       } else {
         stages[stage] = { ...gatePassedRecord(stages[stage]!, today), gatePassedDay: null };
       }
     }
-  } else {
-    const first = def.stages[0] as Stage;
-    stages[first] = { ...stages[first]!, status: 'practice' };
   }
+  // A failed placement opens nothing here. The skill stays locked, its placement failed, and
+  // refreshUnlocks below opens its first stage once its prerequisites are met: at once if they
+  // already are, otherwise later, in teaching order (engine.md, Interpretation 39). It acts
+  // only at the moment of failure; nothing re-locks on load.
   const next = withSkill(state, skill, {
     ...skillRec,
     stages,
@@ -263,7 +265,7 @@ export function settlePlacement(
 }
 
 function onPlacementTrack(state: ChildState, skill: SkillId, stage: Stage): boolean {
-  return stage === PLACEMENT_TRACK_STAGE && state.skills[skill]?.placement?.track === 'checks';
+  return stage === placementTrackStage(getSkill(skill)) && state.skills[skill]?.placement?.track === 'checks';
 }
 
 /** The placement track's three checks passed: every support stage is mastered. */
@@ -311,7 +313,10 @@ export function settleClock(state: ChildState, now: number): ChildState {
   return clampFutureDays(state, dayNumber(now));
 }
 
-/** End a session. Always emits sessionFinished (an egg, whatever the score). */
+/**
+ * End a session. Always emits sessionFinished (an egg, whatever the score),
+ * and records today as the day `game` was last played.
+ */
 export function finishSession(
   state: ChildState,
   game: GameId,
@@ -320,7 +325,12 @@ export function finishSession(
   const day = dayNumber(now);
   const clamped = clampFutureDays(state, day);
   return {
-    state: { ...clamped, sessionsFinished: clamped.sessionsFinished + 1, lastSessionDay: day },
+    state: {
+      ...clamped,
+      sessionsFinished: clamped.sessionsFinished + 1,
+      lastSessionDay: day,
+      lastPlayedDay: { ...clamped.lastPlayedDay, [game]: day },
+    },
     events: [{ type: 'sessionFinished', game, day }],
   };
 }

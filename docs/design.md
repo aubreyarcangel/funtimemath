@@ -5,6 +5,7 @@ Status: settled. Nothing is built. Words in **bold** are defined in [CONTEXT.md]
 ## 1. Players and product
 
 - Two **profiles** share one iPad: Rex 🦖 (age 5, kindergarten, red) and Sparkle 🦄 (age 7, grade 1, blue). These are nicknames.
+- The games are laid out for the shared iPad. The owner also opens them on a phone (an iPhone 16 in Safari) for quick sessions, held upright, sometimes sideways; every screen fits it, and the iPad stays exactly as it is ([app/61](app/61-every-screen-fits-a-phone.md), issue #102).
 - A "Who's playing?" picker shows one big avatar card each, as in the earlier project.
 - The games are designed for a child playing alone. An adult view exists (section 5).
 - The games are original. Ten frames, number bonds, make-10 and bar models are generic teaching tools. Greg Tang's named puzzles and worksheet layouts are not recreated, and his name does not appear in the product. His teaching is the default for how the games teach, and a rule may differ from him where learning-science evidence supports it ([ADR 0010](adr/0010-his-teaching-is-the-reference.md), amended 2026-11-19); copies of his material the owner shares are kept in `reference/greg-tang/` for checking, never used in the product ([ADR 0005](adr/0005-original-games-no-greg-tang-recreation.md)).
@@ -16,7 +17,9 @@ Status: settled. Nothing is built. Words in **bold** are defined in [CONTEXT.md]
 2. **Bond builder**: split a total into two parts in several ways, including equal groups, with predict-then-check.
 3. **Make-ten mover**: move part of one number to fill a ten, then name the total. Sums past 10 are grade 1 only.
 
-Kindergarten gets the first two, plus teen numbers as "10 and n".
+Added after the first release (issue #14, owner decisions 2026-11-11 and 2026-11-12): **Match maker**, comparing two numbers box over box: are they the same, or which has more (or fewer), then how many more (or fewer). Kindergarten within 5 and within 10, grade 1 within 20; counters stage only ([teaching/match-maker.md](teaching/match-maker.md)).
+
+Kindergarten gets the first two, plus teen numbers as "10 and n", and Match maker.
 
 ### Later
 
@@ -30,8 +33,8 @@ The owner's central goal: children gain more mastery without levelling up too fa
 
 ### Grade caps
 
-- Kindergarten: within 10, plus teens as "10 and n".
-- Grade 1: within 20, plus make-the-next-ten and adding a single digit across the next ten within 100.
+- Kindergarten: within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 at a glance on ten frames, as tens and ones, never a multiple of ten (widened 2026-11-11 by the [ADR 0001](adr/0001-grade-caps-and-depth-stages.md) amendment, when that skill was built: he subitizes to 100 in kindergarten, rules R95). Kindergarten adds and subtracts only within 10.
+- Grade 1: within 20, plus make-the-next-ten and adding a single digit across the next ten within 100, plus subtracting a single digit across a ten within 100 by taking to the ten first: a start number from 21 to 99, not a multiple of ten, take away 2 to 9, more than its ones (25 − 6; widened 2026-11-12 by the [ADR 0001](adr/0001-grade-caps-and-depth-stages.md) amendment, when that skill was built: he subtracts within 100 in grade 1, rules R81, R100; owner decisions on issue #12). Also shifting a ten within 50 (21 to 49, never a multiple of ten; widened 2026-11-12 by the [ADR 0001 amendment for shifting a ten](adr/0001-grade-caps-and-depth-stages.md#amendment-2026-11-12-shifting-a-ten-within-50-issue-11-part-a) when that skill was built: he places shifting a ten in grade 1, "within 50" first, rules R85, R101).
 - An adult sets each profile's grade. Promotion to the next grade is an adult action, never automatic.
 - A grade 1 child starts with a short check of the kindergarten skills.
 
@@ -39,7 +42,7 @@ The owner's central goal: children gain more mastery without levelling up too fa
 
 Each skill moves through **stages**: counters shown, then blank frame (visualise), then numerals only, then missing part.
 
-The **speed stage** applies only within 5 for kindergarten and within 10 for grade 1. This matches CCSS K.OA.5 and 1.OA.6; "from memory" is an end-of-grade-2 goal (2.OA.2). Teens (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
+The **speed stage** applies only within 5 for kindergarten and within 10 for grade 1. This matches CCSS K.OA.5 and 1.OA.6; "from memory" is an end-of-grade-2 goal (2.OA.2). Teens and quantities past 20 (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
 
 Equal-groups seeing ("two groups of four") appears as an alternative way of seeing inside skills, with no multiplication notation. It is not a tracked skill.
 
@@ -65,25 +68,31 @@ There is one **skill model** per child across all games; games are views onto th
 3. Say how many more make 10.
 4. Split totals to 5, then to 10, into two parts in several ways (speed stage only within 5).
 5. See teen numbers as "10 and n".
+6. See quantities from 21 to 50, then from 51 to 100, at a glance on ten frames, as tens and ones (owner decision, 2026-11-11). Their flash steps down to 1 second, not shorter (his 1 second by the end of kindergarten, rules R95, R116).
+7. Compare two numbers within 5, then within 10: are they the same, which has more or fewer, and how many (Match maker).
 
 ### Skill map: grade 1 (Sparkle)
 
-1. Short check of the five kindergarten skills.
+1. Short check of the six kindergarten skills.
 2. Know all pairs for each total to 10, including the missing part (speed stage within 10).
 3. See numbers to 20 on two ten frames, and say how many more make 20.
 4. Add across 10 by making ten (8 + 6 becomes 10 + 4), splitting the second number first. "Split either number" is a later, deeper stage.
 5. Subtract across 10 three ways: take to ten, take from ten, find the missing part.
 6. How many more to the next ten within 100 (65 needs 5).
 7. Add a single digit across the next ten within 100 (87 + 7, 65 + 8).
+8. Shift a ten within 50: 43 is 40 and 3, and also 30 and 13 (issue #11 part A).
+8. Compare two numbers within 20, each as one strip of 20 boxes, one over the other: are they the same, which has more or fewer, and how many (Match maker).
+9. Subtract a single digit across a ten within 100 by taking to the ten first (25 − 6: take 5, then 1). The other two subtracting methods within 100 are not built.
 
 ## 3. What the child experiences
 
 ### Hub and session
 
 - The hub shows only games the skill model has unlocked, with one highlighted as today's suggestion. The child chooses freely among unlocked games.
-- Each game's tile on the hub is a place in the child's own world (Rex's or Sparkle's), under a sky of the game's own colour, with the game's name written along the bottom. A child who cannot read knows the games by colour and by the shape of the place; the name is there for whoever can read it (owner decision, [app.md](app.md), Interpretation 40).
+- Each game's tile on the hub is a place in the child's own world (Rex's or Sparkle's), under a sky of the game's own colour, with the game's name written along the bottom. A child who cannot read knows the games by colour and by the shape of the place; the name is there for whoever can read it (owner decision, [app.md](app/40-the-hubs-tiles-are-places-in-the-childs-world.md), Interpretation 40).
 - No level numbers, ranks or scores on child screens. Each profile shows only its own progress.
-- A **session** is about 12 to 15 questions, one unscored **play break** at the midpoint, then a **rest card** with a keep-going button. There is no time limit and no daily cap (owner's decision).
+- A **session** is about 12 to 15 questions, one unscored **play break** at the midpoint, then the **flight**, then a **rest card** with a keep-going button. There is no time limit and no daily cap (owner's decision).
+- The play break is the **run-up**: the **Sky Tiger** gallops up a rainbow and stops before its end, a spoken line says to finish the questions to take off, then the "Keep playing" button. After the last question the whole flight plays, about 40 seconds: the run-up, the leap off the rainbow, about 30 seconds of flying by dragging a finger, and a glide down to a nest on the moon with the session's egg in it. Each session's flight goes through one of five **skies** (cloud canyon, aurora, comet shower, ringed planet, star whale), taken in order by how many sessions the child has finished, round and round; the run-up at its play break shows the same sky. Then the rest card hatches the egg. Where the flight cannot be drawn, or motion is reduced, the play break is the creatures to tap and the rest card follows the last question ([ADR 0012](adr/0012-the-rainbow-flight.md), [app.md](app/64-the-rainbow-flight.md), Interpretation 64).
 - Each session ends with one **off-screen prompt**: show it on your fingers, build it with real cubes, or say it to a grown-up. The app does not check speech or handwriting.
 
 ### Interaction
@@ -92,7 +101,7 @@ There is one **skill model** per child across all games; games are views onto th
 - Answers are taps and drags only; no typing.
 - Counters move in groups: one tap places a whole five, drags move chunks, never one at a time.
 - The maths action is the game action: no mazes, walking, steering or timers wrapped around it, and no animation plays on top of a question.
-- Flash timing: the picture's display time shrinks from about 3 seconds toward 0.5 seconds as accuracy holds. The answer itself is never timed. An untimed "show it again" turns a miss into a self-check.
+- Flash timing: the picture's display time shrinks from about 3 seconds toward 0.5 seconds (1 second for kindergarten quantities past 20) as accuracy holds. The answer itself is never timed. An untimed "show it again" turns a miss into a self-check.
 
 ### Wrong answers and slips
 
@@ -104,22 +113,25 @@ There is one **skill model** per child across all games; games are views onto th
 
 Modelled on what the children love in the earlier Rainbow Dragon game: a creature whose reward restates the maths, eggs that hatch at rest into a named family, nothing ever lost, rewards between questions and never during.
 
-- Per right answer: a celebration under 2 seconds that shows the maths again.
-- Per finished session: an **egg**, whatever the score, that hatches on the rest card.
+- Per right answer: a short celebration that shows the maths again. It stays until its spoken line has been said (heard or not, at least its estimated length), then a moment longer to look at the card, longer when the card shows more maths (owner decision, 2026-11-12, from watching a child play; it replaces "under 2 seconds": [ADR 0008](adr/0008-rewards-never-removed-never-tied-to-speed.md), [app.md](app.md), "How long worked maths stays").
+- Per finished session: an **egg**, whatever the score, that hatches on the rest card. Before the rest card, the **flight** carries it to a nest on the moon: the same flight for every finished session, of a fixed length, with nothing to fail or lose and no number shown, and no way to start it again except more maths. Its sky changes from one session to the next by how many sessions the child has finished, never by score or speed: no sky is rarer or better than another ([ADR 0012](adr/0012-the-rainbow-flight.md)).
 - Per skill that passes its delayed checks: a special, rarer **mastery creature**. It is the only reward tied to mastery, and cannot be earned by speed or volume.
+- Per finished session, with its egg: a **constellation**, whatever the score or what was caught in the flight. The stars fly out ahead of the gliding Sky Tiger and snap into it at the end of the flight (on the rest card where no flight was seen to its end). They come from a fixed roster of original shapes in a fixed order, round again after the last, and the child sees every one in **My sky**, opened from the hub, with no number anywhere ([ADR 0012](adr/0012-the-rainbow-flight.md), amended for issue #117).
 - The **collection** is larger than 12.
 - No streak or speed multipliers. The reward economy does not escalate.
 
 ### Theme
 
 - One shared world. The ten frame and counters look identical in every game. One colour means tens and another means ones, everywhere.
+- A picture that compares two numbers (Match maker) draws each number as one unbroken shape, and what separates the two numbers is always clearly stronger than anything that marks five or ten inside a number (owner's rule, 2026-11-12; [teaching/match-maker.md](teaching/match-maker.md), [app.md](app/60-match-makers-picture-one-shape-per-number.md), Interpretation 60).
 - Creatures: dinosaurs for Rex, unicorns for Sparkle, for now. Later games may use different creatures.
-- The **theme** is a swappable layer, separate from the maths and the skill model. It gives each profile its own world (a scene behind every screen) and a drawn character that stands in it, calm during a question and cheering after a right answer (see [app.md](app.md), Interpretation 29).
-- The picture sits on a plain, calm panel, the largest thing on a question screen; the world behind it is soft and still.
+- The **Sky Tiger** of the flight is one hero for both profiles, outside the swappable theme: a tiger with gold wings, a gold horn and gold sunglasses, drawn in code after a print the owner owns ([ADR 0012](adr/0012-the-rainbow-flight.md)). The flight's **sky** is one swappable thing, and there are five, each drawn in code around the same course (issue #116).
+- The **theme** is a swappable layer, separate from the maths and the skill model. It gives each profile its own world (a scene behind every screen) and a drawn character that stands in it, calm during a question and cheering after a right answer (see [app.md](app/29-the-worlds-and-characters.md), Interpretation 29).
+- A question screen is plain and calm: the child's world behind it, still and softened under a wash of the world's calm colour, the picture on its white panel, the character small and calm in a corner, plain keys standing on the calm colour, so the picture is the loudest thing on it (owner's choice, issue #19; the softened world, the owner's decision from the live site, issue #37, at the strength the owner picked from pictures on 2026-11-12, "soft"; [app.md](app.md), Interpretations 51 and 56). How strong the world is is one setting, so it can be made softer or stronger later.
 
 ## 4. Games and the skill model
 
-Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md), [Bond builder](teaching/bond-builder.md), [Make-ten mover](teaching/make-ten-mover.md).
+Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md), [Bond builder](teaching/bond-builder.md), [Make-ten mover](teaching/make-ten-mover.md), [Match maker](teaching/match-maker.md).
 
 ## 5. Adult side
 
@@ -127,17 +139,17 @@ Games are views onto shared skills, so a game asks the model what to present rat
 - It shows skills as solid, shaky or untouched, which is the true mastery state.
 - It holds three quick weekly **transfer probes** with tap-to-record (pass or not yet).
 - Written routine: sit alongside the first time a new skill appears; spend two minutes a week on the transfer probes.
-- Setting the grade and promoting to the next grade happen here. The exact screens are not decided yet.
+- Setting the grade and promoting to the next grade happen here: the grown-up menu's Grade button ([app.md](app/49-the-grown-up-menu-progress-screen-and-grade.md), Interpretation 49). The transfer probes are not built yet.
 
 ## 6. Build
 
 - Clean start: no afterschoolgames code is copied. Ideas are ported: exposure floors and a real mastery bar, spaced review, the **voice gate**, and the recorded-voice pipeline.
-- TypeScript on Vite. Small, tested modules. A static site on Vercel. An installable PWA that works offline after first load (code and voice clips cached).
+- TypeScript on Vite. Small, tested modules. One runtime dependency, Three.js, for the flight only, in a chunk of its own loaded in the background once a session is under way ([ADR 0012](adr/0012-the-rainbow-flight.md)). A static site on Vercel. An installable PWA that works offline after first load (code and voice clips cached).
 - Progress is stored on the device only: no accounts, no server, no children's data collected.
 - Voice: pre-rendered Kokoro TTS clips, voice af_heart (the voice the children know), one clip per sentence piece. A test checks that every spoken line has a clip. If any piece of a line is missing, the whole line falls back to the device voice.
 - Reuse the locally cached Kokoro model if present. Ask the owner before downloading it (about 350 MB).
 - The throwaway prototype uses the device voice. Recording starts once spoken lines settle.
-- Known iPad points from the earlier project: audio unlocks on first touch; iOS parks speech when the tab is backgrounded.
+- Known iPad points from the earlier project: audio unlocks on first touch; iOS parks speech when the tab is backgrounded. Both are iOS's, so they hold on an iPhone too. On a phone, Safari's own bars leave the page about 393 × 659 upright and 852 × 283 sideways (issue #102), and a phone held sideways has safe-area insets on its left and right as well as at the bottom.
 - Workflow: feature branches and pull requests; implementation test-first; independent review before merge; tests in GitHub Actions on every PR; `main` deploys to Vercel.
 
 ### First work, in parallel
@@ -167,7 +179,7 @@ Most of the numbers here are design judgement, not research findings. What was a
 - The 9-of-10 threshold.
 - The 1, 3 and 7 day gaps.
 - Any session length or daily cap.
-- Flash exposure durations. His tool offers static, 3, 2, 1 and half a second, 2 seconds by default, and his grade 1 guide says 2 seconds; he wants 1 second and half a second, with teen numbers, by the end of kindergarten, and not half a second at the start of the year ([rules](teaching/rules.md) R115, R116). The teacher sets the time (R115). Our 3-second start is one of his tool's choices; the steps between are ours, and no study tests any duration (R118, judgement; [research](research/subitizing-and-flash-time.md)).
+- Flash exposure durations. His tool offers static, 3, 2, 1 and half a second, 2 seconds by default, and his grade 1 guide says 2 seconds; he wants 1 second and half a second, with teen numbers, by the end of kindergarten, and not half a second at the start of the year ([rules](teaching/rules.md) R115, R116). The teacher sets the time (R115). Our 3-second start is one of his tool's choices; the steps between are ours, and no study tests any duration (R118, judgement; [research](research/subitizing-and-flash-time.md)). For quantities to 100 he gives 1 second by the end of kindergarten (R95), so those stop at 1 second.
 - Predict-then-check at ages 5 to 7. Explain-prompts are shown to help from about age 8, and younger children's explanations are often empty. The Flash prototype is meant to test this.
 - Harm or benefit of timing at this age. The research is contested.
 

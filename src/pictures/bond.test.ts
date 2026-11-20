@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// Rule book (docs/teaching/rules.md), held in this file: R147: a part is never drawn larger than the total.
 import { describe, expect, it } from 'vitest';
 import { BOND_BLANK, BOND_UNKNOWN, bondNum, drawStep, layoutBond, renderBond, stepWidth } from './bond';
 

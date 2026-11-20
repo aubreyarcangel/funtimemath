@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createChildState, createMemoryStorage, deserialize, planSession, seededRng, serialize, suggestedGame } from '../engine';
+import { createChildState, createMemoryStorage, dayNumber, deserialize, planSession, seededRng, serialize, suggestedGame } from '../engine';
 import { click, mountApp, sparkleReadyForMakeTen, sparkleWithMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
@@ -27,7 +27,7 @@ describe('Make-ten mover in the hub', () => {
 
   it('a grade 1 profile with it unlocked sees its tile: its name, and its place in her world in the hub’s look', () => {
     const { root } = open('sparkle', sparkleWithMakeTen());
-    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', GAME]);
+    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', GAME, 'match-maker']);
     const t = tile(root)!;
     expect(t.getAttribute('aria-label')).toBe('Make-ten mover');
     expect(t.querySelectorAll('.tile-place > svg[data-place="balloon-ride"]')).toHaveLength(1);
@@ -52,8 +52,11 @@ describe('Make-ten mover in the hub', () => {
     expect(tiles(root)).not.toContain(GAME);
   });
 
-  it('the planner suggests it when it holds the least-advanced open skill, and the hub highlights it', () => {
-    const save = sparkleReadyForMakeTen(NOW);
+  it('the planner suggests it when it has gone longest without a session, and the hub highlights it', () => {
+    // Flash frame and Bond builder were played yesterday; Make-ten mover, just opened, never.
+    const raw = JSON.parse(sparkleReadyForMakeTen(NOW));
+    raw.lastPlayedDay = { 'flash-frame': dayNumber(NOW) - 1, 'bond-builder': dayNumber(NOW) - 1 };
+    const save = JSON.stringify(raw);
     expect(suggestedGame(deserialize(save), NOW)).toBe(GAME);
     const { root } = open('sparkle', save);
     expect(tile(root)!.classList.contains('highlighted')).toBe(true);
@@ -94,7 +97,7 @@ describe('Make-ten mover in the hub', () => {
     const { root, storage } = open('sparkle', old);
     expect(root.querySelector('.hub')).not.toBeNull();
     expect(root.querySelector('.grown-up')).toBeNull();
-    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder']);
+    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
     expect(storage.getItem('funtimemath:profile:sparkle.corrupt.1')).toBeNull();
     const loaded = deserialize(old);
     for (const id of MAKE_TEN_SKILLS) expect(loaded.skills[id as keyof typeof loaded.skills]?.stages.counters?.status, id).toBe('locked');

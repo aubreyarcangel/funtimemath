@@ -5,11 +5,11 @@
  */
 import { DEFAULTS } from './config';
 import { factKey, factsForSkill } from './items';
-import { STAGES, getSkill, isSkillId, type SkillId, type Stage } from './skills';
+import { GAMES, STAGES, getSkill, isSkillId, type GameId, type SkillId, type Stage } from './skills';
 import { settlePlacement } from './record';
 import {
   CURRENT_VERSION,
-  PLACEMENT_TRACK_STAGE,
+  placementTrackStage,
   ensureSkills,
   isProfileId,
   newStageRecord,
@@ -152,7 +152,7 @@ function normaliseSkill(id: SkillId, raw: unknown): SkillRecord | null {
     const rec = normaliseStage(rawStages[stage], `${id}/${stage}`);
     // awaitingChecks needs a gate day to schedule checks from. The support stages
     // that follow a placement's check track legitimately have none.
-    const followsTrack = onTrack && stage !== PLACEMENT_TRACK_STAGE && stage !== 'fast';
+    const followsTrack = onTrack && stage !== placementTrackStage(getSkill(id)) && stage !== 'fast';
     stages[stage] =
       rec.status === 'awaitingChecks' && rec.gatePassedDay === null && !followsTrack
         ? { ...rec, status: 'practice', checksPassed: 0, checkProgress: null }
@@ -180,6 +180,27 @@ function normaliseDrops(raw: unknown): ItemDrop[] {
   return out;
 }
 
+/** The day number of 9999-12-31, the last day a calendar date can show with a four-digit year. */
+export const LAST_DAY = Date.UTC(9999, 11, 31) / 86_400_000;
+
+/**
+ * The day each game was last played. A save from before issue #31 has none,
+ * so every game loads as never played. Kept: a whole day from 0 (1970-01-01) to
+ * LAST_DAY. Dropped (that game loads as never played): an unknown game, or any
+ * other value. Load cannot know today; a kept day later than today is written
+ * back as today when the profile opens (settleClock, which the app calls on
+ * opening a profile in src/app/store.ts), as every other stored day is.
+ */
+function normaliseLastPlayed(raw: unknown): Partial<Record<GameId, number>> {
+  if (!isObject(raw)) return {};
+  const out: Partial<Record<GameId, number>> = {};
+  for (const game of GAMES) {
+    const day = raw[game];
+    if (isInt(day) && day >= 0 && day <= LAST_DAY) out[game] = day;
+  }
+  return out;
+}
+
 /** Turn any stored save into a current, well-formed ChildState, or throw SaveLoadError. */
 export function migrate(raw: unknown): ChildState {
   const save = runMigrations(raw);
@@ -200,6 +221,7 @@ export function migrate(raw: unknown): ChildState {
     itemDrops: normaliseDrops(save.itemDrops),
     sessionsFinished: intOr(save.sessionsFinished, 0),
     lastSessionDay: dayOrNull(save.lastSessionDay),
+    lastPlayedDay: normaliseLastPlayed(save.lastPlayedDay),
   };
   // A pending placement already holding a full set is decided now, so it cannot get stuck.
   for (const [id, rec] of Object.entries(state.skills) as [SkillId, SkillRecord][]) {

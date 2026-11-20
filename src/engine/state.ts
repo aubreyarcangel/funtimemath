@@ -10,6 +10,7 @@ import {
   getSkill,
   isNumeralStage,
   skillsForGrade,
+  type GameId,
   type Grade,
   type SkillDef,
   type SkillId,
@@ -90,8 +91,15 @@ export interface PlacementRecord {
   readonly track: PlacementTrack | null;
 }
 
-/** The stage a placed skill's delayed checks run on. */
-export const PLACEMENT_TRACK_STAGE = 'missing' satisfies Stage;
+/**
+ * The stage a placed skill's delayed checks run on: `missing`, or, for a skill
+ * without it (comparing has counters only), its last support stage.
+ */
+export function placementTrackStage(def: SkillDef): Stage {
+  if (def.stages.includes('missing')) return 'missing';
+  const support = def.stages.filter((st) => st !== 'fast');
+  return support[support.length - 1] as Stage;
+}
 
 export interface SkillRecord {
   readonly stages: Readonly<Partial<Record<Stage, StageRecord>>>;
@@ -120,6 +128,12 @@ export interface ChildState {
   readonly itemDrops: readonly ItemDrop[];
   readonly sessionsFinished: number;
   readonly lastSessionDay: number | null;
+  /**
+   * Per game, the calendar day its last session finished. A game with no
+   * entry has never been played (so has waited longest). Read only by
+   * `suggestedGame` (issue #31).
+   */
+  readonly lastPlayedDay: Readonly<Partial<Record<GameId, number>>>;
 }
 
 export function newStageRecord(status: StageStatus): StageRecord {
@@ -192,6 +206,7 @@ export function createChildState(profileId: ProfileId, grade: Grade = PROFILES[p
     itemDrops: [],
     sessionsFinished: 0,
     lastSessionDay: null,
+    lastPlayedDay: {},
   });
 }
 
@@ -199,6 +214,15 @@ export function createChildState(profileId: ProfileId, grade: Grade = PROFILES[p
 export function setGrade(state: ChildState, grade: Grade): ChildState {
   if (grade === state.grade) return state;
   return ensureSkills({ ...state, grade });
+}
+
+/**
+ * Every skill whose mastery creature the model has awarded, in either grade, in
+ * record order. Mastery is awarded at most once per skill, so this is the record
+ * a lost reward can be restored from.
+ */
+export function masteryAwardedSkills(state: ChildState): SkillId[] {
+  return (Object.keys(state.skills) as SkillId[]).filter((id) => state.skills[id]!.masteryAwarded);
 }
 
 export function stageRecord(state: ChildState, skill: SkillId, stage: Stage): StageRecord | undefined {
@@ -306,6 +330,10 @@ export function clampFutureDays(state: ChildState, today: number): ChildState {
     }
   }
   const lastSessionDay = clamp(state.lastSessionDay);
-  if (!changed && lastSessionDay === state.lastSessionDay) return state;
-  return { ...state, skills, lastSessionDay };
+  let lastPlayedDay = state.lastPlayedDay;
+  if (Object.values(lastPlayedDay).some((d) => d > today)) {
+    lastPlayedDay = Object.fromEntries(Object.entries(lastPlayedDay).map(([g, d]) => [g, Math.min(d, today)]));
+  }
+  if (!changed && lastSessionDay === state.lastSessionDay && lastPlayedDay === state.lastPlayedDay) return state;
+  return { ...state, skills, lastSessionDay, lastPlayedDay };
 }

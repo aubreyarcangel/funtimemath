@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import type { AnswerKind, PlanStep, QuestionSpec } from '../../engine';
-import { startSession, step, type RunnerEvent, type RunnerState } from '../../session';
+import type { AnswerKind, QuestionSpec } from '../../engine';
+import { type RunnerEvent, type RunnerState } from '../../session';
 import { utteranceText } from '../../voice';
 import { present } from './present';
 import { renderFlashFrame } from './view';
+import { begin, drive } from '../../test-support';
 
 const T0 = 1_000;
 const base: QuestionSpec = {
@@ -18,7 +19,6 @@ const base: QuestionSpec = {
   equation: 'none',
   expected: [3, 2],
   needsHearing: false,
-  makeTen: null,
 };
 const QUESTIONS: QuestionSpec[] = [
   base,
@@ -27,12 +27,7 @@ const QUESTIONS: QuestionSpec[] = [
   { ...base, stage: 'fast', flashMs: 500 },
 ];
 
-function runner(question: QuestionSpec, kind: AnswerKind): RunnerState {
-  const helped = kind === 'practice';
-  const s: PlanStep = { type: 'question', question, meta: { kind, hints: helped, scored: true, droppedFrom: null } };
-  return startSession({ game: 'flash-frame', steps: [s] }, T0);
-}
-const drive = (s: RunnerState, events: RunnerEvent[]) => events.reduce((acc, e) => step(acc, e).state, s);
+const runner = (question: QuestionSpec, kind: AnswerKind): RunnerState => begin(question, { kind, now: T0 });
 
 /** Everything the child could see or hear: the rendered DOM and the spoken prompt. */
 function output(s: RunnerState): string {
@@ -87,8 +82,14 @@ describe('Flash frame keeps the pad’s room the same size through a whole quest
     const out: (string | null)[] = [];
     const see = () => out.push(render(s).querySelector('.pad')!.getAttribute('data-size'));
     see();
-    if (s.phase.kind === 'ready') (s = drive(s, [{ type: 'show' }])), see();
-    if (s.phase.kind === 'flash') (s = drive(s, [{ type: 'flashEnded', now: T0 }])), see();
+    if (s.phase.kind === 'ready') {
+      s = drive(s, [{ type: 'show' }]);
+      see();
+    }
+    if (s.phase.kind === 'flash') {
+      s = drive(s, [{ type: 'flashEnded', now: T0 }]);
+      see();
+    }
     for (const value of answers) {
       s = drive(s, [{ type: 'tap', value, now: T0 }]);
       see();

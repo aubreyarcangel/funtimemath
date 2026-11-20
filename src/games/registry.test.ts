@@ -12,7 +12,7 @@ function questions(game: GameId) {
 
 describe('game registry', () => {
   it('a built game can present every question of every one of its skills, so a child only reaches games that are whole', () => {
-    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover']);
+    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker']);
     for (const id of BUILT_GAMES) {
       const mod = gameModule(id)!;
       const all = questions(id);
@@ -27,10 +27,10 @@ describe('game registry', () => {
     for (const g of GAME_MODULES) expect(BUILT_GAMES.includes(g.id) !== IN_PROGRESS_GAMES.includes(g.id), g.id).toBe(true);
   });
 
-  it('Make-ten mover presents all its skills: adding across 10, subtracting across 10 by each method in turn, the next ten and adding across it', () => {
+  it('Make-ten mover presents all its skills: adding across 10 all three ways, subtracting across 10 by each method in turn, the next ten, adding across it, shifting a ten and subtracting within 100', () => {
     const mod = gameModule('make-ten-mover')!;
     const skills = SKILLS.filter((s) => s.game === 'make-ten-mover').map((s) => s.id);
-    expect(skills).toEqual(['g1-add-across-10', 'g1-subtract-across-10', 'g1-subtract-from-ten', 'g1-subtract-missing-part', 'g1-next-ten', 'g1-add-across-next-ten']);
+    expect(skills).toEqual(['g1-add-across-10', 'g1-subtract-across-10', 'g1-subtract-from-ten', 'g1-subtract-missing-part', 'g1-next-ten', 'g1-add-across-next-ten', 'g1-shift-a-ten', 'g1-subtract-within-100', 'g1-add-across-10-other-way', 'g1-add-across-10-five-and-five']);
     for (const skill of skills) {
       const all = questions('make-ten-mover').filter((q) => q.skill === skill);
       expect(all.length, skill).toBeGreaterThan(0);
@@ -40,6 +40,13 @@ describe('game registry', () => {
 
   it('Make-ten mover’s skills are all grade 1, so it never opens for a kindergarten profile', () => {
     for (const s of SKILLS.filter((s) => s.game === 'make-ten-mover')) expect(s.grade, s.id).toBe('1');
+  });
+
+  it('Match maker presents all three comparing skills; two are kindergarten, so it opens for Rex too', () => {
+    const skills = SKILLS.filter((s) => s.game === 'match-maker');
+    expect(skills.map((s) => [s.id, s.grade])).toEqual([['k-compare-to-5', 'K'], ['k-compare-to-10', 'K'], ['g1-compare-to-20', '1']]);
+    const mod = gameModule('match-maker')!;
+    expect(questions('match-maker').every((q) => mod.canPresent(q))).toBe(true);
   });
 
   it('every module has its own id', () => {
@@ -77,7 +84,7 @@ describe('each game’s own colour', () => {
     }
     const skies = GAME_MODULES.map((g) => g.colour.sky);
     expect(new Set(skies).size).toBe(skies.length);
-    // Three games: three hues well apart (orange, pink, blue), so colour alone already tells them apart.
+    // Four games: four hues well apart (orange, pink, blue, green), so colour alone already tells them apart.
     for (const [i, a] of GAME_MODULES.entries()) {
       for (const b of GAME_MODULES.slice(i + 1)) expect(hueGap(a.colour.sky, b.colour.sky), `${a.id} / ${b.id}`).toBeGreaterThanOrEqual(45);
     }

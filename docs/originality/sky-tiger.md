@@ -1,0 +1,35 @@
+# The rainbow flight and the Sky Tiger
+
+Not a game: the play break and the end of a session, built for issue #115 ([ADR 0012](../adr/0012-the-rainbow-flight.md), [app.md](../app/64-the-rainbow-flight.md), Interpretation 64). Checked on 2026-11-16.
+
+## What it follows
+
+Nothing of the reference teacher's. The flight teaches nothing: it asks no question, shows no number and no maths picture, and nothing in it is scored. No game's teaching, picture, wording or play changed. His games and tools, as far as the material under `reference/greg-tang/` shows (the worksheets, the transcripts and the screenshots of four online games, read for the game pages), have no flying, no 3D view, no tiger and no reward scene, so there is nothing of his to follow or to keep apart from.
+
+## The four things
+
+| | Verdict | How it was checked |
+| --- | --- | --- |
+| Names and titles | **not reproduced** | The new words are "Sky Tiger", "flight" and "run-up", and in the code "Rainbow Launch". None appears in the worksheets, transcripts or game screenshots under `reference/greg-tang/`. |
+| Artwork and characters | **not reproduced** | Every shape is built in code from spheres, tubes swept along curves, flat feather cards and canvas paint (`src/flight/`); no image file is loaded, and nothing was traced or taken from anywhere. His games have no characters or creatures. |
+| Written text | **not reproduced** | Two new spoken lines, "Finish the questions to take off!" and "Drag your finger to fly!", written for this branch. The flight shows no written words. |
+| Look of the screens | **not reproduced** | A full-screen 3D sky with a rainbow; his screens (flat panels, grey key discs, a notebook page) have nothing like it. |
+
+## The print the Sky Tiger is drawn after
+
+The owner owns a screen print of a tiger with gold wings, a gold unicorn horn and gold sunglasses, rearing on a rainbow among grey clouds on a black, speckled sky (signed by its artist). The owner asked for the hero to look as much like it as it can, for the family's own use. What is taken from it is the idea and its parts, drawn again in 3D in code: an orange tiger with black stripes and a cream belly, gold feathered wings, a gold spiral horn, flat gold sunglasses, an ink outline and a grainy, printed look, and the rearing leap off a rainbow, framed from the side for a moment. **No part of the print's image is in the app**: the photo of it was looked at while building and is not in the repository, the build or the deployed site, and nothing was traced or sampled from it (its colours were matched by eye). The artist's name is not in the product.
+
+## The five skies (issue #116)
+
+Added 2026-11-16 ([ADR 0012](../adr/0012-the-rainbow-flight.md), amended; [app.md](../app/64-the-rainbow-flight.md), Interpretation 64). Each flight goes through one of five skies: cloud canyon, aurora, comet shower, ringed planet, star whale.
+
+- **What they follow.** Nothing of the reference teacher's, as above: they teach nothing, and his material has no skies, space or creatures to follow. Nothing of the owner's print either, beyond the first sky, which is slice 1's.
+- **Names.** "Cloud canyon", "aurora", "comet shower", "ringed planet" and "star whale" are plain descriptions, used in the code and the records; the child sees and hears no name for a sky. None of the five words is in the transcripts under `reference/greg-tang/` (searched as text) or among the puzzle and game names listed in the [README](README.md); the worksheet pages and game screenshots were not looked at again for this.
+- **Artwork.** Every sky is the repository's own drawing, made in code for this branch (`src/flight/skies/`): cloud sprites from slice 1's own painted cloud for the canyon's walls; ribbons of light shaded in a shader for the aurora; comet heads and tails as shaded strips; a banded sphere and points of light for the planet and its ring; points of light placed on a whale shape built from a few curves for the star whale. No image, model or texture file is loaded, and nothing was traced, sampled or copied from a game, film, book or picture; none was looked at while building. Aurorae, comets and ringed planets are things in the real sky, drawn here in the flight's own style; a whale in the stars is a common idea, and this one is drawn from a body, fins and a tail laid out in code, after no named work.
+- **Text.** No new written or spoken words.
+- **Look of the screens.** The same as slice 1's: a full-screen 3D sky behind the top bar.
+
+## What it could not cover
+
+- The same limits as the game pages ([README](README.md), "What it could not cover").
+- Whether a drawing in 3D after a print needs the artist's permission for a family app is a question for the owner, not one this check can settle; the app is private to the family and sold nowhere.

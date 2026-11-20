@@ -32,7 +32,7 @@ const acrossFacts = factsForSkill('g1-add-across-next-ten') as readonly Extract<
 function checkLayout(a: number, b: number): MakeTenLayout {
   const l = layoutMakeTen(a, b);
   const ones = a % 10;
-  // The engine's make-ten split (`MakeTenSplit`): toTen = 10 − a's ones, rest = b − toTen.
+  // The make-ten split: toTen = 10 − a's ones (the engine's first answer part at the counters stage), rest = b − toTen.
   const toTen = 10 - ones;
   expect(l).toMatchObject({ a, b, toTen, rest: b - toTen, nextTen: a + toTen, tens: Math.floor(a / 10) });
 
@@ -191,5 +191,43 @@ describe('make-ten layout', () => {
     expect(() => layoutMakeTen(40, 5)).toThrow(RangeError);
     expect(() => layoutMakeTen(91, 9)).toThrow(RangeError); // past 100
     expect(() => layoutMakeTen(8.5, 6)).toThrow(RangeError);
+  });
+});
+
+describe('make-ten layout, the other way (rules R72): the first number broken to fill the second number\'s ten', () => {
+  const otherFacts = factsForSkill('g1-add-across-10-other-way') as readonly Extract<Fact, { kind: 'add' }>[];
+
+  it('9 + 6: 6 on the frame, 9 in its place; 4 of the 9 move as one group and fill the frame; 5 stay', () => {
+    const l = layoutMakeTen(9, 6, 'first');
+    // The frame holds the number whose ten is filled (6); the place the number broken (9).
+    expect(scene(l, 'before')).toBe('ooooo/o.... | ooooo/oooo.');
+    expect(scene(l, 'after')).toBe('TTTTT/TTTTT | ooooo/.....');
+    expect(l).toMatchObject({ a: 9, b: 6, split: 'first', toTen: 4, rest: 5, nextTen: 10, tens: 0 });
+    // The 9's bottom row of four slides as it is into the 6's four empty boxes: the 9 as 5 and 4.
+    expect(moves(l)).toBe('10>11 11>12 12>13 13>14');
+    // The first way is marked as such.
+    expect(layoutMakeTen(8, 6).split).toBe('second');
+  });
+
+  it('every fact of the other way: a + b moves exactly as b + a does the first way, with the roles of the two numbers swapped', () => {
+    expect(otherFacts).toHaveLength(26);
+    for (const f of otherFacts) {
+      const l = layoutMakeTen(f.a, f.b, 'first');
+      const mirror = checkLayout(f.b, f.a);
+      expect(l).toEqual({ ...mirror, a: f.a, b: f.b, split: 'first' });
+      expect(l.toTen).toBe(10 - f.b);
+      expect(l.rest).toBe(f.a - (10 - f.b));
+      expect(count(l.before.frame, 'one')).toBe(f.b);
+      expect(count(l.before.place, 'one')).toBe(f.a);
+      expect(closest(l)).toBeGreaterThanOrEqual(Math.SQRT1_2 - 1e-9);
+    }
+  });
+
+  it('only within 20: never within 100, never a sum that does not cross the ten', () => {
+    expect(() => layoutMakeTen(87, 7, 'first')).toThrow(RangeError);
+    expect(() => layoutMakeTen(7, 87, 'first')).toThrow(RangeError);
+    expect(() => layoutMakeTen(4, 5, 'first')).toThrow(RangeError);
+    expect(() => layoutMakeTen(2, 8, 'first')).toThrow(RangeError);
+    expect(() => layoutMakeTen(9, 1, 'first')).toThrow(RangeError);
   });
 });

@@ -95,6 +95,19 @@ describe('the tens and ones pad’s layout', () => {
     expect(pad['--ones']).toBe(ONES_COLOUR);
   });
 
+  it('the tens pad (shifting a ten, 10 to 90) is one row in the same tens colour, its keys the default pad\'s, and fits in the 0 to 20 pad\'s place', () => {
+    const tens = { ...declarations('.pad'), ...declarations('.pad.tens-pad') };
+    expect(tens['--tens']).toBe(TENS_COLOUR);
+    expect(declarations('.pad.tens-pad .num-btn')['color']).toBe('var(--tens)');
+    // A smaller face for two digits on narrow screens, as the other pads have.
+    expect(css).toMatch(/@media \(max-width: 860px\) \{ \.pad\.tens-pad \.num-btn \{ font-size: 40px; \} \}/);
+    expect(tens['--rows']).toBe('1');
+    // One row of 88 px keys stands within the 0 to 20 pad's two rows of 76 px.
+    expect(px(tens['--key-h'])).toBeLessThanOrEqual(2 * px(teen['--key-h']) + 8);
+    // Nine keys to a row are wider than the 0 to 20 pad's eleven at every iPad width.
+    for (const width of WIDTHS) expect(padButtonWidth(width, 9), `${width}px`).toBeGreaterThan(padButtonWidth(width, PAD_LAYOUT.maxPerRow));
+  });
+
   it('over this pad the character stands as it does over the 0 to 20 pad, above it', () => {
     const over = declarations('.session:has(.tens-ones-pad)');
     const overTeen = declarations('.session:has(.pad[data-size="21"])');

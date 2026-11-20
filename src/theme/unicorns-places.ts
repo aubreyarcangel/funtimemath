@@ -1,141 +1,83 @@
 /**
- * Sparkle's places: where each game happens in her rainbow meadow, drawn on its
- * hub tile under the game's own sky. Flash frame is a castle tower with a
- * glowing window and a spyglass peeking out; Bond builder is a rainbow bridge
- * joining two hills; Make-ten mover is a striped balloon taking a little
- * group over to a cloud. Three silhouettes: tall, wide and round. Original art
- * in the world's style: soft fills lit from the upper left, no outlines.
+ * Sparkle's places: where each game happens in her meadow, drawn on its hub
+ * tile under the game's own sky. Flash frame is a castle tower with a round
+ * window and a spyglass peeking out; Bond builder is a rainbow bridge from one
+ * cloud to another; Make-ten mover is a striped balloon taking three friends
+ * over; Match maker is a pond crossed by two rows of stepping stones, one
+ * under the other, the bottom row one stone longer. Four silhouettes: a tall
+ * tower, a wide arch, a round balloon and two rows.
+ * Original art in the world's bold-sticker style: flat fills, ink outlines.
  */
-import { placeSky, placeSvg, tones } from './places';
-import { cloud, flower, linear, radial, rainbow, sparkle, twinkle } from './sky';
+import { placeSvg } from './places';
+import { INK, inked } from './sticker';
 import type { Place } from './types';
 
-const P = 'unicorns';
-/** Her castle's colours (as on the far ridge of her world). */
-const STONE = { light: '#fffafd', mid: '#f6ecfa', shade: '#e3d2f0' };
-const LILAC = { light: '#ead8ff', dark: '#b996ef' };
-const ROSE = { light: '#ffc4df', dark: '#f286b8' };
-/** Her meadow's greens. */
-const HILL = { back: '#9edba8', front: '#6cc484', top: '#a8e6b2' };
-const CLOUD_UNDER = '#f4d4ec';
+const MEADOW = '#a8f0c6';
+const line = (fill: string) => inked(fill, 3.5);
 
-/** A low meadow along the bottom, with a light top edge and a few flowers. */
-const meadow = (backY: number, frontY: number) => `
-    <path d="M0 ${backY}C60 ${backY - 18} 110 ${backY - 14} 150 ${backY - 4}S250 ${backY - 20} 300 ${backY - 8}V250H0Z" fill="${HILL.back}"/>
-    <path d="M0 ${frontY}C70 ${frontY - 14} 120 ${frontY - 10} 160 ${frontY - 2}S260 ${frontY - 16} 300 ${frontY - 6}V250H0Z" fill="${HILL.front}"/>
-    <path d="M16 ${frontY - 4}C70 ${frontY - 15} 116 ${frontY - 11} 150 ${frontY - 5}" fill="none" stroke="${HILL.top}" stroke-width="4" stroke-linecap="round" opacity=".8"/>`;
+const HILL =
+  'M-10 210C5 198 46.7 188.7 80 188C113.3 187.3 151.7 206 190 206C228.3 206 290 179 310 188C330 197 363.3 248 310 260C256.7 272 43.3 268.3 -10 260C-63.3 251.7 -25 222 -10 210Z';
 
-/** Flash frame: a castle tower whose round window glows, with a little spyglass peeking out of it. */
-const tower: Place = (sky) => {
-  const t = tones(sky);
-  const id = `${P}-tower`;
-  const turret = (cx: number, top: number) => `
-    <rect x="${cx - 19}" y="${top}" width="38" height="${226 - top}" rx="9" fill="url(#${id}-stone)"/>
-    <path d="M${cx - 25} ${top + 6}Q${cx} ${top + 14} ${cx + 25} ${top + 6}L${cx + 4} ${top - 36}Q${cx} ${top - 42} ${cx - 4} ${top - 36}Z" fill="url(#${id}-rose)"/>
-    <path d="M${cx - 12} ${top - 6}L${cx - 2} ${top - 28}" stroke="#ffffff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round" fill="none"/>
-    <rect x="${cx - 6}" y="${top + 26}" width="12" height="18" rx="6" fill="${LILAC.dark}" opacity=".75"/>`;
-  return placeSvg(
+/** A small outlined cloud, about 76 × 28, its foot centred on (x, y). */
+const cloud = (x: number, y: number, s = 1) =>
+  `<path transform="translate(${x} ${y}) scale(${s}) translate(-60 -209.4)" d="M24.7 207.8C19.1 206.1 24.9 201.6 26.4 199.4C27.9 197.1 31.7 196.4 34 194.3C36.2 192.2 37.2 189 39.8 186.8C42.5 184.5 46.3 182 49.9 180.9C53.6 179.8 58 179.3 61.7 180C65.3 180.7 69.2 183.1 71.8 185.1C74.3 187 74.4 190.5 76.8 191.8C79.2 193.1 83.2 191.5 86 192.6C88.8 193.8 91.9 196 93.6 198.5C95.3 201 101.7 205.9 96.1 207.8C90.5 209.6 71.9 209.4 60 209.4C48.1 209.4 30.3 209.4 24.7 207.8Z" ${line('#ffffff')}/>`;
+
+/** Flash frame: a castle tower with a glowing round window and a spyglass peeking out of it. */
+const tower: Place = (sky) =>
+  placeSvg(
     'castle-tower',
-    `${placeSky(id, t)}
-    <defs>
-      ${linear(`${id}-stone`, [[0, STONE.light], [0.55, STONE.mid], [1, STONE.shade]], { x1: 0, y1: 0, x2: 1, y2: 0 })}
-      ${linear(`${id}-roof`, [[0, LILAC.light], [1, LILAC.dark]], { x1: 0.2, y1: 0, x2: 0.8, y2: 1 })}
-      ${linear(`${id}-rose`, [[0, ROSE.light], [1, ROSE.dark]], { x1: 0.2, y1: 0, x2: 0.8, y2: 1 })}
-      ${radial(`${id}-glow`, [[0, '#fff6c8', 0.95], [0.5, '#ffe9a0', 0.55], [1, '#ffe9a0', 0]], { cx: 0.5, cy: 0.5, r: 0.5 })}
-      ${radial(`${id}-glass`, [[0, '#fffdf0'], [0.55, '#ffe486'], [1, '#ffbf52']], { cx: 0.42, cy: 0.38, r: 0.66, fx: 0.38, fy: 0.3 })}
-      ${linear(`${id}-brass`, [[0, '#ffe7b0'], [0.5, '#f0b860'], [1, '#c98a3a']])}
-    </defs>
-    ${cloud(46, 54, 0.19, '#ffffff', CLOUD_UNDER)}${cloud(262, 92, 0.15, '#ffffff', CLOUD_UNDER)}
-    ${sparkle(252, 36, 0.55, '#ffffff')}${sparkle(30, 118, 0.4, '#ffffff')}${twinkle(274, 150, 6, '#ffffff')}
-    ${meadow(204, 214)}
-    ${turret(84, 126)}${turret(216, 126)}
-    <rect x="106" y="80" width="88" height="150" rx="12" fill="url(#${id}-stone)"/>
-    <g fill="${STONE.shade}" opacity=".7"><rect x="116" y="170" width="18" height="8" rx="4"/><rect x="164" y="184" width="20" height="8" rx="4"/><rect x="122" y="196" width="16" height="8" rx="4"/><rect x="170" y="94" width="14" height="7" rx="3.5"/></g>
-    <path d="M94 88Q150 104 206 88L157 26Q150 17 143 26Z" fill="url(#${id}-roof)"/>
-    <path d="M118 74L142 38" stroke="#ffffff" stroke-opacity=".55" stroke-width="6" stroke-linecap="round" fill="none"/>
-    <path d="M150 22V6" stroke="${LILAC.dark}" stroke-width="3" stroke-linecap="round"/>
-    <path d="M151 6Q162 8 172 12Q162 15 151 18Z" fill="${ROSE.dark}"/>
-    <circle cx="150" cy="132" r="46" fill="url(#${id}-glow)"/>
-    <circle cx="150" cy="132" r="28" fill="${LILAC.light}"/>
-    <circle cx="150" cy="132" r="22" fill="url(#${id}-glass)"/>
-    <path d="M150 111V153M129 132H171" stroke="#fff4d0" stroke-width="3" stroke-linecap="round" opacity=".9"/>
-    <rect x="124" y="158" width="52" height="8" rx="4" fill="${LILAC.light}"/>
-    ${twinkle(141, 123, 7, '#ffffff')}
-    <g transform="translate(160 128) rotate(-28)">
-      <rect x="0" y="-6" width="26" height="12" rx="5" fill="url(#${id}-brass)"/>
-      <rect x="22" y="-8" width="24" height="16" rx="6" fill="url(#${id}-brass)"/>
-      <rect x="42" y="-11" width="22" height="22" rx="7" fill="url(#${id}-brass)"/>
-      <rect x="20" y="-8" width="4" height="16" rx="2" fill="${ROSE.dark}"/><rect x="40" y="-11" width="4" height="22" rx="2" fill="${ROSE.dark}"/>
-      <ellipse cx="64" cy="0" rx="4.5" ry="10" fill="#dff2ff"/><ellipse cx="65" cy="-4" rx="1.6" ry="4" fill="#ffffff"/>
-    </g>
-    <path d="M138 230V212Q150 198 162 212V230Z" fill="${LILAC.dark}"/>
-    ${flower(30, 214, 0.9, '#ffffff')}${flower(270, 212, 0.9, '#ff9ccc')}${flower(54, 224, 0.7, '#ffe27a')}`,
+    `<rect width="300" height="250" fill="${sky}"/>
+     ${cloud(60, 72.8)}
+     <path d="${HILL}" ${line(MEADOW)}/>
+     <path d="M108 80H192V230H108Z" ${line('#ffffff')}/>
+     <path d="M96 86L150 8L204 86Z" ${line('#ff7eb3')}/>
+     <circle cx="150" cy="132" r="26" ${line('#fff3a6')}/>
+     <path d="M162 126L214 108L218 120L166 140Z" ${line('#8a6a52')}/>
+     <ellipse cx="216" cy="114" rx="7" ry="9" ${line('#c9a0e0')}/>
+     <path d="M134 230V206Q150 186 166 206V230Z" ${line('#ff418f')}/>`,
   );
-};
 
-/** Bond builder: a rainbow bridge from one hill to another, its feet in soft clouds. */
-const rainbowBridge: Place = (sky) => {
-  const t = tones(sky);
-  const id = `${P}-bridge`;
-  const hill = (side: 1 | -1) => {
-    const x = (v: number) => 150 + side * (v - 150);
-    return `<path d="M${x(-10)} 250V160C${x(14)} 138 ${x(42)} 128 ${x(70)} 132C${x(100)} 137 ${x(116)} 162 ${x(124)} 204L${x(132)} 250Z" fill="url(#${id}-hill)"/>
-      <path d="M${x(20)} 146C${x(36)} 136 ${x(54)} 132 ${x(72)} 134" fill="none" stroke="${HILL.top}" stroke-width="5" stroke-linecap="round" opacity=".9"/>`;
-  };
-  return placeSvg(
+/** Bond builder: a rainbow bridge from one cloud to another over the meadow. */
+const rainbowBridge: Place = (sky) =>
+  placeSvg(
     'rainbow-bridge',
-    `${placeSky(id, t)}
-    <defs>
-      ${linear(`${id}-hill`, [[0, '#8fdc9c'], [1, '#55b46e']])}
-      ${linear(`${id}-stream`, [[0, '#d9f1ff'], [1, '#a9dcff']])}
-    </defs>
-    ${cloud(54, 42, 0.17, '#ffffff', CLOUD_UNDER)}${cloud(250, 30, 0.13, '#ffffff', CLOUD_UNDER)}
-    <path d="M0 184C50 160 100 168 150 176S250 158 300 172V250H0Z" fill="#a9b4ee" opacity=".85"/>
-    <path d="M112 250C122 222 138 200 150 192C162 200 178 222 188 250Z" fill="url(#${id}-stream)"/>
-    <path d="M140 214q10-5 20 0M134 232q16-6 32 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
-    ${hill(1)}${hill(-1)}
-    <path d="M58 140A92 92 0 0 1 242 140" fill="none" stroke="#ffffff" stroke-width="66" opacity=".22"/>
-    ${rainbow(150, 140, 96, 10, 1, ['#ff8fa8', '#ffbe7a', '#ffe679', '#a8e39a', '#8fd0f5', '#c3a8f5'])}
-    <path d="M70 92A82 82 0 0 1 150 48" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-    ${cloud(79, 144, 0.22, '#ffffff', CLOUD_UNDER, 1)}${cloud(221, 144, 0.22, '#ffffff', CLOUD_UNDER, 1)}
-    ${sparkle(150, 30, 0.6, '#ffffff')}${sparkle(112, 70, 0.35, '#ffffff')}${sparkle(196, 74, 0.4, '#ffffff')}${twinkle(26, 112, 6, '#ffffff')}${twinkle(274, 108, 7, '#ffffff')}
-    ${flower(24, 190, 0.85, '#ffffff')}${flower(46, 206, 0.75, '#ff9ccc')}${flower(276, 192, 0.85, '#ffe27a')}${flower(256, 210, 0.75, '#ffffff')}`,
+    `<rect width="300" height="250" fill="${sky}"/>
+     <path d="M40 196A110 118 0 0 1 260 196" fill="none" stroke="#ff5fa2" stroke-width="16"/>
+     <path d="M56 196A94 102 0 0 1 244 196" fill="none" stroke="#ffc93c" stroke-width="16"/>
+     <path d="M72 196A78 86 0 0 1 228 196" fill="none" stroke="#7be08f" stroke-width="16"/>
+     <path d="M88 196A62 70 0 0 1 212 196" fill="none" stroke="#4fb8ff" stroke-width="16"/>
+     <path d="M32 196A118 126 0 0 1 268 196M104 196A46 54 0 0 1 196 196" fill="none" stroke="${INK}" stroke-width="4"/>
+     <path d="M-10 212C5 200.3 46.7 190.7 80 190C113.3 189.3 151.7 208 190 208C228.3 208 290 181.3 310 190C330 198.7 363.3 248.3 310 260C256.7 271.7 43.3 268 -10 260C-63.3 252 -25 223.7 -10 212Z" ${line(MEADOW)}/>
+     ${cloud(60, 209.4)}${cloud(240, 209.4)}`,
   );
-};
 
-/** Make-ten mover: a striped balloon taking a little group of friends over to a cloud. */
-const balloon: Place = (sky) => {
-  const t = tones(sky);
-  const id = `${P}-balloon`;
-  const friend = (x: number, fill: string) =>
-    `<circle cx="${x}" cy="158" r="7.5" fill="${fill}"/><circle cx="${x - 2.5}" cy="155" r="2.2" fill="#ffffff" opacity=".9"/><circle cx="${x - 2.4}" cy="159" r="1.2" fill="#3b3157"/><circle cx="${x + 2.4}" cy="159" r="1.2" fill="#3b3157"/>`;
-  // The envelope's gores, from the outside in, each a narrower lens from the crown to the skirt.
-  const gore = (half: number) => `M112 16C${112 - half * 0.7} 26 ${112 - half} 52 ${112 - half} 80C${112 - half} 106 ${112 - half * 0.55} 126 ${112 - half * 0.3} 140H${112 + half * 0.3}C${112 + half * 0.55} 126 ${112 + half} 106 ${112 + half} 80C${112 + half} 52 ${112 + half * 0.7} 26 112 16Z`;
-  return placeSvg(
+/** Make-ten mover: a striped balloon taking a little group of three friends over to a cloud. */
+const balloon: Place = (sky) =>
+  placeSvg(
     'balloon-ride',
-    `${placeSky(id, t)}
-    <defs>
-      ${radial(`${id}-shade`, [[0, '#ffffff', 0], [0.6, '#ffffff', 0], [1, '#4a5a8a', 0.28]], { cx: 0.38, cy: 0.32, r: 0.72, fx: 0.32, fy: 0.24 })}
-      ${linear(`${id}-basket`, [[0, '#f0c48c'], [1, '#c98a4f']])}
-    </defs>
-    ${cloud(38, 196, 0.16, '#ffffff', '#d6e4fb')}
-    ${cloud(238, 178, 0.56, '#ffffff', '#cfdcf7', 1)}
-    <path d="M262 124V98" stroke="${LILAC.dark}" stroke-width="3" stroke-linecap="round"/>
-    <path d="M263 98Q274 101 283 105Q274 109 263 112Z" fill="${ROSE.dark}"/>
-    ${twinkle(214, 108, 8, '#ffffff')}${sparkle(274, 40, 0.6, '#ffffff')}${sparkle(208, 30, 0.35, '#ffffff')}${sparkle(30, 40, 0.4, '#ffffff')}
-    <g stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".85" fill="none"><path d="M22 94H44"/><path d="M14 112H38"/><path d="M24 130H44"/></g>
-    <path d="${gore(62)}" fill="#ffffff"/>
-    <path d="${gore(40)}" fill="${ROSE.dark}"/>
-    <path d="${gore(18)}" fill="${LILAC.light}"/>
-    <path d="${gore(62)}" fill="url(#${id}-shade)"/>
-    <ellipse cx="80" cy="56" rx="9" ry="17" transform="rotate(24 80 56)" fill="#ffffff" opacity=".85"/>
-    <path d="M93 140H131L127 149H97Z" fill="${ROSE.dark}"/>
-    <path d="M98 148L102 164M126 148L122 164" stroke="#a8825e" stroke-width="2.5" stroke-linecap="round"/>
-    ${friend(102, '#ffffff')}${friend(122, '#ffd0e6')}${friend(112, '#e2d2ff')}
-    <rect x="92" y="161" width="40" height="8" rx="4" fill="#b97a42"/>
-    <path d="M95 168H129L125 190Q124 194 119 194H105Q100 194 99 190Z" fill="url(#${id}-basket)"/>
-    <path d="M97 176H127M98 184H126" stroke="#f8dcae" stroke-width="2" stroke-linecap="round" opacity=".7"/>`,
+    `<rect width="300" height="250" fill="${sky}"/>
+     ${cloud(250, 206, 1.15)}
+     <path d="M118 140L130 172M182 140L170 172" stroke="#6a5240" stroke-width="3"/>
+     <ellipse cx="150" cy="84" rx="62" ry="70" ${line('#ffffff')}/>
+     <ellipse cx="150" cy="84" rx="22" ry="70" ${line('#ff7eb3')}/>
+     <path d="M104 52Q150 30 196 52M92 96Q150 120 208 96" fill="none" stroke="#ff7eb3" stroke-width="10" opacity=".85"/>
+     <circle cx="136" cy="170" r="9" ${line('#ffd9e8')}/><circle cx="150" cy="166" r="9" ${line('#fff2c2')}/><circle cx="164" cy="170" r="9" ${line('#d9ecff')}/>
+     <path d="M130 172H170C176 172 176 174 176 178V196C176 200 176 202 170 202H130C124 202 124 200 124 196V178C124 174 124 172 130 172Z" ${line('#c9864f')}/>`,
+  );
+
+/** Match maker: a pond crossed by two rows of round stepping stones, a row over a row, one extra at the end. */
+const steppingStones: Place = (sky) => {
+  const stone = (x: number, y: number) => `<ellipse cx="${x}" cy="${y}" rx="18" ry="11" ${line('#f3e8ff')}/><ellipse cx="${x - 6}" cy="${y - 3}" rx="6" ry="2.5" fill="#ffffff"/>`;
+  const row = (y: number, count: number) => Array.from({ length: count }, (_, i) => stone(62 + i * 44, y)).join('');
+  return placeSvg(
+    'stepping-stones',
+    `<rect width="300" height="250" fill="${sky}"/>
+     ${cloud(240, 60)}
+     <path d="M-10 96C60 84 240 84 310 94V260H-10Z" ${line(MEADOW)}/>
+     <path d="M14 250C8 170 40 108 150 104C260 108 292 170 286 250Z" ${line('#9fe2ff')}/>
+     ${row(132, 4)}${row(174, 5)}
+     <path d="M30 206q12-6 24 0M244 210q12-6 24 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`,
   );
 };
 
-export const unicornPlaces = { 'flash-frame': tower, 'bond-builder': rainbowBridge, 'make-ten-mover': balloon } as const;
+export const unicornPlaces = { 'flash-frame': tower, 'bond-builder': rainbowBridge, 'make-ten-mover': balloon, 'match-maker': steppingStones } as const;

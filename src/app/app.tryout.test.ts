@@ -52,9 +52,17 @@ function open(save: string | null, collection: string | null = null) {
 
 const tag = (root: HTMLElement) => root.querySelector<HTMLElement>('.hub .topbar .who')!;
 const pointer = (el: Element, type: string, id = 1) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, bubbles: true, cancelable: true }));
+/** The way in: hold the name tag for the hold time (the grown-up menu), then "Try a game". */
 async function hold(root: HTMLElement, ms = GROWN_UP_HOLD_MS) {
   pointer(tag(root), 'pointerdown');
   await vi.advanceTimersByTimeAsync(ms);
+  click(root.querySelector('.gu-menu [data-go="tryout"]'));
+}
+/** From the try-out list: back to the grown-up menu, then back to the hub. */
+function listToHub(root: HTMLElement) {
+  click(root.querySelector('.tryouts .topbar .icon-btn'));
+  expect(root.querySelector('.gu-menu')).not.toBeNull();
+  click(root.querySelector('.gu-menu .topbar .icon-btn'));
 }
 const tiles = (root: HTMLElement) => [...root.querySelectorAll('.tile')].map((t) => t.getAttribute('data-game'));
 const stageButton = (root: HTMLElement, skill: SkillId, stage: Stage) => root.querySelector<HTMLElement>(`.tryouts button[data-skill="${skill}"][data-stage="${stage}"]`);
@@ -81,13 +89,16 @@ describe('the grown-up’s way in: hold the name tag on the hub', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('is held for the whole hold time, then opens the try-out list', async () => {
+  it('is held for the whole hold time, then opens the grown-up menu, whose third button is the try-out list', async () => {
     const { root } = open(null);
     pointer(tag(root), 'pointerdown');
     await vi.advanceTimersByTimeAsync(GROWN_UP_HOLD_MS - 1);
     expect(root.querySelector('.hub')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(1);
     expect(root.querySelector('.hub')).toBeNull();
+    expect(root.querySelector('.gu-menu')).not.toBeNull();
+    expect([...root.querySelectorAll('.gu-menu [data-go]')].map((b) => b.getAttribute('data-go'))).toEqual(['progress', 'grade', 'tryout']);
+    click(root.querySelector('.gu-menu [data-go="tryout"]'));
     expect(root.querySelector('.tryouts')).not.toBeNull();
     expect(GROWN_UP_HOLD_MS).toBe(3000);
   });
@@ -116,6 +127,7 @@ describe('the grown-up’s way in: hold the name tag on the hub', () => {
     await vi.advanceTimersByTimeAsync(1000);
     click(root.querySelector('.tile'));
     await vi.advanceTimersByTimeAsync(GROWN_UP_HOLD_MS);
+    expect(root.querySelector('.gu-menu')).toBeNull();
     expect(root.querySelector('.tryouts')).toBeNull();
     expect(root.querySelector('.session')).not.toBeNull();
   });
@@ -151,8 +163,8 @@ describe('the try-out list', () => {
     }
     const all = SKILLS.filter((d) => BUILT_GAMES.includes(d.game)).reduce((n, d) => n + d.stages.length, 0);
     expect(list.querySelectorAll('button[data-stage]')).toHaveLength(all);
-    // Back goes to the hub.
-    click(list.querySelector('.topbar .icon-btn'));
+    // Back goes to the grown-up menu, and from there to the hub.
+    listToHub(root);
     expect(root.querySelector('.hub')).not.toBeNull();
   });
 });
@@ -199,7 +211,7 @@ describe('a try-out never changes the child’s saved progress or collection', (
     // Home, then back to the hub: the child's real state, from storage.
     click(root.querySelector('.session .topbar .icon-btn'));
     expect(root.querySelector('.tryouts')).not.toBeNull();
-    click(root.querySelector('.tryouts .topbar .icon-btn'));
+    listToHub(root);
     expect(root.querySelector('.hub')).not.toBeNull();
     expect(tiles(root)).not.toContain('make-ten-mover');
     expect(writes.length).toBe(writesBefore);
@@ -248,7 +260,7 @@ describe('a try-out never changes the child’s saved progress or collection', (
     // Something else changed the stored progress meanwhile: the app must read it, not an in-memory copy.
     data.set(PROFILE_KEY, sparkleWithMakeTen());
     click(root.querySelector('.session .topbar .icon-btn'));
-    click(root.querySelector('.tryouts .topbar .icon-btn'));
+    listToHub(root);
     expect(tiles(root)).toContain('make-ten-mover');
     // Real play is saved as usual, from the stored state.
     const n = writes.length;

@@ -57,7 +57,12 @@ interface SkillStage {
   readonly stage: Stage;
 }
 
-function step(question: QuestionSpec, kind: AnswerKind, droppedFrom: Stage | null = null): QuestionStep {
+/**
+ * A question step with its meta, by the planner's own rule. Exported only for the test kit
+ * (src/test-support/), which imports this module directly; it is not in the barrel, so product
+ * code has no way to build a step (src/boundaries.test.ts).
+ */
+export function step(question: QuestionSpec, kind: AnswerKind, droppedFrom: Stage | null = null): QuestionStep {
   const helped = kind === 'practice' || kind === 'warmup';
   return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom } };
 }
@@ -267,31 +272,42 @@ export function unlockedGames(state: ChildState): GameId[] {
 }
 
 /**
- * Today's suggestion: the first unlocked game with due checks or pending
- * placement; otherwise the game holding the least-advanced open skill
- * (fewest stages through the gate, as a share of its stages). Ties go to game order.
+ * Today's suggestion, in three steps (issue #25):
+ * 1. the first unlocked game, in game order, with pending placement;
+ * 2. otherwise the game of the most overdue askable check (earliest due day;
+ *    ties to game order), so a game with an older check comes first whatever
+ *    its place in game order;
+ * 3. otherwise, of the unlocked games with a stage not mastered (the grade's
+ *    skills in that game, locked stages included), the one that has gone
+ *    longest without a session (`lastPlayedDay`; a game never played has
+ *    waited longest); ties to game order (issue #31). So every game with work
+ *    left gets a turn, and a finished game takes none while another has work.
+ *    When every unlocked game is finished, all of them take turns.
+ * Only the hub's highlight follows this; the child can pick any open game.
+ *
+ * `playable` is the games the caller can show (the app's built games); every
+ * step chooses only among unlocked games in it. Without it, every game counts.
+ * A game open but not shown is never played, so it would always have waited
+ * longest and pin the suggestion to a game the child cannot open.
  */
-export function suggestedGame(state: ChildState, now: number): GameId | null {
-  const games = unlockedGames(state);
+export function suggestedGame(state: ChildState, now: number, playable: readonly GameId[] = GAMES): GameId | null {
+  const games = unlockedGames(state).filter((g) => playable.includes(g));
   if (games.length === 0) return null;
-  const due = askableChecks(state, now);
-  const withChecks = games.find((g) =>
-    gameSkills(state, g).some((def) => placementPending(state, def.id) || due.some((d) => d.skill === def.id)),
-  );
-  if (withChecks) return withChecks;
-  let best: GameId = games[0] as GameId;
-  let bestScore = Infinity;
-  for (const game of games) {
-    for (const def of gameSkills(state, game)) {
-      const open = def.stages.some((st) => isStageOffered(state, def.id, st));
-      if (!open) continue;
-      const passed = def.stages.filter((st) => stageRecord(state, def.id, st)?.gatePassedEver).length;
-      const score = passed / def.stages.length;
-      if (score < bestScore) {
-        bestScore = score;
-        best = game;
-      }
-    }
+  const placing = games.find((g) => gameSkills(state, g).some((def) => placementPending(state, def.id)));
+  if (placing) return placing;
+  const due = askableChecks(state, now).filter((d) => games.includes(getSkill(d.skill).game));
+  if (due.length > 0) {
+    const oldest = Math.min(...due.map((d) => d.dueDay));
+    return games.find((g) => due.some((d) => d.dueDay === oldest && getSkill(d.skill).game === g)) as GameId;
   }
-  return best;
+  const unfinished = games.filter((g) => hasStageNotMastered(state, g));
+  const turns = unfinished.length > 0 ? unfinished : games;
+  const played = (g: GameId) => state.lastPlayedDay[g] ?? -Infinity;
+  const longest = Math.min(...turns.map(played));
+  return turns.find((g) => played(g) === longest) as GameId;
+}
+
+/** Any stage of the grade's skills in the game, locked ones included, that is not mastered. */
+function hasStageNotMastered(state: ChildState, game: GameId): boolean {
+  return gameSkills(state, game).some((def) => def.stages.some((st) => stageRecord(state, def.id, st)?.status !== 'mastered'));
 }

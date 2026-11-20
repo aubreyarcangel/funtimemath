@@ -303,6 +303,13 @@ export const LINES = {
   // ---- Steady scale's lines (docs/teaching/steady-scale.md), for its game builder: start ----
   // ---- Steady scale's lines: end ----
   // ---- Many ways' lines (docs/teaching/many-ways.md), for its game builder: start ----
+  /** The match: "Which number bond matches the counters?" or "Which equation matches the counters?". */
+  whichMatches: (card: 'bond' | 'equation') =>
+    card === 'bond'
+      ? line('?', w('which-number-bond-matches-the-counters', 'Which number bond matches the counters'))
+      : line('?', w('which-equation-matches-the-counters', 'Which equation matches the counters')),
+  /** The right card shown after a wrong fix of the match: "This one. 3 and 6." */
+  thisOne: (a: number, b: number): Utterance => [line('.', w('this-one', 'This one')), line('.', n(a), w('and', 'and'), n(b))],
   // ---- Many ways' lines: end ----
 } as const;
 
@@ -473,6 +480,19 @@ export function allSampleUtterances(): Utterance[] {
   // ---- Steady scale's samples: end ----
   // ---- Many ways' samples, for its game builder: start ----
   out.push([LINES.gameName('many-ways')]);
+  // Two parts within 10 and a ten and some ones: the match asked and helped, the right card shown; the blank's
+  // questions, its fixes and the celebrations are the joins', bonds' and teens' samples above.
+  for (const card of ['bond', 'equation'] as const) out.push([LINES.whichMatches(card)], [LINES.letsLookTogether(), LINES.whichMatches(card)]);
+  for (let total = 2; total <= 19; total++) {
+    for (let a = 1; a < total; a++) {
+      const b = total - a;
+      if (total > 10 && a !== 10) continue;
+      out.push(LINES.thisOne(a, b), LINES.joinAsk(a, b), LINES.bondAsk(total, a), [LINES.letsLookTogether(), ...LINES.joinAsk(a, b)], [LINES.letsLookTogether(), ...LINES.bondAsk(total, a)]);
+      // A teen is "is called", never "make" (R5).
+      if (total <= 10) out.push([LINES.itIs(total), LINES.makes(a, b, total)], [LINES.itIs(b), LINES.makes(a, b, total)], [LINES.makes(a, b, total)]);
+      else out.push([LINES.itIs(total), LINES.tenIsCalled(b)], [LINES.itIs(b), LINES.tenIsCalled(b)], [LINES.tenIsCalled(b)]);
+    }
+  }
   // ---- Many ways' samples: end ----
   return out;
 }

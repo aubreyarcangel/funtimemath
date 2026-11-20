@@ -69,7 +69,9 @@ describe('spoken line catalogue', () => {
     expect(utteranceText([LINES.moreThan(7, 3, 4), LINES.fewerThan(4, 3, 7)])).toBe('7 is 3 more than 4. 4 is 3 fewer than 7.');
     const comparing = allSampleUtterances()
       .map(utteranceText)
-      .filter((t) => /\b(more than|fewer than|same|more on the|fewer on the|has more|has fewer)\b/i.test(t));
+      .filter((t) => /\b(more than|fewer than|same|more on the|fewer on the|has more|has fewer)\b/i.test(t))
+      // A statement read with "is the same as" is not comparing (R20; Steady scale's lines add, as the statement does).
+      .filter((t) => !/\bis (?:not )?the same as\b/.test(t));
     expect(comparing.length).toBeGreaterThan(20);
     for (const t of comparing) expect(t).not.toMatch(/\b(less|add|adding|adds|plus|minus|take away)\b/i);
     // Each "more than" and "fewer than" line is right: 7 is 3 more than 4, 4 is 3 fewer than 7.

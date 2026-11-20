@@ -60,7 +60,7 @@ The faster stage is only for splitting within 5 (kindergarten) and every pair wi
 - **Not yet agreed:** joining is its own skill for each size; a written sum is labelled under its numbers, not drawn as a bond; the empty-frame stage shows the bond with no numbers; the off-screen prompt says "total" and "part" with no picture; predict-then-check is his idea for adults, and we do not yet know how well it works at age 5.
 - **Not built yet:** all four equations of one bond; moving one counter to find another split; the child moving the group themselves; "Show me" and "How do you know?".
 - **Answers are not timed**, a rule of this app. His Breakapart game runs a clock.
-- **He is silent on** the cover and the later-day checks. We added both.
+- **He says little about** the cover (his guide suggests covering the objects and working from the numbers, in grade 1) and nothing about checks on a later day. We added both.
 - **Not copied:** his names, pictures, worksheet pages and screens.
 
 ## 6. Try this at home

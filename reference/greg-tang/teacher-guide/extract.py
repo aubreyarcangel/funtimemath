@@ -232,7 +232,6 @@ class Renderer:
                     for b in self.blocks(wrap(c)):
                         parts.append(b)
             flush_run()
-            first = True
             body = []
             for p in parts:
                 s = p[1] if isinstance(p, tuple) else p

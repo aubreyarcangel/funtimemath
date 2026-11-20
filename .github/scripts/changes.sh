@@ -4,11 +4,13 @@
 # as `git diff --name-only -z` gives them), and prints three lines for $GITHUB_OUTPUT:
 #
 #   long=true|false     the measure and the walk (false only when every path is a doc)
-#   flight=true|false   the flight check (true only when a path is in the flight, the app or the rewards)
+#   flight=true|false   the flight check (true only when a path is in the flight, the app or the rewards, or in doubt)
 #   why=<one sentence>  the reason, for the log and the run's summary
 #
 # A doc is under docs/, .claude/ or reference/, or a *.md file anywhere: none of them reaches what the games
-# draw. An empty list runs everything: a diff that cannot be worked out must not skip a job.
+# draw. Every match is case-sensitive: README.MD and src/Flight/ are neither docs nor the flight's. Any doubt runs
+# the jobs: an empty list runs everything, since a diff that cannot be worked out must not skip a job, and a path
+# git does not normally give (one starting with ./ or /, or with a .. segment) counts as code and as the flight's.
 #
 #   git diff --no-renames --name-only -z <base> HEAD | changes.sh -z
 #   printf '%s\n' docs/a.md src/b.ts | changes.sh
@@ -16,10 +18,17 @@ set -euo pipefail
 delim=$'\n'
 if [ "${1:-}" = -z ]; then delim=''; fi
 
-total=0 code=0 flight=0 first_code=''
+total=0 code=0 flight=0 odd=0 first_code=''
 while IFS= read -r -d "$delim" path || [ -n "$path" ]; do
   [ -n "$path" ] || continue
   total=$((total + 1))
+  case $path in
+    ./* | /* | .. | ../* | */.. | */../*)
+      odd=$((odd + 1)) code=$((code + 1)) flight=$((flight + 1))
+      [ -n "$first_code" ] || first_code=${path//[^[:print:]]/?}
+      continue
+      ;;
+  esac
   case $path in
     docs/* | .claude/* | reference/* | *.md) ;;
     *)
@@ -43,7 +52,10 @@ elif [ "$code" = 0 ]; then
   echo "why=All $total changed files are docs, which no long job can show: the measure, the walk and the flight check are skipped."
 else
   echo 'long=true'
-  if [ "$flight" -gt 0 ]; then
+  if [ "$odd" -gt 0 ]; then
+    echo 'flight=true'
+    echo "why=$code of $total changed files are not docs (the first: $first_code), $odd of them not a plain path from git, which counts as code and as the flight's: every long job runs."
+  elif [ "$flight" -gt 0 ]; then
     echo 'flight=true'
     echo "why=$code of $total changed files are not docs (the first: $first_code), $flight of them in the flight, the app or the rewards: every long job runs."
   else

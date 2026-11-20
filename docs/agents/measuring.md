@@ -6,12 +6,12 @@ It needs the globally installed Playwright and its Chromium (`npm root -g`). The
 
 ## In CI
 
-When a pull request is opened or marked ready, and when a run is dispatched for a later head, CI runs the full measure as two measures, each split into shards that run side by side as jobs (`.github/workflows/ci.yml`; when and what is skipped: [build-and-review.md](build-and-review.md#both)). It does not run on a push alone, nor when the branch changes only docs. The plan has 2,000 runner-minutes a month; one full run of the long jobs costs about 80, of which the two measures about 54.
+When a pull request is opened or marked ready, and when a run is dispatched for a later head, CI runs the full measure as two measures, each split into shards that run side by side as jobs (`.github/workflows/ci.yml`; when and what is skipped: [build-and-review.md](build-and-review.md#both)). It does not run on a push alone, nor when the branch changes only docs. The plan has 2,000 runner-minutes a month; by issue #113's estimate, made before this workflow ran, one full run of the long jobs costs about 80, of which the two measures about 54 ([build-and-review.md](build-and-review.md#both)).
 
 - **measure (iPad, against main)**: `--all --base origin/main`, red on a new problem only. `main`'s own problems (below) are listed as already on base.
 - **measure (phone, every stage)**: `--all --phone --stages all --base origin/main`, red on any problem, including one `main` has too.
 
-Neither passes `--fail-on-diff`: a branch that changes a screen on purpose differs from `main`. Each job's summary lists its differences and problems, and its log holds the whole report (`get_job_logs`). Read the branch's CI result for the full runs ([build-and-review.md](build-and-review.md#both)), and run the measure locally only for the skills and sizes you are working on, with `--skills`, `--sizes` and `--stage`: a full run takes 9 to 18 minutes in a cloud session, and CI runs it once for the pull request's head.
+Neither passes `--fail-on-diff`: a branch that changes a screen on purpose differs from `main`. Each job's summary lists its differences and problems, and its log holds the whole report (`get_job_logs`). Read the branch's CI result for the full runs ([build-and-review.md](build-and-review.md#both)), and run the measure locally only for the skills and sizes you are working on, with `--skills`, `--sizes` and `--stage`: a full run takes 9 to 18 minutes in a cloud session, and CI runs it once for a pull request (its merge with `main`).
 
 ## Commands
 
@@ -28,7 +28,7 @@ npm run measure -- --skills k-compare-to-10 --table
 # A reviewer: main against the branch, only what differs, with screenshots and contact sheets
 npm run measure -- --base origin/main --shots shots/review
 
-# All 25 skills (CI runs both for a pull request's head): the iPad against main, failing on a new problem
+# All 25 skills (CI runs both for a pull request): the iPad against main, failing on a new problem
 npm run measure -- --all --base origin/main
 
 # ... and every skill on the phone, at every stage: fails on any problem

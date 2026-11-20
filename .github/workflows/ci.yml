@@ -20,9 +20,12 @@ on:
         default: ''
         type: string
 
-# A newer push to a branch cancels its older run still going; main's runs all finish.
+# Off main, a newer run cancels the older one still going in its group; main's runs all finish. A group is the
+# event and the ref: a newer push to a branch replaces its older push run, and a pull request's newer run its
+# older one. A dispatched run's group also holds its skills input as typed ('' for the whole set), so a repeat of
+# the same request on the same ref replaces the older one, and runs asked for different skills both finish.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-skills:{0}', inputs.skills) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:

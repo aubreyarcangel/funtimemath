@@ -49,8 +49,37 @@ describe('changes.sh', () => {
     expect(answer.why).toContain('src/b.ts?long=false');
   });
 
+  // Each a near miss of a doc pattern: none is a doc, so each alone runs the measure and the walk. Matching is
+  // case-sensitive, so README.MD is not a doc: the safe side, where the jobs run.
+  it.each(['src/docs/x.ts', 'docsx/a.ts', 'docs', 'notes.md.ts', 'src/notesmd', 'README.MD', '.claude', 'reference', 'referencex/a.ts', '.claudex/a.ts'])(
+    'counts %s as not a doc',
+    (path) => {
+      expect(decide([path])).toMatchObject({ long: 'true', flight: 'false' });
+    },
+  );
+
+  // Each a near miss of a flight path: the measure and the walk run, the flight check does not. Flight paths are
+  // case-sensitive, so src/Flight/ is not the flight's.
+  it.each(['src/Flight/a.ts', 'src/flights/a.ts', 'src/app.ts', 'tools/flight.js', 'src/rewardsx/a.ts', 'src/appx/a.ts', 'tools/flightx/a.js', 'x/src/flight/a.ts'])(
+    'leaves the flight check out for %s',
+    (path) => {
+      expect(decide([path])).toMatchObject({ long: 'true', flight: 'false' });
+    },
+  );
+
+  // Git gives paths relative to the top, without . or .. segments; anything else is in doubt, so every long job runs.
+  it.each(['./docs/a.md', '/docs/a.md', 'docs/../src/a.ts', 'docs/..', '../docs/a.md', '..', './src/flight/a.ts', 'src/../docs/a.md'])(
+    'runs every long job for %s, a path git does not normally give',
+    (path) => {
+      const answer = decide([path]);
+      expect(answer).toMatchObject({ long: 'true', flight: 'true' });
+      expect(answer.why).toContain('not a plain path');
+    },
+  );
+
   it('reads a last line without its newline', () => {
-    const out = execFileSync('bash', [SCRIPT], { input: 'docs/a.md\nsrc/b.ts', encoding: 'utf8' });
-    expect(out).toContain('long=true');
+    // The last line alone holds the flight path: dropped, the answer would be docs only (long=false, flight=false).
+    const out = execFileSync('bash', [SCRIPT], { input: 'docs/a.md\nsrc/flight/b.ts', encoding: 'utf8' });
+    expect(out).toContain('long=true\nflight=true\n');
   });
 });

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Decides from the paths a branch changes against main which long jobs could show the change, so the workflow
+# can be tried without a push. Reads the paths on standard input, one per line (with -z, ended by NUL bytes,
+# as `git diff --name-only -z` gives them), and prints three lines for $GITHUB_OUTPUT:
+#
+#   long=true|false     the measure and the walk (false only when every path is a doc)
+#   flight=true|false   the flight check (true only when a path is in the flight, the app or the rewards)
+#   why=<one sentence>  the reason, for the log and the run's summary
+#
+# A doc is under docs/, .claude/ or reference/, or a *.md file anywhere: none of them reaches what the games
+# draw. An empty list runs everything: a diff that cannot be worked out must not skip a job.
+#
+#   git diff --no-renames --name-only -z <base> HEAD | changes.sh -z
+#   printf '%s\n' docs/a.md src/b.ts | changes.sh
+set -euo pipefail
+delim=$'\n'
+if [ "${1:-}" = -z ]; then delim=''; fi
+
+total=0 code=0 flight=0 first_code=''
+while IFS= read -r -d "$delim" path || [ -n "$path" ]; do
+  [ -n "$path" ] || continue
+  total=$((total + 1))
+  case $path in
+    docs/* | .claude/* | reference/* | *.md) ;;
+    *)
+      code=$((code + 1))
+      # Printable characters only: a newline in a file's name must not start a line of its own in the output.
+      [ -n "$first_code" ] || first_code=${path//[^[:print:]]/?}
+      ;;
+  esac
+  case $path in
+    src/flight/* | src/app/* | src/rewards/* | tools/flight/*) flight=$((flight + 1)) ;;
+  esac
+done
+
+if [ "$total" = 0 ]; then
+  echo 'long=true'
+  echo 'flight=true'
+  echo 'why=No changed file was listed, so every long job runs.'
+elif [ "$code" = 0 ]; then
+  echo 'long=false'
+  echo 'flight=false'
+  echo "why=All $total changed files are docs, which no long job can show: the measure, the walk and the flight check are skipped."
+else
+  echo 'long=true'
+  if [ "$flight" -gt 0 ]; then
+    echo 'flight=true'
+    echo "why=$code of $total changed files are not docs (the first: $first_code), $flight of them in the flight, the app or the rewards: every long job runs."
+  else
+    echo 'flight=false'
+    echo "why=$code of $total changed files are not docs (the first: $first_code), and none is in the flight, the app or the rewards: the measure and the walk run, the flight check is skipped."
+  fi
+fi

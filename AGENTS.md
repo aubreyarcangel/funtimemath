@@ -13,13 +13,13 @@ Owner's standing instruction:
 ## How work goes
 
 - Write the test first for logic.
-- Measure every visual change with `npm run measure`, against `main` with `--base`; CI runs the full measure on every branch push ([docs/agents/measuring.md](docs/agents/measuring.md)).
-- Prove a change meant to leave the games as they are (a refactor) with the walk against `origin/main`; CI runs it on every branch push ([docs/agents/walking.md](docs/agents/walking.md)).
+- Measure every visual change with `npm run measure`, against `main` with `--base`; CI runs the full measure once for a pull request's head, or when asked ([docs/agents/measuring.md](docs/agents/measuring.md)).
+- Prove a change meant to leave the games as they are (a refactor) with the walk against `origin/main`; CI runs it once for a pull request's head, or when asked ([docs/agents/walking.md](docs/agents/walking.md)).
 - Before writing or changing a test, read [docs/agents/testing.md](docs/agents/testing.md): take plan steps, runner walks and a child's saved state from its test kit, and follow its rules for a test that draws many pages in happy-dom.
 - Give every game a page in [docs/teaching/](docs/teaching/README.md), with sources labelled by how they were checked.
 - Before building or reviewing a branch, read [docs/agents/build-and-review.md](docs/agents/build-and-review.md).
 - Get an independent review before anything merges to `main`. `main` deploys to Vercel.
-- Run `npm run lint` with the tests, typecheck and build; CI runs all four, and on every branch push also the full measure and walk ([docs/agents/build-and-review.md](docs/agents/build-and-review.md#both)). Turn a rule off in `.oxlintrc.json` only with its reason beside it.
+- Run `npm run check`: the typecheck, lint, tests and build, stopping at the first that fails. CI runs all four on every push, and the full measure, walk and flight check once for a pull request's head ([docs/agents/build-and-review.md](docs/agents/build-and-review.md#both)). Turn a rule off in `.oxlintrc.json` only with its reason beside it.
 - Work on a feature branch and open a pull request.
 - Push to the feature branch without asking, once the tests, typecheck and build pass and the push conflicts with nothing (owner, 2026-11-11). Say what was pushed. Opening a pull request and merging to `main` still need the owner's go, an independent review, and the originality and fidelity records.
 

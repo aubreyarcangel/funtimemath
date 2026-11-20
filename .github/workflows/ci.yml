@@ -1,13 +1,24 @@
 name: CI
 
-# The quick check runs on every pull request and every push. The long proofs (the measure and the walk,
-# docs/agents/measuring.md and walking.md) run on every push to a branch other than main: a pull request
-# from this repository shows its branch's push run, so running them for pull_request too would run them
-# twice for one commit.
+# The plan has 2,000 runner-minutes a month, and one full run of the long proofs (the measure, the walk and
+# the flight check: docs/agents/measuring.md and walking.md) costs about 80, so they no longer run on every push.
+# The quick check runs on every push, once for each commit: a pull request shows its branch's push run, and
+# this repository takes no pull requests from forks, so a pull_request run of it would only repeat it (what is
+# given up is that run's test of the branch merged with main; docs/agents/build-and-review.md has the remedy).
+# The long proofs run once when a pull request is opened or marked ready, and for a later head only when asked
+# (workflow_dispatch, the whole set or only the skills named), and never when the branch changes only docs.
 on:
-  pull_request:
   push:
     branches: ['**']
+  pull_request:
+    types: [opened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      skills:
+        description: 'Only these skills, comma-separated (the measure at the iPad and phone sizes, one job each, and the walk; no flight check). Empty runs every long proof.'
+        required: false
+        default: ''
+        type: string
 
 # A newer push to a branch cancels its older run still going; main's runs all finish.
 concurrency:
@@ -20,6 +31,7 @@ env:
 
 jobs:
   check:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,18 +45,55 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Which long proofs could show what the branch changes against main (.github/scripts/changes.sh, which says
+  # which paths count as docs): none for docs only, the flight check only for the flight, the app or the rewards.
+  # The branch is compared with where it left origin/main, the base the measure and the walk use, with renames
+  # listed as a deletion and an addition, so a source file moved into docs/ still counts. When in doubt they run:
+  # an empty diff, a missing base or any error answers true, and the long jobs run unless this job answers false
+  # (with !cancelled() they run when it fails too, which would otherwise skip every job that needs it). A draft
+  # pull request waits until it is marked ready.
+  changes:
+    name: what the branch changes
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      long: ${{ steps.decide.outputs.long }}
+      flight: ${{ steps.decide.outputs.flight }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # origin/main is the base
+      - name: Decide which long proofs run
+        id: decide
+        run: |
+          list="$(mktemp)"
+          if base="$(git merge-base origin/main HEAD)" && git diff --no-renames --name-only -z "$base" HEAD > "$list"; then
+            tr '\0' '\n' < "$list"
+            .github/scripts/changes.sh -z < "$list" > "$RUNNER_TEMP/answer"
+          else
+            printf '%s\n' long=true flight=true 'why=The diff against origin/main could not be worked out, so every long job runs.' > "$RUNNER_TEMP/answer"
+          fi
+          tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/answer"
+          { echo '### Which long proofs run'; echo; sed -n 's/^why=//p' "$RUNNER_TEMP/answer"; } >> "$GITHUB_STEP_SUMMARY"
+
   # A GitHub runner for this private repository has 2 CPUs. In one job each, all 25 skills took 11 minutes
   # at the iPad sizes and would take about 50 at the phone sizes at every stage, so each measure is split
-  # into shards that run side by side (each skill in exactly one shard), about 10 minutes each at most.
+  # into shards that run side by side (each skill in exactly one shard), about 10 minutes each at most. A
+  # dispatched run that names skills measures only those, in one job for each size.
   measure-ipad:
-    name: measure (iPad, against main, ${{ matrix.shard }} of 2)
-    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    name: measure (iPad, against main, ${{ matrix.shard }} of ${{ inputs.skills && 1 || 2 }})
+    needs: changes
+    if: >-
+      !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.long != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: ${{ fromJSON(inputs.skills && '[1]' || '[1, 2]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,26 +114,37 @@ jobs:
           sudo cp .github/fonts/56-prefer-inter.conf /etc/fonts/conf.d/
           fc-match system-ui
       - name: The skills of this shard
-        run: .github/scripts/shard.sh ${{ matrix.shard }} 2 >> "$GITHUB_ENV"
+        env:
+          ASKED: ${{ inputs.skills }}
+        run: |
+          if [ -n "$ASKED" ]; then
+            asked="${ASKED// /}"
+            [[ $asked =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { echo "Not a comma-separated list of skills: $ASKED"; exit 1; }
+            echo "SKILLS=$asked" >> "$GITHUB_ENV"
+          else
+            .github/scripts/shard.sh ${{ matrix.shard }} 2 >> "$GITHUB_ENV"
+          fi
       - name: Measure the shard's skills at the iPad sizes against main; fail on a new problem
         run: |
           echo "$(nproc) CPUs; skills: $SKILLS"
           set +e
           npm run --silent measure -- --skills "$SKILLS" --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
           code=${PIPESTATUS[0]}
-          .github/scripts/summary.sh 'Measure, iPad, against main, ${{ matrix.shard }} of 2' "$RUNNER_TEMP/report.txt" "$code" \
+          .github/scripts/summary.sh 'Measure, iPad, against main, ${{ matrix.shard }} of ${{ inputs.skills && 1 || 2 }}' "$RUNNER_TEMP/report.txt" "$code" \
             '^(Problems|New problems)' '^(Base |Differences: |Skipped|[0-9]+ screens)'
           exit "$code"
 
   measure-phone:
-    name: measure (phone, every stage, ${{ matrix.shard }} of 5)
-    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    name: measure (phone, every stage, ${{ matrix.shard }} of ${{ inputs.skills && 1 || 5 }})
+    needs: changes
+    if: >-
+      !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.long != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: ${{ fromJSON(inputs.skills && '[1]' || '[1, 2, 3, 4, 5]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -105,7 +165,16 @@ jobs:
           sudo cp .github/fonts/56-prefer-inter.conf /etc/fonts/conf.d/
           fc-match system-ui
       - name: The skills of this shard
-        run: .github/scripts/shard.sh ${{ matrix.shard }} 5 >> "$GITHUB_ENV"
+        env:
+          ASKED: ${{ inputs.skills }}
+        run: |
+          if [ -n "$ASKED" ]; then
+            asked="${ASKED// /}"
+            [[ $asked =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { echo "Not a comma-separated list of skills: $ASKED"; exit 1; }
+            echo "SKILLS=$asked" >> "$GITHUB_ENV"
+          else
+            .github/scripts/shard.sh ${{ matrix.shard }} 5 >> "$GITHUB_ENV"
+          fi
       # Against main, so the differences are listed; and, unlike the iPad, failing on any problem:
       # main is clean at the phone sizes, so a problem main has too fails here as well.
       - name: Measure the shard's skills at the phone sizes at every stage; fail on any problem
@@ -118,15 +187,19 @@ jobs:
             echo 'A problem at the phone sizes, though main has it too: the phone run fails on any problem.'
             code=1
           fi
-          .github/scripts/summary.sh 'Measure, phone, every stage, against main, ${{ matrix.shard }} of 5' "$RUNNER_TEMP/report.txt" "$code" \
+          .github/scripts/summary.sh 'Measure, phone, every stage, against main, ${{ matrix.shard }} of ${{ inputs.skills && 1 || 5 }}' "$RUNNER_TEMP/report.txt" "$code" \
             '^(Problems|New problems)' '^(Base |Differences: |Skipped|[0-9]+ screens)'
           exit "$code"
 
   # The flight's own screens (Interpretation 64): the measure runs without the flight, so its runs stay comparable
   # with main; this plays the run-up and the whole flight at the iPad and phone sizes, WebGL drawn in software.
+  # It runs only when the branch changes the flight, the app or the rewards, and not in a run narrowed to skills.
   flight:
     name: flight (iPad and phone)
-    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    needs: changes
+    if: >-
+      !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.long != 'false'
+      && needs.changes.outputs.flight != 'false' && !inputs.skills
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -153,7 +226,9 @@ jobs:
 
   walk:
     name: walk (against main)
-    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    needs: changes
+    if: >-
+      !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.long != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -165,11 +240,19 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Walk every question against main; fail only on a walk that throws
+      - name: Walk every question (or the skills asked) against main; fail only on a walk that throws
+        env:
+          ASKED: ${{ inputs.skills }}
         run: |
-          echo "$(nproc) CPUs"
+          skills=()
+          if [ -n "$ASKED" ]; then
+            asked="${ASKED// /}"
+            [[ $asked =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { echo "Not a comma-separated list of skills: $ASKED"; exit 1; }
+            skills=(--skills "$asked")
+          fi
+          echo "$(nproc) CPUs; skills: ${skills[1]:-all}"
           set +e
-          npm run --silent walk -- --base origin/main --pass-on-diff 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          npm run --silent walk -- --base origin/main --pass-on-diff "${skills[@]}" 2>&1 | tee "$RUNNER_TEMP/report.txt"
           code=${PIPESTATUS[0]}
           .github/scripts/summary.sh 'Walk, against main' "$RUNNER_TEMP/report.txt" "$code" \
             '^[0-9]+ walks? threw' '^(Base |Walked |Differences: none|[0-9]+ differences?[.]|No walk throws)'

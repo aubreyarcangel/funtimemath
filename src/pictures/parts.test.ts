@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOND_BLANK, bondNum } from './bond';
 import { capacity, type PictureKind } from './layout';
-import { PARTS_GEOMETRY, PARTS_RING, PART_TINT, PART_TINT_RIM, layoutParts, partsBond, renderParts, ringOutline, type PartsLayout, type Point } from './parts';
+import { PARTS_GEOMETRY, PARTS_RING, PART_TINT, PART_TINT_RIM, layoutParts, partsBond, renderParts, ringOutline, type PartsLayout, type Point, type Rect } from './parts';
 import { FRAME_LINE, HIGHLIGHT_FILL, ONES_COLOUR, RIM_WIDTH, TENS_COLOUR, WELL_FILL } from './render';
 
 type Split = { kind: PictureKind; first: number; second: number; arrangement: 'wide' | 'stacked' };
@@ -62,19 +62,45 @@ function distanceToOutline(p: Point, poly: readonly Point[]): number {
   return Math.min(...poly.map((a, i) => distanceToSegment(p, a, poly[(i + 1) % poly.length]!)));
 }
 
+/** The largest distance, in the picture's units (a box is 100), from a number's text to its own ring's line. */
+const NUMBER_TO_RING = 30;
+/** A number's text as a box: its estimated width, and from its baseline up the height of a digit. */
+function numberBox(n: PartsLayout['numbers'][number]): Rect {
+  const width = n.text.length * 0.62 * PARTS_GEOMETRY.numberFont;
+  const height = 0.72 * PARTS_GEOMETRY.numberFont;
+  return { x: n.anchor === 'start' ? n.x : n.x - width, y: n.y - height, width, height };
+}
+function distancePointToRect(p: Point, r: Rect): number {
+  const dx = Math.max(r.x - p.x, 0, p.x - (r.x + r.width));
+  const dy = Math.max(r.y - p.y, 0, p.y - (r.y + r.height));
+  return Math.hypot(dx, dy);
+}
+/** From a box to a closed outline's line, walked in steps of a unit or less. */
+function distanceRectToOutline(r: Rect, poly: readonly Point[]): number {
+  let least = Infinity;
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length]!;
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
+    for (let k = 0; k <= steps; k++) least = Math.min(least, distancePointToRect({ x: a.x + ((b.x - a.x) * k) / steps, y: a.y + ((b.y - a.y) * k) / steps }, r));
+  });
+  return least;
+}
+
 /** The markup with every counter taken out: the counters group emptied. */
 function withoutCounters(svg: SVGSVGElement): string {
   const copy = svg.cloneNode(true) as SVGSVGElement;
   copy.querySelector('[data-counters]')!.replaceChildren();
   return copy.outerHTML;
 }
-/** And apart from the rings' own shapes and the numbers' own row and text. */
+/** And apart from the rings' own shapes and the numbers' own place and text. */
 function withoutCountersRingsAndNumbers(svg: SVGSVGElement): string {
   const copy = svg.cloneNode(true) as SVGSVGElement;
   copy.querySelector('[data-counters]')!.replaceChildren();
   for (const r of copy.querySelectorAll('[data-ring]')) r.setAttribute('d', '');
   for (const n of copy.querySelectorAll('[data-number]')) {
+    n.setAttribute('x', '');
     n.setAttribute('y', '');
+    n.setAttribute('text-anchor', '');
     n.textContent = '';
   }
   return copy.outerHTML;
@@ -245,28 +271,37 @@ describe('the frame with two parts (Many ways)', () => {
     }
   });
 
-  it('writes each part\'s number beside the frame: the first part\'s on the left, by the top row; the second part\'s on the right, by the row it starts in', () => {
+  it('writes each part\'s number with its own ring, for every split: beside it, within a stated distance, nearer its own ring than the other\'s, clear of counters and the board\'s outline, inside the picture', () => {
+    const g = PARTS_GEOMETRY;
+    const counterOuter = g.counterRadius * (1 + Math.max(RIM_WIDTH, g.tintRimWidth) / 2);
     for (const s of SPLITS) {
       const l = lay(s);
       const [one, two] = l.numbers;
       expect(one.text, name(s)).toBe(String(s.first));
       expect(two.text, name(s)).toBe(String(s.second));
-      const left = Math.min(...l.boards.map((b) => b.x));
-      const right = Math.max(...l.boards.map((b) => b.x + b.width));
-      // Its estimated width, in the picture's units, stays out of the board and inside the picture.
-      const w = (t: string) => t.length * 0.62 * PARTS_GEOMETRY.numberFont;
+      // The first part's number stands on the left of the frame, by the top row, in the order a bond is read.
       expect(one.anchor).toBe('end');
-      expect(one.x, name(s)).toBeLessThan(left - PARTS_GEOMETRY.boardStroke / 2);
-      expect(one.x - w(one.text), name(s)).toBeGreaterThanOrEqual(0);
-      expect(two.anchor).toBe('start');
-      expect(two.x, name(s)).toBeGreaterThan(right + PARTS_GEOMETRY.boardStroke / 2);
-      expect(two.x + w(two.text), name(s)).toBeLessThanOrEqual(l.width);
-      const rowMiddle = (c: PartsLayout['counters'][number]) => c.cy;
-      const firstOf = (part: 0 | 1) => l.counters.find((c) => c.part === part)!;
-      expect(one.y - PARTS_GEOMETRY.numberFont * 0.36, name(s)).toBeCloseTo(rowMiddle(firstOf(0)));
-      expect(two.y - PARTS_GEOMETRY.numberFont * 0.36, name(s)).toBeCloseTo(rowMiddle(firstOf(1)));
-      expect(one.y, name(s)).toBeLessThanOrEqual(l.height);
-      expect(two.y, name(s)).toBeLessThanOrEqual(l.height);
+      expect(one.x, name(s)).toBeLessThan(Math.min(...l.boards.map((b) => b.x)) - g.boardStroke / 2);
+      const outlines = l.rings.map((r) => ringOutline(r.points)) as [Point[], Point[]];
+      for (const n of l.numbers) {
+        const what = `${name(s)}: the number ${n.text} of part ${n.part}`;
+        const box = numberBox(n);
+        const own = distanceRectToOutline(box, outlines[n.part]);
+        const other = distanceRectToOutline(box, outlines[1 - n.part]!);
+        // With its ring: at most NUMBER_TO_RING from its ring's line, clear of its ink, and nearer it than the other ring.
+        expect(own, `${what}: by its own ring`).toBeLessThanOrEqual(NUMBER_TO_RING);
+        expect(own, `${what}: clear of its ring's ink`).toBeGreaterThanOrEqual(g.ringWidth / 2 + 8);
+        expect(own, `${what}: nearer its own ring than the other`).toBeLessThan(other);
+        for (const c of l.counters) expect(distancePointToRect({ x: c.cx, y: c.cy }, box), `${what}: clear of a counter`).toBeGreaterThanOrEqual(counterOuter + 4);
+        for (const bd of l.boards) {
+          const edge = [{ x: bd.x, y: bd.y }, { x: bd.x + bd.width, y: bd.y }, { x: bd.x + bd.width, y: bd.y + bd.height }, { x: bd.x, y: bd.y + bd.height }];
+          expect(distanceRectToOutline(box, edge), `${what}: clear of the board's outline`).toBeGreaterThanOrEqual(g.boardStroke / 2 + 4);
+        }
+        expect(box.x, what).toBeGreaterThanOrEqual(0);
+        expect(box.y, what).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, what).toBeLessThanOrEqual(l.width);
+        expect(box.y + box.height, what).toBeLessThanOrEqual(l.height);
+      }
     }
   });
 

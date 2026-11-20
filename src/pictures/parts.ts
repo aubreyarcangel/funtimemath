@@ -11,10 +11,13 @@
  *
  * The help model (after a wrong first try, and in the celebration) is a ring round each part, in the frame's
  * ink (never the ones colour's outline, which means "how many more make 10" elsewhere), and each part's
- * number beside the frame: the first part's on the left by the top row, the second part's on the right by
- * the row it starts in, in the order a bond's parts and an equation are read. Both are drawn into fixed
- * groups, empty when the help is off, and the number columns are in the picture from the start: nothing moves
- * or changes size when the help appears.
+ * number beside its own ring, in the order a bond's parts and an equation are read: the first part's on the
+ * left of the frame by the top row; the second part's on the right of the frame by a row of the part that
+ * reaches the frame's right edge, or, for a part that stops short of it in one row (7 and 1, 5 and 3, a ten
+ * and 2), in the empty box just after its last counter, so it never stands boxes away from its ring (each
+ * number is as far from its ring's line as the others, and nearer its own ring than the other's: tested for
+ * every split). Both are drawn into fixed groups, empty when the help is off, and the number columns are in
+ * the picture from the start: nothing moves or changes size when the help appears.
  *
  * A ring follows its part's boxes, a little inside them, with round corners: round one counter it is a circle,
  * round a row a capsule. A part that wraps from the top row to the bottom row is still one closed ring: where
@@ -307,15 +310,19 @@ export function layoutParts(kind: PictureKind, first: number, second: number, ar
   const rings: [PartsRing, PartsRing] = [ring(0, 0, first), ring(1, first, total)];
 
   const number = (part: 0 | 1, value: number): PartsNumber => {
-    const start = counters.find((c) => c.part === part)!;
+    const mine = counters.filter((c) => c.part === part);
+    const start = mine[0]!;
+    const end = mine[mine.length - 1]!;
     const bd = boards[start.frame]!;
-    return {
-      part,
-      text: String(value),
-      x: part === 0 ? bd.x - NUMBER_GAP : bd.x + bd.width + NUMBER_GAP,
-      y: start.cy + NUMBER_FONT * 0.36,
-      anchor: part === 0 ? 'end' : 'start',
-    };
+    const baseline = (cy: number) => cy + NUMBER_FONT * 0.36;
+    // The first part starts at the frame's left edge: its number stands on the left, by the top row.
+    if (part === 0) return { part, text: String(value), x: bd.x - NUMBER_GAP, y: baseline(start.cy), anchor: 'end' };
+    // The second part's number stands on the right of the frame by a row of the part that reaches the frame's right
+    // edge; a part that stops short of that edge, in one row, has it in the empty box just after its last counter.
+    const edge = mine.find((c) => c.col === ROW - 1);
+    if (edge) return { part, text: String(value), x: bd.x + bd.width + NUMBER_GAP, y: baseline(edge.cy), anchor: 'start' };
+    const ringEnd = end.cx + CELL / 2 - RING_INSET;
+    return { part, text: String(value), x: ringEnd + (RING_INSET + BOARD_MARGIN + NUMBER_GAP), y: baseline(end.cy), anchor: 'start' };
   };
 
   return {

@@ -33,7 +33,8 @@ describe('changes.sh', () => {
     expect(decide([], { nul: true })).toMatchObject({ long: 'true', flight: 'true' });
   });
 
-  it.each(['src/flight/flight.ts', 'src/app/app.ts', 'src/rewards/constellations.ts', 'tools/flight/check.js'])('runs the flight check when %s changes', (path) => {
+  // package.json and package-lock.json hold three.js's version, which can change what the flight draws (owner, 2026-11-20).
+  it.each(['src/flight/flight.ts', 'src/app/app.ts', 'src/rewards/constellations.ts', 'tools/flight/check.js', 'package.json', 'package-lock.json'])('runs the flight check when %s changes', (path) => {
     expect(decide(['docs/a.md', path])).toMatchObject({ long: 'true', flight: 'true' });
   });
 
@@ -59,8 +60,22 @@ describe('changes.sh', () => {
   );
 
   // Each a near miss of a flight path: the measure and the walk run, the flight check does not. Flight paths are
-  // case-sensitive, so src/Flight/ is not the flight's.
-  it.each(['src/Flight/a.ts', 'src/flights/a.ts', 'src/app.ts', 'tools/flight.js', 'src/rewardsx/a.ts', 'src/appx/a.ts', 'tools/flightx/a.js', 'x/src/flight/a.ts'])(
+  // case-sensitive, so src/Flight/ is not the flight's, and only the top-level package.json and package-lock.json are.
+  it.each([
+    'src/Flight/a.ts',
+    'src/flights/a.ts',
+    'src/app.ts',
+    'tools/flight.js',
+    'src/rewardsx/a.ts',
+    'src/appx/a.ts',
+    'tools/flightx/a.js',
+    'x/src/flight/a.ts',
+    'tools/package.json',
+    'src/package.json',
+    'package.json.bak',
+    'xpackage.json',
+    'package-lock.jsonx',
+  ])(
     'leaves the flight check out for %s',
     (path) => {
       expect(decide([path])).toMatchObject({ long: 'true', flight: 'false' });

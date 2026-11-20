@@ -4,7 +4,8 @@
 # as `git diff --name-only -z` gives them), and prints three lines for $GITHUB_OUTPUT:
 #
 #   long=true|false     the measure and the walk (false only when every path is a doc)
-#   flight=true|false   the flight check (true only when a path is in the flight, the app or the rewards, or in doubt)
+#   flight=true|false   the flight check (true only when a path is in the flight, the app or the rewards, is the
+#                       top-level package.json or package-lock.json, which hold three.js's version, or is in doubt)
 #   why=<one sentence>  the reason, for the log and the run's summary
 #
 # A doc is under docs/, .claude/ or reference/, or a *.md file anywhere: none of them reaches what the games
@@ -38,7 +39,7 @@ while IFS= read -r -d "$delim" path || [ -n "$path" ]; do
       ;;
   esac
   case $path in
-    src/flight/* | src/app/* | src/rewards/* | tools/flight/*) flight=$((flight + 1)) ;;
+    src/flight/* | src/app/* | src/rewards/* | tools/flight/* | package.json | package-lock.json) flight=$((flight + 1)) ;;
   esac
 done
 
@@ -57,9 +58,9 @@ else
     echo "why=$code of $total changed files are not docs (the first: $first_code), $odd of them not a plain path from git, which counts as code and as the flight's: every long job runs."
   elif [ "$flight" -gt 0 ]; then
     echo 'flight=true'
-    echo "why=$code of $total changed files are not docs (the first: $first_code), $flight of them in the flight, the app or the rewards: every long job runs."
+    echo "why=$code of $total changed files are not docs (the first: $first_code), $flight of them in the flight, the app, the rewards or three.js's version: every long job runs."
   else
     echo 'flight=false'
-    echo "why=$code of $total changed files are not docs (the first: $first_code), and none is in the flight, the app or the rewards: the measure and the walk run, the flight check is skipped."
+    echo "why=$code of $total changed files are not docs (the first: $first_code), and none is in the flight, the app, the rewards or three.js's version: the measure and the walk run, the flight check is skipped."
   fi
 fi

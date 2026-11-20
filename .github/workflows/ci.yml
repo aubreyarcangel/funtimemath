@@ -49,7 +49,9 @@ jobs:
       - run: npm run build
 
   # Which long proofs could show what the branch changes against main (.github/scripts/changes.sh, which says
-  # which paths count as docs): none for docs only, the flight check only for the flight, the app or the rewards.
+  # which paths count as docs): none for docs only, the flight check only for the flight, the app, the rewards,
+  # or the top-level package.json or package-lock.json, which hold three.js's version (beyond the four paths of
+  # issue #113's comment, by the owner's decision of 2026-11-20).
   # The branch is compared with where it left origin/main, the base the measure and the walk use, with renames
   # listed as a deletion and an addition, so a source file moved into docs/ still counts. When in doubt they run:
   # an empty diff, a missing base or any error answers true, and the long jobs run unless this job answers false
@@ -196,7 +198,9 @@ jobs:
 
   # The flight's own screens (Interpretation 64): the measure runs without the flight, so its runs stay comparable
   # with main; this plays the run-up and the whole flight at the iPad and phone sizes, WebGL drawn in software.
-  # It runs only when the branch changes the flight, the app or the rewards, and not in a run narrowed to skills.
+  # It runs only when the branch changes src/flight/, src/app/, src/rewards/ or tools/flight/, or the top-level
+  # package.json or package-lock.json, which hold the three.js the flight is drawn with (beyond the four paths of
+  # issue #113's comment, by the owner's decision of 2026-11-20), and not in a run narrowed to skills.
   flight:
     name: flight (iPad and phone)
     needs: changes

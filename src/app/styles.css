@@ -505,6 +505,12 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   .picture.compare { --fit-w: calc(100vw - 32px - 44px); --fit-h: calc(100cqh - 44px - var(--same) - var(--gap) - 2vh - 156px); }
 }
 
+/* ---- Steady scale (docs/teaching/steady-scale.md): its game builder's rules go here. Start ---- */
+/* ---- Steady scale (docs/teaching/steady-scale.md): end ---- */
+
+/* ---- Many ways (docs/teaching/many-ways.md): its game builder's rules go here. Start ---- */
+/* ---- Many ways (docs/teaching/many-ways.md): end ---- */
+
 /* A pad smaller than its question's largest (0 to 10 before 0 to 20) stands at the foot of the larger
    pad's kept place, so nothing above it moves between the parts. */
 .pad-slot { position: relative; }

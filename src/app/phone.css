@@ -86,6 +86,12 @@
   /* A written question's work, digits as wide as the figure spaces of its kept place, so the work
      shown is the place's size and the panel does not change when it comes. */
   .screen.session .main .mtm-stage.written .numerals .work { font-variant-numeric: tabular-nums; }
+
+  /* ---- Steady scale, both phones: its game builder's rules go here. Start ---- */
+  /* ---- Steady scale, both phones: end ---- */
+
+  /* ---- Many ways, both phones: its game builder's rules go here. Start ---- */
+  /* ---- Many ways, both phones: end ---- */
 }
 
 /* ======================================================================================= phone upright */
@@ -172,6 +178,12 @@
     --fit-w: calc(100cqw - var(--pw));
     --fit-h: calc(100cqh - var(--pw) - var(--same) - var(--gap) - 96px);
   }
+
+  /* ---- Steady scale, phone upright: its game builder's rules go here. Start ---- */
+  /* ---- Steady scale, phone upright: end ---- */
+
+  /* ---- Many ways, phone upright: its game builder's rules go here. Start ---- */
+  /* ---- Many ways, phone upright: end ---- */
 
   /* ---- Stacked pictures (src/pictures/arrangement.ts; the views add `.stacked` and --r upright).
      A stacked picture is tall, so the stage's height limits it as often as its width. The stage keeps no
@@ -388,6 +400,12 @@
     --fit-w: calc(100cqw - var(--pw) - var(--same) - var(--gap));
     --fit-h: calc(100cqh - var(--pw));
   }
+
+  /* ---- Steady scale, phone sideways: its game builder's rules go here. Start ---- */
+  /* ---- Steady scale, phone sideways: end ---- */
+
+  /* ---- Many ways, phone sideways: its game builder's rules go here. Start ---- */
+  /* ---- Many ways, phone sideways: end ---- */
 }
 
 /*

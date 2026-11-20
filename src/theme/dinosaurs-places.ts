@@ -141,11 +141,14 @@ const vineBaskets: Place = (sky) => {
 const slab = (x: number, y: number, a: number, b: number) => {
   const shells = (row: number, count: number) =>
     Array.from({ length: count }, (_, i) => `<circle cx="${x + 18 + i * 12}" cy="${y + row}" r="4.5" ${inked('#8a5a36', 2)}/>`).join('');
-  return `<path d="M${x + 8} ${y}H${x + 66}C${x + 72} ${y} ${x + 74} ${y + 4} ${x + 74} ${y + 10}V${y + 92}H${x}V${y + 10}C${x} ${y + 4} ${x + 2} ${y} ${x + 8} ${y}Z" ${line('#d9cbb8')}/>
-     ${shells(26, a)}<path d="M${x + 12} ${y + 44}H${x + 62}" stroke="#a99686" stroke-width="3" stroke-dasharray="6 5"/>${shells(62, b)}`;
+  return `<path d="M${x + 8} ${y}H${x + 66}C${x + 72} ${y} ${x + 74} ${y + 4} ${x + 74} ${y + 10}V${y + 92}H${x}V${y + 10}C${x} ${y + 4} ${x + 2} ${y} ${x + 8} ${y}Z" ${line('#9ca6b4')}/>
+     ${shells(26, a)}<path d="M${x + 12} ${y + 44}H${x + 62}" stroke="#5f6a7b" stroke-width="3" stroke-dasharray="6 5"/>${shells(62, b)}`;
 };
 
-/** Many ways: three stone slabs standing in the sand, each pressed with two little groups of shells. */
+/**
+ * Many ways: three stone slabs standing in the sand, each pressed with two little groups of shells. The slabs are
+ * a cool slate grey and the sand a deeper gold, so both stand out on the game's own pale sand sky (docs/app/67).
+ */
 const fossilSlabs: Place = (sky) => {
   const t = tones(sky);
   return placeSvg(
@@ -153,8 +156,8 @@ const fossilSlabs: Place = (sky) => {
     `<rect width="300" height="250" fill="${sky}"/>
      <circle cx="50" cy="42" r="24" ${line(t.pale)}/>
      ${slab(30, 98, 3, 2)}${slab(113, 86, 4, 1)}${slab(196, 98, 2, 3)}
-     <path d="M-10 186C60 176 240 174 310 184V260H-10Z" ${line('#e9c48a')}/>
-     <path d="M40 216q10-5 20 0M150 228q10-5 20 0M236 214q10-5 20 0" fill="none" stroke="#a37a4c" stroke-width="3" stroke-linecap="round"/>
+     <path d="M-10 186C60 176 240 174 310 184V260H-10Z" ${line('#dcac62')}/>
+     <path d="M40 216q10-5 20 0M150 228q10-5 20 0M236 214q10-5 20 0" fill="none" stroke="#8f6534" stroke-width="3" stroke-linecap="round"/>
      ${tuft(20, 190, 0.8)}${tuft(284, 190, 0.8, true)}`,
   );
 };

@@ -257,7 +257,7 @@ describe('the grade setting', () => {
   it('moving Rex up: saved, every answered record kept, only the untried skills placed, rewards untouched, the hub shows the right games', async () => {
     const state = rexMidway(NOW);
     const { root, data, saved } = open('rex', serialize(state), COLLECTION('rex'));
-    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
+    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'many-ways']);
     await openMenu(root);
     go(root, 'grade');
     pointer(holdButton(root), 'pointerdown');
@@ -322,7 +322,7 @@ describe('the grade setting', () => {
     expect(down.itemDrops).toEqual(state.itemDrops);
     expect(data.get(colKey('sparkle'))).toBe(COLLECTION('sparkle'));
     expect(root.querySelector('.hub')).not.toBeNull();
-    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
+    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'many-ways']);
   });
 });
 

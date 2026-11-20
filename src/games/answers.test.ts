@@ -13,7 +13,7 @@
  * - every sum, difference and bond said with the answer or in the celebration is true ("8 plus 6 is 14").
  *
  * What it does not check: the drawn maths (the equation, the work and the pictures; the markup is not
- * drawn here); Match maker's first part, a row chosen rather than a number said; and Flash frame's
+ * drawn here); Match maker's and Many ways' first parts, a row or a card chosen rather than a number said; and Flash frame's
  * "It's X." line, which reads `expected` itself, so only its restatement and celebration are independent.
  */
 import { describe, expect, it } from 'vitest';
@@ -69,8 +69,11 @@ function falseMaths(u: Utterance): string[] {
     }));
 }
 
-/** Answer parts that are a choice, not a number said: Match maker's first part (which row has more, or the same). */
-const isChoice = (q: QuestionSpec, part: number) => q.fact.kind === 'compare' && part === 0;
+/**
+ * Answer parts that are a choice, not a number said: Match maker's first part (which row has more, or the same) and
+ * Many ways' first part (which card has the counters' parts).
+ */
+const isChoice = (q: QuestionSpec, part: number) => (q.fact.kind === 'compare' || q.fact.kind === 'forms') && part === 0;
 
 describe('the sweep’s own checks catch what they are for', () => {
   it('a false sum, difference or bond is caught; a true one is not', () => {

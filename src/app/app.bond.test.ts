@@ -437,13 +437,13 @@ describe('the hub and placement with Bond builder', () => {
     const { root } = mountApp({ storage });
     click(root.querySelector('.card.rex'));
     const tiles = [...root.querySelectorAll<HTMLElement>('.tile')];
-    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
+    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'many-ways']);
     // Each tile is named for its game, for a screen reader; the name written on it is hidden from one, so it is said once.
-    expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(['Flash frame', 'Bond builder', 'Match maker']);
-    expect(tiles.map((t) => t.textContent)).toEqual(['Flash frame', 'Bond builder', 'Match maker']);
-    expect(tiles.map((t) => t.querySelector('.tile-name')!.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true']);
+    expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(['Flash frame', 'Bond builder', 'Match maker', 'Many ways']);
+    expect(tiles.map((t) => t.textContent)).toEqual(['Flash frame', 'Bond builder', 'Match maker', 'Many ways']);
+    expect(tiles.map((t) => t.querySelector('.tile-name')!.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true', 'true']);
     // Each picture is a different place in Rex's world (the dinosaurs theme's art).
-    expect(tiles.map((t) => t.querySelector('.tile-place > svg')!.getAttribute('data-place'))).toEqual(['peeking-cave', 'log-bridge', 'footprint-flat']);
+    expect(tiles.map((t) => t.querySelector('.tile-place > svg')!.getAttribute('data-place'))).toEqual(['peeking-cave', 'log-bridge', 'footprint-flat', 'fossil-slabs']);
     // The highlight rule is unchanged: the engine's suggestion, which is shown.
     const state = deserialize(storage.getItem('funtimemath:profile:rex')!);
     expect(root.querySelectorAll('.tile.highlighted')).toHaveLength(1);
@@ -461,7 +461,7 @@ describe('the hub and placement with Bond builder', () => {
     const { root } = mountApp({ storage });
     click(root.querySelector('.card.sparkle'));
     await vi.advanceTimersByTimeAsync(3000);
-    expect([...root.querySelectorAll<HTMLElement>('.tile')].map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
+    expect([...root.querySelectorAll<HTMLElement>('.tile')].map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'many-ways']);
     click(root.querySelector('.tile[data-game="bond-builder"]'));
     let splits = 0;
     for (let i = 0; i < 800 && !root.querySelector('.rest'); i++) {

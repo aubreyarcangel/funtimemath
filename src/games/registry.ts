@@ -64,9 +64,9 @@ export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, mak
 /**
  * Games still being built: they can present only some of their skills. A new
  * game is listed here until every one of its skills is presentable. Steady
- * scale and Many ways (issue #122) present none yet.
+ * scale (issue #122) presents none yet.
  */
-export const IN_PROGRESS_GAMES: readonly GameId[] = ['steady-scale', 'many-ways'];
+export const IN_PROGRESS_GAMES: readonly GameId[] = ['steady-scale'];
 
 /** The games a child can reach. */
 export const BUILT_GAMES: readonly GameId[] = GAME_MODULES.map((g) => g.id).filter((id) => !IN_PROGRESS_GAMES.includes(id));

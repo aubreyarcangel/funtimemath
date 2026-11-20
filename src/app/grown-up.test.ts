@@ -174,9 +174,10 @@ describe('the grade panel’s lines', () => {
     expect(c.changes).toEqual([
       `${G1_COUNT} grade 1 skills are added. They follow one by one, as the skills they build on are going well.`,
       `Rex has not tried any kindergarten skill yet: each starts with ${DEFAULTS.placementLength} quick questions, to see what Rex knows already.`,
-      // A new Rex has only Flash frame; Bond builder's and Match maker's quick questions open them at once.
+      // A new Rex has only Flash frame; Bond builder's, Match maker's and Many ways' quick questions open them at once.
       'Bond builder joins the games now.',
       'Match maker joins the games now.',
+      'Many ways joins the games now.',
       'Make-ten mover joins the games once its first skill can be played.',
       'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);

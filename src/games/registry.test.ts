@@ -12,7 +12,7 @@ function questions(game: GameId) {
 
 describe('game registry', () => {
   it('a built game can present every question of every one of its skills, so a child only reaches games that are whole', () => {
-    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker']);
+    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'many-ways']);
     for (const id of BUILT_GAMES) {
       const mod = gameModule(id)!;
       const all = questions(id);
@@ -22,19 +22,24 @@ describe('game registry', () => {
     }
   });
 
-  it('a game still being built has a module but is not built: Steady scale and Many ways are, and every module is one or the other', () => {
-    expect(IN_PROGRESS_GAMES).toEqual(['steady-scale', 'many-ways']);
+  it('a game still being built has a module but is not built: Steady scale is, and every module is one or the other', () => {
+    expect(IN_PROGRESS_GAMES).toEqual(['steady-scale']);
     for (const g of GAME_MODULES) expect(BUILT_GAMES.includes(g.id) !== IN_PROGRESS_GAMES.includes(g.id), g.id).toBe(true);
   });
 
-  it('Steady scale and Many ways, still being built, present no question yet, though the engine has every one of their questions', () => {
+  it('Steady scale, still being built, presents no question yet, though the engine has every one of their questions', () => {
     for (const id of IN_PROGRESS_GAMES) {
       const all = questions(id);
       expect(all.length, id).toBeGreaterThan(0);
       expect(all.filter((q) => gameModule(id)!.canPresent(q)), id).toEqual([]);
     }
     expect(SKILLS.filter((s) => s.game === 'steady-scale').map((s) => [s.id, s.grade])).toEqual([['k-balance-to-5', 'K'], ['k-balance-to-10', 'K'], ['g1-balance-to-20', '1']]);
+  });
+
+  it('Many ways presents all three of its skills, all kindergarten, so it opens for Rex and, through placement, for Sparkle', () => {
     expect(SKILLS.filter((s) => s.game === 'many-ways').map((s) => [s.id, s.grade])).toEqual([['k-forms-to-5', 'K'], ['k-forms-to-10', 'K'], ['k-forms-teens', 'K']]);
+    const mod = gameModule('many-ways')!;
+    expect(questions('many-ways').every((q) => mod.canPresent(q))).toBe(true);
   });
 
   it('Make-ten mover presents all its skills: adding across 10 all three ways, subtracting across 10 by each method in turn, the next ten, adding across it, shifting a ten and subtracting within 100', () => {
@@ -77,6 +82,20 @@ describe('each game’s own colour', () => {
     const d = Math.abs(hue(a) - hue(b));
     return Math.min(d, 360 - d);
   };
+  /** CIELAB (D65) lightness L* and chroma C* of a colour. */
+  const lightnessAndChroma = (hex: string): [number, number] => {
+    const [r, g, b] = channels(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+    const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+    const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+    return [116 * y - 16, Math.hypot(500 * (x - y), 200 * (y - z))];
+  };
+  /** A pale tile: L* at least 85 and C* at most 25. */
+  const isPale = (hex: string) => {
+    const [L, C] = lightnessAndChroma(hex);
+    return L >= 85 && C <= 25;
+  };
   /** WCAG relative luminance and contrast ratio. */
   const luminance = (hex: string) => {
     const [r, g, b] = channels(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
@@ -94,10 +113,34 @@ describe('each game’s own colour', () => {
     }
     const skies = GAME_MODULES.map((g) => g.colour.sky);
     expect(new Set(skies).size).toBe(skies.length);
-    // Four games: four hues well apart (orange, pink, blue, green), so colour alone already tells them apart.
+    // Hues well apart (orange, pink, blue, green, lime), so colour alone already tells them apart; a pale tile
+    // (below) is the one exception.
     for (const [i, a] of GAME_MODULES.entries()) {
-      for (const b of GAME_MODULES.slice(i + 1)) expect(hueGap(a.colour.sky, b.colour.sky), `${a.id} / ${b.id}`).toBeGreaterThanOrEqual(45);
+      for (const b of GAME_MODULES.slice(i + 1)) {
+        if (isPale(a.colour.sky) || isPale(b.colour.sky)) continue;
+        expect(hueGap(a.colour.sky, b.colour.sky), `${a.id} / ${b.id}`).toBeGreaterThanOrEqual(45);
+      }
     }
+  });
+
+  /**
+   * The one exception (owner, 2026-11-20, docs/app/67): six hues 45 degrees apart cannot all keep clear of the
+   * tens and ones colours and the highlight's gold, so one tile may be pale instead, lightness L* at least 85
+   * and chroma C* at most 25 (CIELAB, D65): told from the others by being pale, not by its hue. It is still
+   * held, with every other pair, to be a clearly different colour as a whole, in ordinary vision and with no
+   * working red or green cones (src/app/hub-tiles.test.ts: a colour difference of at least 30 in each).
+   */
+  it('one tile at most is pale, and only a pale tile is let off the hue gap: Many ways’ sand', () => {
+    const pale = GAME_MODULES.filter((g) => isPale(g.colour.sky)).map((g) => g.id);
+    expect(pale).toEqual(['many-ways']);
+    const [L, C] = lightnessAndChroma(GAME_MODULES.find((g) => g.id === 'many-ways')!.colour.sky);
+    expect(L).toBeGreaterThanOrEqual(85);
+    expect(C).toBeLessThanOrEqual(25);
+  });
+
+  it('the paleness measure: a pale tint is pale, and no full colour is, however light (Steady scale’s lime)', () => {
+    for (const p of ['#f6e5cb', '#fcdaf8', '#ffffff']) expect(isPale(p), p).toBe(true);
+    for (const c of ['#cafe00', '#7cde8d', '#ffd23f', '#e8559c']) expect(isPale(c), c).toBe(false);
   });
 
   it('keeps its sky clear of the tens and ones colours, as the profile colours are', () => {

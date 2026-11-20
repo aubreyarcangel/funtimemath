@@ -13,10 +13,9 @@ const asked = (runner: RunnerState) => runner.step?.type === 'question' && runne
 export const manyWays: GameModule = {
   id: 'many-ways',
   name: [LINES.gameName('many-ways')],
-  // A placeholder the owner has not chosen (docs/teaching/many-ways.md, open decision 7). No sixth colour
-  // passes every colour test beside the five before it: this pale pink is 24 degrees of hue from Bond
-  // builder's sky where src/games/registry.test.ts asks 45, and passes every other colour test.
-  colour: { sky: '#fcdaf8', ink: '#9e1588' },
+  // Warm sand (owner's choice, 2026-11-20; docs/app/67): no sixth hue fits 45 degrees from the five before it,
+  // so this one tile is pale, the one exception to the hue gap (src/games/registry.test.ts).
+  colour: { sky: '#f6e5cb', ink: '#775015' },
   canPresent,
   prompt: (runner: RunnerState) => (asked(runner) ? present(runner).prompt : null),
   render: (doc, runner, decor) => (asked(runner) ? renderManyWays(doc, present(runner), decor) : doc.createElement('div')),

@@ -62,16 +62,16 @@ At the first stage, at every size, the flash starts at about 3 seconds and gets 
 | Short flashes, slow at first | The teacher sets the time: half a second is easy by the end of kindergarten, not in September. | K-2 Intervention and Enrichment workshop |
 | Amounts to 100 in kindergarten | Kindergarten sees amounts up to 100, "in one second" by the end of the year. His quick-looks tool can be set to 20 to 50, and later in the year to 50 to 100 (he does not say for which grade); he flashed ten frames with 63 and 82 for the adults in the room. | K-2 Intervention and Enrichment workshop (automatic captions) |
 
-**What ours follows most closely.** His quick-looks tool, as he describes it: a picture flashed for a set time, then "how many" and "how many more make the next ten". We never saw that tool's screen, only heard it described. A screenshot of his Math Limbo game shows the same question, "how many?" of a ten frame. His Ten Frame Mania is a different activity: the child builds a number on an empty frame.
+**What ours follows most closely.** His quick-looks tool, as he describes it: a picture flashed for a set time, then "how many" and "how many more make the next ten". We have one picture of his subitizing tool's screen, in his teacher guide, and written notes on two of its lessons. A screenshot of his Math Limbo game shows the same question, "how many?" of a ten frame. His Ten Frame Mania is a different activity: the child builds a number on an empty frame.
 
 ## 5. Where ours differs from his
 
 - **Answers are not timed.** This is a rule of this app. He says never to rush a learner, but his online games run a clock.
 - **Agreed:** "Were you right?", which he asks after the reveal, is left out.
-- **Not yet agreed:** the flash starts at 3 seconds (he mentions only 1 second and half a second); 1 to 5 uses one row of five (his sheets use a row and a two-row frame).
-- **Ours, not his:** for amounts past 20, the ten frames sit in two rows of five (his screen was never seen), and 30, 40, 50 and 100 are not asked. After "How many?" he also asks "How many more make 40?"; that is not decided yet and not in the game.
+- **Not yet agreed:** 1 to 5 uses one row of five (his sheets use a row and a two-row frame). The 3-second start is one of his own tool's settings (2 seconds is its default), so it is not a difference (decided 2026-11-19).
+- **Ours, not his:** for amounts past 20, the ten frames sit in two rows of five (his own screen for 42 shows five upright frames in one row), and 30, 40, 50 and 100 are not asked. After "How many?" he also asks "How many more make 40?" (his tool asks "How many more makes 50?" of 42); that is not decided yet and not in the game.
 - **Not built yet:** comparing two amounts; asking to see the flash again; "Show me" and "How do you know?".
-- **He is silent on** later-day checks. We add them.
+- **He is silent on** checks on a later day; his own check is the second flash of the same picture. We add them.
 - **Not copied:** his names, pictures, worksheet pages and screens. The game has its own name, plain counters and its own world.
 
 ## 6. Try this at home

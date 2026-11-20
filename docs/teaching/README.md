@@ -14,7 +14,7 @@ Shared notes for every game. Each game gets its own page in this folder: [Flash 
 - **A plain picture on the question.** The maths action is the game action. The screen behind the picture shows the child's world, still and softened (owner's decision, 2026-11-12, [app.md](../app/56-a-soft-world-behind-the-question.md) Interpretation 56); his material is silent on backgrounds.
 - **Off-screen transfer.** Each session ends with an off-screen prompt; adults run weekly transfer probes.
 
-The reasoning and the evidence limits are in [../design.md](../design.md).
+The reasoning and the evidence limits are in [../design.md](../design.md). The learning-science evidence behind rules that differ from his teaching is in [../research/](../research/README.md), and the rules themselves in [rules.md](rules.md).
 
 ## Rule for game pages
 

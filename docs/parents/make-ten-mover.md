@@ -62,7 +62,7 @@ The game has seven parts: **adding across 10** (8 + 6), **taking away across 10*
 
 - **Agreed:** both numbers are on screen before the first question (he asks "What do you hope I add?" first); "Were you right?" is left out; the ten turns a colour instead of being ringed; the work shows only after a miss or an answer, so it never gives the answer away.
 - **Not yet agreed:** the bond sits beside the two steps, not under the 6; taken counters move to a place, not crossed off.
-- **Shifting a ten:** how the crossed-out ten is written on screen is ours; his material says to cross it out and move it over, but shows no screen of it. His lesson is described aloud only.
+- **Shifting a ten:** how the crossed-out ten is written on screen is ours; his material says to cross it out and move it over. His teaching tool, recorded in words since 2026-11-19, crosses out one ten in the picture and puts a 10 in the ones; ours does the same with the counters, and on the written stages crosses out the old numbers in the bond.
 - **Not built yet:** the child moving the group; choosing the bond to take away with (73 − 5); taking away within 100 from the ten or as a missing part (taking down to the ten first is built); "Show me" and "How do you know?".
 - **Answers are not timed**, a rule of this app. His Breakapart game runs a clock.
 - **Not copied:** his names, pictures, worksheets and screens.

@@ -25,7 +25,7 @@ Owner's standing instruction:
 
 ## The reference
 
-Greg Tang's teaching is the reference for how every game teaches ([ADR 0010](docs/adr/0010-his-teaching-is-the-reference.md)). Before building or changing how a game teaches, read the material in `reference/greg-tang/` and the latest check in [docs/fidelity/](docs/fidelity/README.md). Match his sequence, methods, models, notation and wording. Record any deliberate difference, with its reason, in the game's teaching page; the owner must agree to it.
+Greg Tang's teaching is the default for how every game teaches ([ADR 0010](docs/adr/0010-his-teaching-is-the-reference.md), amended 2026-11-19). Before building or changing how a game teaches, read the material in `reference/greg-tang/`, the evidence in [docs/research/](docs/research/README.md) and the latest check in [docs/fidelity/](docs/fidelity/README.md). Match his sequence, methods, models, notation and wording, unless a rule in [rules.md](docs/teaching/rules.md) differs on cited evidence or on what was observed with the children. Record any deliberate difference, with its reason, in the game's teaching page; the owner must agree to it.
 
 ## Hard constraints
 
@@ -36,7 +36,7 @@ Each is a recorded decision in [docs/adr/](docs/adr/). If the owner asks to chan
 - Leave answers untimed; only a picture's display time may shrink.
 - Run sessions without a daily cap.
 - Keep every earned reward permanently.
-- Follow his game and lesson designs closely in what a game teaches and how it plays; never differ from him on purpose. Do not reproduce his names and titles, artwork, written text or the look of his screens, and keep "Tang" out of the product ([ADR 0005](docs/adr/0005-original-games-no-greg-tang-recreation.md)). His materials may be kept only in `reference/greg-tang/`, for reading; nothing in `src/` or `public/` may use them.
+- Follow his game and lesson designs closely in what a game teaches and how it plays; differ from him only where a rule cites learning-science evidence or what was observed, and the owner agrees ([ADR 0010](docs/adr/0010-his-teaching-is-the-reference.md)). Do not reproduce his names and titles, artwork, written text or the look of his screens, and keep "Tang" out of the product ([ADR 0005](docs/adr/0005-original-games-no-greg-tang-recreation.md)). His materials may be kept only in `reference/greg-tang/`, for reading; nothing in `src/` or `public/` may use them.
 - Check every game idea against his games and lessons before it is built, and record in `docs/originality/` what it follows and that those four things are not reproduced. A game without that record does not merge to `main`.
 
 ## Privacy

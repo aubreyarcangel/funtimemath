@@ -1,6 +1,6 @@
 # Original games; no recreation of Greg Tang's named puzzles or branding
 
-Status: accepted. Amended twice on 2026-11-11: his materials may be kept in the repo as reference (see "Reference materials"); and his game designs may be followed closely (see "How close a game may be").
+Status: accepted. Amended twice on 2026-11-11: his materials may be kept in the repo as reference (see "Reference materials"); and his game designs may be followed closely (see "How close a game may be"). On 2026-11-19 one reason for a difference was added there, following the amendment to ADR 0010; nothing else changed.
 
 ## Context
 
@@ -31,7 +31,7 @@ So the earlier line in this ADR, which kept every game's play and screen away fr
 - **May follow his closely**: what a game teaches, how it plays (what the child is shown, what they do, in what order, what counts as right), the sequence of strategies and difficulties, the models and standard notation, and the words said to the child. Where one of his games or lessons shows a way of playing a skill, ours may play it the same way. This is the default, under [ADR 0010](0010-his-teaching-is-the-reference.md).
 - **Still not reproduced**: his names and titles (of games, puzzles, modes), his artwork and characters, his written text and worksheet pages copied as they are, and the look of his screens (their colours, type, arrangement and decoration). A game of ours is drawn in our own world, with our own name, and is not a copy of one of his screens with the name changed.
 - **No claim of connection**: his name stays out of the product, and nothing suggests he made or approves it.
-- A design choice is never made *in order to be different from his*. If ours differs, the reason is something else (the child's own world, untimed answers, a rule elsewhere in this repo), and the game's teaching page says so.
+- A design choice is never made *in order to be different from his*. If ours differs, the reason is something else (the child's own world, untimed answers, a rule elsewhere in this repo, or, since 2026-11-19, learning-science evidence under [ADR 0010](0010-his-teaching-is-the-reference.md) as amended), and the game's teaching page says so.
 
 The originality pages in `docs/originality/` now record two things per game: which of his games or lessons it follows and how closely, and that the four things above are not reproduced. Their earlier "keep away from" notes about play (for example a bond filled in order, or each number used once) no longer apply; their notes about names, artwork and the look of a screen still do.
 

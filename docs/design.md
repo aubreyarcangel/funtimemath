@@ -8,7 +8,7 @@ Status: settled. Nothing is built. Words in **bold** are defined in [CONTEXT.md]
 - The games are laid out for the shared iPad. The owner also opens them on a phone (an iPhone 16 in Safari) for quick sessions, held upright, sometimes sideways; every screen fits it, and the iPad stays exactly as it is ([app/61](app/61-every-screen-fits-a-phone.md), issue #102).
 - A "Who's playing?" picker shows one big avatar card each, as in the earlier project.
 - The games are designed for a child playing alone. An adult view exists (section 5).
-- The games are original. Ten frames, number bonds, make-10 and bar models are generic teaching tools. Greg Tang's named puzzles and worksheet layouts are not recreated, and his name does not appear in the product. His transcripts, worksheets and community were read only to inform skill sequencing; copies the owner shares are kept in `reference/greg-tang/` for checking, never used in the product ([ADR 0005](adr/0005-original-games-no-greg-tang-recreation.md)).
+- The games are original. Ten frames, number bonds, make-10 and bar models are generic teaching tools. Greg Tang's named puzzles and worksheet layouts are not recreated, and his name does not appear in the product. His teaching is the default for how the games teach, and a rule may differ from him where learning-science evidence supports it ([ADR 0010](adr/0010-his-teaching-is-the-reference.md), amended 2026-11-19); copies of his material the owner shares are kept in `reference/greg-tang/` for checking, never used in the product ([ADR 0005](adr/0005-original-games-no-greg-tang-recreation.md)).
 - Successor in spirit to the owner's earlier "afterschoolgames" project. An outside audit of that project drives many decisions here (section 8).
 
 ### First release: three games
@@ -179,7 +179,7 @@ Most of the numbers here are design judgement, not research findings. What was a
 - The 9-of-10 threshold.
 - The 1, 3 and 7 day gaps.
 - Any session length or daily cap.
-- Flash exposure durations. His material gives only two numbers: 1 second and half a second, with teen numbers, by the end of kindergarten, and not half a second at the start of the year ([rules](teaching/rules.md) R116). The teacher sets the time (R115). Our 3-second start and the steps between are ours (R118, judgement). For quantities to 100 he gives 1 second by the end of kindergarten (R95), so those stop at 1 second.
+- Flash exposure durations. His tool offers static, 3, 2, 1 and half a second, 2 seconds by default, and his grade 1 guide says 2 seconds; he wants 1 second and half a second, with teen numbers, by the end of kindergarten, and not half a second at the start of the year ([rules](teaching/rules.md) R115, R116). The teacher sets the time (R115). Our 3-second start is one of his tool's choices; the steps between are ours, and no study tests any duration (R118, judgement; [research](research/subitizing-and-flash-time.md)). For quantities to 100 he gives 1 second by the end of kindergarten (R95), so those stop at 1 second.
 - Predict-then-check at ages 5 to 7. Explain-prompts are shown to help from about age 8, and younger children's explanations are often empty. The Flash prototype is meant to test this.
 - Harm or benefit of timing at this age. The research is contested.
 

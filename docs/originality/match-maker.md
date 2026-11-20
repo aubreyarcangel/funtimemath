@@ -12,7 +12,7 @@ What ours shows: two strips of boxes in our board-and-wells style in a white pan
 | Two ten frames compared | `transcripts/Parent_Workshop_K-1_Bethlehem_transcript.md` ("put another 10 frame out", "do they both have a five", "one extra"); KE ("the eight and the nine up there at the same time") | Two quantities on ten frames, kept in view, compared by their fives and the extra | Two numbers on frames, kept in view; the extras ringed | **follows closely** |
 | More or Less (kindergarten) | `kindergarten-worksheets/02ww10.pdf` p.5 | Two labelled rows of pictures (3 and 5); count each; the child draws a line from each to one below, circles the extras, says how many extra | The game draws the same lines and circles as help; we do not ask each count | **follows** (the matching is drawn for the child, not by the child) |
 | More or Less (grade 1) | `grade-1-worksheets/02ww11.pdf` p.5 | A three-row picture graph; which has more, how many more; which has fewer, how many fewer; how many in all | Which has more and how many more, or which has fewer and how many fewer (about half each) | **follows** (four of its five questions) |
-| His online games | `online-games/` | None compares two quantities | | **different skill** |
+| His online games | `online-games/` | None of the four in the stills compares two quantities | | **different skill** |
 
 ## (b) Not reproduced
 
@@ -23,7 +23,7 @@ What ours shows: two strips of boxes in our board-and-wells style in a white pan
 | Artwork | Line-drawn apples, oranges and pears in labelled rows, a dashed mark after five, a name box and pack table | the two PDFs | Plain coloured counters in our frames, our world and characters; no fruit, no labels, no table | not reproduced |
 | Written text | "Draw a line from each apple to an orange.", "Circle the extra oranges.", "How many extra oranges?", "Are there more apples or more oranges?", "Use the chart to answer the questions." | the two PDFs | No sentence of either sheet is used. Our lines are new: "Are they the same? Or does one have more?", "How many fewer on the top?", "Match them up.", "7 is 3 more than 4. 4 is 3 fewer than 7." | not reproduced |
 | Look of the screen | A black-and-white page: label column, rows of pictures, a vertical rule, numbered questions with answer lines | the two PDFs | Our app screen: two strips of the app's own boxes in a white panel on the child's own sticker world, softened (issue #37; before it, the flat question colour), a big key, the shared number pad. The aligned rows are his teaching (allowed); his labels, pictures, rule and answer lines are not here | not reproduced |
-| Look | His comparing tool's screen | not seen (described aloud in KE only) | | cannot tell from this material |
+| Look | His comparing tool's screen | not seen (described aloud in KE only; since 2026-11-19 his site's tool list names "Compare within 5", "Compare within 20" and "Compare within 20 More & Fewer", not opened: `site-map.md` section 6b) | | cannot tell from this material |
 | Look | The grade 1 sheet's chart: a label column, rows of line-drawn fruit, dashed vertical lines running down through all its rows, the first after the fifth picture | `grade-1-worksheets/02ww11.pdf` p.5 | Our strips place counters in boxes in the same aligned rows, each number one board, which is his teaching (aligned rows, marked fives; allowed). Since option D (2026-11-12) ours has dashed marks too, drawn our own way: at five a short light divider inside each board, not running through the rows; in a strip of 20 only, one dashed line at ten down through both strips, ending just outside them. Marking a group of columns with a dashed line is the teaching device, not his drawing. No labels, no fruit, no vertical axis, no question list; the tinted lanes are ours | not reproduced (the dashed marks are the generic device in our own style; compared with the sheet as checked on 2026-11-12, not reopened for this row) |
 | Look | Numskill's sets: rows of three empty grey boxes, labelled "SET 1" to "SET 3"; Math Limbo's ten frame of pictures on a blue half | `online-games/numskill-2-three-sets.png`, `online-games/math-limbo-2-nine.png` | Boards of five rounded wells with an ink rim, coloured counters, no labels, no split screen | not reproduced |
 
@@ -31,4 +31,4 @@ Shared, and standard: ten frames, five frames, rows matched one to one, circling
 
 ## What this page could not check
 
-His worksheet tool and any comparing game of his are described aloud only. One week of each puzzle pack was seen.
+His worksheet tool and any comparing game of his are described aloud only; his comparing tools are known by name only (`site-map.md` section 6b, 2026-11-19). One week of each puzzle pack was seen.

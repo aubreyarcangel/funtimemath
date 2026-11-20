@@ -59,7 +59,7 @@ Rule numbers are from [rules.md](rules.md); the source codes (KE, PD, SC, BW, DT
 | Two parts to the total before a missing part | R103, R105 (inferred) | KE "result unknown in K"; K 02tt30 p.6 "count on to find the total" | A join skill in each range comes before the split skill; the split opens once the join passes counters |
 | Words: part, total, "What's the other part?"; total, never whole | R6, R7, R8, R13 | KE "part, part, total", "what's the other part"; R7 owner decision | Every missing-part question: "The total is 5. One part is 2. What's the other part?"; every join: "One part is 2. The other part is 3. What's the total?" |
 | Never "5 plus what equals 6", "5 and what make 6" | R8, R140 | KE "instead of five plus what equals six" | Not said anywhere (tested over every skill and stage) |
-| The bond drawn: total on top, parts below, joined, parts smaller | R52, R53, R54 | K 02tt30 p.6 (shape); PD "parts are drawn smaller", "I standardize on that symbol" | One bond symbol, the same in every game |
+| The bond drawn: total on top, parts below, joined, parts smaller | R52, R53, R54 | K 02tt30 p.6 (shape); PD "parts are drawn smaller", "I standardize on that symbol" | One bond symbol, the same in every game and at every age (R54: a deliberate difference, below) |
 | Label part, part, total while learning; unknown as a question mark | R55 | KE "label things part, part, total", "question mark is fine" | The bond's circles are labelled; a missing-part equation's numbers are labelled under them; the unknown is "?" in the bond, a box in an equation |
 | Show the views together | R27; R28 partly | PD "doing it all at the same time" | The bond stands with the counters on every picture stage. Partly R28: the missing stage shows the equation without the bond, the counters show only with the model after a wrong first try on a written stage, and the equation is never shown with the counters |
 | Every way to make a number | R66 | SC "all the ways to make a nine" | Every split of each total is an item |
@@ -72,11 +72,15 @@ Rule numbers are from [rules.md](rules.md); the source codes (KE, PD, SC, BW, DT
 Deliberate differences, **owner agreed, 2026-11-11**:
 
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts, the cover lifts, and nothing asks them to say whether they were right.
-- **25 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+- **25 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His guide says nothing about rewards; his lesson games show a star count (Q16).
 
 Deliberate difference, **owner agreed, 2026-11-14** (issue #102, decision 3, after trying the prototype on a phone):
 
 - **On a phone held upright, the split is drawn stacked** ([Interpretation 62](../app/62-wide-pictures-stacked-on-a-phone-held-upright.md)): the part's place above the frame, each as wide as the picture, and the part moves up out of the frame into it instead of across. The same counters, cover and move as the wide split; the iPad, held either way, and a phone held sideways draw it side by side as before. The reason is size: stacked, the counters are about twice as large on the narrow screen. What the reference says (checked 2026-11-14; rules Q1, and issue #102's summary): his material is silent on how these pictures are arranged, or leans towards stacking: one grade 1 worksheet card stacks two ten frames (G1 `02tt11.pdf` p.4), and he says "take two from the bottom and move it up" (BW) and "move those four down here" (PD). No rule says how a picture or an answer key is arranged. So stacking breaks no rule of his; it differs from this game's own wide picture, which stays the iPad's.
+
+Deliberate difference, **owner decided, 2026-11-19**:
+
+- **One bond shape for all ages** (R54). His guide draws circles in kindergarten and the quicker "^" in later grades, and his tool a roof over boxes in grade 1; ours keeps the one joined shape, total on top, for every age. Basis: a fixed layout for beginners ([research](../research/models-and-representations.md), weak; older participants).
 
 Differences not yet agreed (judgement, for the owner):
 
@@ -85,7 +89,7 @@ Differences not yet agreed (judgement, for the owner):
 - **A missing-part equation is labelled under its numbers**, not drawn as a bond beside it. R55 says to label the bond; we label the equation's numbers so the missing stage stays an equation.
 - **The blank stage shows the bond with no numbers**, so the numbers stay only spoken (the voice gate).
 - **The off-screen prompt says "total" and "part"** with no picture in front of the child; the words were labelled on screen during the session. R55 asks for the labels while learning.
-- **Predict, then check, at age 5** (R36) is his, but he says it to adults; whether it works at 5 is open (Q9).
+- **Predict, then check, at age 5** (R36) is his; his kindergarten guide teaches it with the teacher leading, and no result for a child alone is reported (Q9).
 
 Not a difference: **the ten is not drawn in a ring** anywhere in Bond builder; there is no make-ten move here, so R50 does not apply.
 
@@ -96,6 +100,11 @@ Not built yet (open, not agreed differences):
 - **"Expanded form first, easy bonds before odd ones"** (R68), beyond the guard that a double is never the first question of a stage.
 - **The child moving the part themselves** (R33, R34): the child taps and the app moves the group.
 - **"Show me" and "How do you know?"** (R17, R18).
+- **The fast stage's second showing, "look again", and a replay counted as help** (R117, decided 2026-11-19). Today the split picture comes back after a right answer (in the celebration) and after a helped wrong first try, and stays; after a wrong answer on a delayed check or placement nothing is shown; the child cannot ask to see the flash again, and nothing records a replay. Work to do: [fidelity](../fidelity/README.md) change 16.
+- **Mixed equation formats and "=" read as "is the same as"** (R20, decided 2026-11-19): the missing stage writes only 2 + ☐ = 5 and 2 + 3 = ☐. Work to do: fidelity change 15.
+- **After a wrong answer, the model and a second try** (R177, decided 2026-11-19): a practice or warm-up question already does it (the model comes into view with "Let's look together", and the question is asked again). A delayed check or a placement question does not: after a wrong answer it says "Next one." with the picture as it was asked (a flashed split stays hidden) and no second try. Work to do, and for the owner since checks are unhelped ([ADR 0002](../adr/0002-mastery-accuracy-window-plus-delayed-checks.md)): fidelity change 24.
+
+Decided 2026-11-19, not a difference: **answers untimed** (R178) and **counting on never blocked** (R179). Nothing times an answer (response times are recorded but used by nothing), and nothing checks how an answer was found (nothing to build: fidelity change 20). R180 does not bear on this game: in kindergarten only the splits within 5 flash (`k-split-to-5`); the skills of 6 to 10 have no fast stage and open only after `k-see-6-to-10`.
 
 ## Sources
 

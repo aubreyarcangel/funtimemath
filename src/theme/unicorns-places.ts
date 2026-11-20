@@ -54,19 +54,32 @@ const rainbowBridge: Place = (sky) =>
      ${cloud(60, 209.4)}${cloud(240, 209.4)}`,
   );
 
-/** Make-ten mover: a striped balloon taking a little group of three friends over to a cloud. */
-const balloon: Place = (sky) =>
-  placeSvg(
+/**
+ * Make-ten mover: a balloon in level stripes, pink, white and yellow, taking a
+ * little group of three friends over to a cloud.
+ */
+const balloon: Place = (sky) => {
+  // The envelope is a circle-ish oval centred on (150, 84), 124 wide and 140 tall;
+  // each stripe runs right across it, its edges bowed a little like the balloon.
+  const across = (y: number) => 62 * Math.sqrt(1 - ((y - 84) / 70) ** 2);
+  const edge = (y: number) => `${(150 - across(y)).toFixed(1)} ${y}Q150 ${y + 12} ${(150 + across(y)).toFixed(1)} ${y}`;
+  const stripe = (top: number, bottom: number, fill: string) =>
+    `<path d="M${edge(top)}A62 70 0 0 1 ${(150 + across(bottom)).toFixed(1)} ${bottom}Q150 ${bottom + 12} ${(150 - across(bottom)).toFixed(1)} ${bottom}A62 70 0 0 1 ${(150 - across(top)).toFixed(1)} ${top}Z" fill="${fill}"/>`;
+  return placeSvg(
     'balloon-ride',
     `<rect width="300" height="250" fill="${sky}"/>
      ${cloud(250, 206, 1.15)}
      <path d="M118 140L130 172M182 140L170 172" stroke="#6a5240" stroke-width="3"/>
-     <ellipse cx="150" cy="84" rx="62" ry="70" ${line('#ffffff')}/>
-     <ellipse cx="150" cy="84" rx="22" ry="70" ${line('#ff7eb3')}/>
-     <path d="M104 52Q150 30 196 52M92 96Q150 120 208 96" fill="none" stroke="#ff7eb3" stroke-width="10" opacity=".85"/>
+     <ellipse cx="150" cy="84" rx="62" ry="70" fill="#ffffff"/>
+     <path d="M103.3 38A62 70 0 0 1 196.7 38Q150 50 103.3 38Z" fill="#ff7eb3"/>
+     ${stripe(66, 102, '#ffc93c')}
+     <path d="M103.3 130Q150 142 196.7 130A62 70 0 0 1 103.3 130Z" fill="#ff7eb3"/>
+     <path d="M${edge(38)}M${edge(66)}M${edge(102)}M${edge(130)}" fill="none" stroke="${INK}" stroke-width="3"/>
+     <ellipse cx="150" cy="84" rx="62" ry="70" fill="none" stroke="${INK}" stroke-width="3.5"/>
      <circle cx="136" cy="170" r="9" ${line('#ffd9e8')}/><circle cx="150" cy="166" r="9" ${line('#fff2c2')}/><circle cx="164" cy="170" r="9" ${line('#d9ecff')}/>
      <path d="M130 172H170C176 172 176 174 176 178V196C176 200 176 202 170 202H130C124 202 124 200 124 196V178C124 174 124 172 130 172Z" ${line('#c9864f')}/>`,
   );
+};
 
 /** Match maker: a pond crossed by two rows of round stepping stones, a row over a row, one extra at the end. */
 const steppingStones: Place = (sky) => {

@@ -437,7 +437,7 @@ describe('the hub and placement with Bond builder', () => {
     const { root } = mountApp({ storage });
     click(root.querySelector('.card.rex'));
     const tiles = [...root.querySelectorAll<HTMLElement>('.tile')];
-    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways']);
+    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'many-ways']);
     // Each tile is named for its game, for a screen reader; the name written on it is hidden from one, so it is said once.
     expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(['Flash frame', 'Bond builder', 'Match maker', 'Many ways']);
     expect(tiles.map((t) => t.textContent)).toEqual(['Flash frame', 'Bond builder', 'Match maker', 'Many ways']);

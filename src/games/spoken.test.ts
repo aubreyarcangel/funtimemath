@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill, type Fact, type QuestionSpec, type SkillId, type Stage } from '../engine';
 import { LINES, allSampleUtterances, offScreenKinds, utteranceText } from '../voice';
-import { gameModule } from './registry';
+import { BUILT_GAMES, gameModule } from './registry';
 import { begin, offBy, walk } from '../test-support';
 
 /** A teen named with "make" ("10 and 4 make 14", "A 10 and a 4 make 14"): it is "is called" (R5). */
@@ -74,8 +74,11 @@ describe('the avoided-phrasing patterns catch what they are for', () => {
   });
 });
 
+/** The skills of the built games: a game still being built (IN_PROGRESS_GAMES) says nothing yet, and joins these sweeps when it is built. */
+const SWEPT = SKILLS.filter((s) => BUILT_GAMES.includes(s.game));
+
 describe('every spoken line keeps to the rule book', () => {
-  for (const skill of SKILLS) {
+  for (const skill of SWEPT) {
     it(`${skill.id}: no avoided phrasing at any stage, asked, helped, fixed or celebrated`, () => {
       const facts = factsForSkill(skill.id);
       // Every fact for the small skills; an even spread for the large ones.
@@ -119,7 +122,7 @@ describe('"a" or "an" before a number, as the number is said', () => {
     expect(articleSlips('A 10 and an 4 is called 14.')).toHaveLength(1);
   });
 
-  for (const skill of SKILLS) {
+  for (const skill of SWEPT) {
     it(`${skill.id}: every fact, every stage, asked, helped, fixed or celebrated`, () => {
       const lines = new Set<string>();
       for (const stage of skill.stages) for (const f of factsForSkill(skill.id)) walks(question(skill.id, stage, f)).forEach((l) => lines.add(l));

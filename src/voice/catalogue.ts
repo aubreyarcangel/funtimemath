@@ -38,7 +38,18 @@ export function offScreenKinds(fact: Fact): readonly OffScreenKind[] {
   return fact.kind === 'quantity' ? NO_FINGERS : ALL_OFF_SCREEN;
 }
 
-const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover', 'match-maker': 'Match maker' } as const;
+/**
+ * Every game's spoken and written name. "Steady scale" and "Many ways" are placeholders from the prototypes
+ * (issue #122): the owner has not accepted them (docs/teaching/steady-scale.md and many-ways.md, open decision 1).
+ */
+const GAME_NAMES = {
+  'flash-frame': 'Flash frame',
+  'bond-builder': 'Bond builder',
+  'make-ten-mover': 'Make-ten mover',
+  'match-maker': 'Match maker',
+  'steady-scale': 'Steady scale',
+  'many-ways': 'Many ways',
+} as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
 /** "counter" for one, "counters" otherwise. */
@@ -289,6 +300,10 @@ export const LINES = {
     if (kind === 'cubes') return [line('!', w('build', 'Build'), n(fact.count), w('with-real-cubes', 'with real cubes')), ask];
     return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), full ? ask : goesWith(fact.count, fact.target)];
   },
+  // ---- Steady scale's lines (docs/teaching/steady-scale.md), for its game builder: start ----
+  // ---- Steady scale's lines: end ----
+  // ---- Many ways' lines (docs/teaching/many-ways.md), for its game builder: start ----
+  // ---- Many ways' lines: end ----
 } as const;
 
 /** A sample of every line shape, for checks over the whole catalogue. */
@@ -453,5 +468,11 @@ export function allSampleUtterances(): Utterance[] {
     out.push(LINES.blankTeen(ones), LINES.numeralsTeen(ones), LINES.missingTeen(ones), [LINES.tenIsCalled(ones)], [LINES.itIs(10 + ones), LINES.tenIsCalled(ones)]);
     for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'teen', ones }));
   }
+  // ---- Steady scale's samples, for its game builder: start ----
+  out.push([LINES.gameName('steady-scale')]);
+  // ---- Steady scale's samples: end ----
+  // ---- Many ways' samples, for its game builder: start ----
+  out.push([LINES.gameName('many-ways')]);
+  // ---- Many ways' samples: end ----
   return out;
 }

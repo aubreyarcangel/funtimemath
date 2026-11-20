@@ -4,8 +4,11 @@
  * window and a spyglass peeking out; Bond builder is a rainbow bridge from one
  * cloud to another; Make-ten mover is a striped balloon taking three friends
  * over; Match maker is a pond crossed by two rows of stepping stones, one
- * under the other, the bottom row one stone longer. Four silhouettes: a tall
- * tower, a wide arch, a round balloon and two rows.
+ * under the other, the bottom row one stone longer; Steady scale is a garden
+ * post with a golden arm and a dish of flowers hung evenly from each end; Many
+ * ways is three picture cards pegged on a ribbon between two posts, each with
+ * two little groups of hearts. Six silhouettes: a tall tower, a wide arch, a
+ * round balloon, two rows, a T with two dishes and a line of cards.
  * Original art in the world's bold-sticker style: flat fills, ink outlines.
  */
 import { placeSvg } from './places';
@@ -80,4 +83,59 @@ const steppingStones: Place = (sky) => {
   );
 };
 
-export const unicornPlaces = { 'flash-frame': tower, 'bond-builder': rainbowBridge, 'make-ten-mover': balloon, 'match-maker': steppingStones } as const;
+/** A dish hung on two strings from (x, top), its rim at `y`, holding two flowers. */
+const dish = (x: number, top: number, y: number) => {
+  const flower = (cx: number, cy: number, petal: string) =>
+    `<circle cx="${cx}" cy="${cy}" r="9" ${inked(petal, 2.5)}/><circle cx="${cx}" cy="${cy}" r="3.5" fill="#ffc93c"/>`;
+  return `<path d="M${x} ${top}L${x - 28} ${y}M${x} ${top}L${x + 28} ${y}" stroke="${INK}" stroke-width="2.5"/>
+     ${flower(x - 10, y - 6, '#ffffff')}${flower(x + 10, y - 8, '#fff3a6')}
+     <path d="M${x - 32} ${y}H${x + 32}C${x + 30} ${y + 14} ${x + 18} ${y + 20} ${x} ${y + 20}C${x - 18} ${y + 20} ${x - 30} ${y + 14} ${x - 32} ${y}Z" ${line('#ff9ec7')}/>`;
+};
+
+/** Steady scale: a garden post with a golden arm, a dish of flowers hung evenly from each end. */
+const flowerScales: Place = (sky) =>
+  placeSvg(
+    'flower-scales',
+    `<rect width="300" height="250" fill="${sky}"/>
+     ${cloud(250, 52, 0.9)}
+     <path d="${HILL}" ${line(MEADOW)}/>
+     <path d="M144 84H156V200H144Z" ${line('#ffffff')}/>
+     <path d="M124 214C124 204 134 198 150 198C166 198 176 204 176 214Z" ${line('#ffffff')}/>
+     <path d="M56 78H244C250 78 250 90 244 90H56C50 90 50 78 56 78Z" ${line('#ffc93c')}/>
+     <circle cx="150" cy="70" r="10" ${line('#ff7eb3')}/>
+     ${dish(64, 90, 146)}${dish(236, 90, 146)}`,
+  );
+
+/** One picture card pegged at (x, y), turned by `turn` degrees, with `a` pink hearts over `b` blue ones. */
+const card = (x: number, y: number, turn: number, a: number, b: number) => {
+  const heart = (cx: number, cy: number, fill: string) =>
+    `<path d="M${cx} ${cy + 5}C${cx - 9} ${cy - 1} ${cx - 7} ${cy - 9} ${cx} ${cy - 5}C${cx + 7} ${cy - 9} ${cx + 9} ${cy - 1} ${cx} ${cy + 5}Z" fill="${fill}"/>`;
+  const row = (cy: number, count: number, fill: string) => Array.from({ length: count }, (_, i) => heart(-((count - 1) * 7) + i * 14, cy, fill)).join('');
+  return `<g transform="translate(${x} ${y}) rotate(${turn})">
+     <path d="M-24 0H24C30 0 32 2 32 8V78C32 84 30 86 24 86H-24C-30 86 -32 84 -32 78V8C-32 2 -30 0 -24 0Z" ${line('#ffffff')}/>
+     ${row(28, a, '#ff5fa2')}<path d="M-20 44H20" stroke="#ffd9e8" stroke-width="3"/>${row(62, b, '#4fb8ff')}
+     <path d="M-5 -10H5V8H-5Z" ${inked('#ffc93c', 2.5)}/>
+   </g>`;
+};
+
+/** Many ways: three picture cards pegged on a ribbon between two posts, each with two little groups of hearts. */
+const cardLine: Place = (sky) =>
+  placeSvg(
+    'card-line',
+    `<rect width="300" height="250" fill="${sky}"/>
+     ${cloud(150, 44, 0.8)}
+     <path d="${HILL}" ${line(MEADOW)}/>
+     <path d="M20 70H34V212H20ZM266 70H280V212H266Z" ${line('#ffffff')}/>
+     <circle cx="27" cy="66" r="9" ${line('#ff7eb3')}/><circle cx="273" cy="66" r="9" ${line('#ff7eb3')}/>
+     <path d="M27 76Q150 116 273 76" fill="none" stroke="#c9864f" stroke-width="4"/>
+     ${card(84, 98, -6, 3, 2)}${card(150, 106, 0, 4, 1)}${card(216, 98, 6, 2, 3)}`,
+  );
+
+export const unicornPlaces = {
+  'flash-frame': tower,
+  'bond-builder': rainbowBridge,
+  'make-ten-mover': balloon,
+  'match-maker': steppingStones,
+  'steady-scale': flowerScales,
+  'many-ways': cardLine,
+} as const;

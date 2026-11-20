@@ -1,7 +1,9 @@
 /**
  * What the measuring script looks at: one small table per game, and a fixed
  * question for every skill. A new game is one entry in GAME_BOXES and one
- * entry per skill in SKILL_PLANS (measure.test.js fails until both are there).
+ * entry per skill in SKILL_PLANS (measure.test.js fails until both are there),
+ * added when it is built: a game still being built (IN_PROGRESS_GAMES in
+ * src/games/registry.ts) has neither, so no run measures a screen not yet drawn.
  *
  * A selector is a string, or a list tried in order (the first that matches).
  */

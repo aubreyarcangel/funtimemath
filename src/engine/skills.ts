@@ -7,8 +7,8 @@
 
 export type Grade = 'K' | '1';
 
-export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker';
-export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker'];
+export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker' | 'steady-scale' | 'many-ways';
+export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways'];
 
 /**
  * Stages in order of fading support. `fast` is the speed stage and exists only
@@ -46,7 +46,13 @@ export type SkillId =
   | 'k-compare-to-5'
   | 'k-compare-to-10'
   | 'g1-compare-to-20'
-  | 'g1-shift-a-ten';
+  | 'g1-shift-a-ten'
+  | 'k-balance-to-5'
+  | 'k-balance-to-10'
+  | 'g1-balance-to-20'
+  | 'k-forms-to-5'
+  | 'k-forms-to-10'
+  | 'k-forms-teens';
 
 export interface SkillDef {
   readonly id: SkillId;
@@ -78,9 +84,11 @@ export interface SkillDef {
 
 /**
  * A skill with every support stage, plus `fast` where the speed stage applies.
- * `onlyStages` limits a skill to the stages its teaching supports (comparing:
- * counters only, docs/teaching/match-maker.md); it is never used to skip a stage
- * a skill's teaching has.
+ * `onlyStages` limits a skill to the stages its teaching supports (comparing and
+ * the forms of a number: counters only, docs/teaching/match-maker.md and
+ * many-ways.md; the scale: counters, numerals and missing, no blank stage,
+ * docs/teaching/steady-scale.md); it is never used to skip a stage a skill's
+ * teaching has.
  */
 function skill(def: Omit<SkillDef, 'stages'> & { readonly onlyStages?: readonly Stage[] }): SkillDef {
   const { onlyStages, ...rest } = def;
@@ -222,6 +230,70 @@ export const SKILLS: readonly SkillDef[] = [
     flashCounters: false,
     onlyStages: ['counters'],
   }),
+  // The equal sign on a scale (Steady scale; docs/teaching/steady-scale.md): each side's total, then
+  // true or false, and at the last stage the missing number that keeps it balanced. No blank stage, no speed
+  // stage. After the join's own equation stage (his order: frame, bond, equation, then the scale), so
+  // every support stage of each prerequisite through its gate (`missing`).
+  skill({
+    id: 'k-balance-to-5',
+    grade: 'K',
+    title: 'Say whether an equation within 5 is true, as a balanced scale shows, and find the missing number that keeps it balanced',
+    game: 'steady-scale',
+    prerequisites: ['k-join-to-5'],
+    prerequisiteStage: 'missing',
+    speed: false,
+    frame: 'five-frame',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals', 'missing'],
+  }),
+  skill({
+    id: 'k-balance-to-10',
+    grade: 'K',
+    title: 'Say whether an equation within 10 is true, as a balanced scale shows, and find the missing number that keeps it balanced',
+    game: 'steady-scale',
+    prerequisites: ['k-balance-to-5', 'k-join-to-10'],
+    prerequisiteStage: 'missing',
+    speed: false,
+    frame: 'ten-frame',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals', 'missing'],
+  }),
+  // One quantity in two parts, matched to the bond or equation with those parts, then its blank filled
+  // (Many ways; docs/teaching/many-ways.md). Counters only, as comparing: no other stage has support in his
+  // material. Each after the frame and the bond of its range.
+  skill({
+    id: 'k-forms-to-5',
+    grade: 'K',
+    title: 'Match two parts within 5 on a five frame to the number bond with those parts, and fill in its total',
+    game: 'many-ways',
+    prerequisites: ['k-join-to-5'],
+    speed: false,
+    frame: 'five-frame',
+    flashCounters: false,
+    onlyStages: ['counters'],
+  }),
+  skill({
+    id: 'k-forms-to-10',
+    grade: 'K',
+    title: 'Match two parts from 6 to 10 on a ten frame to the number bond or equation with those parts, and fill in its blank',
+    game: 'many-ways',
+    prerequisites: ['k-forms-to-5', 'k-join-to-10'],
+    speed: false,
+    frame: 'ten-frame',
+    flashCounters: false,
+    onlyStages: ['counters'],
+  }),
+  skill({
+    id: 'k-forms-teens',
+    grade: 'K',
+    title: 'Match a teen number shown as a ten and some ones to the number bond of 10 and the ones, and fill in its blank',
+    game: 'many-ways',
+    prerequisites: ['k-forms-to-10', 'k-teens'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+    onlyStages: ['counters'],
+  }),
   // Grade 1 (Sparkle). The kindergarten skills above are placed first.
   skill({
     id: 'g1-pairs-to-10',
@@ -348,6 +420,20 @@ export const SKILLS: readonly SkillDef[] = [
     speed: false,
     frame: 'tens-and-ones',
     flashCounters: false,
+  }),
+  // The scale within 20 (Steady scale; docs/teaching/steady-scale.md): totals 11 to 18, once the scale within
+  // 10 and adding across 10 by making ten have passed counters (the page asks the join's equation stage only of
+  // the kindergarten scale). Listed before the other ways of adding across 10, so those stay the last two.
+  skill({
+    id: 'g1-balance-to-20',
+    grade: '1',
+    title: 'Say whether an equation with totals 11 to 18 is true, as a balanced scale shows, and find the missing number that keeps it balanced',
+    game: 'steady-scale',
+    prerequisites: ['k-balance-to-10', 'g1-add-across-10'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals', 'missing'],
   }),
   // The other make-ten way (docs/teaching/rules.md R72): the first number is broken and a part of it
   // fills the second number's ten (owner decision, 2026-11-11). It waits until the first way is secure,

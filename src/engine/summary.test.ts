@@ -26,6 +26,11 @@ describe('adult summary', () => {
       'k-see-51-to-100',
       'k-compare-to-5',
       'k-compare-to-10',
+      'k-balance-to-5',
+      'k-balance-to-10',
+      'k-forms-to-5',
+      'k-forms-to-10',
+      'k-forms-teens',
     ]);
     expect(sum.skills.every((s) => s.rating === 'untouched')).toBe(true);
   });

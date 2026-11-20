@@ -31,6 +31,32 @@ function violatesCap(q: QuestionSpec, grade: Grade): string | null {
   if (nums.some((n) => !Number.isInteger(n) || n < 0)) return 'non-whole or negative number';
   const max = Math.max(...nums);
   const f = q.fact;
+  // The scale (docs/teaching/steady-scale.md): every number of the statement, true and as written, from 1,
+  // and each side's total, true and as written, within the grade's range.
+  if (f.kind === 'balance') {
+    const cap = grade === 'K' ? 10 : 20;
+    const truth = [...f.left, ...f.right];
+    const written = truth.map((n, i) => (i === f.place && f.instead !== null ? f.instead : n));
+    for (const statement of [truth, written]) {
+      if (statement.some((n) => n < 1 || n > cap)) return `scale number outside 1-${cap}`;
+      for (const side of [statement.slice(0, f.left.length), statement.slice(f.left.length)]) {
+        if (side.reduce((a, b) => a + b, 0) > cap) return `scale side over ${cap}`;
+      }
+    }
+    return max <= cap ? null : `scale item over ${cap}`;
+  }
+  // Many ways (docs/teaching/many-ways.md), kindergarten: the counters' parts and every card's parts and total
+  // within 10, or for a teen (a ten and 1 to 9 ones) within 19, as a teen is 10 and n.
+  if (f.kind === 'forms') {
+    const teen = f.a + f.b > 10;
+    if (teen && (f.a !== 10 || f.b < 1 || f.b > 9)) return 'forms over 10 and not a teen as 10 and n';
+    const cap = grade === '1' ? 20 : teen ? 19 : 10;
+    for (const [p, q] of [[f.a, f.b], ...f.cards]) {
+      if (p! < 1 || q! < 1) return 'a part under 1';
+      if (p! + q! > cap) return `a card over ${cap}`;
+    }
+    return max <= cap ? null : `forms item over ${cap}`;
+  }
   // A kindergarten skill, in either grade (grade 1 places them).
   if (f.kind === 'quantity') {
     if (f.n < 21 || f.n > 99 || f.n % 10 === 0) return 'quantity outside 21-99 or a multiple of ten';
@@ -101,7 +127,7 @@ describe('grade caps', () => {
   it('kindergarten skills never show a number over 10 except a teen as 10 and n, or a quantity seen as tens and ones', () => {
     for (const def of skillsForGrade('K')) {
       for (const fact of factsForSkill(def.id)) {
-        if (fact.kind === 'teen' || fact.kind === 'quantity') continue;
+        if (fact.kind === 'teen' || fact.kind === 'quantity' || (fact.kind === 'forms' && fact.a === 10)) continue;
         const q = generateQuestion(def.id, 'counters', () => 0, 3000, fact);
         expect(Math.max(...numbersIn(q))).toBeLessThanOrEqual(10);
       }

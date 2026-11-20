@@ -222,7 +222,7 @@ describe('grade 1 placement of the kindergarten comparing skills', () => {
     const fresh = createChildState('sparkle');
     expect(fresh.skills['k-compare-to-5']!.placement?.status).toBe('pending');
     expect(fresh.skills['k-compare-to-10']!.placement?.status).toBe('pending');
-    expect(unlockedGames(fresh)).toEqual(['flash-frame', 'bond-builder', 'match-maker']);
+    expect(unlockedGames(fresh)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways']);
     expect(isStageOffered(fresh, 'g1-compare-to-20', 'counters')).toBe(false);
   });
 

@@ -34,10 +34,10 @@ describe('the walks planned', () => {
     expect(() => planWalks(catalogue, { skills: ['nope'] })).toThrow(/unknown skill nope/);
   });
 
-  it('every skill of the app is planned: four games', () => {
+  it('every skill of the app is planned: six games, two of them still being built (walked as "cannot present")', () => {
     const real = SKILLS.map((s) => ({ skill: s.id, game: s.game, stages: s.stages, facts: factsForSkill(s.id) }));
     const walks = planWalks(real, {});
-    expect(new Set(walks.map((w) => w.game)).size).toBe(4);
+    expect(new Set(walks.map((w) => w.game)).size).toBe(6);
     expect(new Set(walks.map((w) => w.skill)).size).toBe(SKILLS.length);
     const questions = SKILLS.reduce((n, s) => n + s.stages.length * factsForSkill(s.id).length, 0);
     expect(walks).toHaveLength(questions * 6);

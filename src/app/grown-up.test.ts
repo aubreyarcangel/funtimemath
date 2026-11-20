@@ -29,7 +29,7 @@ import { SETTLED, placementPassed, stagesAt } from '../test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime(); // Wednesday 11 November 2026
 const DAY = 24 * 60 * 60 * 1000;
-const NAMES: Record<GameId, string> = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover', 'match-maker': 'Match maker' };
+const NAMES: Record<GameId, string> = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover', 'match-maker': 'Match maker', 'steady-scale': 'Steady scale', 'many-ways': 'Many ways' };
 const gameName = (g: GameId) => NAMES[g];
 const built = BUILT_GAMES;
 const rexMidway = () => rexMidwayAt(NOW);
@@ -160,8 +160,8 @@ describe('the grade panel’s lines', () => {
     expect(c.changes).toEqual([
       `${G1_COUNT} grade 1 skills are added. 1 can be played now (See numbers to 20 on two frames); the others follow one by one, as the skills they build on are going well.`,
       // Part-way Rex has not tried Split 6 to 10, nor the two quantities-to-100 skills after the teens (issue #13),
-      // nor the two comparing skills (issue #14).
-      `5 kindergarten skills Rex has not tried yet start with ${DEFAULTS.placementLength} quick questions, to see if Rex knows them already (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10).`,
+      // nor the two comparing skills (issue #14), nor the scale's two and the forms' three (issue #122).
+      `10 kindergarten skills Rex has not tried yet start with ${DEFAULTS.placementLength} quick questions, to see if Rex knows them already (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10, True or false equations up to 5, True or false equations up to 10, Match two parts to their bond up to 5, Match two parts to a bond or equation from 6 to 10, Match a teen number to its bond of 10 and more).`,
       'Make-ten mover joins the games once its first skill can be played.',
       'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);

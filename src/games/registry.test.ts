@@ -22,9 +22,19 @@ describe('game registry', () => {
     }
   });
 
-  it('a game still being built has a module but is not built; none is now, and every module is one or the other', () => {
-    expect(IN_PROGRESS_GAMES).toEqual([]);
+  it('a game still being built has a module but is not built: Steady scale and Many ways are, and every module is one or the other', () => {
+    expect(IN_PROGRESS_GAMES).toEqual(['steady-scale', 'many-ways']);
     for (const g of GAME_MODULES) expect(BUILT_GAMES.includes(g.id) !== IN_PROGRESS_GAMES.includes(g.id), g.id).toBe(true);
+  });
+
+  it('Steady scale and Many ways, still being built, present no question yet, though the engine has every one of their questions', () => {
+    for (const id of IN_PROGRESS_GAMES) {
+      const all = questions(id);
+      expect(all.length, id).toBeGreaterThan(0);
+      expect(all.filter((q) => gameModule(id)!.canPresent(q)), id).toEqual([]);
+    }
+    expect(SKILLS.filter((s) => s.game === 'steady-scale').map((s) => [s.id, s.grade])).toEqual([['k-balance-to-5', 'K'], ['k-balance-to-10', 'K'], ['g1-balance-to-20', '1']]);
+    expect(SKILLS.filter((s) => s.game === 'many-ways').map((s) => [s.id, s.grade])).toEqual([['k-forms-to-5', 'K'], ['k-forms-to-10', 'K'], ['k-forms-teens', 'K']]);
   });
 
   it('Make-ten mover presents all its skills: adding across 10 all three ways, subtracting across 10 by each method in turn, the next ten, adding across it, shifting a ten and subtracting within 100', () => {

@@ -13,7 +13,9 @@ import type { Utterance } from '../voice';
 import { bondBuilder } from './bond-builder';
 import { flashFrame } from './flash-frame';
 import { makeTenMover } from './make-ten-mover';
+import { manyWays } from './many-ways';
 import { matchMaker } from './match-maker';
+import { steadyScale } from './steady-scale';
 import type { Decor } from './shared/view';
 
 /**
@@ -57,13 +59,14 @@ export interface GameModule {
 }
 
 /** Every game with a module, built or still being built. */
-export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover, matchMaker];
+export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover, matchMaker, steadyScale, manyWays];
 
 /**
- * Games still being built: they can present only some of their skills. None
- * now; a new game is listed here until every one of its skills is presentable.
+ * Games still being built: they can present only some of their skills. A new
+ * game is listed here until every one of its skills is presentable. Steady
+ * scale and Many ways (issue #122) present none yet.
  */
-export const IN_PROGRESS_GAMES: readonly GameId[] = [];
+export const IN_PROGRESS_GAMES: readonly GameId[] = ['steady-scale', 'many-ways'];
 
 /** The games a child can reach. */
 export const BUILT_GAMES: readonly GameId[] = GAME_MODULES.map((g) => g.id).filter((id) => !IN_PROGRESS_GAMES.includes(id));

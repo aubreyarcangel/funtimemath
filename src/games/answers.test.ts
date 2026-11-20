@@ -20,7 +20,7 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill, type QuestionSpec } from '../engine';
 import { type RunnerState } from '../session';
 import { LINES, lineText, type Line, type Utterance } from '../voice';
-import { gameModule, type GameModule } from './registry';
+import { BUILT_GAMES, gameModule, type GameModule } from './registry';
 import { begin, walk, wrongAt } from '../test-support';
 
 const T0 = 7_000_000;
@@ -87,8 +87,15 @@ describe('the sweep’s own checks catch what they are for', () => {
   });
 });
 
+/** The skills of the built games: a game still being built (IN_PROGRESS_GAMES) presents none yet, and joins the sweep when it is built. */
+const SWEPT = SKILLS.filter((s) => BUILT_GAMES.includes(s.game));
+
 describe('every game says the engine’s answer parts', () => {
-  for (const skill of SKILLS) {
+  it('sweeps every skill of every built game', () => {
+    expect(new Set(SWEPT.map((s) => s.game))).toEqual(new Set(BUILT_GAMES));
+  });
+
+  for (const skill of SWEPT) {
     it(`${skill.id}: every fact, every stage`, () => {
       const mod = gameModule(skill.game)!;
       const wrong: string[] = [];

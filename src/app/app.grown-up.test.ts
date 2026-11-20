@@ -218,7 +218,7 @@ describe('the grade setting', () => {
     go(root, 'grade');
     expect(root.querySelector('.gu-panel[role="dialog"]')).not.toBeNull();
     expect(shown(root)).toEqual(expected(state, 'Rex'));
-    expect(shown(root).changes[1]).toContain('(Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10)');
+    expect(shown(root).changes[1]).toContain('(Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10, True or false equations up to 5, True or false equations up to 10, Match two parts to their bond up to 5, Match two parts to a bond or equation from 6 to 10, Match a teen number to its bond of 10 and more)');
     expect(text(root.querySelector('.gu-hold-cap'))).toBe('Press and hold for 2 seconds');
 
     holdButton(root).click();
@@ -266,8 +266,9 @@ describe('the grade setting', () => {
     expect(root.querySelector('.hub')).not.toBeNull();
     const up = saved();
     expect(up.grade).toBe('1');
-    // Untried: Split 6 to 10, the two quantities-to-100 skills after the teens (issue #13), and the two comparing skills (issue #14).
-    const untried = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10'] as const;
+    // Untried: Split 6 to 10, the two quantities-to-100 skills after the teens (issue #13), the two comparing skills
+    // (issue #14), and the scale's two and the forms' three (issue #122; the forms within 5 open, never tried).
+    const untried = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'k-balance-to-5', 'k-balance-to-10', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens'] as const;
     for (const def of skillsForGrade('K')) {
       if ((untried as readonly string[]).includes(def.id)) continue;
       expect(up.skills[def.id], def.id).toEqual(state.skills[def.id]);

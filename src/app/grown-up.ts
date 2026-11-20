@@ -62,6 +62,12 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'g1-compare-to-20': { name: 'Comparing two amounts up to 20', example: '12 and 15: 15 is 3 more' },
   'g1-subtract-within-100': { name: 'Take away past a ten, to 100: down to the ten first', example: '25 − 5 − 1' },
   'g1-add-across-10-five-and-five': { name: 'Add past 10: the two fives make a ten', example: '9 + 6 = 5 + 5 + 4 + 1' },
+  'k-balance-to-5': { name: 'True or false equations up to 5', example: '3 + 2 = 4 is false; 5 = 4 + ?' },
+  'k-balance-to-10': { name: 'True or false equations up to 10', example: '3 + 2 = 4 + 1 is true; 7 = 3 + ?' },
+  'g1-balance-to-20': { name: 'True or false equations from 11 to 18', example: '8 + 6 = 10 + 4 is true; 7 + 6 = ? + 5' },
+  'k-forms-to-5': { name: 'Match two parts to their bond up to 5', example: '2 and 3: the bond of 2 and 3, total ?' },
+  'k-forms-to-10': { name: 'Match two parts to a bond or equation from 6 to 10', example: '5 and 3: 5 + ? = 8, not 5 + ? = 7' },
+  'k-forms-teens': { name: 'Match a teen number to its bond of 10 and more', example: '10 and 4: total 14, not 1 and 4' },
 };
 
 const GRADE_WORDS: Readonly<Record<Grade, string>> = { K: 'kindergarten', '1': 'grade 1' };

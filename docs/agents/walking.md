@@ -1,6 +1,6 @@
 # The identical-pages walk
 
-`npm run walk -- --base origin/main` proves that **nothing a child sees or hears changed**: every question of the four games walked on this checkout and on another ref, and every runner state compared. Use it for a refactor, or any change meant to leave the games as they are. The flags are in `npm run walk -- --help`.
+`npm run walk -- --base origin/main` proves that **nothing a child sees or hears changed**: every question of the six games walked on this checkout and on another ref, and every runner state compared. Use it for a refactor, or any change meant to leave the games as they are. The flags are in `npm run walk -- --help`.
 
 Use `npm run measure` ([measuring.md](measuring.md)) for the other question: where things sit on the screen. The two answer different things, and a change that moves layout needs both.
 

@@ -28,14 +28,14 @@ npm run measure -- --skills k-compare-to-10 --table
 # A reviewer: main against the branch, only what differs, with screenshots and contact sheets
 npm run measure -- --base origin/main --shots shots/review
 
-# All 25 skills (CI runs both for a pull request): the iPad against main, failing on a new problem
+# All 31 skills (CI runs both for a pull request): the iPad against main, failing on a new problem
 npm run measure -- --all --base origin/main
 
 # ... and every skill on the phone, at every stage: fails on any problem
 npm run measure -- --all --phone --stages all
 ```
 
-**Before review**, a builder of any visual change runs the measure for the skills changed, at the iPad sizes and at the phone sizes at every stage, and reads CI for the last two (all 25 skills: the iPad against `main`, and the phone at every stage). A phone fault often shows at one stage only (a clipped equation at the numerals stage), so measure the phone at every stage, not only at counters. Add `--base origin/main` to the phone run to see what changed there. Add `--fail-on-diff` only to a run meant to change nothing, such as a refactor's.
+**Before review**, a builder of any visual change runs the measure for the skills changed, at the iPad sizes and at the phone sizes at every stage, and reads CI for the last two (all 31 skills: the iPad against `main`, and the phone at every stage). A phone fault often shows at one stage only (a clipped equation at the numerals stage), so measure the phone at every stage, not only at counters. Add `--base origin/main` to the phone run to see what changed there. Add `--fail-on-diff` only to a run meant to change nothing, such as a refactor's.
 
 The default set takes about a minute; one skill about 12 s; all 25 skills about 3 minutes (4 pages at a time). The phone at every stage measures about four times as many questions (every stage, two insets at each size): the default set about 2 minutes, all 25 skills about 9 minutes. `--base` measures twice. Screenshots go only to a git-ignored folder (`shots/` is). The report's first line says what was measured: this checkout's branch, and whether it has changes not committed.
 

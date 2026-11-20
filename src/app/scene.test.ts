@@ -326,6 +326,21 @@ describe('the stylesheet keeps a question still', () => {
     expect(bad).toEqual([]);
   });
 
+  it('the scale let go eases only its moves and its fades (transform, opacity), never with !important', () => {
+    // The beam, pans and pointer move or fade; the plate's mark changes its fill at once (src/pictures/balance.ts), unanimated.
+    const eased = rules(sheet).filter((r) => /transition\s*:/.test(r.body) && selectors(r).some((s) => LET_GO.includes(s)));
+    expect(new Set(eased.flatMap(selectors).filter((s) => LET_GO.includes(s)))).toEqual(new Set(LET_GO));
+    for (const r of eased) {
+      const declared = [...r.body.matchAll(/(?:^|;)\s*(transition(?:-property)?)\s*:\s*([^;]+)/g)];
+      expect(declared.map((d) => d[1]), r.selector).toEqual(['transition']);
+      for (const [, , value] of declared) {
+        expect(value, r.selector).not.toMatch(/!important/);
+        const properties = value!.split(/,(?![^(]*\))/).map((t) => t.trim().split(/\s+/)[0]);
+        for (const property of properties) expect(['transform', 'opacity'], `${r.selector}: ${property}`).toContain(property);
+      }
+    }
+  });
+
   /** A selector that is, or is inside, the picture or the button that carries it. */
   const PICTURE = /\.picture|\.split|\.make-ten|\.take-across-ten|\.frames|\.ff-stage|\.bb-stage|\.mtm-stage|\[data-present\]|\.split-tap/;
   const movesOnPress = (selector: string, body: string) => /:active/.test(selector) && /transform|translate|scale|rotate|top\s*:|margin/.test(body) && PICTURE.test(selector);
@@ -348,9 +363,12 @@ describe('the stylesheet keeps a question still', () => {
   it('reduced motion, from the device or the app, turns every animation off', () => {
     // These two rules, on every element, are what stop every move and the highlighted group's rise (`.held`)
     // with reduced motion; no rule of a picture's own is needed or relied on.
-    const off = rules(sheet).filter((r) => /animation\s*:\s*none\s*!important/.test(r.body));
-    expect(off.some((r) => r.media.includes('prefers-reduced-motion') && r.selector.includes('*'))).toBe(true);
-    expect(off.some((r) => r.selector.includes('[data-motion="reduced"]') && r.selector.includes('*'))).toBe(true);
+    // Each stops transitions too: the scale let go is the one thing on a session screen that eases (LET_GO above), and its
+    // transitions are not !important, so these rules, on every element, hold its beam, pans, stands and pointer still.
+    const off = rules(sheet).filter((r) => /animation\s*:\s*none\s*!important/.test(r.body) && /transition\s*:\s*none\s*!important/.test(r.body));
+    const everyElement = (r: { selector: string }, scope: string) => selectors(r).includes(`${scope}*`.trim());
+    expect(off.some((r) => r.media.includes('prefers-reduced-motion') && everyElement(r, ''))).toBe(true);
+    expect(off.some((r) => everyElement(r, '[data-motion="reduced"] '))).toBe(true);
   });
 });
 

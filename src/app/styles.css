@@ -565,6 +565,50 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* ---- Steady scale (docs/teaching/steady-scale.md): end ---- */
 
 /* ---- Many ways (docs/teaching/many-ways.md): its game builder's rules go here. Start ---- */
+/* The frame on its panel, the three cards in a row under it, the pad's place kept below (docs/app/67). The stage
+   is a size container: the cards keep one size (--bond-h, the bond on a card; the card is the bond and its
+   padding), and the frame takes the room left, by its own proportions (--r, set by the view), so nothing on
+   the stage depends on the state of the question. The celebration card stands at the top of the stage, in
+   room kept for it from the start (--cel-room). Nothing here differs between the states of a question but a
+   card's look (the matched one edged in the highlight's gold, the other two faded): tested in cards.test.ts. */
+.many-ways { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.mw-stage {
+  --bond-h: min(130px, 17vh); --card-pad: 10px; --cards-gap: 20px; --mw-gap: 16px; --mw-pb: 0px;
+  --cel-room: calc(clamp(64px, 10vmin, 104px) + 32px);
+  --mw-card-h: calc(var(--bond-h) + 2 * var(--card-pad) + 8px);
+  --mw-card-w: calc(var(--bond-h) * 1.334 + 2 * var(--card-pad) + 8px + 12px);
+  --fit-w: calc(100cqw - 44px);
+  --fit-h: calc(100cqh - var(--mw-card-h) - var(--mw-gap) - 44px);
+  flex: 1; min-height: 0; position: relative; container-type: size;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--mw-gap);
+  padding: var(--cel-room) 0 var(--mw-pb);
+}
+.mw-stage > .picture.parts { flex: none; }
+.mw-stage > .picture.parts > svg { max-height: none; width: min(var(--fit-w), calc(var(--fit-h) * var(--r)), 1100px); }
+.mw-cards { flex: none; display: flex; gap: var(--cards-gap); justify-content: center; }
+/* A card is a small white panel of maths, as the picture's panel is: never a number key's look. As specific as
+   needed to beat the pad key's rules, which land on a card while it answers, so it keeps one size and face. */
+.many-ways .mw-cards .mw-card {
+  flex: none; width: var(--mw-card-w); height: var(--mw-card-h); min-width: 0; max-width: none; margin: 0; padding: var(--card-pad);
+  box-sizing: border-box; border: 4px solid #fff; border-radius: 26px; background: var(--panel);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font); font-size: calc(var(--bond-h) * 0.26); font-weight: 900; line-height: 1; color: var(--ink);
+  box-shadow: var(--panel-edge), 0 6px 0 var(--lift);
+  opacity: 1; transform: none !important; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+/* Pressed, a card only shades: it never moves. */
+.many-ways .mw-cards .mw-card.num-btn:active { background: #eef2fa; }
+/* Once matched: the card being filled in is edged in the highlight's gold; the other two fade where they are. */
+.many-ways .mw-cards .mw-card.matched { box-shadow: var(--panel-edge), 0 0 0 7px var(--look-here), 0 6px 0 var(--lift); }
+.many-ways .mw-cards .mw-card.faded { opacity: 0.3; }
+.mw-face { display: flex; align-items: center; justify-content: center; }
+.mw-face svg.bond { display: block; height: var(--bond-h); width: auto; }
+.mw-eq { gap: 0.2em; white-space: nowrap; }
+.mw-eq .tok.box { width: 1em; height: 1em; border-width: 4px; border-radius: 10px; }
+/* Portrait: the character's corner is kept clear under the cards, which span most of the width. */
+@media (orientation: portrait) {
+  .mw-stage { --bond-h: min(136px, ((100vw - 72px) / 3 - 40px) / 1.334); --mw-pb: calc(var(--char-h) + 8px); }
+}
 /* ---- Many ways (docs/teaching/many-ways.md): end ---- */
 
 /* A pad smaller than its question's largest (0 to 10 before 0 to 20) stands at the foot of the larger
@@ -621,50 +665,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 @media (max-width: 860px) { .pad.tens-pad .num-btn { font-size: 40px; } }
 /* Shifting a ten, the numerals stage: the bond in the equation's panel. */
 .shift-bond-panel svg.shift-bond { display: block; height: clamp(150px, 22vh, 250px); width: auto; }
-/* The frame on its panel, the three cards in a row under it, the pad's place kept below (docs/app/67). The stage
-   is a size container: the cards keep one size (--bond-h, the bond on a card; the card is the bond and its
-   padding), and the frame takes the room left, by its own proportions (--r, set by the view), so nothing on
-   the stage depends on the state of the question. The celebration card stands at the top of the stage, in
-   room kept for it from the start (--cel-room). Nothing here differs between the states of a question but a
-   card's look (the matched one edged in the highlight's gold, the other two faded): tested in cards.test.ts. */
-.many-ways { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.mw-stage {
-  --bond-h: min(130px, 17vh); --card-pad: 10px; --cards-gap: 20px; --mw-gap: 16px; --mw-pb: 0px;
-  --cel-room: calc(clamp(64px, 10vmin, 104px) + 32px);
-  --mw-card-h: calc(var(--bond-h) + 2 * var(--card-pad) + 8px);
-  --mw-card-w: calc(var(--bond-h) * 1.334 + 2 * var(--card-pad) + 8px + 12px);
-  --fit-w: calc(100cqw - 44px);
-  --fit-h: calc(100cqh - var(--mw-card-h) - var(--mw-gap) - 44px);
-  flex: 1; min-height: 0; position: relative; container-type: size;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--mw-gap);
-  padding: var(--cel-room) 0 var(--mw-pb);
-}
-.mw-stage > .picture.parts { flex: none; }
-.mw-stage > .picture.parts > svg { max-height: none; width: min(var(--fit-w), calc(var(--fit-h) * var(--r)), 1100px); }
-.mw-cards { flex: none; display: flex; gap: var(--cards-gap); justify-content: center; }
-/* A card is a small white panel of maths, as the picture's panel is: never a number key's look. As specific as
-   needed to beat the pad key's rules, which land on a card while it answers, so it keeps one size and face. */
-.many-ways .mw-cards .mw-card {
-  flex: none; width: var(--mw-card-w); height: var(--mw-card-h); min-width: 0; max-width: none; margin: 0; padding: var(--card-pad);
-  box-sizing: border-box; border: 4px solid #fff; border-radius: 26px; background: var(--panel);
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--font); font-size: calc(var(--bond-h) * 0.26); font-weight: 900; line-height: 1; color: var(--ink);
-  box-shadow: var(--panel-edge), 0 6px 0 var(--lift);
-  opacity: 1; transform: none !important; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-}
-/* Pressed, a card only shades: it never moves. */
-.many-ways .mw-cards .mw-card.num-btn:active { background: #eef2fa; }
-/* Once matched: the card being filled in is edged in the highlight's gold; the other two fade where they are. */
-.many-ways .mw-cards .mw-card.matched { box-shadow: var(--panel-edge), 0 0 0 7px var(--look-here), 0 6px 0 var(--lift); }
-.many-ways .mw-cards .mw-card.faded { opacity: 0.3; }
-.mw-face { display: flex; align-items: center; justify-content: center; }
-.mw-face svg.bond { display: block; height: var(--bond-h); width: auto; }
-.mw-eq { gap: 0.2em; white-space: nowrap; }
-.mw-eq .tok.box { width: 1em; height: 1em; border-width: 4px; border-radius: 10px; }
-/* Portrait: the character's corner is kept clear under the cards, which span most of the width. */
-@media (orientation: portrait) {
-  .mw-stage { --bond-h: min(136px, ((100vw - 72px) / 3 - 40px) / 1.334); --mw-pb: calc(var(--char-h) + 8px); }
-}
 /* In landscape the panel stands in the band beside the character's corner, so the bond fits that band. */
 @media (orientation: landscape) { .shift-bond-panel svg.shift-bond { height: calc(var(--char-h) - 28px); } }
 .tok[data-label]::after {

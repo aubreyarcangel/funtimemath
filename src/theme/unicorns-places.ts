@@ -55,7 +55,7 @@ const rainbowBridge: Place = (sky) =>
   );
 
 /**
- * Make-ten mover: a balloon in level stripes, pink, white and yellow, taking a
+ * Make-ten mover: a balloon in even stripes across, pink, white and yellow, taking a
  * little group of three friends over to a cloud.
  */
 const balloon: Place = (sky) => {

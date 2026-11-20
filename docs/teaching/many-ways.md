@@ -7,7 +7,8 @@ Counters on a frame, in two parts, and three cards that each show a number bond 
 ## The owner's choices
 
 - **2026-11-20** (issue #122): a second throwaway prototype, matching one quantity shown as counters, a number bond, an equation and a numeral; within 10 for kindergarten, within 20 for grade 1 (branch `claude/wonderful-mendel-7ezs0u`, commit `9529e91`, `src/prototypes/same-number/`).
-- **2026-11-20**, after opening the prototype: build it as a real game now. The owner has not watched a child play it and has decided none of the points listed under "Open decisions" below.
+- **2026-11-20**, after opening the prototype: build it as a real game now. The owner has not watched a child play it and has decided none of the points listed under "Open decisions" below but the tile's colour.
+- **2026-11-20**, the tile's colour, from a picture of four options on the real tiles (A pale pink, B pale lilac, C pale blue, D warm sand): **warm sand**, sky `#f6e5cb`, ink `#775015`. No sixth hue fits 45 degrees from the other five games' and clear of the tens, ones and highlight colours, so this one pale tile is let off the hue gap; the exact rule and its measures are in [the app's note](../app/67-many-ways.md).
 
 ## What changed from the prototype, and why
 
@@ -48,7 +49,7 @@ A card never shows the same two parts the other way round. Each of the three pla
 | Part | What the child sees and hears | Answer | Why |
 | --- | --- | --- | --- |
 | **1. The match** | The frame on top; three cards under it. "Which number bond matches the counters?" (or "Which equation matches the counters?") | A tap on a card. | Reading the picture's parts into notation (TG K U7: read the picture, not its position). |
-| **2. The blank** | The matched card stays; the other two fade where they are. The number pad appears in its kept place. A bond with no total: "One part is 3. The other part is 6. What's the total?" An equation or a bond with a part blank: "The total is 8. One part is 5. What's the other part?" | The number pad. | His pages: draw the line, then write the missing number. The words are Bond builder's (R6 to R8). |
+| **2. The blank** | The matched card stays, edged in the highlight's gold; the other two fade where they are. The number pad appears in its kept place (0 to 5, 0 to 10 or 0 to 20, as many as the frame holds). A bond with no total: "One part is 3. The other part is 6. What's the total?" An equation or a bond with a part blank: "The total is 8. One part is 5. What's the other part?" | The number pad. | His pages: draw the line, then write the missing number. The words are Bond builder's (R6 to R8). |
 
 - The bond is the app's one bond, labelled (R52 to R55).
 - The page holds no answer: each card place sends one fixed value whatever the question (tested, as for Match maker).
@@ -58,14 +59,18 @@ A card never shows the same two parts the other way round. Each of the three pla
 
 No buzzer, no "wrong" (R177). "Let's look together.", the model, and the same part asked again.
 
-- **A wrong match**: a ring goes round each part in the frame and its number is written beside it; the three cards still answer. A wrong fix shows the right card ("This one. 3 and 6.") and goes on to the blank, asked afresh with the rings gone, because their numbers would give it away.
-- **A wrong blank**: the rings and numbers again. A wrong fix: "It's 9. 3 and 6 make 9." (or "It's 3. 5 and 3 make 8.").
+- **A wrong match**: a ring goes round each part in the frame and its number is written beside it; the three cards still answer. A wrong fix shows the right card, picked out with the rings still drawn ("This one. 3 and 6."), and goes on to the blank, asked afresh with the rings gone, because their numbers would give it away; so is a blank after a right fix.
+- **A wrong blank**: the rings and numbers again. A wrong fix: "It's 9. 3 and 6 make 9." (or "It's 3. 5 and 3 make 8."; a teen "It's 14. A 10 and a 4 is called 14."), with the card's blank filled in.
 - Only the first try counts toward mastery.
 - **Delayed checks and placement** look and sound like practice until the answer; after a wrong part they move on with "Next one." as in the other games ([fidelity](../fidelity/README.md) change 24 is not built in any game).
 
 ### The celebration
 
-The frame with its parts ringed and the card complete. "3 and 6 make 9."; a teen "A 10 and a 4 is called 14." (the existing lines).
+The frame with its parts ringed and the card complete, and the celebration card restating `3 + 6 = 9` (a teen `10 + 4 = 14`). "3 and 6 make 9."; a teen "A 10 and a 4 is called 14." (the existing lines).
+
+### On the screen
+
+The frame on top, the three cards in a row under it, the pad's place below; on a phone held sideways the frame and the cards side by side. A teen's two frames stay side by side on every screen, a phone held upright too, so the cards keep their height ([the app's note](../app/67-many-ways.md)).
 
 ## Following his teaching (ADR 0010)
 
@@ -98,4 +103,4 @@ Research: no study tests a frame, a bond and an equation shown together at ages 
 4. **Stages beyond counters**: none built.
 5. **The other two cards**: which traps, and how often.
 6. **A drag to match**, as his pages have the child draw the line.
-7. **The tile's colour and the place** in each world.
+7. **The place** in each world (the tile's colour is decided: above).

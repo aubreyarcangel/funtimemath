@@ -134,6 +134,7 @@ Each is in its own file in [app/](app/), named by its number, which never change
 | 63 | [Small screens accepted on a phone](app/63-small-screens-accepted-on-a-phone.md) | Measuring, phone |
 | 64 | [The rainbow flight](app/64-the-rainbow-flight.md) | Play break, end of a session |
 | 65 | [A constellation from each flight, and My sky](app/65-a-constellation-from-each-flight.md) | End of a session, rest card, hub, My sky |
+| 67 | [Many ways](app/67-many-ways.md) | Many ways, hub tile |
 
 ## Known limits
 

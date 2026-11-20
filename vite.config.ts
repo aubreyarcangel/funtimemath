@@ -1,18 +1,9 @@
-import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
-
-// Pages built besides the app. Throwaway prototypes (issue 122) each have a page of their own, opened by its
-// address and never linked from the hub; a branch preview serves each at /src/prototypes/<name>/.
-const pages = {
-  main: resolve(import.meta.dirname, 'index.html'),
-  balance: resolve(import.meta.dirname, 'src/prototypes/balance/index.html'),
-  'same-number': resolve(import.meta.dirname, 'src/prototypes/same-number/index.html'),
-};
 
 export default defineConfig({
   // The flight's chunk (src/flight, Three.js) is about 620 kB, 165 kB gzipped: over Vite's 500 kB warning, and loaded
   // only with import() once a session is under way, never by the picker, hub or questions (docs/adr/0012).
-  build: { chunkSizeWarningLimit: 700, rolldownOptions: { input: pages } },
+  build: { chunkSizeWarningLimit: 700 },
   test: {
     include: ['src/**/*.test.ts', 'tools/**/*.test.js'],
     environment: 'node',

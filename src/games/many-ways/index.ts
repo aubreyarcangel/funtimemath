@@ -13,9 +13,10 @@ const asked = (runner: RunnerState) => runner.step?.type === 'question' && runne
 export const manyWays: GameModule = {
   id: 'many-ways',
   name: [LINES.gameName('many-ways')],
-  // Warm sand (owner's choice, 2026-11-20; docs/app/67): no sixth hue fits 45 degrees from the five before it,
-  // so this one tile is pale, the one exception to the hue gap (src/games/registry.test.ts).
-  colour: { sky: '#f6e5cb', ink: '#775015' },
+  // Warm sand (owner's choice, 2026-11-20; docs/app/67), drawn as the nearest cream that passes every colour test
+  // (the owner's #f6e5cb was too close to Match maker's green with a colour-vision difference). No sixth hue fits
+  // 45 degrees from the five before it, so this one tile is pale, the one exception to the hue gap (registry.test.ts).
+  colour: { sky: '#fff9f2', ink: '#775015' },
   canPresent,
   prompt: (runner: RunnerState) => (asked(runner) ? present(runner).prompt : null),
   render: (doc, runner, decor) => (asked(runner) ? renderManyWays(doc, present(runner), decor) : doc.createElement('div')),

@@ -8,7 +8,7 @@ Counters on a frame, in two parts, and three cards that each show a number bond 
 
 - **2026-11-20** (issue #122): a second throwaway prototype, matching one quantity shown as counters, a number bond, an equation and a numeral; within 10 for kindergarten, within 20 for grade 1 (branch `claude/wonderful-mendel-7ezs0u`, commit `9529e91`, `src/prototypes/same-number/`).
 - **2026-11-20**, after opening the prototype: build it as a real game now. The owner has not watched a child play it and has decided none of the points listed under "Open decisions" below but the tile's colour.
-- **2026-11-20**, the tile's colour, from a picture of four options on the real tiles (A pale pink, B pale lilac, C pale blue, D warm sand): **warm sand**, sky `#f6e5cb`, ink `#775015`. No sixth hue fits 45 degrees from the other five games' and clear of the tens, ones and highlight colours, so this one pale tile is let off the hue gap; the exact rule and its measures are in [the app's note](../app/67-many-ways.md).
+- **2026-11-20**, the tile's colour, from a picture of four options on the real tiles (A pale pink, B pale lilac, C pale blue, D warm sand): **warm sand**, ink `#775015`; drawn as the cream `#fff9f2`, the shade of the family nearest the owner's `#f6e5cb` that passes every colour test (the owner's shade was too close to Match maker's green for the two common colour-vision differences). No sixth hue fits 45 degrees from the other five games' and clear of the tens, ones and highlight colours, so this one pale tile is let off the hue gap; the exact rule and its measures are in [the app's note](../app/67-many-ways.md).
 
 ## What changed from the prototype, and why
 

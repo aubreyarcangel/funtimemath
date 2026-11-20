@@ -30,11 +30,11 @@ A brief gives the ticket, the branch and what is particular to the task; the res
 A cloud session is pinned to one branch, so up to five agents (this ran with five) can share one checkout instead of a worktree each. The rules above about worktrees then give way to these; each carries its reason.
 
 - **Groundwork first, by one builder alone.** Do everything shared before the others start: engine ids and facts, registry stubs, names, places, tile colours, and marked empty blocks in the shared stylesheets and the voice catalogue. The builders after it then stay mostly in their own folders, so few edits can collide.
-- **Give each builder its own files, and hand out in the brief anything that must be unique across them.** The numbered app notes are the case: two builders each took the next free number and one had to renumber (66 and 67), because a number free for one is free for both.
+- **Give each builder its own files, and hand out in the brief anything that must be unique across them.** The numbered app notes are the case: the orchestrator named note 66 for one builder and 67 for the other before they started, and it worked. A number free for one builder is free for both, so the next free number cannot be left for each to take.
 - **In a shared file, edit only your own lines and re-read the file just before each edit.** Another builder's edit lands between your read and your write, and an edit made from a stale read puts it back.
 - **Commit by path, never `git add -A`.** `add -A` stages the others' half-done files into your commit. Push after every commit. If `index.lock` exists, another builder's git command holds it: wait and retry, and leave the file alone.
 - **Run only your own test files and the shared ones you touched.** One named agent runs the full `npm run check`, alone, once the others have stopped: the suite is sensitive to load ([testing.md](testing.md#the-full-suite)), and a shared test can only be judged when nobody is mid-edit. Without that, two builders left two shared tests out of step with each other, and only the final full check found it.
-- **A reviewer still takes its own detached worktree**, as under Setup. Use the `code-review` skill only when no builder is live in the primary checkout, because it has once moved that checkout under the builders.
+- **A reviewer still takes its own detached worktree**, as under Setup. Use the `code-review` skill only when no builder is live in the primary checkout: it once moved that checkout (at effort `high`, see Reviewers), and a move would pull the files out from under the builders.
 - **Each agent states in its report which model it ran as**, so the owner's rule on who implements ([AGENTS.md](../../AGENTS.md#who-does-what)) can be checked.
 
 ## Builders

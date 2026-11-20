@@ -34,4 +34,4 @@ Find them at HEAD, since they move with every game: `grep -rl "'match-maker'" sr
 
 ## Run the words test before every commit that touches `src/`
 
-`src/boundaries.test.ts` bans the earlier project's words in product code, and one of them is the everyday word for a flat beam or for even stripes. It was written three times in the build of Steady scale (a picture, a comment, a design page). Run `npx vitest run src/boundaries.test.ts` before every commit that touches `src/`, and pick another word: "flat", "even", "balanced".
+`src/boundaries.test.ts` bans the earlier project's words in product code, and one of them is the everyday word for a flat beam or for even stripes; it was written three times in the build of Steady scale and Many ways (in a picture's code, in a comment on a hub place that was pushed and failed the test until the final check, and in a design page, which the test does not scan), so run `npx vitest run src/boundaries.test.ts` before every commit that touches `src/`, and pick another word: "flat", "even", "balanced".

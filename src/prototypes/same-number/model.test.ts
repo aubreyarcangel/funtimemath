@@ -7,6 +7,7 @@ import {
   isSame,
   isTrap,
   lookAgain,
+  pairFound,
   pairsList,
   pairsOf,
   partsOf,
@@ -55,6 +56,8 @@ describe('sameness, from the numbers', () => {
     expect(confirmation({ form: 'bond', parts: [10, 4] }, { form: 'frame', n: 14 })).toBe('Yes. 10 and 4 is the same as 14.');
     expect(confirmation({ form: 'frame', n: 14 }, { form: 'bond', parts: [10, 4] })).toBe('Yes. 10 and 4 is the same as 14.');
     expect(confirmation({ form: 'frame', n: 7 }, { form: 'numeral', n: 7 })).toBe('Yes. They both show 7.');
+    expect(pairFound({ form: 'bond', parts: [10, 4] }, { form: 'frame', n: 14 }, false)).toBe('Yes. 10 and 4 is the same as 14. Find two more cards that show the same number.');
+    expect(pairFound({ form: 'bond', parts: [10, 4] }, { form: 'frame', n: 14 }, true)).toBe('Yes. 10 and 4 is the same as 14.');
     expect(lookAgain('pick')).toBe('Look at the counters. Which card shows the same number?');
   });
 

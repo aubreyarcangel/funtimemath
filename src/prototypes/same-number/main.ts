@@ -15,7 +15,7 @@ import { createFlow, createPage } from '../shared/page';
 import { currentQuery, writeQuery } from '../shared/query';
 import { createPrototypeVoice } from '../shared/voice';
 import { CARD_W, cardHeight, renderCard } from './cards';
-import { PROMPT, confirmation, isSame, lookAgain, pairsList, pickList, readSettings, settingsQuery, type Card, type PickQuestion, type Board, type Settings } from './model';
+import { PROMPT, confirmation, isSame, lookAgain, pairFound, pairsList, pickList, readSettings, settingsQuery, type Card, type PickQuestion, type Board, type Settings } from './model';
 
 interface PickPlay {
   readonly kind: 'pick';
@@ -215,8 +215,9 @@ function tapPair(i: number): void {
     const pair = p.matched.size / 2;
     p.matched.set(j, pair).set(i, pair);
     draw();
-    page.setLine(confirmation(a, b));
-    if (p.matched.size === p.board.cards.length) flow.offerNext();
+    const done = p.matched.size === p.board.cards.length;
+    page.setLine(pairFound(a, b, done));
+    if (done) flow.offerNext();
   } else {
     p.shown.add(j).add(i);
     draw();

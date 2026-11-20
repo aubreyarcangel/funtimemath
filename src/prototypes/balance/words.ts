@@ -28,7 +28,8 @@ export function prompt(action: Action, step: Step, question: Question): string {
     if (step === 'numerals') return 'Which number goes here to keep them the same?';
     return `${reading(question, null, step, true)}?`;
   }
-  if (step === 'equations') return `${reading(question, null, step, true)}. Is that true?`;
+  // Ask first, then read the equation, so the line never states a possibly false equation as a fact.
+  if (step === 'equations') return `Is this true? ${reading(question, null, step, true)}.`;
   return 'Are they the same?';
 }
 

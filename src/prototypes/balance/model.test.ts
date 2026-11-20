@@ -152,7 +152,8 @@ describe('words', () => {
 
   it('read equations aloud', () => {
     expect(prompt('make', 'equations', { sides: [[7], [4, null]] })).toBe('7 is the same as 4 plus what?');
-    expect(prompt('judge', 'equations', { sides: [[3, 4], [5, 2]] })).toBe('3 plus 4 is the same as 5 plus 2. Is that true?');
+    expect(prompt('judge', 'equations', { sides: [[3, 4], [5, 2]] })).toBe('Is this true? 3 plus 4 is the same as 5 plus 2.');
+    expect(lookAgain('judge', 'equations', { sides: [[2, 2], [4, 1]] })).toBe('Look at the scale. Is this true? 2 plus 2 is the same as 4 plus 1.');
     expect(confirmation('equations', { sides: [[3, 4], [5, 2]] }, null)).toBe('Yes. 3 plus 4 is the same as 5 plus 2.');
     expect(confirmation('equations', { sides: [[2, 3], [4]] }, null)).toBe('Yes. 2 plus 3 is not the same as 4.');
     expect(confirmation('counters', { sides: [[2], [4]] }, null)).toBe('Yes. They are not the same.');

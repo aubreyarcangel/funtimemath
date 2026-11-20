@@ -131,6 +131,11 @@ export function confirmation(a: Card, b: Card): string {
   return x === y ? `Yes. They both show ${x}.` : `Yes. ${x} is the same as ${y}.`;
 }
 
+/** After a pair is found on a board: the confirmation, then (while pairs remain) the way forward. */
+export function pairFound(a: Card, b: Card, boardDone: boolean): string {
+  return boardDone ? confirmation(a, b) : `${confirmation(a, b)} Find two more cards that show the same number.`;
+}
+
 // ---------- The fixed lists
 
 const F = (n: number): Card => ({ form: 'frame', n });

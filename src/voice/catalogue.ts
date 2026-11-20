@@ -5,6 +5,8 @@
  */
 import { COMPARE_MOST_APART, type CompareAsk, type Fact } from '../engine';
 import type { Line, Piece, Utterance } from './line';
+// Steady scale's samples are said over every statement its skills ask.
+import { factsForSkill } from '../engine';
 
 const w = (key: string, text: string): Piece => ({ key: `w:${key}`, text });
 const n = (value: number): Piece => ({ key: `n:${value}`, text: String(value) });
@@ -38,7 +40,17 @@ export function offScreenKinds(fact: Fact): readonly OffScreenKind[] {
   return fact.kind === 'quantity' ? NO_FINGERS : ALL_OFF_SCREEN;
 }
 
-const GAME_NAMES = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover', 'match-maker': 'Match maker' } as const;
+/**
+ * Every game's spoken and written name. "Steady scale" and "Many ways" were accepted by the owner on 2026-11-20.
+ */
+const GAME_NAMES = {
+  'flash-frame': 'Flash frame',
+  'bond-builder': 'Bond builder',
+  'make-ten-mover': 'Make-ten mover',
+  'match-maker': 'Match maker',
+  'steady-scale': 'Steady scale',
+  'many-ways': 'Many ways',
+} as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
 /** "counter" for one, "counters" otherwise. */
@@ -289,6 +301,63 @@ export const LINES = {
     if (kind === 'cubes') return [line('!', w('build', 'Build'), n(fact.count), w('with-real-cubes', 'with real cubes')), ask];
     return [line('.', w('tell-a-grown-up', 'Tell a grown-up')), full ? ask : goesWith(fact.count, fact.target)];
   },
+  // ---- Steady scale's lines (docs/teaching/steady-scale.md), for its game builder: start ----
+  /**
+   * A statement's side as it is read: "3 plus 2", or "5". The pieces only; a line says them. Every line that
+   * reads a written statement says the equal sign "is the same as" (R20); a side is never called left or
+   * right (R16), it is picked out by a highlight.
+   */
+  scaleSide: (side: readonly number[]): Piece[] => (side.length === 2 ? [n(side[0]!), w('plus', 'plus'), n(side[1]!)] : [n(side[0]!)]),
+  /** "3 plus 2 is the same as 4.": a statement read aloud, as written, true or not. */
+  statement: (first: readonly number[], second: readonly number[]): Line =>
+    line('.', ...LINES.scaleSide(first), w('is-the-same-as', 'is the same as'), ...LINES.scaleSide(second)),
+  /** "5 is not the same as 4." */
+  notSameAs: (a: number, b: number) => line('.', n(a), w('is-not-the-same-as', 'is not the same as'), n(b)),
+  /**
+   * The verdict asked: "True, or false? 3 plus 2 is the same as 4." The question comes first, so a false
+   * statement is never said as if it were so before it is asked about.
+   */
+  trueOrFalse: (first: readonly number[], second: readonly number[]): Utterance => [line('?', w('true-or-false', 'True, or false')), LINES.statement(first, second)],
+  /** The verdict said with the scale let go: "True." or "False." (the statement's, never the child's). */
+  verdict: (holds: boolean) => (holds ? line('.', w('true', 'True')) : line('.', w('false', 'False'))),
+  /** A verdict shown after a second miss: "It's true." or "It's false." */
+  itsVerdict: (holds: boolean) => (holds ? line('.', w('its-true', "It's true")) : line('.', w('its-false', "It's false"))),
+  /**
+   * The check, once the scale is let go, for a statement as written. True: "3 plus 2 is the same as 5.", and
+   * where both sides add, each side worked out first ("2 plus 3 is 5. 4 plus 1 is 5. 2 plus 3 is the same as
+   * 4 plus 1."). False: each side that adds worked out, then "5 is not the same as 4."
+   */
+  scaleCheck: (first: readonly number[], second: readonly number[]): Line[] => {
+    const sum = (s: readonly number[]) => s.reduce((a, b) => a + b, 0);
+    const sums = [first, second].filter((s) => s.length === 2).map((s) => LINES.plusIs(s[0]!, s[1]!, sum(s)));
+    if (sum(first) !== sum(second)) return [...sums, LINES.notSameAs(sum(first), sum(second))];
+    return first.length === 2 && second.length === 2 ? [...sums, LINES.statement(first, second)] : [LINES.statement(first, second)];
+  },
+  /**
+   * The missing number, asked after the other side's worth (TG G1 U4: what the other side is worth, then the
+   * number). In the first place of its side, as the statement reads: "3 plus 2 is the same as what, plus 1?",
+   * "What, plus 2 is the same as 5?". In the second place, "4 plus what" is a phrasing to avoid (R8), so his
+   * missing part is asked: "The total is 5. One part is 4. What's the other part?". `blank` is the side with
+   * the missing number, the known number in it `known`, `blankFirst` whether the missing number comes first in
+   * it, and `blankSideFirst` whether that side comes first in the statement.
+   */
+  missingAsk: (whole: readonly number[], known: number, blankFirst: boolean, blankSideFirst: boolean): Utterance => {
+    const total = whole.reduce((a, b) => a + b, 0);
+    if (!blankFirst) return bondAsk(total, known);
+    return blankSideFirst
+      ? [line('?', w('what-plus', 'What, plus'), n(known), w('is-the-same-as', 'is the same as'), ...LINES.scaleSide(whole))]
+      : [line('?', ...LINES.scaleSide(whole), w('is-the-same-as-what-plus', 'is the same as what, plus'), n(known))];
+  },
+  // ---- Steady scale's lines: end ----
+  // ---- Many ways' lines (docs/teaching/many-ways.md), for its game builder: start ----
+  /** The match: "Which number bond matches the counters?" or "Which equation matches the counters?". */
+  whichMatches: (card: 'bond' | 'equation') =>
+    card === 'bond'
+      ? line('?', w('which-number-bond-matches-the-counters', 'Which number bond matches the counters'))
+      : line('?', w('which-equation-matches-the-counters', 'Which equation matches the counters')),
+  /** The right card shown after a wrong fix of the match: "This one. 3 and 6." */
+  thisOne: (a: number, b: number): Utterance => [line('.', w('this-one', 'This one')), line('.', n(a), w('and', 'and'), n(b))],
+  // ---- Many ways' lines: end ----
 } as const;
 
 /** A sample of every line shape, for checks over the whole catalogue. */
@@ -452,6 +521,61 @@ export function allSampleUtterances(): Utterance[] {
   for (let ones = 1; ones <= 9; ones++) {
     out.push(LINES.blankTeen(ones), LINES.numeralsTeen(ones), LINES.missingTeen(ones), [LINES.tenIsCalled(ones)], [LINES.itIs(10 + ones), LINES.tenIsCalled(ones)]);
     for (const kind of ['fingers', 'cubes', 'grown-up'] as const) out.push(LINES.offScreen(kind, { kind: 'teen', ones }));
+  }
+  // ---- Steady scale's samples, for its game builder (steadyScaleSamples, below) ----
+  out.push(...steadyScaleSamples());
+  // ---- Many ways' samples, for its game builder: start ----
+  out.push([LINES.gameName('many-ways')]);
+  // Two parts within 10 and a ten and some ones: the match asked and helped, the right card shown; the blank's
+  // questions, its fixes and the celebrations are the joins', bonds' and teens' samples above.
+  for (const card of ['bond', 'equation'] as const) out.push([LINES.whichMatches(card)], [LINES.letsLookTogether(), LINES.whichMatches(card)]);
+  for (let total = 2; total <= 19; total++) {
+    for (let a = 1; a < total; a++) {
+      const b = total - a;
+      if (total > 10 && a !== 10) continue;
+      out.push(LINES.thisOne(a, b), LINES.joinAsk(a, b), LINES.bondAsk(total, a), [LINES.letsLookTogether(), ...LINES.joinAsk(a, b)], [LINES.letsLookTogether(), ...LINES.bondAsk(total, a)]);
+      // A teen is "is called", never "make" (R5).
+      if (total <= 10) out.push([LINES.itIs(total), LINES.makes(a, b, total)], [LINES.itIs(b), LINES.makes(a, b, total)], [LINES.makes(a, b, total)]);
+      else out.push([LINES.itIs(total), LINES.tenIsCalled(b)], [LINES.itIs(b), LINES.tenIsCalled(b)], [LINES.tenIsCalled(b)]);
+    }
+  }
+  // ---- Many ways' samples: end ----
+  return out;
+}
+
+/**
+ * Steady scale's own samples, in the order `allSampleUtterances` gives them: its name, and every statement its
+ * skills ask, read as written and as true, with its checks and the missing number. Apart so a check over the
+ * whole catalogue can tell its lines from another game's (catalogue.test.ts).
+ */
+export function steadyScaleSamples(): Utterance[] {
+  const out: Utterance[] = [];
+  out.push([LINES.gameName('steady-scale')]);
+  // Every statement the scale's skills ask: as written (the totals and the verdict) and true (the missing number).
+  for (const skill of ['k-balance-to-5', 'k-balance-to-10', 'g1-balance-to-20'] as const) {
+    for (const f of factsForSkill(skill)) {
+      if (f.kind !== 'balance') continue;
+      const numbers = [...f.left, ...f.right].map((v, i) => (i === f.place && f.instead !== null ? f.instead : v));
+      const written = [numbers.slice(0, f.left.length), numbers.slice(f.left.length)] as const;
+      const truth = [f.left, f.right] as const;
+      for (const [first, second] of [written, truth]) {
+        for (const side of [first, second]) {
+          if (side.length !== 2) continue;
+          const [a, b] = side as [number, number];
+          out.push([LINES.whatsPlus(a, b)], [LINES.letsLookTogether(), LINES.whatsPlus(a, b)], [LINES.itIs(a + b), LINES.plusIs(a, b, a + b)]);
+        }
+        const holds = first.reduce((x, y) => x + y, 0) === second.reduce((x, y) => x + y, 0);
+        const check = LINES.scaleCheck(first, second);
+        out.push(LINES.trueOrFalse(first, second), [LINES.letsLookTogether(), ...LINES.trueOrFalse(first, second)]);
+        out.push([LINES.itsVerdict(holds), ...check], [LINES.verdict(holds), ...check], check);
+      }
+      // The missing number, at the marked place of the true statement.
+      const blankFirstSide = f.place < f.left.length;
+      const blankSide = blankFirstSide ? f.left : f.right;
+      const at = blankFirstSide ? f.place : f.place - f.left.length;
+      const ask = LINES.missingAsk(blankFirstSide ? f.right : f.left, blankSide[1 - at]!, at === 0, blankFirstSide);
+      out.push(ask, [LINES.letsLookTogether(), ...ask], [LINES.itIs(blankSide[at]!), LINES.statement(f.left, f.right)]);
+    }
   }
   return out;
 }

@@ -3,7 +3,7 @@
 // to hold the counter selectors to a real drawing.
 import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill } from '../../src/engine';
-import { GAME_MODULES } from '../../src/games/registry';
+import { BUILT_GAMES, GAME_MODULES, IN_PROGRESS_GAMES } from '../../src/games/registry';
 import { layoutTensAndOnes } from '../../src/pictures/tens-and-ones';
 import { renderTensAndOnes } from '../../src/pictures/tens-and-ones-render';
 import { COMMON_BOXES, DEFAULT_INSETS, DEFAULT_SKILLS, GAME_BOXES, KNOWN_SMALL, SKILL_GAMES, SKILL_PLANS, STAGES } from './games.js';
@@ -150,9 +150,24 @@ describe('the difference between two builds', () => {
   });
 });
 
+/**
+ * A game still being built (IN_PROGRESS_GAMES) has no screen to measure, so it has no table and its skills no
+ * question here; CI's measure takes every skill in SKILL_PLANS (.github/scripts/shard.sh). Once a game is built,
+ * these tests ask for its table, its skills' questions and a skill in the default set.
+ */
+const BUILT_SKILLS = SKILLS.filter((s) => BUILT_GAMES.includes(s.game));
+
 describe('the tables cover every game and skill', () => {
-  it('every game in the registry has a table with its boxes, counter and steady boxes', () => {
-    expect(Object.keys(GAME_BOXES).sort()).toEqual(GAME_MODULES.map((g) => g.id).sort());
+  it('a game still being built has no table and none of its skills a question, so no run measures a screen not yet drawn', () => {
+    expect(GAME_MODULES.length).toBe(BUILT_GAMES.length + IN_PROGRESS_GAMES.length);
+    for (const id of IN_PROGRESS_GAMES) {
+      expect(GAME_BOXES[id], id).toBeUndefined();
+      for (const s of SKILLS.filter((d) => d.game === id)) expect(SKILL_PLANS[s.id], s.id).toBeUndefined();
+    }
+  });
+
+  it('every built game in the registry has a table with its boxes, counter and steady boxes', () => {
+    expect(Object.keys(GAME_BOXES).sort()).toEqual([...BUILT_GAMES].sort());
     for (const [id, g] of Object.entries(GAME_BOXES)) {
       expect(g.boxes.panel, id).toBeTruthy();
       expect(g.boxes.drawing, id).toBeTruthy();
@@ -162,9 +177,9 @@ describe('the tables cover every game and skill', () => {
     }
   });
 
-  it('every skill has a question that is one of its own facts, in the game it is played in', () => {
-    expect(Object.keys(SKILL_PLANS).sort()).toEqual(SKILLS.map((s) => s.id).sort());
-    for (const s of SKILLS) {
+  it('every skill of a built game has a question that is one of its own facts, in the game it is played in', () => {
+    expect(Object.keys(SKILL_PLANS).sort()).toEqual(BUILT_SKILLS.map((s) => s.id).sort());
+    for (const s of BUILT_SKILLS) {
       expect(SKILL_GAMES[s.id], s.id).toBe(s.game);
       const keys = new Set(factsForSkill(s.id).map((f) => buildQuestion({ skill: s.id, stage: 'counters', fact: f, flashMs: 3000 }).itemKey));
       const plan = SKILL_PLANS[s.id];
@@ -174,12 +189,12 @@ describe('the tables cover every game and skill', () => {
     }
   });
 
-  it('every skill has the stages it has in the engine', () => {
-    for (const s of SKILLS) expect(stagesOf(s.id), s.id).toEqual(s.stages);
+  it('every skill of a built game has the stages it has in the engine', () => {
+    for (const s of BUILT_SKILLS) expect(stagesOf(s.id), s.id).toEqual(s.stages);
   });
 
-  it('the default set reaches every game', () => {
-    expect(new Set(DEFAULT_SKILLS.map((s) => SKILL_GAMES[s]))).toEqual(new Set(GAME_MODULES.map((g) => g.id)));
+  it('the default set reaches every built game', () => {
+    expect(new Set(DEFAULT_SKILLS.map((s) => SKILL_GAMES[s]))).toEqual(new Set(BUILT_GAMES));
   });
 });
 
@@ -228,7 +243,7 @@ describe('options and screens', () => {
     expect(skippedStages(opts)).toEqual([{ skill: 'k-compare-to-10', stages: ['blank', 'numerals', 'missing'] }]);
     expect(skippedLine(skippedStages(opts))).toBe('Skipped, a stage the skill does not have: k-compare-to-10 (blank, numerals, missing).');
     expect(skippedLine(skippedStages(parseArgs(['--stages', 'counters,numerals'])))).toBe(
-      'Skipped, a stage the skill does not have: k-compare-to-10 (numerals); g1-compare-to-20 (numerals).',
+      'Skipped, a stage the skill does not have: k-compare-to-10 (numerals); g1-compare-to-20 (numerals); k-forms-teens (numerals).',
     );
     expect(skippedLine([])).toBe(null);
     expect(parseArgs(['--stages', 'numerals,numerals']).stages).toEqual(['numerals']);

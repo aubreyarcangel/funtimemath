@@ -61,7 +61,35 @@ export type Fact =
    * many more (or fewer). `ask` is the word the question is asked with, for same pairs too, so the
    * question never tells whether the two are the same.
    */
-  | { readonly kind: 'compare'; readonly top: number; readonly bottom: number; readonly ask: CompareAsk };
+  | { readonly kind: 'compare'; readonly top: number; readonly bottom: number; readonly ask: CompareAsk }
+  /**
+   * A statement on a scale (docs/teaching/steady-scale.md, "The statements"): a true statement whose two
+   * sides are one number or two numbers added (`left`, then `right`, in reading order), one marked
+   * `place` in it (an index into the numbers in reading order, always a term of a side with two numbers),
+   * and for a false statement the number written at that place `instead` (null when true). The counters
+   * and numerals stages ask about the statement as written; the missing stage blanks the marked place of
+   * the true statement, so every fact can be asked at every stage.
+   */
+  | {
+      readonly kind: 'balance';
+      readonly left: readonly number[];
+      readonly right: readonly number[];
+      readonly place: number;
+      readonly instead: number | null;
+    }
+  /**
+   * One quantity in two parts, `a` then `b`, shown as counters, and three cards in place order, each a pair
+   * of parts (docs/teaching/many-ways.md, "The cards"). `card` is how every card is written: `bond`, a bond
+   * with its total blank; `equation`, `first + ☐ = total`; `bond-part`, a bond showing its total and first
+   * part with the second part blank (the ones of a teen).
+   */
+  | { readonly kind: 'forms'; readonly a: number; readonly b: number; readonly card: FormsCard; readonly cards: readonly FormsPair[] };
+
+/** How a Many ways card is written; see the `forms` fact. */
+export type FormsCard = 'bond' | 'equation' | 'bond-part';
+
+/** A card's two parts, in order. */
+export type FormsPair = readonly [number, number];
 
 /** Whether a comparing question asks which has more or which has fewer (rules R15, R90). */
 export type CompareAsk = 'more' | 'fewer';
@@ -76,6 +104,21 @@ export const COMPARE_MOST_APART = 5;
  */
 export const COMPARE_CHOICE = { same: 0, top: 1, bottom: 2 } as const;
 export type CompareChoice = (typeof COMPARE_CHOICE)[keyof typeof COMPARE_CHOICE];
+
+/**
+ * A scale statement's verdict, the last answer part at the counters and numerals stages. The two
+ * keys each send their own one of these, whatever the statement (docs/teaching/steady-scale.md).
+ */
+export const BALANCE_CHOICE = { false: 0, true: 1 } as const;
+export type BalanceChoice = (typeof BALANCE_CHOICE)[keyof typeof BALANCE_CHOICE];
+
+/**
+ * A Many ways question's first answer part: the place of the card tapped, first to third. Each place
+ * sends its own one of these, whatever the question (docs/teaching/many-ways.md).
+ */
+export const FORMS_PLACE = { first: 1, second: 2, third: 3 } as const;
+export type FormsPlace = (typeof FORMS_PLACE)[keyof typeof FORMS_PLACE];
+const FORMS_PLACES: readonly FormsPlace[] = [FORMS_PLACE.first, FORMS_PLACE.second, FORMS_PLACE.third];
 
 /**
  * What the child sees and answers. Everything here may be rendered. It never
@@ -157,6 +200,245 @@ function compareFacts(from: number, to: number): Fact[] {
   }
   const repeat = Math.max(1, Math.round(unequal.length / (4 * same.length)));
   return [...unequal, ...Array.from({ length: repeat }, () => same).flat()];
+}
+
+// ---------- The scale (docs/teaching/steady-scale.md, "The statements")
+
+type BalanceFact = Extract<Fact, { kind: 'balance' }>;
+
+/** A scale statement's form: the sum first (`3 + 2 = 5`), the total first (`5 = 4 + 1`), or both sides adding. */
+export type BalanceForm = 'sum-first' | 'total-first' | 'both-sides';
+
+export function balanceForm(f: BalanceFact): BalanceForm {
+  if (f.left.length === 2 && f.right.length === 2) return 'both-sides';
+  return f.left.length === 2 ? 'sum-first' : 'total-first';
+}
+
+/** The two sides as the child reads them: the true statement with `instead` written at the marked place. */
+export function balanceWritten(f: BalanceFact): { readonly left: readonly number[]; readonly right: readonly number[] } {
+  const all = [...f.left, ...f.right].map((n, i) => (i === f.place && f.instead !== null ? f.instead : n));
+  return { left: all.slice(0, f.left.length), right: all.slice(f.left.length) };
+}
+
+const total = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+
+interface Statement {
+  readonly left: readonly number[];
+  readonly right: readonly number[];
+}
+
+/**
+ * One form's true statements, with the side totals every one of its facts keeps to (true and as written),
+ * and which terms are marked: `every` term of a side that adds, or one term each, going round them in
+ * list order (`rotate`), so each term is marked about as often.
+ */
+interface StatementList {
+  readonly statements: readonly Statement[];
+  readonly totals: readonly [number, number];
+  readonly marks: 'every' | 'rotate';
+}
+
+/** The places of the terms of the sides that add, in reading order. */
+function termPlaces({ left, right }: Statement): number[] {
+  const out: number[] = [];
+  if (left.length === 2) out.push(0, 1);
+  if (right.length === 2) out.push(left.length, left.length + 1);
+  return out;
+}
+
+/**
+ * Each statement with each marked place twice: true, and false. The false number (judgement, the page's rules):
+ * - at the place straight after the equal sign in a both-sides statement, the trap: the first side's total
+ *   (`3 + 2 = 5 + 1` for `3 + 2 = 4 + 1`), the known error of reading "=" as "the answer comes next";
+ * - otherwise, and where the trap would leave the range, the true number one more or one less, the two
+ *   tried in turn (one more first for every other marked place), so the false side is the heavier about as
+ *   often as the lighter.
+ * A false number is at least 1, and its side's total stays in the list's range. Where neither fits (within 5,
+ * `1 + 4 = 5` marked on the 1), the true fact stands alone, so a few more facts are true than false.
+ */
+function balanceFacts(lists: readonly StatementList[]): Fact[] {
+  const out: Fact[] = [];
+  for (const { statements, totals: [lo, hi], marks } of lists) {
+    let turn = 0;
+    statements.forEach((st, i) => {
+      const places = termPlaces(st);
+      for (const place of marks === 'every' ? places : [places[i % places.length]!]) {
+        out.push({ kind: 'balance', left: st.left, right: st.right, place, instead: null });
+        const numbers = [...st.left, ...st.right];
+        const truth = numbers[place]!;
+        const sideTotal = total(place < st.left.length ? st.left : st.right);
+        const fits = (n: number) => n >= 1 && n !== truth && sideTotal - truth + n >= lo && sideTotal - truth + n <= hi;
+        const trap = st.left.length === 2 && st.right.length === 2 && place === 2 ? [total(st.left)] : [];
+        const nudges = turn++ % 2 === 0 ? [truth + 1, truth - 1] : [truth - 1, truth + 1];
+        const instead = [...trap, ...nudges].find(fits);
+        if (instead !== undefined) out.push({ kind: 'balance', left: st.left, right: st.right, place, instead });
+      }
+    });
+  }
+  return out;
+}
+
+/** Every pair of parts of at least 1 with a total from `from` to `to`, by total then first part. */
+function pairs(from: number, to: number): [number, number][] {
+  return range(from, to).flatMap((t) => range(1, t - 1).map((a) => [a, t - a] as [number, number]));
+}
+
+/**
+ * The scale's statements, per skill (docs/teaching/steady-scale.md, "Skills and stages it views" and "The
+ * statements"; the choice of statements is judgement):
+ * - within 5, totals 2 to 5: every pair as the sum first and as the total first, each term marked;
+ * - within 10: every pair with a total of 6 to 10 as the total first; and from 3 to 10 both sides, the
+ *   second side the total less one and one (`2 + 3 = 4 + 1`), never the first side again or the other
+ *   way round; one term marked each, in turn;
+ * - within 20, totals 11 to 18: the total first as 10 and the ones (`14 = 10 + 4`) and as two numbers 2 to 9
+ *   across 10, the larger first (`14 = 8 + 6`); both sides, the first side two such numbers, the larger
+ *   first, and the second the make-ten form (`8 + 6 = 10 + 4`) or the neighbouring pair, one more and one
+ *   less (`7 + 6 = 8 + 5`); one term marked each, in turn.
+ */
+function balanceStatements(skill: 'k-balance-to-5' | 'k-balance-to-10' | 'g1-balance-to-20'): StatementList[] {
+  switch (skill) {
+    case 'k-balance-to-5': {
+      const all = pairs(2, 5);
+      return [
+        { statements: all.map(([a, b]) => ({ left: [a, b], right: [a + b] })), totals: [2, 5], marks: 'every' },
+        { statements: all.map(([a, b]) => ({ left: [a + b], right: [a, b] })), totals: [2, 5], marks: 'every' },
+      ];
+    }
+    case 'k-balance-to-10':
+      return [
+        { statements: pairs(6, 10).map(([a, b]) => ({ left: [a + b], right: [a, b] })), totals: [6, 10], marks: 'rotate' },
+        {
+          // Neither part 1: a second part of 1 would be the second side again, a first part of 1 it the other way round.
+          statements: pairs(3, 10)
+            .filter(([a, b]) => a !== 1 && b !== 1)
+            .map(([a, b]) => ({ left: [a, b], right: [a + b - 1, 1] })),
+          totals: [3, 10],
+          marks: 'rotate',
+        },
+      ];
+    case 'g1-balance-to-20': {
+      const across = pairs(11, 18).filter(([a, b]) => a >= b && a <= 9 && b >= 2);
+      return [
+        {
+          statements: [
+            ...range(11, 18).map((t) => ({ left: [t], right: [10, t - 10] })),
+            ...across.map(([a, b]) => ({ left: [a + b], right: [a, b] })),
+          ],
+          totals: [11, 18],
+          marks: 'rotate',
+        },
+        {
+          statements: [
+            ...across.map(([a, b]) => ({ left: [a, b], right: [10, a + b - 10] })),
+            ...across.filter(([a, b]) => a + 1 <= 9 && b - 1 >= 2).map(([a, b]) => ({ left: [a, b], right: [a + 1, b - 1] })),
+          ],
+          totals: [11, 18],
+          marks: 'rotate',
+        },
+      ];
+    }
+  }
+}
+
+// ---------- Many ways (docs/teaching/many-ways.md, "The cards")
+
+const samePair = (p: FormsPair, q: FormsPair) => p[0] === q[0] && p[1] === q[1];
+const swappedPair = (p: FormsPair, q: FormsPair) => p[0] === q[1] && p[1] === q[0];
+
+/**
+ * The right card and the two others, within 5 and within 10 (judgement, after his traps):
+ * - one with the same total and different parts: the right parts the other way round, the first one more and
+ *   the second one less (`3 and 6`: `7 and 2`), or else one less and one more; where the total has no other
+ *   pair (2 and 3), none;
+ * - one sharing the first part, the second one less (`5 and 3`: `5 + ☐ = 7`), or one more where one less
+ *   would leave the range or reach 0; where neither fits, none;
+ * - in place of a card the range does not allow, one sharing the second part, the first one more, one less,
+ *   two more, two less and so on, the first that fits.
+ * No card is another card again or another card's parts the other way round, so exactly one card matches,
+ * and every card's total is in the skill's range.
+ */
+function formsCards(a: number, b: number, lo: number, hi: number): [FormsPair, FormsPair, FormsPair] {
+  const right: FormsPair = [a, b];
+  const chosen: FormsPair[] = [right];
+  const ok = (p: FormsPair) =>
+    p[0] >= 1 && p[1] >= 1 && p[0] + p[1] >= lo && p[0] + p[1] <= hi && chosen.every((c) => !samePair(c, p) && !swappedPair(c, p));
+  const first = (candidates: readonly FormsPair[]) => candidates.find(ok);
+  const sameTotal = first([[b + 1, a - 1], [b - 1, a + 1]]);
+  if (sameTotal) chosen.push(sameTotal);
+  const sharesFirst = first([[a, b - 1], [a, b + 1]]);
+  if (sharesFirst) chosen.push(sharesFirst);
+  while (chosen.length < 3) {
+    const sharesSecond = first(range(1, hi).flatMap((k) => [[a + k, b], [a - k, b]] as FormsPair[]));
+    if (!sharesSecond) throw new Error(`no third card for ${a} and ${b}`);
+    chosen.push(sharesSecond);
+  }
+  return chosen as [FormsPair, FormsPair, FormsPair];
+}
+
+/**
+ * The right card and the two others for a ten and `n` ones (the page's teens rule): one reads the number's
+ * digits as its parts, and one has the ones a counter out (one more for odd ones below 9, else one less).
+ * Written with the total blank, the digits card is 1 and the ones (`10 and 4`: `1 and 4`); written with the
+ * ones blank it shows the same total with 1 as its first part (`14` with `1` and a blank: parts 1 and 13).
+ */
+function teenCards(n: number, card: 'bond' | 'bond-part'): [FormsPair, FormsPair, FormsPair] {
+  const digits: FormsPair = card === 'bond' ? [1, n] : [1, 9 + n];
+  const out: FormsPair = [10, n % 2 === 1 && n < 9 ? n + 1 : n - 1];
+  return [[10, n], digits, out];
+}
+
+/** The six orders of three cards whose first is the right one: the right card's place, then the others' order. */
+const ARRANGEMENTS: readonly (readonly [number, number, number])[] = [0, 1, 2].flatMap((place) =>
+  [false, true].map((flip) => {
+    const others = flip ? [2, 1] : [1, 2];
+    const order = [...others];
+    order.splice(place, 0, 0);
+    return order as [number, number, number];
+  }),
+);
+
+/**
+ * Each question listed in `every` arrangement (each place right exactly a third of the time), or in one
+ * arrangement each going round the six in list order (`rotate`; each place right about a third of the time).
+ */
+function arranged(questions: readonly { a: number; b: number; card: FormsCard; cards: readonly [FormsPair, FormsPair, FormsPair] }[], how: 'every' | 'rotate'): Fact[] {
+  return questions.flatMap((q, i) =>
+    (how === 'every' ? ARRANGEMENTS : [ARRANGEMENTS[i % ARRANGEMENTS.length]!]).map((order) => ({
+      kind: 'forms' as const,
+      a: q.a,
+      b: q.b,
+      card: q.card,
+      cards: order.map((k) => q.cards[k]!),
+    })),
+  );
+}
+
+/**
+ * Many ways' questions, per skill (docs/teaching/many-ways.md, "Skills and stages it views"):
+ * - within 5: every pair of parts with a total of 2 to 5, on bond cards, in every arrangement;
+ * - within 10: every pair with a total of 6 to 10, on bond cards and on equation cards, one arrangement each
+ *   in turn (every arrangement would be 420 facts);
+ * - the teens: a ten and 1 to 9 ones on bond cards, and 2 to 9 ones on cards with the ones blank (11 with the
+ *   ones blank would need 1 and 10 as its digits card, the right card the other way round), in every arrangement.
+ */
+function formsFacts(skill: 'k-forms-to-5' | 'k-forms-to-10' | 'k-forms-teens'): Fact[] {
+  switch (skill) {
+    case 'k-forms-to-5':
+      return arranged(pairs(2, 5).map(([a, b]) => ({ a, b, card: 'bond', cards: formsCards(a, b, 2, 5) })), 'every');
+    case 'k-forms-to-10':
+      return arranged(
+        (['bond', 'equation'] as const).flatMap((card) => pairs(6, 10).map(([a, b]) => ({ a, b, card, cards: formsCards(a, b, 6, 10) }))),
+        'rotate',
+      );
+    case 'k-forms-teens':
+      return arranged(
+        [
+          ...range(1, 9).map((n) => ({ a: 10, b: n, card: 'bond' as const, cards: teenCards(n, 'bond') })),
+          ...range(2, 9).map((n) => ({ a: 10, b: n, card: 'bond-part' as const, cards: teenCards(n, 'bond-part') })),
+        ],
+        'every',
+      );
+  }
 }
 
 function enumerateFacts(skill: SkillId): Fact[] {
@@ -253,6 +535,14 @@ function enumerateFacts(skill: SkillId): Fact[] {
       return range(21, 49)
         .filter((n) => n % 10 !== 0)
         .map((n) => ({ kind: 'shift-ten', n }));
+    case 'k-balance-to-5':
+    case 'k-balance-to-10':
+    case 'g1-balance-to-20':
+      return balanceFacts(balanceStatements(skill));
+    case 'k-forms-to-5':
+    case 'k-forms-to-10':
+    case 'k-forms-teens':
+      return formsFacts(skill);
   }
 }
 
@@ -298,6 +588,13 @@ export function factKey(f: Fact): string {
       return f.ask === 'more' ? `compare:${f.top},${f.bottom}` : `compare:${f.top},${f.bottom}:fewer`;
     case 'shift-ten':
       return `shift-ten:${f.n}`;
+    case 'balance': {
+      // The true statement, the marked place, and the number written there instead, if any.
+      const statement = `${f.left.join('+')}=${f.right.join('+')}@${f.place}`;
+      return f.instead === null ? `balance:${statement}` : `balance:${statement}:${f.instead}`;
+    }
+    case 'forms':
+      return `forms:${f.a}+${f.b}:${f.card}:${f.cards.map((c) => `${c[0]}+${c[1]}`).join('|')}`;
   }
 }
 
@@ -346,6 +643,22 @@ function expectedFor(f: Fact, stage: Stage): number[] {
     case 'shift-ten':
       // The two steps, at every stage (R85), each bond said in full: 40 and 3, then 30 and 13 (issue #49).
       return shiftParts(f.n).map((p) => p.value);
+    case 'balance': {
+      if (stage === 'missing') {
+        // The whole side (the side without the blank), if it adds, then the missing number of the true statement.
+        const whole = f.place < f.left.length ? f.right : f.left;
+        return [...(whole.length === 2 ? [total(whole)] : []), [...f.left, ...f.right][f.place]!];
+      }
+      // Each side that adds, as written, in reading order; then whether the statement is true.
+      const { left, right } = balanceWritten(f);
+      const sums = [left, right].filter((side) => side.length === 2).map(total);
+      return [...sums, f.instead === null ? BALANCE_CHOICE.true : BALANCE_CHOICE.false];
+    }
+    case 'forms': {
+      // The right card's place, then its blank: a bond's total, or an equation's or a part-blank bond's second part.
+      const place = f.cards.findIndex((c) => c[0] === f.a && c[1] === f.b);
+      return [FORMS_PLACES[place]!, f.card === 'bond' ? f.a + f.b : f.b];
+    }
   }
 }
 

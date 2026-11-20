@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LINES, allSampleUtterances, themed } from './catalogue';
+import { LINES, allSampleUtterances, steadyScaleSamples, themed } from './catalogue';
 import { utteranceText, type Piece } from './line';
 
 describe('spoken line catalogue', () => {
@@ -67,9 +67,21 @@ describe('spoken line catalogue', () => {
     expect(utteranceText([LINES.theyAreTheSame()])).toBe(`They're the same.`);
     expect(utteranceText([LINES.bothTheSame(6)])).toBe('6 and 6 are the same.');
     expect(utteranceText([LINES.moreThan(7, 3, 4), LINES.fewerThan(4, 3, 7)])).toBe('7 is 3 more than 4. 4 is 3 fewer than 7.');
+    // Steady scale's statements read with "is the same as" are not comparing (R20; its lines add, as the statement does).
+    // Only its own samples are left out, copy for copy: the same words from any other game are still checked.
+    const statement = /\bis (?:not )?the same as\b/;
+    const scale = new Map<string, number>();
+    for (const t of steadyScaleSamples().map(utteranceText)) if (statement.test(t)) scale.set(t, (scale.get(t) ?? 0) + 1);
     const comparing = allSampleUtterances()
       .map(utteranceText)
-      .filter((t) => /\b(more than|fewer than|same|more on the|fewer on the|has more|has fewer)\b/i.test(t));
+      .filter((t) => /\b(more than|fewer than|same|more on the|fewer on the|has more|has fewer)\b/i.test(t))
+      .filter((t) => {
+        const left = scale.get(t) ?? 0;
+        if (left === 0) return true;
+        scale.set(t, left - 1);
+        return false;
+      });
+    expect([...scale.values()].every((n) => n === 0), "every one of Steady scale's statements is in the catalogue's sample").toBe(true);
     expect(comparing.length).toBeGreaterThan(20);
     for (const t of comparing) expect(t).not.toMatch(/\b(less|add|adding|adds|plus|minus|take away)\b/i);
     // Each "more than" and "fewer than" line is right: 7 is 3 more than 4, 4 is 3 fewer than 7.

@@ -13,14 +13,14 @@
  * - every sum, difference and bond said with the answer or in the celebration is true ("8 plus 6 is 14").
  *
  * What it does not check: the drawn maths (the equation, the work and the pictures; the markup is not
- * drawn here); Match maker's first part, a row chosen rather than a number said; and Flash frame's
+ * drawn here); Match maker's and Many ways' first parts, a row or a card chosen rather than a number said; and Flash frame's
  * "It's X." line, which reads `expected` itself, so only its restatement and celebration are independent.
  */
 import { describe, expect, it } from 'vitest';
 import { SKILLS, buildQuestion, factsForSkill, type QuestionSpec } from '../engine';
 import { type RunnerState } from '../session';
 import { LINES, lineText, type Line, type Utterance } from '../voice';
-import { gameModule, type GameModule } from './registry';
+import { BUILT_GAMES, gameModule, type GameModule } from './registry';
 import { begin, walk, wrongAt } from '../test-support';
 
 const T0 = 7_000_000;
@@ -57,20 +57,30 @@ const STATED: readonly (readonly [RegExp, (n: number[]) => boolean])[] = [
   [/^(\d+) and (\d+) is the same as (\d+) and (\d+)\.$/, ([a, b, c, d]) => a! + b! === c! + d!],
   [/^(\d+) is (\d+) more than (\d+)\.$/, ([a, b, c]) => a === b! + c!],
   [/^(\d+) is (\d+) fewer than (\d+)\.$/, ([a, b, c]) => a! + b! === c],
+  // A statement read with "is the same as" (Steady scale), each side one number or two added; and one said not to hold.
+  [/^(\d+)(?: plus (\d+))? is the same as (\d+)(?: plus (\d+))?\.$/, ([a, b, c, d]) => a! + (b || 0) === c! + (d || 0)],
+  [/^(\d+) is not the same as (\d+)\.$/, ([a, b]) => a !== b],
 ];
+/** A statement read inside a question ("True, or false? 3 plus 2 is the same as 4.") is asked about, not stated. */
+const ASKED_ABOUT = 'True, or false?';
 
 /** Every line that states maths and is false. */
 function falseMaths(u: Utterance): string[] {
   return u
     .map(lineText)
-    .filter((t) => STATED.some(([re, holds]) => {
+    .filter((t, i, all) => all[i - 1] !== ASKED_ABOUT && STATED.some(([re, holds]) => {
       const m = re.exec(t);
       return m !== null && !holds(m.slice(1).map(Number));
     }));
 }
 
-/** Answer parts that are a choice, not a number said: Match maker's first part (which row has more, or the same). */
-const isChoice = (q: QuestionSpec, part: number) => q.fact.kind === 'compare' && part === 0;
+/**
+ * Answer parts that are a choice, not a number said: Match maker's first part (which row has more, or the same) and
+ * Many ways' first part (which card has the counters' parts).
+ */
+const isChoice = (q: QuestionSpec, part: number) => (q.fact.kind === 'compare' || q.fact.kind === 'forms') && part === 0;
+/** Steady scale's verdict, a key chosen rather than a number said: its last part at the counters and numerals stages. */
+const isVerdict = (q: QuestionSpec, part: number) => q.fact.kind === 'balance' && q.stage !== 'missing' && part === q.expected.length - 1;
 
 describe('the sweep’s own checks catch what they are for', () => {
   it('a false sum, difference or bond is caught; a true one is not', () => {
@@ -81,14 +91,29 @@ describe('the sweep’s own checks catch what they are for', () => {
       expect(t(bad), bad).toEqual([bad]);
   });
 
+  it('a statement is checked as stated only when it is not read inside "True, or false?"', () => {
+    const lines = (...texts: string[]) => texts.map((text) => ({ pieces: [{ key: 'x', text: text.slice(0, -1) }], end: text.slice(-1) as '.' | '?' }));
+    for (const ok of ['3 plus 2 is the same as 5.', '5 is the same as 4 plus 1.', '2 plus 3 is the same as 4 plus 1.', '5 is not the same as 4.']) expect(falseMaths(lines(ok)), ok).toEqual([]);
+    for (const bad of ['3 plus 2 is the same as 4.', '5 is the same as 4 plus 2.', '2 plus 3 is the same as 5 plus 1.', '5 is not the same as 5.']) expect(falseMaths(lines(bad)), bad).toEqual([bad]);
+    expect(falseMaths(lines('True, or false?', '3 plus 2 is the same as 4.'))).toEqual([]);
+    expect(falseMaths(lines('False.', '3 plus 2 is the same as 4.'))).toEqual(['3 plus 2 is the same as 4.']);
+  });
+
   it('"already" says 0 only in "You have 10 already."', () => {
     expect(numbersIn([LINES.haveAlready(10)]).has(0)).toBe(true);
     expect(numbersIn([LINES.itIs(10)]).has(0)).toBe(false);
   });
 });
 
+/** The skills of the built games: a game still being built (IN_PROGRESS_GAMES) presents none yet, and joins the sweep when it is built. */
+const SWEPT = SKILLS.filter((s) => BUILT_GAMES.includes(s.game));
+
 describe('every game says the engine’s answer parts', () => {
-  for (const skill of SKILLS) {
+  it('sweeps every skill of every built game', () => {
+    expect(new Set(SWEPT.map((s) => s.game))).toEqual(new Set(BUILT_GAMES));
+  });
+
+  for (const skill of SWEPT) {
     it(`${skill.id}: every fact, every stage`, () => {
       const mod = gameModule(skill.game)!;
       const wrong: string[] = [];
@@ -109,10 +134,10 @@ describe('every game says the engine’s answer parts', () => {
           const celebrated = numbersIn(done.said);
           for (const f of falseMaths(done.said)) wrong.push(`${at}: the celebration says "${f}"`);
           q.expected.forEach((value, part) => {
-            if (!isChoice(q, part) && !celebrated.has(value)) wrong.push(`${at}: part ${part} (${value}) not in the celebration "${done.said!.map(lineText).join(' ')}"`);
+            if (!isChoice(q, part) && !isVerdict(q, part) && !celebrated.has(value)) wrong.push(`${at}: part ${part} (${value}) not in the celebration "${done.said!.map(lineText).join(' ')}"`);
           });
           q.expected.forEach((value, part) => {
-            if (isChoice(q, part)) return;
+            if (isChoice(q, part) || isVerdict(q, part)) return;
             const { state, said } = walkOne(mod, q, part);
             const ph = state.phase;
             if (ph.kind !== 'showAnswer' || ph.part !== part || !said) {

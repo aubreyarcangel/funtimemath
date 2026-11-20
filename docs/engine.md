@@ -127,6 +127,8 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `k-see-51-to-100` | K | flash-frame | k-see-21-to-50 | no |
 | `k-compare-to-5` | K | match-maker | k-see-to-5 | no |
 | `k-compare-to-10` | K | match-maker | k-compare-to-5, k-see-6-to-10 | no |
+| `k-balance-to-5` | K | steady-scale | k-join-to-5, all four support stages (`prerequisiteStage: 'missing'`) | no |
+| `k-balance-to-10` | K | steady-scale | k-balance-to-5, k-join-to-10, all four support stages (`prerequisiteStage: 'missing'`) | no |
 | `g1-pairs-to-10` | 1 | bond-builder | k-split-to-10 | yes |
 | `g1-see-to-20` | 1 | flash-frame | k-teens | no |
 | `g1-compare-to-20` | 1 | match-maker | k-compare-to-10, g1-see-to-20 | no |
@@ -138,12 +140,16 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `g1-add-across-next-ten` | 1 | make-ten-mover | g1-next-ten | no |
 | `g1-shift-a-ten` | 1 | make-ten-mover | g1-next-ten, k-see-21-to-50 | no |
 | `g1-subtract-within-100` | 1 | make-ten-mover | g1-subtract-across-10, g1-next-ten | no |
+| `g1-balance-to-20` | 1 | steady-scale | k-balance-to-10, g1-add-across-10 | no |
 | `g1-add-across-10-other-way` | 1 | make-ten-mover | g1-add-across-10, all four support stages (`prerequisiteStage: 'missing'`) | no |
 | `g1-add-across-10-five-and-five` | 1 | make-ten-mover | g1-add-across-10-other-way, all four support stages (`prerequisiteStage: 'missing'`) | no |
+| `k-forms-to-5` | K | many-ways | k-join-to-5 | no |
+| `k-forms-to-10` | K | many-ways | k-forms-to-5, k-join-to-10 | no |
+| `k-forms-teens` | K | many-ways | k-forms-to-10, k-teens | no |
 
 A kindergarten profile has the K skills. A grade 1 profile has all of them; the K skills are placed first.
 
-Every skill has the **stages** counters → blank → numerals → missing. A skill where the **speed stage** applies adds `fast` after `missing`. The comparing skills (Match maker) have the counters stage only (Interpretation 41).
+Every skill has the **stages** counters → blank → numerals → missing. A skill where the **speed stage** applies adds `fast` after `missing`. The comparing skills (Match maker) have the counters stage only (Interpretation 41), and so do Many ways' three (Interpretation 46). Steady scale's three have counters, numerals and missing (Interpretation 47).
 
 How each stage shows a fact:
 
@@ -160,6 +166,10 @@ A join (two parts, `a` and `b`) asks the total at every stage (`expected: [a + b
 When the picture is shown, an addition across a ten (`add`, `add-across`) asks how many of the second number fill the ten and then the total (`expected: [toTen, a + b]`, with `toTen` = 10 − a's ones). 8 + 6 expects `[2, 14]`; 87 + 7 expects `[3, 94]`. At blank and numerals it asks the total; at missing, the second number.
 
 A comparison (`compare`: `top` over `bottom`, asked with `ask` "more" or "fewer") asks first which row has more (or fewer), or the same, then how many: `expected: [row, |top − bottom|]`, where `row` is `COMPARE_CHOICE.top` or `.bottom`; a same pair expects only `[COMPARE_CHOICE.same]`. Interpretation 41.
+
+A match of two parts (`forms`: the counters' parts `a` then `b`, `card`, and three `cards` in place order, each a pair of parts) asks first which card has the counters' parts in their order, then the card's blank: `expected: [place, blank]`, where `place` is the right card's `FORMS_PLACE` (first 1, second 2, third 3) and `blank` is `a + b` for a `bond` card (its total blank) and `b` for an `equation` card (`a + ☐ = a + b`) or a `bond-part` card (the total and the first part shown, the second part blank). Interpretation 46.
+
+A statement on a scale (`balance`: a true statement's sides `left` and `right`, each one number or two, a marked `place` among its numbers in reading order, and `instead`, the number written there in a false statement, or null) asks, at the counters and numerals stages, what each side that adds is worth as written, in reading order, then whether the statement is true: `expected: [...sums, verdict]`, where `verdict` is `BALANCE_CHOICE.true` (1) or `.false` (0). At the missing stage it asks the true statement with the marked number blank: what the other side is worth, if it adds, then the missing number. `3 + 2 = 4 + 1` marked on the 4 expects `[5, 5, 1]` at counters, with the trap `3 + 2 = 5 + 1` `[5, 6, 0]`, and `[5, 4]` at missing. Interpretation 47.
 
 ### Grade caps
 
@@ -530,6 +540,18 @@ Where docs/design.md was silent or ambiguous, these choices were made.
     - **Three parts, not four (owner decision, 2026-11-12); the four-part form a recorded alternative behind one switch**: `SHIFT_FIRST_STEP_BOTH_PARTS` (false) asks the first step's ones only; true asks its tens as well, four parts (`[40, 3, 30, 13]`), following his first example. The owner chose three because a question counts right first time only if every part is, so for a child right 95% of the time on each part, the chance of passing the 9-of-10 gate within 10 questions is 75.5% with the old two parts, 57.2% with three and 41.6% with four (measured in review with the real engine, 2026-11-12), and because he states the first bond himself in his second example and skips it in the harder version. Flipping it changes nothing else: the shift tests derive the parts from `shiftParts` and pass with it either way (each setting has one test that pins its parts and is skipped under the other).
     - **Scoring**: unchanged. The runner already gives each part its own first try and fix; the question is right first time only if every part is (tested with each part missed once).
     - **Saved progress carries over** (tested in [shift.test.ts](../src/engine/shift.test.ts) against a save written by the two-answer form, with a passed counters gate, a part-filled blank window and two item drops): the fact keys are unchanged (`shift-ten:43`), and nothing saved holds an expected answer (a stage record is its window of first tries, its gate, checks and slips; an item drop is the skill, the item key, the fact and its stages). So the save loads and saves again byte for byte, every window, gate and check stands, and a dropped item comes back asked in the new form. Mastery records carry over as they are: a first try counted under the two-answer form stays in the window and counts toward the gate and checks as before; no record is reset. A question asks more now, so a window filled under the old form was filled on an easier question; that is accepted (judgement), as the change is a teaching correction, not a new skill.
+46. **Matching two parts to a bond or an equation (Many ways, issue #122).** Three kindergarten skills, each counters only (`onlyStages`, as the comparing skills: his matching pages always have a picture on one side): `k-forms-to-5` (frame `five-frame`), `k-forms-to-10` (`ten-frame`) and `k-forms-teens` (`two-ten-frames`); [teaching page](teaching/many-ways.md), [the game's screen](app/67-many-ways.md).
+    - **Facts** (`forms`, key `forms:3+6:bond:7+2|3+6|3+5`, the cards in place order): within 5, every pair of parts with a total of 2 to 5 on bond cards, in all six orders of the three cards (60); within 10, every pair with a total of 6 to 10 on bond cards and on equation cards, one order each, going round the six in list order (70; every order would be 420); the teens, a ten and 1 to 9 ones on bond cards and a ten and 2 to 9 ones with the ones blank, in all six orders (102). So each place holds the right card about a third of the time.
+    - **The other two cards** (judgement, after his traps; the teaching page has the rule): within 10, one with the same total and different parts and one sharing the first part, or else one sharing the second part; for a teen, the digits read as its parts (10 and 4: 1 and 4) and the ones a counter out. No card is another again or another's parts the other way round, so exactly one card matches. 11 is not asked with the ones blank: its digits card would be 1 and 10, the right parts the other way round.
+    - **`expected`**: `[place, blank]` (above). The first part is a choice, a card tapped, as Match maker's first part is a row tapped: the answer sweep counts neither as a number said.
+    - **Prerequisites** (judgement, from his order): within 5 after `k-join-to-5` passes counters; within 10 after within 5 and `k-join-to-10`; the teens after within 10 and `k-teens`. A grade 1 child meets them as placement, like every kindergarten skill; there is no grade 1 skill of its own (teaching page, open decision 1).
+    - **Tested** in [forms.test.ts](../src/engine/forms.test.ts) (the facts, the cards, the places through the planner, the grade cap) and through the game in [src/games/many-ways/](../src/games/many-ways/).
+47. **A statement on a scale (Steady scale, issue #122).** Three skills, each with the counters, numerals and missing stages (`onlyStages`; no blank stage and no speed stage, the teaching page has why): `k-balance-to-5` (frame `five-frame`), `k-balance-to-10` (`ten-frame`) and `g1-balance-to-20` (`two-ten-frames`); [teaching page](teaching/steady-scale.md), [the game's screen](app/66-steady-scale.md).
+    - **Facts** (`balance`, key `balance:3+2=4+1@2` for a true statement, `balance:3+2=4+1@2:5` for the false one written with 5 at the marked place): 76, 123 and 120, about half true. Which statements, the false number (one more or one less, or the trap straight after the equal sign) and the few true statements with no false partner are the teaching page's rules ("The statements"), built in `balanceFacts` ([items.ts](../src/engine/items.ts)).
+    - **`expected`** (above): the verdict is a choice, a key tapped, as Match maker's row is: the answer sweep counts it as no number said. Every fact is asked at every stage: the missing stage asks the true statement's marked number, so a false fact and its true partner ask the same missing number there (two item keys, one question).
+    - **Prerequisites** (judgement, from his order: frame, bond, equation, then the scale): within 5 once `k-join-to-5` has passed every support stage, its equation stage included (`prerequisiteStage: 'missing'`); within 10 after within 5 and `k-join-to-10` the same way; within 20 after within 10 and `g1-add-across-10`, through counters. A grade 1 child meets the two kindergarten skills as placement, like every kindergarten skill, and its placement checks run on `missing`, the last support stage (`placementTrackStage`).
+    - **Order**: `g1-balance-to-20` is listed after `g1-subtract-within-100` and before the two later adding ways, so those stay the last of the list and the focus once open (Interpretations 37 and 42).
+    - **Tested** in [balance.test.ts](../src/engine/balance.test.ts) (the facts, the trap, the half true through the planner, the grade cap) and through the game in [src/games/steady-scale/](../src/games/steady-scale/).
 
 ## Known limits
 

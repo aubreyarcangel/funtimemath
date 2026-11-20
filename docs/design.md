@@ -19,7 +19,14 @@ Status: settled. Nothing is built. Words in **bold** are defined in [CONTEXT.md]
 
 Added after the first release (issue #14, owner decisions 2026-11-11 and 2026-11-12): **Match maker**, comparing two numbers box over box: are they the same, or which has more (or fewer), then how many more (or fewer). Kindergarten within 5 and within 10, grade 1 within 20; counters stage only ([teaching/match-maker.md](teaching/match-maker.md)).
 
-Kindergarten gets the first two, plus teen numbers as "10 and n", and Match maker.
+Added on 2026-11-20 (issue #122), both built at the owner's request before any child had played their throwaway prototypes:
+
+- **Steady scale**: a written statement with a two-pan scale for its equal sign. The child says what each side is worth, then whether the statement is true or false, and the scale is let go to check; the last stage finds the missing number that keeps it balanced. Addition only. Kindergarten within 5 and within 10, grade 1 within 20; counters, numerals and missing stages ([teaching/steady-scale.md](teaching/steady-scale.md)).
+- **Many ways**: counters in a frame in two parts, and three cards that each show a number bond or an equation; the child taps the card with the same parts, then fills in its blank. Kindergarten within 5, within 10 and 11 to 19, counters stage only; grade 1 meets it as placement and has no skill of its own ([teaching/many-ways.md](teaching/many-ways.md)).
+
+Neither has been played by a child, and the owner has decided none of the open points on their pages.
+
+Kindergarten gets the first two, plus teen numbers as "10 and n", and Match maker, and, late in the order, Steady scale and Many ways.
 
 ### Later
 
@@ -70,6 +77,8 @@ There is one **skill model** per child across all games; games are views onto th
 5. See teen numbers as "10 and n".
 6. See quantities from 21 to 50, then from 51 to 100, at a glance on ten frames, as tens and ones (owner decision, 2026-11-11). Their flash steps down to 1 second, not shorter (his 1 second by the end of kindergarten, rules R95, R116).
 7. Compare two numbers within 5, then within 10: are they the same, which has more or fewer, and how many (Match maker).
+8. Say whether a statement is true or false, each side one number or two added, within 5 then within 10, then find the missing number that keeps the scale balanced (Steady scale).
+9. Match counters in two parts to the number bond or equation with the same parts, within 5, within 10 and for teens, and fill in its blank (Many ways).
 
 ### Skill map: grade 1 (Sparkle)
 
@@ -83,6 +92,7 @@ There is one **skill model** per child across all games; games are views onto th
 8. Shift a ten within 50: 43 is 40 and 3, and also 30 and 13 (issue #11 part A).
 8. Compare two numbers within 20, each as one strip of 20 boxes, one over the other: are they the same, which has more or fewer, and how many (Match maker).
 9. Subtract a single digit across a ten within 100 by taking to the ten first (25 − 6: take 5, then 1). The other two subtracting methods within 100 are not built.
+10. Say whether a statement is true or false, and find the missing number that keeps the scale balanced, within 20 (Steady scale). A grade 1 child also meets the kindergarten skills of Steady scale and Many ways as the short check of item 1.
 
 ## 3. What the child experiences
 
@@ -131,7 +141,7 @@ Modelled on what the children love in the earlier Rainbow Dragon game: a creatur
 
 ## 4. Games and the skill model
 
-Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md), [Bond builder](teaching/bond-builder.md), [Make-ten mover](teaching/make-ten-mover.md), [Match maker](teaching/match-maker.md).
+Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md), [Bond builder](teaching/bond-builder.md), [Make-ten mover](teaching/make-ten-mover.md), [Match maker](teaching/match-maker.md), [Steady scale](teaching/steady-scale.md), [Many ways](teaching/many-ways.md).
 
 ## 5. Adult side
 

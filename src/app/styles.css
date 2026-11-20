@@ -505,6 +505,112 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   .picture.compare { --fit-w: calc(100vw - 32px - 44px); --fit-h: calc(100cqh - 44px - var(--same) - var(--gap) - 2vh - 156px); }
 }
 
+/* ---- Steady scale (docs/teaching/steady-scale.md): its game builder's rules go here. Start ---- */
+/* The scale in one white panel, the statement written along its beam, the pad's place kept below with the pad
+   or the two verdict keys in it. The stage fills from the bottom and stands above the character's corner, as
+   Match maker's does; the panel is as large as the stage allows, by the drawing's own proportions (--vw over
+   --vh, the viewBox of src/pictures/balance.ts, tested), and keeps one size and place in every state: nothing
+   is added to it or taken from it, only the drawing's attributes change. No rule here depends on the state. */
+.steady-scale { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ss-stage {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2vh; min-height: 0; position: relative;
+  padding-bottom: calc(var(--char-h) + 6px); container-type: size;
+}
+.ss-panel[data-kind="five-frame"] { --vw: 1356; --vh: 696; }
+.ss-panel[data-kind="ten-frame"] { --vw: 1356; --vh: 796; }
+.ss-panel[data-kind="two-ten-frames"][data-frames="over"] { --vw: 1356; --vh: 1036; }
+.ss-panel[data-kind="two-ten-frames"][data-frames="beside"] { --vw: 2436; --vh: 922; }
+/* --sw: the drawing's width. --room-w and --room-h: what the stage leaves the drawing (less its panel's padding and border). */
+.picture.ss-panel {
+  --room-w: calc(100cqw - 44px); --room-h: calc(100cqh - 44px);
+  --sw: min(1100px, var(--room-w), calc(var(--room-h) * var(--vw) / var(--vh)));
+  padding: 18px; flex: none;
+}
+.ss-scale { position: relative; width: var(--sw); line-height: 1; }
+.picture.ss-panel svg { display: block; width: 100%; height: auto; max-height: none; }
+/* The beam turns, the pans follow it and the stands fold away, only when the scale is let go (the view sets
+   the state once the drawing is on the page). Reduced motion stops every transition (below). */
+.ss-scale .balance-beam, .ss-scale .balance-pan { transition: transform .9s cubic-bezier(.3, 1.35, .5, 1); }
+.ss-scale .balance-stand { transition: transform .35s ease-in, opacity .35s ease-in; }
+.ss-scale .balance-pointer { transition: opacity .3s ease-out .4s; }
+.ss-scale .balance-total { font-family: var(--font); }
+/* The statement, over the picture's band: each side centred over its pan, the equal sign over the stand. Its
+   face is the drawing's: 96 units of the band's 150. */
+.ss-statement { position: absolute; left: 0; top: 0; width: 100%; font-size: calc(var(--sw) * 96 / var(--vw)); font-weight: 900; pointer-events: none; }
+.ss-at { position: absolute; top: 50%; translate: -50% -50%; display: flex; white-space: nowrap; }
+.ss-side { display: flex; align-items: center; gap: 0.22em; }
+.ss-statement .tok.box { width: 0.9em; height: 0.9em; border-width: max(3px, 0.07em); border-radius: 0.2em; box-sizing: border-box; }
+/* The verdict keys stand in the pad's kept place, each its word and its small scale. As specific as a pad key's
+   rules, which come later, so a key keeps its own size and face. */
+.ss-verdict { position: absolute; left: 0; right: 0; top: 10px; bottom: 0; display: flex; gap: 20px; justify-content: center; align-items: center; }
+.ss-verdict .verdict-key {
+  flex: 0 1 300px; max-width: 300px; height: 100%; max-height: 120px; display: flex; align-items: center; justify-content: center; gap: 14px;
+  font-size: 44px; padding: 0 16px 4px;
+}
+.ss-verdict .verdict-pic { display: block; height: 72%; aspect-ratio: 140 / 96; flex: none; }
+.ss-verdict .verdict-pic svg { display: block; width: 100%; height: 100%; }
+/* The celebration's maths: one or two true equations in a row. */
+.celebrate .maths.ss-maths { gap: 0.9em; }
+.celebrate .maths.ss-maths .ss-eqn { display: flex; gap: 0.3em; align-items: center; }
+.ss-stage .celebrate { position: static; order: -1; transform: none; animation: pop-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@media (orientation: landscape) {
+  /* The card stands in the band beside the character's corner, under the panel, as Match maker's does. */
+  .ss-stage .celebrate { position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; margin: 0; }
+}
+@media (orientation: portrait) {
+  /* Portrait: the card above the panel, in room kept for it, so nothing moves when it comes. */
+  .ss-stage { padding-bottom: calc(var(--char-h) + 4vh); }
+  .picture.ss-panel { --room-h: calc(100cqh - 44px - 2vh - 132px); }
+}
+/* ---- Steady scale (docs/teaching/steady-scale.md): end ---- */
+
+/* ---- Many ways (docs/teaching/many-ways.md): its game builder's rules go here. Start ---- */
+/* The frame on its panel, the three cards in a row under it, the pad's place kept below (docs/app/67). The stage
+   is a size container: the cards keep one size (--bond-h, the bond on a card; the card is the bond and its
+   padding), and the frame takes the room left, by its own proportions (--r, set by the view), so nothing on
+   the stage depends on the state of the question. The celebration card stands at the top of the stage, in
+   room kept for it from the start (--cel-room). Nothing here differs between the states of a question but a
+   card's look (the matched one edged in the highlight's gold, the other two faded): tested in cards.test.ts. */
+.many-ways { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.mw-stage {
+  --bond-h: min(130px, 17vh); --card-pad: 10px; --cards-gap: 20px; --mw-gap: 16px; --mw-pb: 0px;
+  --cel-room: calc(clamp(64px, 10vmin, 104px) + 32px);
+  --mw-card-h: calc(var(--bond-h) + 2 * var(--card-pad) + 8px);
+  --mw-card-w: calc(var(--bond-h) * 1.334 + 2 * var(--card-pad) + 8px + 12px);
+  --fit-w: calc(100cqw - 44px);
+  --fit-h: calc(100cqh - var(--mw-card-h) - var(--mw-gap) - 44px);
+  flex: 1; min-height: 0; position: relative; container-type: size;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--mw-gap);
+  padding: var(--cel-room) 0 var(--mw-pb);
+}
+.mw-stage > .picture.parts { flex: none; }
+.mw-stage > .picture.parts > svg { max-height: none; width: min(var(--fit-w), calc(var(--fit-h) * var(--r)), 1100px); }
+.mw-cards { flex: none; display: flex; gap: var(--cards-gap); justify-content: center; }
+/* A card is a small white panel of maths, as the picture's panel is: never a number key's look. As specific as
+   needed to beat the pad key's rules, which land on a card while it answers, so it keeps one size and face. */
+.many-ways .mw-cards .mw-card {
+  flex: none; width: var(--mw-card-w); height: var(--mw-card-h); min-width: 0; max-width: none; margin: 0; padding: var(--card-pad);
+  box-sizing: border-box; border: 4px solid #fff; border-radius: 26px; background: var(--panel);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font); font-size: calc(var(--bond-h) * 0.26); font-weight: 900; line-height: 1; color: var(--ink);
+  box-shadow: var(--panel-edge), 0 6px 0 var(--lift);
+  opacity: 1; transform: none !important; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+/* Pressed, a card only shades: it never moves. */
+.many-ways .mw-cards .mw-card.num-btn:active { background: #eef2fa; }
+/* Once matched: the card being filled in is edged in the highlight's gold; the other two fade where they are. */
+.many-ways .mw-cards .mw-card.matched { box-shadow: var(--panel-edge), 0 0 0 7px var(--look-here), 0 6px 0 var(--lift); }
+.many-ways .mw-cards .mw-card.faded { opacity: 0.3; }
+.mw-face { display: flex; align-items: center; justify-content: center; }
+.mw-face svg.bond { display: block; height: var(--bond-h); width: auto; }
+.mw-eq { gap: 0.2em; white-space: nowrap; }
+.mw-eq .tok.box { width: 1em; height: 1em; border-width: 4px; border-radius: 10px; }
+/* Portrait: the character's corner is kept clear under the cards, which span most of the width. */
+@media (orientation: portrait) {
+  .mw-stage { --bond-h: min(136px, ((100vw - 72px) / 3 - 40px) / 1.334); --mw-pb: calc(var(--char-h) + 8px); }
+}
+/* ---- Many ways (docs/teaching/many-ways.md): end ---- */
+
 /* A pad smaller than its question's largest (0 to 10 before 0 to 20) stands at the foot of the larger
    pad's kept place, so nothing above it moves between the parts. */
 .pad-slot { position: relative; }

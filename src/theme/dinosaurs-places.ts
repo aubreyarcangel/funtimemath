@@ -3,8 +3,11 @@
  * under the game's own sky. Flash frame is a cave with two eyes peeking out;
  * Bond builder is a log bridge across a river; Make-ten mover is a nest with
  * eggs rolling in to fill it; Match maker is a sandy flat with two rows of
- * footprints, one under the other, the bottom row one print longer. Four
- * silhouettes: a dome, a long log, a bowl and two rows.
+ * footprints, one under the other, the bottom row one print longer; Steady
+ * scale is a log balanced in a forked tree, a basket of berries on a vine
+ * from each end; Many ways is three standing stone slabs, each pressed with
+ * two little groups of shells. Six silhouettes: a dome, a long log, a bowl,
+ * two rows, a forked tree and three slabs.
  * Original art in the world's bold-sticker style: flat fills, ink outlines.
  */
 import { placeSvg, tones } from './places';
@@ -110,4 +113,60 @@ const footprints: Place = (sky) => {
   );
 };
 
-export const dinosaurPlaces = { 'flash-frame': cave, 'bond-builder': logBridge, 'make-ten-mover': nest, 'match-maker': footprints } as const;
+/** A basket hanging from two vines tied at (x, top), its rim at `y`, holding three berries of one colour. */
+const basket = (x: number, top: number, y: number, berry: string) =>
+  `<path d="M${x} ${top}L${x - 26} ${y}M${x} ${top}L${x + 26} ${y}" stroke="${LEAF}" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="${x - 12}" cy="${y - 5}" r="8" ${inked(berry, 2.5)}/><circle cx="${x + 12}" cy="${y - 5}" r="8" ${inked(berry, 2.5)}/><circle cx="${x}" cy="${y - 13}" r="8" ${inked(berry, 2.5)}/>
+   <path d="M${x - 32} ${y}H${x + 32}C${x + 30} ${y + 20} ${x + 18} ${y + 30} ${x} ${y + 30}C${x - 18} ${y + 30} ${x - 30} ${y + 20} ${x - 32} ${y}Z" ${line('#e8a85a')}/>
+   <path d="M${x - 26} ${y + 10}H${x + 26}M${x - 20} ${y + 20}H${x + 20}" stroke="${INK}" stroke-width="2.5" opacity=".5"/>`;
+
+/** Steady scale: a log balanced in the fork of a tree, a basket of berries on a vine from each end. */
+const vineBaskets: Place = (sky) => {
+  const t = tones(sky);
+  return placeSvg(
+    'vine-baskets',
+    `<rect width="300" height="250" fill="${sky}"/>
+     <circle cx="252" cy="40" r="22" ${line(t.pale)}/>
+     <path d="${HILL}" ${line(GRASS)}/>
+     <path d="M136 214C140 170 142 120 132 82L144 78C150 100 152 104 150 108C152 100 156 92 164 78L176 84C164 104 160 150 164 214Z" ${line(WOOD)}/>
+     <ellipse cx="124" cy="70" rx="14" ry="8" transform="rotate(-30 124 70)" ${line(LEAF)}/><ellipse cx="184" cy="72" rx="14" ry="8" transform="rotate(30 184 72)" ${line(LEAF)}/>
+     <path d="M60 86C100 82 200 82 240 86C248 87 248 99 240 100C200 104 100 104 60 100C52 99 52 87 60 86Z" ${line(WOOD)}/>
+     <circle cx="150" cy="93" r="6" ${line('#ffd9a0')}/>
+     ${basket(68, 98, 150, '#ff6b6b')}${basket(232, 98, 150, '#ffb03a')}
+     ${tuft(30, 206, 0.8)}${tuft(272, 206, 0.8, true)}`,
+  );
+};
+
+/** One upright stone slab with its top-left corner at (x, y), pressed with a group of `a` shells over a group of `b`. */
+const slab = (x: number, y: number, a: number, b: number) => {
+  const shells = (row: number, count: number) =>
+    Array.from({ length: count }, (_, i) => `<circle cx="${x + 18 + i * 12}" cy="${y + row}" r="4.5" ${inked('#8a5a36', 2)}/>`).join('');
+  return `<path d="M${x + 8} ${y}H${x + 66}C${x + 72} ${y} ${x + 74} ${y + 4} ${x + 74} ${y + 10}V${y + 92}H${x}V${y + 10}C${x} ${y + 4} ${x + 2} ${y} ${x + 8} ${y}Z" ${line('#9ca6b4')}/>
+     ${shells(26, a)}<path d="M${x + 12} ${y + 44}H${x + 62}" stroke="#5f6a7b" stroke-width="3" stroke-dasharray="6 5"/>${shells(62, b)}`;
+};
+
+/**
+ * Many ways: three stone slabs standing in the sand, each pressed with two little groups of shells. The slabs are
+ * a cool slate grey and the sand a deeper gold, so both stand out on the game's own pale sand sky (docs/app/67).
+ */
+const fossilSlabs: Place = (sky) => {
+  const t = tones(sky);
+  return placeSvg(
+    'fossil-slabs',
+    `<rect width="300" height="250" fill="${sky}"/>
+     <circle cx="50" cy="42" r="24" ${line(t.pale)}/>
+     ${slab(30, 98, 3, 2)}${slab(113, 86, 4, 1)}${slab(196, 98, 2, 3)}
+     <path d="M-10 186C60 176 240 174 310 184V260H-10Z" ${line('#dcac62')}/>
+     <path d="M40 216q10-5 20 0M150 228q10-5 20 0M236 214q10-5 20 0" fill="none" stroke="#8f6534" stroke-width="3" stroke-linecap="round"/>
+     ${tuft(20, 190, 0.8)}${tuft(284, 190, 0.8, true)}`,
+  );
+};
+
+export const dinosaurPlaces = {
+  'flash-frame': cave,
+  'bond-builder': logBridge,
+  'make-ten-mover': nest,
+  'match-maker': footprints,
+  'steady-scale': vineBaskets,
+  'many-ways': fossilSlabs,
+} as const;

@@ -311,12 +311,34 @@ describe('the stylesheet keeps a question still', () => {
     for (const r of rules(sheet).filter((r) => /animation[^;]*infinite/.test(r.body))) expect(r.body, r.selector).not.toMatch(/(^|;)\s*filter\s*:/);
   });
 
-  it('nothing on a session screen eases between states (no transitions)', () => {
+  /**
+   * Steady scale's beam, pans, stands and pointer: the scale is let go, and seen to move, only after the verdict, after the
+   * missing number, or as help (docs/teaching/steady-scale.md, "Throughout"; the view sets the new state once the drawing is
+   * on the page, src/games/steady-scale/view.ts). Exactly these selectors; reduced motion stops them.
+   */
+  const LET_GO = ['.ss-scale .balance-beam', '.ss-scale .balance-pan', '.ss-scale .balance-stand', '.ss-scale .balance-pointer'];
+
+  it('nothing on a session screen eases between states (no transitions), but the scale let go', () => {
     const bad = rules(sheet)
       .filter((r) => /transition\s*:/.test(r.body) && !/transition\s*:\s*none/.test(r.body))
       .flatMap(selectors)
-      .filter((s) => !OUTSIDE.test(s));
+      .filter((s) => !OUTSIDE.test(s) && !LET_GO.includes(s));
     expect(bad).toEqual([]);
+  });
+
+  it('the scale let go eases only its moves and its fades (transform, opacity), never with !important', () => {
+    // The beam, pans and pointer move or fade; the plate's mark changes its fill at once (src/pictures/balance.ts), unanimated.
+    const eased = rules(sheet).filter((r) => /transition\s*:/.test(r.body) && selectors(r).some((s) => LET_GO.includes(s)));
+    expect(new Set(eased.flatMap(selectors).filter((s) => LET_GO.includes(s)))).toEqual(new Set(LET_GO));
+    for (const r of eased) {
+      const declared = [...r.body.matchAll(/(?:^|;)\s*(transition(?:-property)?)\s*:\s*([^;]+)/g)];
+      expect(declared.map((d) => d[1]), r.selector).toEqual(['transition']);
+      for (const [, , value] of declared) {
+        expect(value, r.selector).not.toMatch(/!important/);
+        const properties = value!.split(/,(?![^(]*\))/).map((t) => t.trim().split(/\s+/)[0]);
+        for (const property of properties) expect(['transform', 'opacity'], `${r.selector}: ${property}`).toContain(property);
+      }
+    }
   });
 
   /** A selector that is, or is inside, the picture or the button that carries it. */
@@ -341,9 +363,12 @@ describe('the stylesheet keeps a question still', () => {
   it('reduced motion, from the device or the app, turns every animation off', () => {
     // These two rules, on every element, are what stop every move and the highlighted group's rise (`.held`)
     // with reduced motion; no rule of a picture's own is needed or relied on.
-    const off = rules(sheet).filter((r) => /animation\s*:\s*none\s*!important/.test(r.body));
-    expect(off.some((r) => r.media.includes('prefers-reduced-motion') && r.selector.includes('*'))).toBe(true);
-    expect(off.some((r) => r.selector.includes('[data-motion="reduced"]') && r.selector.includes('*'))).toBe(true);
+    // Each stops transitions too: the scale let go is the one thing on a session screen that eases (LET_GO above), and its
+    // transitions are not !important, so these rules, on every element, hold its beam, pans, stands and pointer still.
+    const off = rules(sheet).filter((r) => /animation\s*:\s*none\s*!important/.test(r.body) && /transition\s*:\s*none\s*!important/.test(r.body));
+    const everyElement = (r: { selector: string }, scope: string) => selectors(r).includes(`${scope}*`.trim());
+    expect(off.some((r) => r.media.includes('prefers-reduced-motion') && everyElement(r, ''))).toBe(true);
+    expect(off.some((r) => everyElement(r, '[data-motion="reduced"] '))).toBe(true);
   });
 });
 

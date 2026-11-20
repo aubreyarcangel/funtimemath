@@ -12,7 +12,7 @@ function questions(game: GameId) {
 
 describe('game registry', () => {
   it('a built game can present every question of every one of its skills, so a child only reaches games that are whole', () => {
-    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'many-ways']);
+    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways']);
     for (const id of BUILT_GAMES) {
       const mod = gameModule(id)!;
       const all = questions(id);
@@ -22,18 +22,15 @@ describe('game registry', () => {
     }
   });
 
-  it('a game still being built has a module but is not built: Steady scale is, and every module is one or the other', () => {
-    expect(IN_PROGRESS_GAMES).toEqual(['steady-scale']);
+  it('a game still being built has a module but is not built: none is now, and every module is one or the other', () => {
+    expect(IN_PROGRESS_GAMES).toEqual([]);
     for (const g of GAME_MODULES) expect(BUILT_GAMES.includes(g.id) !== IN_PROGRESS_GAMES.includes(g.id), g.id).toBe(true);
   });
 
-  it('Steady scale, still being built, presents no question yet, though the engine has every one of their questions', () => {
-    for (const id of IN_PROGRESS_GAMES) {
-      const all = questions(id);
-      expect(all.length, id).toBeGreaterThan(0);
-      expect(all.filter((q) => gameModule(id)!.canPresent(q)), id).toEqual([]);
-    }
+  it('Steady scale presents all three of its skills at every stage; two are kindergarten', () => {
     expect(SKILLS.filter((s) => s.game === 'steady-scale').map((s) => [s.id, s.grade])).toEqual([['k-balance-to-5', 'K'], ['k-balance-to-10', 'K'], ['g1-balance-to-20', '1']]);
+    const mod = gameModule('steady-scale')!;
+    expect(questions('steady-scale').every((q) => mod.canPresent(q))).toBe(true);
   });
 
   it('Many ways presents all three of its skills, all kindergarten, so it opens for Rex and, through placement, for Sparkle', () => {

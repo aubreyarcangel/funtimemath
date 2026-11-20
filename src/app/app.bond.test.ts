@@ -437,7 +437,7 @@ describe('the hub and placement with Bond builder', () => {
     const { root } = mountApp({ storage });
     click(root.querySelector('.card.rex'));
     const tiles = [...root.querySelectorAll<HTMLElement>('.tile')];
-    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'many-ways']);
+    expect(tiles.map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways']);
     // Each tile is named for its game, for a screen reader; the name written on it is hidden from one, so it is said once.
     expect(tiles.map((t) => t.getAttribute('aria-label'))).toEqual(['Flash frame', 'Bond builder', 'Match maker', 'Many ways']);
     expect(tiles.map((t) => t.textContent)).toEqual(['Flash frame', 'Bond builder', 'Match maker', 'Many ways']);
@@ -461,7 +461,7 @@ describe('the hub and placement with Bond builder', () => {
     const { root } = mountApp({ storage });
     click(root.querySelector('.card.sparkle'));
     await vi.advanceTimersByTimeAsync(3000);
-    expect([...root.querySelectorAll<HTMLElement>('.tile')].map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'many-ways']);
+    expect([...root.querySelectorAll<HTMLElement>('.tile')].map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways']);
     click(root.querySelector('.tile[data-game="bond-builder"]'));
     let splits = 0;
     for (let i = 0; i < 800 && !root.querySelector('.rest'); i++) {

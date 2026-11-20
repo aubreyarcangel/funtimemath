@@ -39,6 +39,7 @@ export const AVOID: readonly (readonly [rule: string, pattern: RegExp])[] = [
   ['R16, R139: no "left" or "right" for rows or frames ("How many are left?" is R11)', /(?<!are )\b(left|right)\b/i],
   ['R21: no rushing', /\b(hurry|race|beat the clock|too slow)\b/i],
   ['R22: no "wrong"', /\b(wrong|incorrect|oops)\b/i],
+  ['R124, R177: "false" names a statement, never the child', /\b(?:you|you're|you are|you were|your)\b[^.?!]*\bfalse\b|\bfalse\b[^.?!]*\byou\b/i],
 ];
 
 /** Walks one question: every state's prompt, answering with `answers` in turn. */
@@ -64,6 +65,11 @@ const question = (skill: SkillId, stage: Stage, fact: Fact) => buildQuestion({ s
 const getSkillStages = (skill: SkillId) => SKILLS.find((d) => d.id === skill)!.stages;
 
 describe('the avoided-phrasing patterns catch what they are for', () => {
+  it('R124, R177: "false" said of the child is caught; of a statement it is not', () => {
+    const rule = AVOID.find(([r]) => r.startsWith('R124, R177'))![1];
+    for (const bad of ["You're false.", 'You are false.', 'Your answer is false.', 'False, you missed it.']) expect(bad).toMatch(rule);
+    for (const ok of ['False. 3 plus 1 is 4. 4 is not the same as 5.', "It's false.", 'True, or false? 3 plus 2 is the same as 5.']) expect(ok).not.toMatch(rule);
+  });
   it('R5: a teen named with "make", with or without the article', () => {
     for (const bad of ['10 and 4 make 14.', 'A 10 and a 4 make 14.', 'A 10 and an 8 make 18.']) expect(bad).toMatch(TEEN_MAKE);
     for (const ok of ['A 10 and a 4 is called 14.', '8 and 2 make 10.', '5 and 5 make 10.', '30 and 7 make 37.']) expect(ok).not.toMatch(TEEN_MAKE);

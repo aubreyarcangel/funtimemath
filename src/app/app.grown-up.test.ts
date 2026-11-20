@@ -257,6 +257,7 @@ describe('the grade setting', () => {
   it('moving Rex up: saved, every answered record kept, only the untried skills placed, rewards untouched, the hub shows the right games', async () => {
     const state = rexMidway(NOW);
     const { root, data, saved } = open('rex', serialize(state), COLLECTION('rex'));
+    // Steady scale is not open yet: part-way Rex has not passed the joins' equation stage it builds on.
     expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'many-ways']);
     await openMenu(root);
     go(root, 'grade');
@@ -322,7 +323,7 @@ describe('the grade setting', () => {
     expect(down.itemDrops).toEqual(state.itemDrops);
     expect(data.get(colKey('sparkle'))).toBe(COLLECTION('sparkle'));
     expect(root.querySelector('.hub')).not.toBeNull();
-    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'many-ways']);
+    expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways']);
   });
 });
 

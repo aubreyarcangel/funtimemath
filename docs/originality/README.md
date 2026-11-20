@@ -35,7 +35,7 @@ His own tools and lessons, as he describes them while demonstrating: a subitizin
 
 ## Summary
 
-Verdicts: **follows closely** = same teaching and same play as far as the material shows; **follows** = the same method, skill or question, played our way; **same task** = the same question asked; **different skill** = nothing of his to follow. "Not reproduced" means checked against the page or screenshot named, and nothing of the four was found in ours. Where a row says "cannot tell", the screen was never seen.
+Verdicts: **follows closely** = same teaching and same play as far as the material shows; **follows** = the same method, skill or question, played our way; **same task** = the same question asked; **different skill** = nothing of his to follow. "Not reproduced" means checked against the page or screenshot named, and nothing of the four was found in ours. Where a row says "cannot tell", the screen was never seen. (2026-11-19: his teaching tool's screens are now recorded in words, rules Q24, settled; a "cannot tell" row still means the screen was not seen when that page was written. The game pages below have not yet been rechecked against the new record.)
 
 | Game | What it follows of his | Names and titles | Artwork and characters | Written text | Look of the screen |
 | --- | --- | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ Verdicts: **follows closely** = same teaching and same play as far as the materi
 | [Make-ten mover](make-ten-mover.md) | **Follows closely** his "Shift left with 10 frames" lesson (known from what he says), the make-10 strategy, and the next ten. **Follows** his subtraction ways and the idea of Breakapart's Make 10. Numskill, Shift within 50 and the puzzles: different skills | not reproduced | not reproduced; the Shift screens cannot be told | not reproduced; the Shift screens' wording cannot be told | not reproduced; the Shift screens cannot be told (not seen) |
 | [Match maker](match-maker.md) | **Follows closely** his order of comparing questions (KE) and his two ten frames compared by their fives and the extra (BW). **Follows** his More or Less sheets' rows matched one to one with the extras circled, except that the game, not the child, draws the matching | not reproduced (his sheets are titled "More or Less") | not reproduced | not reproduced | not reproduced; his comparing tool cannot be told (not seen) |
 
-The two things left open are both about screens not seen when the pages were written: his subitizing tool (Flash frame) and his "Shift left" lessons (Make-ten mover). Neither says a rule was broken. Following their teaching and play is allowed; what remains is that their look cannot be compared, so "not reproduced" cannot be confirmed for those two screens.
+The two things left open are both about screens not seen when the pages were written: his subitizing tool (Flash frame) and his "Shift left" lessons (Make-ten mover). (2026-11-19: both are now recorded in words, rules Q24, settled; the game pages have not yet been rechecked against that record, so these two stay open until they are.) Neither says a rule was broken. Following their teaching and play is allowed; what remains is that their look cannot be compared, so "not reproduced" cannot be confirmed for those two screens.
 
 Verdict words on the game pages for each of the four things: **not reproduced**; **cannot tell from this material** (with what would settle it).
 

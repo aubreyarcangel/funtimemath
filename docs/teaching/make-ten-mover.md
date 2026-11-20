@@ -345,10 +345,13 @@ Not built yet (open, not agreed differences):
 - **A last stage where the child chooses the way**, once every way is secure (R135, decided 2026-11-19). Work to do: fidelity change 18.
 - **The two steps worded as his tool's prompts**, how many to make 10, then how many more (R10, decided 2026-11-19). Today the counters stage asks "What goes with 8 to make 10?", then the total; the rest is never asked, and the celebration says the steps as equations. Subtracting asks only for the difference; his "Subtract how many to make 10?", then "Subtract how many more?" (R165) are never asked. Work to do: fidelity change 23.
 - **Mixed equation formats and "=" read as "is the same as"** (R20, decided 2026-11-19): today every equation a question writes has the operation on the left of "=", and the celebration reads it with "is". The one total-first form is shifting a ten's celebration card, 43 = 40 + 3 and 43 = 30 + 13, said "40 and 3 is the same as 30 and 13.". Work to do: fidelity change 15.
+- **After a wrong answer, the model and a second try** (R177, decided 2026-11-19): a practice or warm-up question already does it (the help model comes into view and the question is asked again, above). A delayed check or a placement question does not: after a wrong answer it says "Next one." with the picture as it was asked and no second try. Work to do, and for the owner since checks are unhelped ([ADR 0002](../adr/0002-mastery-accuracy-window-plus-delayed-checks.md)): fidelity change 24.
 - **The child moving the group themselves** (R33, R34): the child says how many fill the ten and the app moves the group.
 - **"Show me" and "How do you know?"** (R17, R18).
 - **Choosing the bond to subtract with** (R86, issue #11 part B) is parked, not built: see "Owner decisions, 2026-11-12, on the fidelity audit" below. Also not built: **subtraction within 100 by take from ten or as a missing part** (later tickets, owner decision on issue #12). Take to ten within 100 and shifting a ten within 50 are built (above); 103 − 8 is past the cap.
 - **"Expanded form first, easy bonds before odd ones"** (R68), beyond the guard that a double is never the first question of a stage.
+
+Decided 2026-11-19, not a difference: **answers untimed** (R178) and **counting on never blocked** (R179). Nothing times an answer (response times are recorded but used by nothing), and nothing checks how an answer was found (nothing to build: [fidelity](../fidelity/README.md) change 20). R180 does not bear on this game: it is grade 1 only and nothing in it flashes.
 
 ## Owner decisions, 2026-11-12, on the fidelity audit (issue #46)
 

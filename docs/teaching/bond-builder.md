@@ -102,6 +102,9 @@ Not built yet (open, not agreed differences):
 - **"Show me" and "How do you know?"** (R17, R18).
 - **The fast stage's second showing, "look again", and a replay counted as help** (R117, decided 2026-11-19). Today the split picture comes back after a right answer (in the celebration) and after a helped wrong first try, and stays; after a wrong answer on a delayed check or placement nothing is shown; the child cannot ask to see the flash again, and nothing records a replay. Work to do: [fidelity](../fidelity/README.md) change 16.
 - **Mixed equation formats and "=" read as "is the same as"** (R20, decided 2026-11-19): the missing stage writes only 2 + ☐ = 5 and 2 + 3 = ☐. Work to do: fidelity change 15.
+- **After a wrong answer, the model and a second try** (R177, decided 2026-11-19): a practice or warm-up question already does it (the model comes into view with "Let's look together", and the question is asked again). A delayed check or a placement question does not: after a wrong answer it says "Next one." with the picture as it was asked (a flashed split stays hidden) and no second try. Work to do, and for the owner since checks are unhelped ([ADR 0002](../adr/0002-mastery-accuracy-window-plus-delayed-checks.md)): fidelity change 24.
+
+Decided 2026-11-19, not a difference: **answers untimed** (R178) and **counting on never blocked** (R179). Nothing times an answer (response times are recorded but used by nothing), and nothing checks how an answer was found (nothing to build: fidelity change 20). R180 does not bear on this game: in kindergarten only the splits within 5 flash (`k-split-to-5`); the skills of 6 to 10 have no fast stage and open only after `k-see-6-to-10`.
 
 ## Sources
 

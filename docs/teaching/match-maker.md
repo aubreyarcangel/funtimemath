@@ -100,16 +100,17 @@ The session's **off-screen prompt** is the general one ("Tell a grown-up about y
 - **Not the two-by-five ten frame** of every other game (R38 to R40), on purpose, so the matching lines drop straight (above).
 - **The lanes** (owner's choice of option D, 2026-11-12; ours, judgement): each strip sits on its own softly tinted band, drawn inside the tap half of the panel; the half itself, the whole transparent half, is what answers. His sheets have no lanes or tints; they are there so a child sees two things to tap and compare.
 - **The line at ten** in a strip of 20 (ours, judgement): one dashed line down through both strips. His grade 1 sheet has dashed lines down through all its rows, the first after the fifth picture; ours marks five inside each strip instead and runs a line through both strips only at ten.
-- **The same key "=".** He shows no such key; using "=" with a five-year-old is ours. R20 reads "=" as "is the same as", which the same-pair card follows.
+- **The same key "=".** He shows no such key; using "=" with a five-year-old is ours. How the same-pair card stands against R20 is below.
 
 - **The word "extra".** His kindergarten sheet asks "How many extra oranges?" after matching (K `02ww10.pdf` p.5; R15 records "extra" as shown once). Ours asks "How many more on the bottom?" and says "more" and "fewer" only. Open decision.
 
 Decided for every game on 2026-11-19 ([ADR 0010](../adr/0010-his-teaching-is-the-reference.md) as amended; [rules](rules.md) R177 to R179):
 
 - **After a wrong answer, the model and a second try** (R177): a practice or warm-up question already does it (the lines and rings, then the question again). A delayed check or a placement question does not: after a wrong part it says "Next one." with nothing matched and no second try. Work to do, and for the owner since checks are unhelped ([ADR 0002](../adr/0002-mastery-accuracy-window-plus-delayed-checks.md)): [fidelity](../fidelity/README.md) change 24.
-- **Answers untimed, no clock or penalty on a question** (R178), and **counting on never blocked** (R179): already so. Nothing times an answer, and nothing checks how a "how many" was found.
+- **Answers untimed, no clock or penalty on a question** (R178), and **counting on never blocked** (R179): already so. Nothing times an answer, and nothing checks how a "how many" was found (nothing to build: [fidelity](../fidelity/README.md) change 20).
+- **"=" read as "is the same as"** (R20, decided 2026-11-19): the only "=" the game writes is a same pair's celebration card, `6 = 6` ([view.ts](../../src/games/match-maker/view.ts), `celebration`), said "They're the same. 6 and 6 are the same." ([present.ts](../../src/games/match-maker/present.ts), the `celebrate` case; the lines in [catalogue.ts](../../src/voice/catalogue.ts), `theyAreTheSame`, `bothTheSame`). It reads the sign by its meaning, the same, and never as "makes" or "the answer is", which R20 rules out; it does not use R20's words, "6 is the same as 6". Whether that wording should change is for the owner: [fidelity](../fidelity/README.md) change 15. No mixed formats arise here: the game writes no other equation.
 
-The other decided rules of that day do not bear on this game: it flashes nothing (R117, R118, R180), draws no bond (R54), writes no equation but a same pair's `6 = 6`, said "6 and 6 are the same." (R20), and has no make-ten steps or ways to name or choose (R10, R12, R135).
+The other decided rules of that day do not bear on this game: it flashes nothing (R117, R118, R180), draws no bond (R54), and has no make-ten steps or ways to name or choose (R10, R12, R135).
 
 ## Open decisions for the owner
 

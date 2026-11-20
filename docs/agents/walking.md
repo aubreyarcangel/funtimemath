@@ -32,7 +32,7 @@ Narrow a run while iterating: `--games make-ten-mover`, `--skills g1-add-across-
 
 ## In CI
 
-Every push to a branch other than `main` runs the whole walk as the job **walk (against main)**: `--base origin/main --pass-on-diff` (`.github/workflows/ci.yml`). It is red only on a walk that throws; its summary gives the counts and the differences, and a reader judges from it whether a difference is meant. A refactor's walk is proven when that job's summary says `Differences: none.` and `No walk throws.`. Read the branch's CI result for the whole walk ([build-and-review.md](build-and-review.md#both)), and run the walk locally only for the games or skills you are working on: the whole walk takes about 9 minutes against a base, and CI runs it on every push anyway.
+When a pull request is opened or marked ready, and when a run is dispatched for a later head, CI runs the whole walk as the job **walk (against main)**: `--base origin/main --pass-on-diff` (`.github/workflows/ci.yml`; a run dispatched with `skills` walks only those). It does not run on a push alone, nor when the branch changes only docs ([build-and-review.md](build-and-review.md#both)). It is red only on a walk that throws; its summary gives the counts and the differences, and a reader judges from it whether a difference is meant. A refactor's walk is proven when that job's summary says `Differences: none.` and `No walk throws.`. Read the branch's CI result for the whole walk ([build-and-review.md](build-and-review.md#both)), and run the walk locally only for the games or skills you are working on: the whole walk takes about 9 minutes against a base, and CI runs it once for a pull request (its merge with `main`).
 
 ## How it works
 

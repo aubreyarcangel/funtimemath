@@ -26,7 +26,7 @@ A written equation, a two-pan scale that stands for its equal sign, and each sid
 - **No blank stage** (judgement): nothing in his material asks a child to picture both pans.
 - **No speed stage.**
 - **Addition only.** His scale also subtracts (TG K U4, K U8, G1 U5). The skill model has no taking away within 10, so this is left out; a difference for the owner, below.
-- **Prerequisites** (judgement, from his order: frame, bond, equation, then the scale): `k-balance-to-5` opens once `k-join-to-5` has passed every support stage through its gate, the stage that writes `2 + 3 = ☐` included (`prerequisiteStage: 'missing'`). `k-balance-to-10` needs `k-balance-to-5` and `k-join-to-10` the same way; `g1-balance-to-20` needs `k-balance-to-10` and `g1-add-across-10`. So a kindergarten child meets the scale late. A grade 1 child meets the two kindergarten skills as placement, like every kindergarten skill.
+- **Prerequisites** (judgement, from his order: frame, bond, equation, then the scale): `k-balance-to-5` opens once `k-join-to-5` has passed every support stage through its gate, the stage that writes `2 + 3 = ☐` included (`prerequisiteStage: 'missing'`). `k-balance-to-10` needs `k-balance-to-5` and `k-join-to-10` the same way; `g1-balance-to-20` needs `k-balance-to-10` and `g1-add-across-10` through counters (the equation stage is asked of the kindergarten prerequisites only). So a kindergarten child meets the scale late. A grade 1 child meets the two kindergarten skills as placement, like every kindergarten skill.
 
 ### The statements
 
@@ -36,12 +36,13 @@ A statement has two sides; each side is one number or two numbers added. Three f
 | --- | --- | --- |
 | sum first | `3 + 2 = 5`, `3 + 2 = 4` | within 5 (his K U3 picture) |
 | total first | `5 = 4 + 1`, `14 = 10 + 4` | all three skills (TG K U7 "put the 5 = 4 + 1 form on show"; G1 U2 "total on the left ... as well as the total on the right") |
-| both sides | `2 + 3 = 4 + 1`, `8 + 6 = 10 + 4`, `7 + 6 = 5 + 6` | within 10 and within 20 (TG K U7, K U8, G1 U4) |
+| both sides | `2 + 3 = 4 + 1`, `8 + 6 = 10 + 4`, `7 + 6 = 8 + 5` | within 10 and within 20 (TG K U7, K U8, G1 U4) |
 
 - **About half the statements are true** (judgement), so neither key is the safer one (tested through the planner).
-- **A false statement differs from a true one in one number**, by 1, except the trap below.
+- **A false statement differs from a true one in one number**, by 1, except the trap below. Where neither one more nor one less keeps the number from 1 and its side in the skill's range (within 5, `1 + 4 = 5` marked on the 1), the true statement has no false partner.
+- **Which statements** (judgement, as built in `src/engine/items.ts`): within 5, every pair with a total of 2 to 5 as the sum first and as the total first, each term marked; within 10, every pair with a total of 6 to 10 as the total first, and both sides from 3 to 10 with the second side the total less one and one (`2 + 3 = 4 + 1`); within 20, the total first as 10 and the ones and as two numbers 2 to 9 across 10, the larger first, and both sides with the larger first. Within 10 and 20 one term of each statement is marked, in turn.
 - **The trap** (both sides only): the number straight after the equal sign is the first side's total (`3 + 2 = 5 + 1`), the known error of reading "=" as "the answer comes next" (research, [equal-sign-and-left-right.md](../research/equal-sign-and-left-right.md)).
-- Within 20 the second side of a both-sides statement is the make-ten form (`8 + 6 = 10 + 4`), which ties the scale to Make-ten mover, or a neighbouring pair (`7 + 6 = 5 + 6`, his G1 U4 example).
+- Within 20 the second side of a both-sides statement is the make-ten form (`8 + 6 = 10 + 4`), which ties the scale to Make-ten mover, or a neighbouring pair, one number one more and the other one less (`7 + 6 = 8 + 5`). His G1 U4 example `7 + 6 = 5 + 6` is a false statement two apart, which the rule of one does not make.
 - Every fact is one true statement, one marked place in it, and for a false statement the number written there instead. The missing stage asks for the number at the marked place, so every fact can be asked at every stage.
 
 ## What the child does, and why

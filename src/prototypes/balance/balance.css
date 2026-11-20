@@ -1,0 +1,20 @@
+/*
+ * Steady scale: the scale fills the picture panel. The beam turns and the pans follow it in about 600 ms;
+ * the stands under a held beam drop away when it is let go. Under reduced motion all of it changes at once.
+ */
+.scale { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.scale-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.scale-svg .beam, .scale-svg .pan { transform-box: view-box; transition: transform 600ms ease-in-out; }
+.scale-svg .beam { transform-origin: 500px var(--pivot-y); }
+.scale-svg .stand { transform-box: view-box; transition: transform 380ms ease-in, opacity 380ms ease-in; }
+.scale-svg.released .stand { transform: translateY(90px); opacity: 0; }
+.scale-svg .dial, .scale-svg .needle { opacity: 0; transition: opacity 250ms; }
+.scale-svg.released .dial, .scale-svg.released .needle { opacity: 1; }
+.scale-svg .notch { fill: #ffffff; }
+.scale-svg.balanced .notch { fill: var(--ink); }
+.scale-svg .numeral { font-family: var(--font); font-weight: 800; fill: var(--ink); }
+.scale-svg .tap { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scale-svg .beam, .scale-svg .pan, .scale-svg .stand, .scale-svg .dial, .scale-svg .needle { transition: none; }
+}

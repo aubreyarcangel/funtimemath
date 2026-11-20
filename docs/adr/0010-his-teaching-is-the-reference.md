@@ -1,6 +1,6 @@
 # Greg Tang's teaching is the reference for how the games teach
 
-Status: accepted (owner decision, 2026-11-11)
+Status: accepted (owner decision, 2026-11-11). Amended 2026-11-19: his teaching is the default, and a rule may differ from him where learning-science evidence supports it (see "Amendment, 2026-11-19"). The text above that section is the decision of 2026-11-11 and stands except where the amendment says otherwise.
 
 ## Context
 
@@ -32,3 +32,35 @@ What does not change:
 - A fidelity check against the reference material is run for each new game before it is built and again when it is built, and recorded in `docs/fidelity/`. A game with an unrecorded difference does not merge to `main`.
 - The differences found on 2026-11-11 are work to do, in the order given in [docs/fidelity/README.md](../fidelity/README.md).
 - More of his material makes the check stronger. The first check rests on five workshops for adults and one week of each puzzle pack.
+
+## Amendment, 2026-11-19
+
+### What changed
+
+The owner's direction: "I want to make the best gameplay based off of learning science. If we can do something better than Greg Tang, then let's do it." After a research pass ([docs/research/](../research/README.md)) the owner agreed this principle:
+
+- **His teaching is the default.** Where nothing below applies, the games follow him, as decided on 2026-11-11.
+- **Evidence may overrule him.** A rule may differ from him where learning-science evidence supports the difference. The evidence is kept in `docs/research/`, cited from the rule in [rules.md](../teaching/rules.md), and labelled by how it was checked. A label is never made stronger than the research page gives it.
+- **Silent or mixed evidence: follow him.** Where the evidence is silent or mixed, the rule follows him.
+- **His material disagrees with itself: judgement.** Pick one side and hold it steady; the rule says it is judgement.
+- **What is observed outranks both.** What is seen when the children play (**observed**, in the sense of [docs/teaching/README.md](../teaching/README.md)) can change any rule, with the owner's agreement, and outranks both his teaching and the research.
+
+So the line "Where the games differ from his teaching, they change to match it" now reads: they change to match it unless a rule differs from him on one of the grounds above.
+
+### Why
+
+The owner wants the best gameplay, not only the most faithful. The 2026-11-19 material (his teacher guide, teaching tool and games) showed several rules resting on facts about him that were wrong, and the research pass found places where evidence speaks to a choice he makes. Most of that evidence is from older children or adults, and none was watched with these children, so it overrules him only where a page supports the direction.
+
+### First decisions under it (2026-11-19)
+
+The nine rules then under review (R10, R12, R15, R16, R20, R54, R117, R118, R135) were decided, and four wider rules added (R177 to R180): after a wrong answer show the model and let the child try again; answers stay untimed, with no clocks or time penalties; never block or penalise counting on; in kindergarten teach "five and some more" before flashing 6 to 10. Each rule states its basis and whether it differs from him. Where a game does not yet do what a rule now says, the work is listed in [docs/fidelity/](../fidelity/README.md).
+
+### What does not change
+
+- Everything else in this ADR and in [ADR 0005](0005-original-games-no-greg-tang-recreation.md): his names and titles, artwork, written text and the look of his screens are not reproduced, and his name stays out of the product.
+- A difference from him is still written down with its reason, in the rule and in the game's teaching page, and the owner still agrees each one.
+- The fidelity check is still run for each game; it now checks against the rule book as decided, including the rules that differ from him on purpose.
+
+### Corrections to "What does not change" above
+
+The 2026-11-19 material shows two lines of 2026-11-11 to be wrong as statements about him. Untimed answers now rest on the owner's rule and on the research ([R178](../teaching/rules.md)), not on "no conflict": his games run clocks and time penalties and his guide allows timing at the fluency stage (rules Q23). He is not wholly silent on rewards and covers: his lesson games show a star count, and his guide suggests covering the concrete model (rules Q16). Delayed checks, covers, the voice gate, rewards and the hub still stay as designed.

@@ -14,7 +14,7 @@ Shared notes for every game. Each game gets its own page in this folder: [Flash 
 - **No decoration on the question.** The maths action is the game action.
 - **Off-screen transfer.** Each session ends with an off-screen prompt; adults run weekly transfer probes.
 
-The reasoning and the evidence limits are in [../design.md](../design.md).
+The reasoning and the evidence limits are in [../design.md](../design.md). The learning-science evidence behind rules that differ from his teaching is in [../research/](../research/README.md), and the rules themselves in [rules.md](rules.md).
 
 ## Rule for game pages
 

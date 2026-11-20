@@ -105,8 +105,8 @@ Moving part of one number to fill a ten, then naming the total (8 + 6 becomes 10
 _Avoid_: Bridging, carrying
 
 **Make 10 strategy (subtracting)**:
-His name for taking away across 10 by first taking the ones to reach 10, then the rest from the ten (14 − 6: 14 − 4 = 10, then 10 − 2 = 8). The first subtracting method a child meets; the other two (take from ten, missing part) have no name for the child.
-_Avoid_: Naming the other ways to the child
+His name for taking away across 10 by first taking the ones to reach 10, then the rest from the ten (14 − 6: 14 − 4 = 10, then 10 − 2 = 8). The first subtracting method a child meets. The other two are named to the child as he names them: the from 10 strategy (take from ten) and the missing part strategy (owner decision, 2026-11-19).
+_Avoid_: Names of our own for his ways
 
 **Tens colour / ones colour**:
 The two counter colours every game shares. A full ten is drawn in the tens colour only beside more ones; every other counter, a single full frame included, is in the ones colour.

@@ -50,25 +50,28 @@ Rule numbers are from [rules.md](rules.md); the source codes are its.
 | Ten frame in rows, filled left to right, top row first; anchor at 5 then 10 | R38 to R40 | SC "start with rows", "we anchor it five" | Every frame |
 | A ten in one colour, the ones in another; a teen as a ten and the ones apart | R45 to R47 | PD "same color for tens"; BW | A full ten beside more ones is the tens colour |
 | See quantities at a glance, often; flash, then check | R63 to R65, R35 | PD "subitizing is the main one"; PD "close your eyes ... then check" | The flash, then the model after a wrong first try |
-| The teacher sets the display time; 1 s and 0.5 s with teens by the end of K; not 0.5 s at the start | R115, R116 | PD "half a second with K in September? No" | The engine shortens it from 3 s by accuracy; answers never timed |
+| The teacher sets the display time (his tool: static, 3, 2, 1 or 1/2 s, 2 s by default); 1 s and 0.5 s with teens by the end of K; not 0.5 s at the start | R115, R116, R118 | PD "half a second with K in September? No"; OT G1 L31, K L25 (Customize) | The engine shortens it from 3 s by accuracy; answers never timed |
 | Never rush | R119 to R121 | KE "should they be rushed? Never" | Answers untimed; the flash is a display time only |
-| Position words: top and bottom, never left and right | R16, R139 | SC, PD | No line says left or right (tested) |
+| Point or highlight; the maths never depends on "left" or "right"; neither word in kindergarten (decided 2026-11-19) | R16, R139 | SC, PD; RS equal sign | No line says left or right, for either grade (tested; stricter than R16 for grade 1, which allows the word beside a highlight) |
 
 Deliberate differences, **owner agreed, 2026-11-11**:
 
 - **"Were you right?" is not asked after the reveal** (R22, R127). After a wrong first try the model appears and the child fixes the answer; nothing asks them to say whether they were right.
-- **16 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+- **16 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His guide says nothing about rewards; his lesson games show a star count (Q16).
+
+Decided 2026-11-19, not a difference: **the flash starts at 3 seconds** and steps down to 0.5 s (R118). 3 s is one of his tool's choices (2 s by default; his grade 1 guide says 2 s, R115); no study tests any duration, so it stays a judgement to tune by watching. Recorded in the engine.
 
 Differences not yet agreed (judgement, for the owner):
 
-- **The flash starts at 3 seconds** and steps down to 0.5 s; he gives nothing above 1 s (R118). Recorded in the engine.
 - **One form for 1 to 5**, the one-row five frame; his kindergarten sheets use both a strip of five and a two-row frame (R41).
 
 Not built yet (open, not agreed differences):
 
 - **Quantities to 100 in kindergarten** (R95): the owner decided on 2026-11-11 that kindergarten sees quantities to 100, as he places it; our kindergarten stops at teens until it is built (the ADR 0001 cap widens then).
 - **Comparing two quantities side by side** (R15, R48, R90, R97).
-- **Showing the picture again on request** (R117): a first miss shows the model and lets it stay, but the child cannot ask for the flash again.
+- **The second showing, "look again", and a replay counted as help** (R117, decided 2026-11-19). Today the picture comes back after a right answer (for "how many more", and in the celebration) and after a helped wrong first try, and stays; after a wrong answer on a delayed check or placement nothing is shown; the child cannot ask to see the flash again ([app.md](../app.md) Interpretation 2), and nothing records a replay as help. Work to do: [fidelity](../fidelity/README.md) change 16.
+- **"Five and some more" before 6 to 10 are flashed** (R180, decided 2026-11-19): today `k-see-6-to-10` flashes from its counters stage, and no line says "5 and some more". Work to do: fidelity change 19.
+- **Mixed equation formats and "=" read as "is the same as"** (R20, decided 2026-11-19): the missing stage writes only 7 + ☐ = 10 and 10 + ☐ = 14. Work to do: fidelity change 15.
 - **A teen's go-to bond as expanded form** (R61), said as a bond.
 - **"Show me" and "How do you know?"** (R17, R18).
 
@@ -83,7 +86,7 @@ Labels follow [README.md](README.md). Nothing here is cited more strongly than i
 | No decoration or animation on the question | Hirsh-Pasek et al. 2015; Meyer et al. 2021 | **abstract only** / **snippet only** |
 | Delayed checks on later days | Spacing meta-analysis (g = 0.28, 27 studies) | **snippet only**; age range not seen |
 | Ten frames in rows, anchor at 5 then 10, "how many" tied to "how many more", groups not ones; every line's wording | His teaching, as the rule book records it (rules R1, R2, R5, R38 to R47) | **full text read** (rules.md) |
-| Flash durations from 3 s toward 0.5 s, and how they step | His material gives only 1 s and 0.5 s for teens by the end of kindergarten (R116); the 3 s start and the steps are ours | **judgement** |
+| Flash durations from 3 s toward 0.5 s, and how they step | His tool offers static, 3, 2, 1 and 1/2 s, 2 s by default, and his grade 1 guide says 2 s (R115); 1 s and 0.5 s for teens by the end of kindergarten (R116). No study tests any duration ([research](../research/subitizing-and-flash-time.md), no evidence). The 3 s start is one of his tool's choices; the steps are ours (R118) | **judgement** |
 | Predict, then check, at ages 5 to 7 | No source found; the Flash prototype is meant to test it | **judgement** |
 | Picture comes back for "how many more" after a right count | Throwaway prototype design | **judgement** |
 | Celebration length, play break content, off-screen prompt wording | None | **judgement** |

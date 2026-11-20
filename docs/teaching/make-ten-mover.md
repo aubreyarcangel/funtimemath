@@ -91,14 +91,14 @@ Rule numbers are from [rules.md](rules.md); the source codes are its.
 | Make ten by breaking the second number: 8 + 6, the 6 as 2 and 4 | R69, R75 | BW "broke the seven into two and a five"; BW 37 + 8, 56 + 6, 97 + 7 | Adding across 10 and across the next ten |
 | Ask what goes with the first number before the move | R2; R70 partly | BW "what goes with six" | "What goes with 8 to make 10?", then the group moves. Partly R70: he asks it before the second number is shown; we show both first (an agreed difference, below) |
 | The pictorial step is the number bond; the bond of the second number, then the equations | R25, R56 | PD "number bond for our P"; BW "number bond part, part whole ... then equations" | The work: the bond of 6 as 2 and 4 beside the two steps |
-| Two steps, in order, horizontal, with no names | R10, R57, R58 | BW "eight plus two is 10 ... then the five"; PD "horizontally" | 8 + 2 = 10 above 10 + 4 = 14, said "8 plus 2 is 10. Then 10 plus 4 is 14.", then "8 plus 6 is 14." (owner decision, 2026-11-11) |
+| Two steps, in order, horizontal, with no names | R10, R57, R58 | BW "eight plus two is 10 ... then the five"; PD "horizontally" | 8 + 2 = 10 above 10 + 4 = 14, said "8 plus 2 is 10. Then 10 plus 4 is 14.", then "8 plus 6 is 14." (owner decision, 2026-11-11). R10 as decided on 2026-11-19 also words the steps as his tool's prompts: not yet (below) |
 | His make-ten moves said | R9 | BW "what did we break the four into"; SC "break apart the nine" | The help after a wrong total: "Break apart the 6 into 2 and 4. 2 goes with 8. That makes a 10." ("2 goes with 8" is our wording, echoing R2's question: **judgement**) |
 | Show the views together | R27; R28 partly | PD "doing it all at the same time" | The work stands with the made ten (help, the answer, the celebration); not while a question is first asked (an agreed difference, below) |
 | Teens named "a 10 and a 4" | R5, R107 | DT, BW, PD "called 15" | "What's a 10 and a 4 called?", "A 10 and a 4 is called 14." |
 | Group moves, highlighted and carried as one; no ones | R44, R49, R131 | BW "highlighted those three ... pick them up" | The group lifts, is carried and settles as one |
-| Subtraction leads with the make 10 strategy; the next way only when the one before is secure; one new way at a time | R12, R76, R82, R83 | BW "single most important subtraction strategy in first grade"; DT "less is more ... the right less" | Three skills, one method each; take from ten waits for take to ten's four support stages, the missing part for take from ten's |
+| Subtraction leads with the make 10 strategy; the next way only when the one before is secure; one new way at a time | R12, R76, R82, R83, R135 | BW "single most important subtraction strategy in first grade"; DT "less is more ... the right less" | Three skills, one method each; take from ten waits for take to ten's four support stages, the missing part for take from ten's. No way is named to the child, and there is no stage where the child chooses: both are decided rules not yet built (below) |
 | Take the ones to reach 10, then the rest from the ten (12 − 5: 2, then 3) | R76, R77 | DT 12 − 5; BW 15 − 6, 17 − 9 | Take to ten's moves and work (14 − 4 = 10, 10 − 2 = 8) |
-| Next: from the ten, then add back; then parts and total | R78, R79 (order inferred) | DT "take away the top row"; DT "think parts and the total" | Take from ten second, missing part third (judgement on the order, as the rule book says) |
+| Next: from the ten, then add back; then parts and total | R78, R79, R169 | DT "take away the top row"; DT "think parts and the total"; TG G1 U5; OT G1 L57 to L59 | Take from ten second, missing part third: the order of his guide's text and his tool's lessons, though he gives no ordinal or reason (corrected 2026-11-19; it was inferred) |
 | "take away", "How many are left?" | R11 | DT "how many is left" | "14 take away 6. How many are left?" |
 | Missing part as a bond, labelled | R8, R13, R55 | KE, DT "what's the other part" | "The total is 14. One part is 8. What's the other part?", the numbers or the bond labelled |
 | Within 100 the same make-ten idea | R75, R99 | BW 56 + 6 "what do you hope I put up? Four", 97 + 7 | The next ten and adding across it, on the working frame |
@@ -110,12 +110,12 @@ Deliberate differences, **owner agreed, 2026-11-11**:
 - **Both numbers are on screen before "What goes with 8 to make 10?"**, and **"What do you hope I add?" is not asked** (R3, R70, R71): his order asks what goes with the first number, and what the child hopes to add, before the second number shows; ours shows 8 and 6 together, then asks.
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts and then sees the group move or the cover lift; nothing asks them to say whether they were right.
 - **"total" is labelled once, on the equation** (R55 labels "part", "part", "total" on the bond): when adding, at the missing stage the work's bond beside 8 + ☐ = 14 labels only its parts, since its top circle holds the 6 broken apart while the equation's "total" is 14. When subtracting (owner, 2026-11-11, the same change), wherever the equation labels the total (each method's missing stage, the missing part's numerals stage) the bond in the picture labels only its parts, in help and with the answer; a bond with no labelled equation beside it keeps its "total".
-- **16 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 16th skills mastered bring the first four creatures again ([app.md](../app.md), Rules, "Rewards"). His material says nothing about rewards (Q16).
+- **16 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 16th skills mastered bring the first four creatures again ([app.md](../app.md), Rules, "Rewards"). His guide says nothing about rewards; his lesson games show a star count (Q16).
 
 Deliberate differences **accepted by default, 2026-11-11**: the owner was told these would be treated as agreed unless they said otherwise, and has not objected. They are open to change.
 
 - **The next subtraction method opens when every support stage of the one before has passed the accuracy gate** (9 of the last 10 first tries), without waiting for its delayed checks.
-- **After take to ten comes take from ten, then the missing part** (R78, R79, whose order the rule book infers).
+- **After take to ten comes take from ten, then the missing part** (R78, R79). Since 2026-11-19 this is known to be the order of his guide's text and his tool's lessons, with no ordinal or reason given (R169), so it follows him.
 - **The bond and the steps are hidden while a question is first asked** (R28 shows all the views together): they come with the model after a wrong first try, with the answer and on the celebration card, so the work never gives the asked number away and the numerals stage stays abstract.
 - **The bond stands beside the two steps, not under the number broken apart** (R56 says under the 6 of the equation). The reason is room on the screen. Putting it under the number, as his Breakapart game does, would follow him more closely and is allowed ([ADR 0005](../adr/0005-original-games-no-greg-tang-recreation.md) as amended); it is listed under things not built yet.
 
@@ -125,7 +125,11 @@ Differences not yet agreed (judgement, for the owner):
 
 Not built yet (open, not agreed differences):
 
-- **The other two make-ten ways** (R72, R73): breaking the first number to fill the other ten, and five and five. Only the second number is broken (R69).
+- **The other two make-ten ways** (R72, R73): breaking the first number to fill the other ten, and five and five. Only the second number is broken (R69). His guide's order, settled 2026-11-19, is the order planned (Q6; R174 for when the third applies).
+- **Naming the subtraction ways** (R12, decided 2026-11-19): the make 10 strategy, the from 10 strategy, the missing part strategy. Today no line names any way. Work to do: [fidelity](../fidelity/README.md) change 17.
+- **A last stage where the child chooses the way**, once every way is secure (R135, decided 2026-11-19). Work to do: fidelity change 18.
+- **The two steps worded as his tool's prompts**, how many to make 10, then how many more (R10, decided 2026-11-19). Today the counters stage asks "What goes with 8 to make 10?", then the total; the rest is never asked, and the celebration says the steps as equations. Work to do: fidelity change 23.
+- **Mixed equation formats and "=" read as "is the same as"** (R20, decided 2026-11-19): today every equation has the operation on the left of "=", and the celebration reads it with "is". Work to do: fidelity change 15.
 - **The child moving the group themselves** (R33, R34): the child says how many fill the ten and the app moves the group.
 - **"Show me" and "How do you know?"** (R17, R18).
 - **Shift a ten** (R19, R85 to R87, R101) and **subtraction within 100** (R81, R100).

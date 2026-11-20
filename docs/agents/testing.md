@@ -62,6 +62,10 @@ it(`${stage}: before each part, in practice, in a check and after an unhelped mi
 
 Prove a new test before you rely on it: break the code it guards, run the test and see it go red, then put the code back and see it go green.
 
+## The full suite
+
+The full suite is sensitive to load: a test that passes alone can time out when several run at once. Run one full suite at a time, and run a failing file alone (`npx vitest run <file>`) before believing a timeout; a pass alone points to load, not the code.
+
 ## Workers
 
 Outside CI, `npm test` runs on half the cores (`vite.config.ts`), so two or three runs can share a machine without timing out a test. A run with the machine to itself goes about a fifth faster with `npm test -- --maxWorkers=3` on 4 cores.

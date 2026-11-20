@@ -17,6 +17,7 @@ Never commit it. It is large, and its page header carries the owner's account de
 | `grade-N/unit-NN/imageNN.png` | The unit's pictures, bytes unchanged. |
 | `grade-N/unit-NN/notes.md` | What the unit teaches and shows, with a "Checked" section at the end. |
 | [`puzzles.md`](puzzles.md) | Catalog of the puzzle mechanics across the three grades. |
+| [`grade-2/digest.md`](grade-2/digest.md) | A digest of the Grade 2 notes in our words, against our skills and grade caps (made 2026-11-20 for issue #124; no picture opened). |
 | `extract.py` | The extraction script. |
 
 Extracted: Kindergarten (160 pictures), Grade 1 (191), Grade 2 (173). Not extracted: Grades 3, 4 and 5 (162, 184 and 205 pictures).

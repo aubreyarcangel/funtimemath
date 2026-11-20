@@ -6,6 +6,8 @@ The authority is each unit's `notes.md`, then its `text.md`; this index summaris
 
 Basis tags used below: **text** = stated in `text.md`; **image** = shown in a picture (`unit-NN/imageNN.png`); **inferred** = a note's reading, not stated or shown. An inference is never upgraded here.
 
+Also here: [digest.md](digest.md), made on 2026-11-20 for issue #124: his grade 2 sequence in our words, set against our skills and grade caps, for the grade 2 skill map. It is a reading of these notes, not a source; the notes and `text.md` stay the authority.
+
 ## 1. The year at a glance
 
 | Unit | Lessons | Number range | What is taught | Models | Named strategies | Puzzles |

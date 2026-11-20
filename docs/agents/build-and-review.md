@@ -25,6 +25,18 @@ A brief gives the ticket, the branch and what is particular to the task; the res
 - Read CI's full run once before the merge: the pull request's run, or the run dispatched for a later head. Read it with the GitHub tools: `actions_list` (`list_workflow_runs` filtered by the branch, then `list_workflow_jobs`), and `get_job_logs` with `return_content` for a job's report (the same report the job's summary shows a person). A measure job is red only on a new problem (the phone: on any problem), the walk job only on a walk that throws; both list the differences from `main`, and whether a difference is meant is yours to judge from them. Run the measure and the walk locally only for the skills and sizes you are working on. A full run takes about 12 minutes; run by hand, the full runs took about 9 to 18 minutes each and were run by the builder, again by the reviewer and planned a third time, which cost hours on one ticket (#107).
 - Wait for CI by polling the GitHub tools between other work, or with a background command; a newer push to the branch cancels the older run still going, so read the run for the commit you mean.
 
+## Several builders in one checkout
+
+A cloud session is pinned to one branch, so up to five agents (this ran with five) can share one checkout instead of a worktree each. The rules above about worktrees then give way to these; each carries its reason.
+
+- **Groundwork first, by one builder alone.** Do everything shared before the others start: engine ids and facts, registry stubs, names, places, tile colours, and marked empty blocks in the shared stylesheets and the voice catalogue. The builders after it then stay mostly in their own folders, so few edits can collide.
+- **Give each builder its own files, and hand out in the brief anything that must be unique across them.** The numbered app notes are the case: two builders each took the next free number and one had to renumber (66 and 67), because a number free for one is free for both.
+- **In a shared file, edit only your own lines and re-read the file just before each edit.** Another builder's edit lands between your read and your write, and an edit made from a stale read puts it back.
+- **Commit by path, never `git add -A`.** `add -A` stages the others' half-done files into your commit. Push after every commit. If `index.lock` exists, another builder's git command holds it: wait and retry, and leave the file alone.
+- **Run only your own test files and the shared ones you touched.** One named agent runs the full `npm run check`, alone, once the others have stopped: the suite is sensitive to load ([testing.md](testing.md#the-full-suite)), and a shared test can only be judged when nobody is mid-edit. Without that, two builders left two shared tests out of step with each other, and only the final full check found it.
+- **A reviewer still takes its own detached worktree**, as under Setup. Use the `code-review` skill only when no builder is live in the primary checkout, because it has once moved that checkout under the builders.
+- **Each agent states in its report which model it ran as**, so the owner's rule on who implements ([AGENTS.md](../../AGENTS.md#who-does-what)) can be checked.
+
 ## Builders
 
 - Read the ticket as your first step. A brief or a summary can disagree with the ticket; the ticket wins, because it is the spec the owner wrote.

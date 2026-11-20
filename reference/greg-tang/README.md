@@ -48,3 +48,5 @@ Authority runs from the source text and pictures, to the unit notes, to the grad
 ## Extending it
 
 Each new piece should say how it was made and checked, in the repo's source-label words (**full text read**, **observed**, **secondary summary**, **judgement**; see [`docs/teaching/README.md`](../../docs/teaching/README.md)), and must not claim more than was checked. No account details, no names of children.
+
+Commit a digest an agent makes of this reference, or of the research in [docs/research/](../../docs/research/README.md), before the session ends: a cloud container's scratchpad is lost when the container is reclaimed.

@@ -53,7 +53,7 @@ The owner wants the best gameplay, not only the most faithful. The 2026-11-19 ma
 
 ### First decisions under it (2026-11-19)
 
-The nine rules then under review (R10, R12, R15, R16, R20, R54, R117, R118, R135) were decided, and four wider rules added (R177 to R180): after a wrong answer show the model and let the child try again; answers stay untimed, with no clocks or time penalties; never block or penalise counting on; in kindergarten teach "five and some more" before flashing 6 to 10. Each rule states its basis and whether it differs from him. Where a game does not yet do what a rule now says, the work is listed in [docs/fidelity/](../fidelity/README.md).
+The nine rules then under review (R10, R12, R15, R16, R20, R54, R117, R118, R135) were decided, and four wider rules added (R177 to R180): after a wrong answer show the model and let the child try again; answers stay untimed, with no clock or time penalty on a question; never block or penalise counting on; in kindergarten teach "five and some more" before flashing 6 to 10. Each rule states its basis and whether it differs from him. Where a game does not yet do what a rule now says, the work is listed in [docs/fidelity/](../fidelity/README.md).
 
 ### What does not change
 

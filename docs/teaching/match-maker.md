@@ -107,7 +107,7 @@ The session's **off-screen prompt** is the general one ("Tell a grown-up about y
 Decided for every game on 2026-11-19 ([ADR 0010](../adr/0010-his-teaching-is-the-reference.md) as amended; [rules](rules.md) R177 to R179):
 
 - **After a wrong answer, the model and a second try** (R177): a practice or warm-up question already does it (the lines and rings, then the question again). A delayed check or a placement question does not: after a wrong part it says "Next one." with nothing matched and no second try. Work to do, and for the owner since checks are unhelped ([ADR 0002](../adr/0002-mastery-accuracy-window-plus-delayed-checks.md)): [fidelity](../fidelity/README.md) change 24.
-- **Answers untimed, no clock or penalty** (R178), and **counting on never blocked** (R179): already so. Nothing times an answer, and nothing checks how a "how many" was found.
+- **Answers untimed, no clock or penalty on a question** (R178), and **counting on never blocked** (R179): already so. Nothing times an answer, and nothing checks how a "how many" was found.
 
 The other decided rules of that day do not bear on this game: it flashes nothing (R117, R118, R180), draws no bond (R54), writes no equation but a same pair's `6 = 6`, said "6 and 6 are the same." (R20), and has no make-ten steps or ways to name or choose (R10, R12, R135).
 

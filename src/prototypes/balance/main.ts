@@ -76,7 +76,7 @@ function start(): void {
 function open(question: Question): void {
   const live = liveFromStart(settings);
   play = { question, fill: question.start ?? null, phase: 'open', revealed: false, released: live };
-  draw();
+  draw(false);
   page.setLine(prompt(settings.action, settings.step, question));
   setKeys();
 }
@@ -88,7 +88,7 @@ function beamOf(p: Play): ScaleView['beam'] {
   return a === null || b === null ? 'held' : tilt(a, b);
 }
 
-function draw(): void {
+function draw(animate = true): void {
   const p = play;
   if (!p) return;
   const { action, step, range } = settings;
@@ -114,7 +114,7 @@ function draw(): void {
     minFrames: range === 20 ? 2 : 1,
     beam: beamOf(p),
     equation: step === 'equations' ? { sides: [filled(p.question.sides[0], p.fill), filled(p.question.sides[1], p.fill)], blank } : null,
-  });
+  }, animate);
 }
 
 function setKeys(): void {

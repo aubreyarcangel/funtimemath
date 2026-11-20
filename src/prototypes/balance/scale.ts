@@ -48,7 +48,8 @@ export interface ScaleView {
 
 export interface Scale {
   readonly el: HTMLElement;
-  render(view: ScaleView): void;
+  /** Draw the view. `animate` false (a new question): no turn, no drop, the picture is at once as it should be. */
+  render(view: ScaleView, animate?: boolean): void;
 }
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -134,12 +135,12 @@ export function createScale(doc: Document, onTapBox: (side: SideIndex, index: nu
 
   return {
     el: wrap,
-    render(view) {
+    render(view, animate = true) {
       const counts = view.pans.map((p) => sum(p.parts));
       const frames = Math.max(view.minFrames, ...counts.map((c) => Math.ceil(c / 10)));
       const hasCards = view.pans.some((p) => p.cards !== null);
       const eqBand = view.equation ? 150 : 0;
-      const pivotY = 72 + eqBand;
+      const pivotY = 92 + eqBand;
       const yokeY = pivotY + 48;
       const frameTop = yokeY + 20 + (hasCards ? CARD_H + 16 : 0);
       const frameH = frameUnitsH(frames) * K;
@@ -150,7 +151,7 @@ export function createScale(doc: Document, onTapBox: (side: SideIndex, index: nu
 
       const svg = el(doc, 'svg', { viewBox: `0 0 ${W} ${height}`, class: 'scale-svg', role: 'img', 'aria-label': 'A scale with two pans' });
 
-      if (view.equation) svg.append(equation(doc, view.equation, pivotY - 92));
+      if (view.equation) svg.append(equation(doc, view.equation, pivotY - 104));
 
       // The stand: base and post, and the dial behind the pivot.
       svg.append(
@@ -160,8 +161,8 @@ export function createScale(doc: Document, onTapBox: (side: SideIndex, index: nu
           doc,
           'g',
           { class: 'dial' },
-          el(doc, 'path', { d: arc(CX, pivotY, 62, -28, 28), fill: 'none', stroke: INK, 'stroke-width': 5, 'stroke-linecap': 'round' }),
-          el(doc, 'path', { class: 'notch', d: `M${CX - 11} ${pivotY - 76} L${CX + 11} ${pivotY - 76} L${CX} ${pivotY - 58} Z`, stroke: INK, 'stroke-width': 4, 'stroke-linejoin': 'round' }),
+          el(doc, 'path', { d: arc(CX, pivotY, 66, -30, 30), fill: 'none', stroke: INK, 'stroke-width': 7, 'stroke-linecap': 'round' }),
+          el(doc, 'path', { class: 'notch', d: `M${CX - 15} ${pivotY - 86} L${CX + 15} ${pivotY - 86} L${CX} ${pivotY - 62} Z`, stroke: INK, 'stroke-width': 5, 'stroke-linejoin': 'round' }),
         ),
       );
 
@@ -182,7 +183,7 @@ export function createScale(doc: Document, onTapBox: (side: SideIndex, index: nu
           doc,
           'g',
           { 'data-beam': '', class: 'beam' },
-          el(doc, 'path', { class: 'needle', d: `M${CX - 6} ${pivotY} L${CX} ${pivotY - 60} L${CX + 6} ${pivotY} Z`, fill: INK }),
+          el(doc, 'path', { class: 'needle', d: `M${CX - 7} ${pivotY} L${CX} ${pivotY - 64} L${CX + 7} ${pivotY} Z`, fill: INK }),
           el(doc, 'rect', { x: CX - ARM - 16, y: pivotY - 9, width: 2 * ARM + 32, height: 18, rx: 9, fill: INK }),
           el(doc, 'circle', { cx: PAN_X[0], cy: pivotY, r: 9, fill: '#ffffff', stroke: INK, 'stroke-width': 4 }),
           el(doc, 'circle', { cx: PAN_X[1], cy: pivotY, r: 9, fill: '#ffffff', stroke: INK, 'stroke-width': 4 }),
@@ -190,11 +191,12 @@ export function createScale(doc: Document, onTapBox: (side: SideIndex, index: nu
         el(doc, 'circle', { cx: CX, cy: pivotY, r: 15, fill: '#ffffff', stroke: INK, 'stroke-width': 6 }),
       );
 
+      const next: Pose = { deg: view.beam === 'held' ? 0 : angleOf(view.beam), released: view.beam !== 'held', balanced: view.beam === 'flat' };
+      if (!animate) pose = next;
       // Start where the last picture stood, then move to the new pose: the stands drop and the beam turns.
       apply(svg, pose, pivotY);
       wrap.replaceChildren(svg);
       void svg.getBoundingClientRect();
-      const next: Pose = { deg: view.beam === 'held' ? 0 : angleOf(view.beam), released: view.beam !== 'held', balanced: view.beam === 'flat' };
       apply(svg, next, pivotY);
       pose = next;
     },
@@ -260,7 +262,7 @@ function drawPan(doc: Document, side: SideIndex, pan: PanView, frames: number, g
 
   if (pan.cards) {
     const n = pan.cards.length;
-    const gap = 18;
+    const gap = 40;
     const x0 = cx - (n * CARD_W + (n - 1) * gap) / 2;
     pan.cards.forEach((v, i) => {
       const x = x0 + i * (CARD_W + gap);

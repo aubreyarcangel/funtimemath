@@ -6,6 +6,7 @@ import { defineConfig } from 'vitest/config';
 const pages = {
   main: resolve(import.meta.dirname, 'index.html'),
   balance: resolve(import.meta.dirname, 'src/prototypes/balance/index.html'),
+  'same-number': resolve(import.meta.dirname, 'src/prototypes/same-number/index.html'),
 };
 
 export default defineConfig({

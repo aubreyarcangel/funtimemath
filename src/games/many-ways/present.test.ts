@@ -6,6 +6,7 @@ import { BOND_BLANK, bondNum } from '../../pictures';
 import { step, type RunnerEvent } from '../../session';
 import { allSampleUtterances, utteranceText } from '../../voice';
 import { begin, drive } from '../../test-support';
+import { manyWays } from '.';
 import { canPresent, padFor, present, type Presentation } from './present';
 
 const T0 = 5_000_000;
@@ -48,6 +49,19 @@ describe('Many ways presents every question of its three skills', () => {
     expect(present(runner(q('k-forms-to-5', forms(2, 1, 'bond', [[2, 1], [2, 2], [3, 1]])))).picture).toEqual({ kind: 'five-frame', parts: [2, 1], help: false });
     expect(present(runner(k36)).picture).toEqual({ kind: 'ten-frame', parts: [3, 6], help: false });
     expect(present(runner(t14)).picture).toEqual({ kind: 'two-ten-frames', parts: [10, 4], help: false });
+  });
+
+  it('never presents before the question or flashes: the runner goes straight to the match and from it to the blank, and present refuses those phases', () => {
+    expect(manyWays.presentSteps).toBeUndefined();
+    expect(manyWays.partSteps).toBeUndefined();
+    for (const x of [k36, k53, t14, t14part]) {
+      expect(x.flashMs, x.itemKey).toBeNull();
+      expect(runner(x).phase, x.itemKey).toEqual({ kind: 'answer', part: 0, helped: false });
+      expect(drive(runner(x), [tap(x.expected[0]!)]).phase, x.itemKey).toEqual({ kind: 'answer', part: 1, helped: false });
+      for (const phase of [{ kind: 'present', step: 0 }, { kind: 'present', step: 0, part: 1 }, { kind: 'ready' }, { kind: 'flash' }] as const) {
+        expect(() => present({ ...runner(x), phase }), `${x.itemKey} ${JSON.stringify(phase)}`).toThrow(/presents only a question as it is asked/);
+      }
+    }
   });
 
   it('answers the blank on a pad from 0 to 5, 0 to 10 or 0 to 20, by the skill', () => {

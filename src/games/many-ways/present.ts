@@ -30,9 +30,8 @@ import { box, eq, num, plus, type Pad, type Token } from '../shared/view';
 type FormsFact = Extract<Fact, { kind: 'forms' }>;
 
 /**
- * How a card stands: `choice`, it answers (the match); `still`, shown and not answering (before the question is
- * asked, or after a missed match on a check); `matched`, the card being filled in; `faded`, one of the other
- * two once the match is made.
+ * How a card stands: `choice`, it answers (the match); `still`, shown and not answering (after a missed match on
+ * a check); `matched`, the card being filled in; `faded`, one of the other two once the match is made.
  */
 export type CardState = 'choice' | 'still' | 'matched' | 'faded';
 
@@ -103,7 +102,7 @@ function face(f: FormsFact, [p, s]: FormsPair, complete: boolean): Pick<Card, 'b
 
 export function present(state: RunnerState): Presentation {
   const st = state.step;
-  if (!st || st.type !== 'question') throw new Error('Many ways presents only a question');
+  if (!st || st.type !== 'question') throw new Error('Many ways presents only a question as it is asked');
   const q = st.question;
   assertPlayable(q);
   const f = q.fact;
@@ -137,11 +136,6 @@ export function present(state: RunnerState): Presentation {
 
   const phase = state.phase;
   switch (phase.kind) {
-    case 'present':
-    case 'ready':
-    case 'flash':
-      // Nothing is presented before the question and nothing flashes in this game.
-      return base(false, 'still');
     case 'answer': {
       const first = phase.part === 0;
       const p = base(phase.helped, first ? 'choice' : 'matched');
@@ -161,8 +155,13 @@ export function present(state: RunnerState): Presentation {
       const matched = state.progress.reached > 0;
       return { ...base(fixed, fixed && matched ? 'complete' : matched ? 'matched' : 'still'), prompt: [LINES.nextOne()] };
     }
+    // The game declares no presentation steps and no question of it flashes (canPresent), so the runner goes
+    // straight to the match and from it to the blank: it never presents, readies or flashes one (tested).
+    case 'present':
+    case 'ready':
+    case 'flash':
     case 'playBreak':
     case 'finished':
-      throw new Error('Many ways presents only a question');
+      throw new Error(`Many ways presents only a question as it is asked, not in its ${phase.kind} phase`);
   }
 }

@@ -20,7 +20,7 @@ Evidence gathered on 2026-11-19 to decide design choices for the games where the
 | [subitizing-and-flash-time.md](subitizing-and-flash-time.md) | How to run a quick-look task: time, layout, replay | Written and independently checked, 2026-11-19 |
 | [strategy-teaching-and-names.md](strategy-teaching-and-names.md) | Which derived-fact strategies, in what order, named or not, who chooses | Written and independently checked, 2026-11-19 |
 | [models-and-representations.md](models-and-representations.md) | How to design and sequence visual models | Written and independently checked, 2026-11-19 |
-| equal-sign-and-left-right.md | The equal sign and left-to-right reading | In progress, self-checked only. Not yet independently checked; do not rely on it until it is listed above as checked |
+| [equal-sign-and-left-right.md](equal-sign-and-left-right.md) | The equal sign (how it is said and shown), and the words "left" and "right" at ages 5 to 7 | Written and independently checked, 2026-11-19 |
 
 ## How it was made, and how far to trust it
 
@@ -41,7 +41,8 @@ Counts from the "Checked" sections, as each page states them:
 | subitizing-and-flash-time | 15 | 1 | 9 | 9 |
 | strategy-teaching-and-names | 35 | 0 | 16 | 17 |
 | models-and-representations | 27 | 0 | 11 | 8 |
-| **Total** | **140** | **2** | **69** | **57** |
+| equal-sign-and-left-right | 12 | 0 | 15 | 12 |
+| **Total** | **152** | **2** | **84** | **69** |
 
 Notes on the counts:
 
@@ -50,7 +51,7 @@ Notes on the counts:
 - The strategy page counts every reference in its table; checking an ERIC record confirms authors, year and journal, not the findings.
 - Where the same source appears on two pages, the labels can differ because each agent read it differently, and each page keeps its own honest record. Reconciled 2026-11-19: (1) Fuchs and others (2013) was opened in full on PMC (through a fetch tool's extract) by the reconciling agent; the practice page's trial claims were supported, so its label is raised to full text read for those claims, while the time-pressure page keeps "full text, partly read". (2) The group sizes were wrong on the practice page: 195 speeded and 190 non-speeded (385) and 206 control are the analysed counts after attrition; 648 at-risk children were randomised in all and 57 moved away, and the paper gives no per-arm randomised counts. The practice page's 391 is corrected to 385 and the time-pressure page's "randomised" is corrected to "analysed". (3) The 2021 WWC guide (WWC 2021006) stays "snippet only" on the practice page, with a pointer to the pages that read the PDF in part (time-pressure: Recommendation 6 and Appendix C; models: Recommendation 3 only, not the whole guide); the practice page's "other five also strong" remark is marked unchecked. (4) The Starkey dissertation row on the subitizing page now says "full text read by the writing agent; not re-verified by the checker".
 
-## Verdicts across all six pages
+## Verdicts across all seven pages
 
 Verdicts and confidence words are copied from the checked pages. "Not stated for this row" means the page gives no confidence word for that sub-question; where the page gives one in its short answer for the same topic, the cell says "(short answer)". "None" under source means the page names no source that tests the question. Labels are as the page gives them.
 
@@ -138,7 +139,16 @@ Verdicts and confidence words are copied from the checked pages. "Not stated for
 | Non-proportional model (disc worth ten) | Follow the author | Weak (short answer) | Frame or rod first, disc later, matches proportional-first panel advice; no evidence the disc is learnable earlier | Fuchs and others 2021, full text read (panel advice, not a traced test) |
 | Imagine or predict before seeing | Keep the games' way | Not stated for this row; the page calls it a design bet | No evidence against; small support from imagery and pretesting work in other groups | Barner and others 2016, abstract only (imagery as a skill, not guess-then-check) |
 
-54 rows in all: 8, 9, 7, 13, 9 and 8 for the six pages in the order above.
+### equal-sign-and-left-right
+
+| Sub-question | Verdict | Confidence | One-line reason | Strongest source and label |
+|---|---|---|---|---|
+| Equation formats: mix total-first, both-sides and true/false items in with operation-on-the-left | Follow the author | Weak to moderate (short answer); weak for K to grade 2 | One randomised tutor-led trial (ages 7 to 8, 30 per group) favoured non-standard practice on defining "=" and solving, not on encoding; small kindergarten work agrees; nothing found shows harm | McNeil and others 2011, abstract only for the paper (design and numbers from the What Works Clearinghouse report, secondary summary) |
+| Spoken word for "=": "is the same as" vs "makes" | Either, judgement | No evidence on "makes" versus "is the same as"; weak, from a secondary report only, that the phrase alone does much (short answer) | No study compares the words; "is the same as" fits the practice guide and one kindergarten child's changed answer | Blanton and others 2018, full text read, partly (four analysed children) |
+| Maths that depends on a spoken "left" or "right": 5-year-olds, and 6 to 7-year-olds where a character faces the child | Keep the games' way (point or highlight, never depend on the spoken word) | Weak to moderate for the age pattern, weak for any effect on the maths (verdict) | Body and facing-figure tasks show large errors at 5 to 7; a simple spoken placement task was much easier for 5-year-olds, so this is a precaution | Rigal 1996, full text read (406 children, Quebec, 1990s) |
+| Spoken "left" or "right" for 7-year-olds on a plain screen | Either, judgement | Weak for pairing the word with a visual cue (short answer); not stated for this row | Own-body use is mostly in place by about 7 and the words come later than "above"/"below"; no source shows a maths benefit | Scott and Sera 2018, full text read, partly |
+
+58 rows in all: 8, 9, 7, 13, 9, 8 and 4 for the seven pages in the order above.
 
 ### Where verdicts overlap
 

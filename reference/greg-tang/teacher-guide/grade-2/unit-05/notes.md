@@ -1,0 +1,98 @@
+# Grade 2, Unit 5: Fraction Foundations — notes
+
+Basis: `text.md` read in full; all 17 images opened and viewed, 2026-11-19. These notes summarise; `text.md` is the authority.
+
+## What the unit teaches
+- A fraction is equal parts of one whole; for the same whole, more equal parts means smaller parts, fewer means larger parts (text). He calls this the "inverse relationship" between the size and number of parts (text).
+- Halves, thirds, fourths, eighths. Unit fractions (1 part) first, then proper fractions (any number of parts up to one less than the whole) (text).
+- Model order: linear bar model first, then square (area) model, then circles, then (enrichment) equilateral triangles, rotated squares and regular octagons (text).
+- Flexibility: any one part can be shaded for a unit fraction (not only the first); equal parts need not be the same shape, only the same size or area (text). Equal-ness is checked by counting small squares (text).
+- Naming the parts of a fraction: numerator = equal parts shaded; denominator = equal parts in the whole (text, image 18).
+- Prerequisites named: draw a bar model and divide a bar into equal parts; know that fractional pieces are equal parts of a whole and each smaller than the whole (text). Kindergarten and Grade 1 covered equal parts, naming and modelling fractions in standard form (text).
+
+## Lesson sequence
+Lesson numbers are rarely given. Seen: Lesson 54 (text, image 19), Lesson 58 (image 10), Lesson 62 (text).
+
+| Lesson group | Lesson numbers | What is taught, in order | Stage | Models and tools | Brain Builder(s) that follow |
+| --- | --- | --- | --- | --- | --- |
+| Lessons: Length Models | 54 named for the compare lesson; others not given | Divide a bar into halves, thirds, fourths, eighths; count lines (2 parts = 1 line, 3 = 2, 4 = 3); shade first part on left (Teach C1), later any part, e.g. last (Teach C2); abstract level (Teach A): child draws own lines, shades, writes numerator and denominator. Lesson 54: compare 2 bars split differently (halves vs eighths): "unit fraction". Then proper fractions up to 8 eighths = whole; shade left to right without gaps, then any parts | Concrete (C1, C2), abstract (A) (text) | Linear bar, "WHOLE" bracket, online tool with shading and labelling | Raise The Bar! (-C shown), Fill In The Blank |
+| (POD, length) | Lesson 54 (image 19) | Mia cuts a board into 3 then 4 shelves: name the fraction, partition the board, explain in writing, which shelf holds more books | Pictorial/written | Bar | none |
+| Lessons: Area Models | not given | Square split into halves, thirds, fourths, eighths using vertical, horizontal, diagonal lines; unit then proper fractions; predict lines needed (1, 2, 3, 4 for eighths); abstract: draw all equal parts first, then shade. Circles: dot in centre, lines edge to edge through the dot for halves, fourths, eighths; thirds = three lines from edge to centre dot. Enrichment: equilateral triangle, rotated square, octagon. Then non-standard: equal parts of different shapes in a square; check by splitting into small squares and counting | Concrete to abstract (text) | Square, circle, polygons; online tool | Shape Up! (-A, -B), Share Alike? (-A) |
+| (Lesson 62) | 62 | More unusual partitions; decide whether already-partitioned shapes have equal-size parts | Pictorial (inferred) | Image 07: shape with "What is the name of each part?" and "Are all of the parts the same shape?" | (as above) |
+| (POD, area) | 58 (image 10) | 3 friends, then 4 friends share a pizza: fraction each gets; extension: predict for 5, 6 or more friends | Written | Circle "pizza" | none |
+
+## Methods and strategies
+- Drawing halves: "drawing a vertical line down the center of the bar" (text). Fourths: halves, then halve each half. Eighths: halve the fourths. Thirds are "more of a guess"; "Encourage students to redo their lines" if parts do not look equal (text).
+- "Lines are one less than the parts": 2 parts, 1 line; 3 parts, 2 lines; 4 parts, 3 lines (text). For eight rectangles in a square, 4 lines (text).
+- Teach C1 / Teach C2 / Teach A: C1 always shades the first part (left); C2 may shade the last; A: child draws lines, shades, names numerator and denominator (text).
+- "Unit fraction" = 1 of the pieces. "Proper fraction" = less than a whole, so a unit fraction is also proper; 8 eighths is the whole (text, image 24).
+- Go-to shading is left to right with no gaps; flexible thinking comes from shading any pieces (text, image 06).
+- Squares: draw all 8 parts first, then shade 3; drawing only 3 parts "will be unclear how many pieces make up the whole" (text, image 02).
+- Circles: centre dot, lines through the dot (text, image 05).
+- Checking equal size by area: break parts into small squares and count; compare counts (text, image 11 and image 17).
+- "Steps For Solving A Word Problem" applied to Fill In The Blank and Shape Up! (text).
+- Multi-pass clue strategy in Shape Up!: find the clue with enough information, colour and divide that shape, cross the clue off, look again as information changes (text).
+- Pizza POD generalisation: the number of friends becomes the denominator when each friend gets 1 piece (text).
+
+## Pictures
+- `image23.png` — "Why are we doing this math?" — One bar of 8 cells under a "WHOLE" bracket. Cell 1 (left) shaded blue. Solid vertical lines at the quarter points, dashed lines inside each quarter (eighth marks). Below, plain labels "Equal parts shaded:" 1 over "Equal parts in the whole:" 8, written with a fraction line between. No boxes, no words "numerator/denominator", no "Draw and shade" prompt. Alt text calls it a bar-model diagram; it is the earlier, unlabelled level. (inferred: earlier level than image 18)
+- `image18.png` — Length Models, abstract level — Prompt "Draw and shade **1 THIRD** of the whole." Bar of 3 equal parts under a "WHOLE" bracket, solid dividers, first part shaded blue. Below the bar (not at its side), at lower right: boxed digits, "NUMERATOR / Equal parts shaded:" 1 over "DENOMINATOR / Equal parts in the whole:" 3, with a fraction bar. Shows completed state, lines already drawn (the child would draw them at this level) (inferred).
+- `image08.png` — Lesson 54 — Two bars under one "WHOLE" bracket with a vertical axis line at left: row A, 8 cells, unshaded grey outline; row B, 2 halves, solid magenta. Four question rows each with two pill buttons: "A shows: eighths | halves" (eighths chosen), "B shows: eighths | halves" (halves chosen), "Larger parts: eighths | halves" (halves), "Smaller parts: eighths | halves" (eighths). Chosen pill has a thick solid outline; unchosen pill is dotted.
+- `image24.png` — Proper fractions — Bar of 8 cells under "WHOLE", cells 1 to 5 shaded blue (left to right, no gaps); solid lines at quarters, dashed at eighths. "Equal parts shaded:" 5 over "Equal parts in the whole:" 8. No boxes.
+- `image06.png` — Flexible shading — Same 8-cell bar and same labels; shaded cells are 1, 3, 4, 6 and 8 (five shaded, gaps between). 5 over 8.
+- `image15.png` — Raise The Bar!-C — Worksheet. Instructions: "Fill the blanks with the correct number or fraction name. Then draw a line from each fraction name to the matching bar. Be careful! There is only one way to solve it!" Left: 5 bars, each a different colour and split: pink in 3 parts with parts 1 and 3 shaded; purple in 8 parts with parts 2, 4, 5, 7 shaded (4 of 8); green in 4 parts with parts 2 and 4 shaded; blue in 2 parts with right part shaded; yellow in 8 parts with parts 1, 3, 5, 6, 8 shaded (5 of 8). Right: 5 labels: "____ eighths", "2 ________", "____ fourths", "5 ________", "____ half". One dotted line is already drawn, from the pink bar to "2 ________". Text says the first and third bars both have 2 parts shaded. The unlabelled blanks are number-or-name blanks (answers by inference: 4 eighths, 2 thirds, 2 fourths, 5 eighths, 1 half).
+- `image12.png` — Fill In The Blank — Two word problems with a number bank each and red teacher marks. Problem 1: bank 3, 4; "Ling had two ribbons of equal length. She cut the pink ribbon into __ equal pieces. She cut the yellow ribbon into __ equal pieces. One piece of the pink ribbon was longer than one piece of the yellow ribbon." Answers written: pink 3, yellow 4. Bars drawn: pink with 2 red lines (3 parts), yellow with 3 red lines (4 parts), labelled "longer pieces" (pink) and "shorter pieces" (yellow). Clue sentences underlined in red. Problem 2: bank 2, 3, 4; red wire (4 pieces), black wire (3), green wire (2); clues "One piece of the red wire was shorter than one piece of the black wire. One piece of the green wire was longer than one piece of the black wire." Bars labelled red, black, green with "shortest pieces" at top and "longest pieces" at bottom. Three stacked bars, no printed WHOLE bracket.
+- `image19.png` — Problem Of The Day, Lesson 54 (answer key) — Mia cuts a board into shelves. (a) 3 shelves: board bar in 3 parts each labelled "1 third"; sentence "Since 3 thirds make a whole, each shelf is **1 third** of the board." (b) 4 shelves: parts each "1 fourth"; "Since 4 fourths make a whole, each shelf is **1 fourth** of the board." (c) "Will each shelf hold more books if there are 4 shelves or 3 shelves? Explain your thinking." Answer: "Each shelf will hold more books if there are 3 shelves instead of 4. 1 third of the board is longer than 1 fourth of the same board." Dashed dividers inside the bars.
+- `image02.png` — Area Models, abstract level — A square. Red lines: three short vertical lines hanging from the top edge and one horizontal line joining their bottoms, giving 3 narrow strips plus one large unpartitioned region. Red caption: "This does not work to show 3 eighths". A "wrong" example, not a model to copy.
+- `image05.png` — Partitioning circles — A circle cut into thirds by three lines from the centre (one vertical to the top, two to lower left and lower right). The upper-left third shaded blue. No labels, no prompt.
+- `image09.png` — Enrichment polygons — Prompt "Draw and shade **2 EIGHTHS** of the whole." A regular octagon cut by 4 lines through the centre into 8 triangles; two adjacent triangles (top right) shaded blue. Boxed digits: "NUMERATOR Equal parts shaded:" 2, "DENOMINATOR Equal parts in the whole:" 8.
+- `image11.png` — Non-standard partitions — A square with a red dashed vertical line at the half and a blue dashed vertical line through the middle of the right half. Left half: split by a horizontal line into two squares, top-left shaded blue, bottom-left white. Right half: two tall rectangles (split by the blue dashed line). "Equal parts shaded:" 1 over "Equal parts in the whole:" 4. Shows 4 equal parts of two shapes. (Uncoloured alt text says verifying; it is a labelled 1/4.)
+- `image07.png` — Lesson 62 — "Partition the shape into equal parts." A square cut by a horizontal line at mid-height; in each half a diagonal from the top-left corner of that half to the far right edge at the line, making 4 right-triangle parts. Below: "What is the name of each part?" with five dotted pill buttons: half, third, fourth, sixth, eighth (none chosen). Then "Are all of the parts the same shape?" with two pills: yes, no (none chosen). Alt text is empty. This is an online-tool screen with unanswered controls.
+- `image21.png` — Shape Up!-A — Worksheet. Prompt: "Follow the prompts to correctly divide and color the shapes." Six clue bullets: "The orange shape is beside the red shape. It is divided into quarters." "One of the squares is green. It is divided into fourths." "The blue shape is between the green and purple shapes. It is divided into thirds." "The octagon is red. It is divided into eighths." "The yellow shape is in the bottom right corner. It is divided into thirds." "The purple shape is divided into halves." Six blank outlines in 2 rows of 3: top row: downward-pointing triangle, circle, diamond (rotated square); bottom row: octagon, square, upward-pointing triangle. Nothing coloured or divided.
+- `image04.png` — Shape Up!-B — Worksheet. Prompt: "Fill the blanks with the correct number or fraction name. Then draw a line from each fraction name to the matching shape." Five shapes on the left, each with a red fraction name beside it: circle in 8 wedges, 5 shaded orange: "5 eighths"; hexagon halved into two trapezoids with the top shaded blue: "1 half"; rectangle in 3 vertical strips with the outer two yellow: "2 thirds"; diamond in 4 triangles with 2 green: "2 fourths"; octagon in 8 with 4 red: "4 eighths". Right: blanks "____ half", "5 _eighths_", "2 ________", "____ eighths", "____ fourths". One dotted line drawn from "5 eighths" (circle) to "5 eighths". The red fraction names beside the shapes look like teacher/answer-key marks (same red as the other marked-up worksheets in this unit), not printed prompts (inferred); the child's task per the printed instructions is to fill the right-hand blanks and draw a line from each name to its shape. Whether the dotted line already drawn is a printed example or a key mark is not clear.
+- `image17.png` — Share Alike?-A — Worksheet. Prompt: "Circle the rectangles that are NOT divided into equal shares. Be prepared to defend your answers." 8 rectangles in 4 rows of 2, each on a dotted grid. Every rectangle is split into parts of unlike shapes with solid lines. Red area counts (answer-key marks): rectangle 2 (diagonal plus two strips) has "8" and "8" on the strips; rectangle 3 has four "8"s; rectangle 4 has "9" and "7" (the unequal one). Other rectangles have no marks. Nothing circled.
+- `image10.png` — Problem Of The Day, Lesson 58 (answer key) — "Glen, Ken, and Len order a large, cheese pizza." (a) shared by 3: circle drawn as a pizza with a crust ring, divided by three lines from the centre, one part labelled 1/3 (written as a fraction, hand-style); text "3 thirds make the whole pizza, so each friend would get **1 third** of the pizza." (b) Ben joins, 4 friends: circle in four with a cross; one part labelled 1/4; "4 fourths make the whole pizza, so each friend would get **1 fourth**."
+
+## Brain Builders (puzzles)
+- **Raise The Bar!** (shown: -C). Given: bars split and shaded (halves, thirds, fourths, eighths), and fraction labels with blanks. Does: fill number or name blanks, then draw a line from each name to its bar. Answer: written blanks plus drawn lines (image 15). Range: halves to eighths. Text: practice partitioning, shading, labelling numerator and denominator, matching, and relative terms "longest, shortest, top". Point he makes: two bars show 2 parts shaded, so a child who calls the first "2 fourths" leaves no bar for "2 thirds"; read all items first (text). Versions differ by letter only; others not shown.
+- **Fill In The Blank** ("one of the most challenging"). Given: a word problem with a number bank and bars to divide. Does: use the clue about whether one piece is longer or shorter to decide how many pieces each bar has; underline clue sentences; label bars; check the drawing against the clues (text, image 12). Answer: numbers written in the blanks. Range: 2, 3, 4 pieces. Problem 1 has 2 bars; problem 2 has 3 bars and is harder. Treated as a word problem with the four Steps (text).
+- **Shape Up!** (-A, -B). -A: six clues and six blank shapes; child colours and divides each shape; clues resolve in several passes (text, image 21). -B: match shapes to fraction names and fill in blanks (image 04). Text: students may label each shape with its fraction and then match. Range: halves to eighths on triangles, square, diamond, circle, octagon, hexagon, rectangle.
+- **Share Alike?** (-A). Given: rectangles on grids, split into parts of different shapes. Does: decide which are not divided into equal shares; may count squares and write the count in each part; for partial squares, reason with halves (text, image 17). Answer: circle the unequal rectangles and be ready to defend.
+
+## Online tools and buttons named
+- "Teach C1", "Teach C2", "Teach A": the concrete levels (C1 shades the first part; C2 may shade the last) and the abstract level (draw lines, shade, name numerator and denominator) (text).
+- "the website": practise shading and labelling, then drawing partitions and seeing the terms numerator and denominator (text).
+- On-screen controls seen: pill buttons for part names and yes/no (image 07, image 08), boxed number entries (image 18, image 09), shade control implied (inferred).
+
+## Words
+Said to or asked of children:
+- "Draw and shade 1 THIRD of the whole." (image 18) "Draw and shade 2 EIGHTHS of the whole." (image 09)
+- "Partition the shape into equal parts." "What is the name of each part?" "Are all of the parts the same shape?" (image 07)
+- "Equal parts shaded:" / "Equal parts in the whole:" (images 23, 24, 06, 11, 18, 09)
+- "Larger parts:" / "Smaller parts:" with eighths or halves (image 08)
+- "Partition the board and explain your thinking." (image 19)
+- "What is 1 third?" Answer: any one part of a whole in 3 equal parts (text).
+- "Ask students if they think that fractional parts have to be the same shape." (text)
+Teacher-side terms:
+- numerator, denominator, unit fraction, proper fraction, partition, inverse relationship, vertical, horizontal, diagonal, area, equilateral, "go-to way", "Steps For Solving A Word Problem". Term to avoid or delay: none stated.
+
+## Differentiation and what to look for
+- Thirds are hardest to draw; allow redrawing (text).
+- Spatial awareness varies a lot; tell children it gets easier with practice (text).
+- Common error: drawing only 3 parts to show 3 eighths (text, image 02).
+- Common error: calling both 2-part bars "2 fourths" (text, Raise The Bar-C).
+- Pizza POD extension: predict for 5, 6, more friends (text).
+
+## Evidence on open questions
+- Q3 — Online-tool-style screens appear: C/A level fraction screen with boxed numerator and denominator (image 18, image 09), pill-button screen for naming parts and for "same shape?" (image 07), and a compare-two-bars screen (image 08). — images 18, 09, 07, 08 — shown once each, but that they are tool screens is inferred: none shows a browser frame, only the controls' style (pills, boxed digits). The images shade with blue and use a "WHOLE" bracket.
+- No other Q bears on this unit.
+
+## Unclear, odd or surprising
+- Image 07 shows a four-part split into triangles; the alt text is empty. The correct name is fourth; parts are same shape and size (inferred; no answer shown).
+- Image 23 and image 24 show the 8-cell bar with solid lines at fourths and dashed at eighths; solid versus dashed means "first partition" versus "second partition" (inferred).
+- Image 15's matching can only be solved by reading all items together (text).
+- The key for image 12 writes the answers in red; the second problem says only that pieces are "shortest"/"longest" and is solved by ordering three bars (image 12).
+- Several images are teacher answer keys or marked-up worksheets, so red ink is not the child's view (images 12, 19, 02, 04, 17, 10).
+
+## Checked
+Independently checked 2026-11-19 against `text.md` and the images: the one open-question entry (Q3) and the lesson numbers (54 and 58 confirmed printed in images 19 and 10; 62 is in the text), all four pictured puzzles (Raise The Bar-C including a zoom on the yellow bar, Fill In The Blank both problems, Shape Up!-A and -B, Share Alike?-A with its red counts), Methods section, lesson sequence table, and 14 picture entries (image23, 18, 08, 15, 12, 19, 10, 21, 04, 17, 07, 05, 09, 11, 02). Corrections made: 3 (image 18 layout: boxed numerator/denominator are below the bar; image 04 red fraction names are teacher marks, not printed prompts; Q3 "tool screens" is only inferred as the images show no browser frame).

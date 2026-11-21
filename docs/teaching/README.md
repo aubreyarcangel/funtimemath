@@ -24,6 +24,8 @@ Each game gets its own page, `docs/teaching/<game-name>.md`, written before the 
 - what the child does, and why that teaches the skill;
 - the sources behind the choices.
 
+A throwaway prototype of how a game teaches starts the same way as a game: from a digest of his material for that skill ([reference/greg-tang/](../../reference/greg-tang/README.md)), read before the first screen is drawn. The two prototypes of issue #122 were built first and his material read second; a part of each was not his (a scale with counters and no equation; a board of pairs) and was dropped when the games were built.
+
 Label every source by how it was checked:
 
 - **full text read**: the whole source was read;

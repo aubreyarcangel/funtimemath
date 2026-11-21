@@ -60,7 +60,7 @@ These matter for the skill map; the details and the rest are in the unit tables 
 - **Two-step bars are built two ways** (unit-06 image10 start plus more, total unknown; image04 part-part-total with a part unknown), and "more", "fewer" and the total bracket appear on some unit 6 pages and not others.
 - **The keys' red working uses Make 100 steps** (unit-09 image14, image27).
 - **Coins**: 25 + 25 is worked by splitting each 25 into 20 and 5 (unit-10 image23).
-- **Comparing pictures** in unit 7 only ever compare numbers that share the tens digit (82, 84) or the hundreds and tens (424, 425).
+- **Comparing pictures** in unit 7: the two lesson pictures compare numbers that share the tens digit (82, 84, image23) or the hundreds and tens (424, 425, image01). The comparing puzzle, image20, compares numbers with different tens, its practice rows on frames (47 and 53, 71 and 63; then 33 and 28, 75 and 82). So the unit 7 checker's "only ever" below holds for the lesson pictures only (corrected 2026-11-21, review; image20 opened again).
 - **Full frames in the unit 1 make-ten run** are salmon discs with no "10" label (unit-01 image12), unlike the place-value pictures.
 - **Unit-10 image31** is drawn to scale (one large clip is about two small), though the ratio is not printed.
 

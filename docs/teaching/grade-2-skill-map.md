@@ -1,6 +1,6 @@
 # Grade 2 skill map
 
-Status: **The six decisions (section 6) and the order of building (section 3) were agreed by the owner on 2026-11-21, who accepted our recommendations ("I'll go with all your recommendations"). Nothing is built.** [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md) has the amendment for a third grade, of the same date. Each skill row stays a proposal until its own ticket builds it: its id, range and stages are settled there, and a range marked judgement is ours, not the owner's. The points this page lists as open stay open, among them how a grade 2 child meets the earlier skills as placement. Written for issue #124 on 2026-11-21.
+Status: **The six decisions (section 6) and the order of building (section 3) were agreed by the owner on 2026-11-21, who accepted our recommendations ("I'll go with all your recommendations"). Nothing is built.** [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md) has the amendment for a third grade, of the same date. Each skill row stays a proposal until its own ticket builds it: its id, range and stages are settled there, and a range marked judgement is ours, not the owner's. The points this page lists as open stay open. How a grade 2 child meets the earlier skills, and the other points of slice 0, were decided on 2026-11-21 on issue #129 (section 5). Written for issue #124 on 2026-11-21.
 
 This page changes no code. Where it says what else must change (section 5), each change is made by the ticket that needs it.
 
@@ -124,11 +124,11 @@ Skip counting back (unit 9) is in Group B.
 
 Each needs a game design, an originality record and a teaching page before any skill in it is built. The candidates are listed with less detail; ranges are his. Pictures named were opened on 2026-11-21.
 
-**Not new to a grade 1 child in his guide.** New to the app, but his grade 1 already teaches the start of most of these strands (his grade 1 index, section 2, unit rows): word problems to 20 with part-total boxes and bars (G1 U6); even and odd by pairing (G1 U3, also G1 U3 T36 to T40); equal groups and arrays (G1 U4); picture graphs (G1 U2, U3); halves, thirds and fourths (G1 U7); length in paper clips, up to 4 coins, and the clock to the hour and half hour (G1 U11); naming, drawing and comparing flat shapes (G1 U12). His grade 2 builds on each: eighths, rulers, coins to $1, the clock to 5 minutes, bar graphs and line plots. Skip counting by 5, 10 and 100, order of operations and perimeter we did not find in his grade 1 index.
+**Not new to a grade 1 child in his guide.** New to the app, but his grade 1 already teaches the start of most of these strands (his grade 1 index, section 2, unit rows): word problems to 20 with part-total boxes and bars (G1 U6); even and odd by pairing (G1 U3, also G1 U3 T36 to T40); equal groups and arrays (G1 U4); picture graphs (G1 U2, U3); halves, thirds and fourths (G1 U7); length in paper clips, up to 4 coins, and the clock to the hour and half hour (G1 U11); naming, drawing and comparing flat shapes (G1 U12). His grade 2 builds on each: eighths, rulers, coins to $1, the clock to 5 minutes, bar graphs and line plots. Skip counting by 5, 10 and 100, order of operations and perimeter we did not find in his grade 1 index; his grade 1 does touch skip counting once, by tens on fingers and by twos with hands, in a Problem of the Day (G1 U10 T276), which the index does not list.
 
 #### Word problems with bar models (units 1, 4, 6)
 
-[design.md](../design.md) already names this the next strand (line 33). His routine: read all, go sentence by sentence, mark each number part or total, fill the diagram, write the equations (a subtraction and an addition), fill the sentence (G2 U1 T102 to T110; G2 U4 N, Methods). His unknowns go result, then change, then start; and difference, then larger and smaller (G2 U4 N; R103). Do not tell the child in advance which bar is given (G2 U4 N, Words).
+Until 2026-11-21 [design.md](../design.md)'s "Later" list named this the next strand ("word problems with bar models (the 15 additive problem types)"); its grade 2 bullet now keeps that, pointing here. His routine: read all, go sentence by sentence, mark each number part or total, fill the diagram, write the equations (a subtraction and an addition), fill the sentence (G2 U1 T102 to T110; G2 U4 N, Methods). His unknowns go result, then change, then start; and difference, then larger and smaller (G2 U4 N; R103). Do not tell the child in advance which bar is given (G2 U4 N, Words).
 
 | Working id | What, his example | Range | Source |
 | --- | --- | --- | --- |
@@ -208,12 +208,12 @@ His unit order, with the existing games first (decision 2). Each slice is meant 
 
 | Slice | What | New skills | Count after |
 | --- | --- | --- | --- |
-| 0 | The grade itself: `Grade` gains `'2'`, the Grade button gets a third grade, and how a grade 2 child meets the grade 1 skills (placement or otherwise: open). The ADR 0001 amendment it needs was agreed on 2026-11-21 (section 5) | none | 31 |
+| 0 | The grade itself, in the engine, with grade 2 not yet offered on the Grade button ([issue #129](https://github.com/aubreyarcangel/funtimemath/issues/129); its four points decided 2026-11-21, section 5). The ADR 0001 amendment it needs was agreed on 2026-11-21 (section 5) | none | 31 |
 | 1 | Two-digit numbers as tens and ones, and their names (unit 1) | `g2-forms-two-digit` | 32 |
 | 2 | Shifting a ten within 100 (unit 1) | `g2-shift-a-ten-to-100` | 33 |
 | 3 | Three addends (unit 1) | `g2-three-addends` | 34 |
 | 4 | Adding and taking tens (unit 1) | `g2-add-tens`, `g2-subtract-tens` | 36 |
-| **5** | **The mastery-creature roster or a rewritten test (decision 6). No skill can be added after slice 4 until this is done** | none | 36 |
+| **5** | **Rewrite the mastery-creature sentence in app.md and its test, keeping 12 creatures (decision 6, decided). No skill can be added after slice 4 until this is done** | none | 36 |
 | 6 | Adding two-digit numbers (unit 3) | `g2-add-two-digit`, `g2-add-two-digit-regroup` | **38: the 37th skill is `g2-add-two-digit`** |
 | 7 | Three two-digit addends (unit 3) | `g2-add-three-two-digit` | 39 |
 | 8 | Taking a two-digit number within 100 (unit 3) | `g2-subtract-two-digit` | 40 |
@@ -226,9 +226,9 @@ His unit order, with the existing games first (decision 2). Each slice is meant 
 | 15 | Unit 9 (several tickets) | the six unit 9 rows | 71 |
 | later | Units 2, 5, 10, 11, 12 and skip counting: each a new game, if the owner wants it | up to 21 | up to 92 |
 
-Plainly: **the 37th skill comes in slice 6, with the first unit 3 skill.** Before it, the owner decides the mastery-creature roster, or the sentence in [app.md](../app.md) and its test in `src/theme/themes.test.ts` are rewritten (decision 6). Today the test pins `SKILLS.length` to 31 (line 94) and its sentence can say at most 36 skills (its third-round branch, line 38; its number words stop at "fifteen", line 23; [adding-a-game.md](../agents/adding-a-game.md), "How far that sentence goes"). If the owner adds grade 1 skills first (section 4, option B), the 37th comes that many skills sooner.
+Plainly: **the 37th skill comes in slice 6, with the first unit 3 skill.** Before it, the sentence in [app.md](../app.md) and its test in `src/theme/themes.test.ts` are rewritten, keeping 12 mastery creatures (decision 6, decided 2026-11-21). Today the test pins `SKILLS.length` to 31 (line 94) and its sentence can say at most 36 skills (its third-round branch, line 38; its number words stop at "fifteen", line 23; [adding-a-game.md](../agents/adding-a-game.md), "How far that sentence goes"). If the owner adds grade 1 skills first (section 4, option B), the 37th comes that many skills sooner.
 
-This order leaves out unit 2, which his order puts before unit 3. His unit 2 is "a break from the computational work" (G2 U2 T7), and it needs a new game; so does unit 5. Putting the bar-model game first among the new games follows design.md (line 33). Both are our judgement (decision 2).
+This order leaves out unit 2, which his order puts before unit 3. His unit 2 is "a break from the computational work" (G2 U2 T7), and it needs a new game; so does unit 5. Putting the bar-model game first among the new games follows design.md, whose "Later" list named it the next strand until 2026-11-21 and still does, now through this page. Both are our judgement (decision 2).
 
 ## 4. What "grade 1 complete" should mean
 
@@ -266,7 +266,7 @@ What option C means for Sparkle in practice: grade 1 complete stays what it is n
 
 ## 5. The amendment to ADR 0001
 
-The owner agreed it on 2026-11-21. It is in [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md#amendment-2026-11-21-a-third-grade-grade-2-issue-124), and that file is the record; the draft it was made from is kept below for the history. The ADR differs from the draft in two places, both from the decisions: within 100 is agreed and within 1,000 is not yet (decision 1), and there is no speed stage within 20 for now (decision 4).
+It is dated 2026-11-21. Its third grade rests on the owner's wish recorded on issue #124 (2026-11-20: Sparkle able to move up to grade 2 work once grade 1 is complete); the rest on the owner's acceptance of section 6 on 2026-11-21. It is in [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md#amendment-2026-11-21-a-third-grade-grade-2-issue-124), and that file is the record; the draft it was made from is kept below for the history. The ADR differs from the draft in three places, all from the decisions: within 100 is agreed and within 1,000 is not yet (decision 1); there is no speed stage within 20 for now (decision 4); and placement is decided (slice 0, issue #129, below).
 
 <details><summary>The draft, as proposed</summary>
 
@@ -282,13 +282,21 @@ The owner agreed it on 2026-11-21. It is in [ADR 0001](../adr/0001-grade-caps-an
 
 ### What else must change
 
-Done on 2026-11-21: the ADR 0001 amendment; design.md's "Later" now points to this page and its order. Nothing else below is done: each item waits for the ticket that builds it (slice 0 for the grade itself).
+Done on 2026-11-21: the ADR 0001 amendment; design.md's "Later" now points to this page and its order.
+
+**Slice 0, decided 2026-11-21** ([issue #129](https://github.com/aubreyarcangel/funtimemath/issues/129)): the owner accepted the orchestrator's four recommendations ("Okay I agree with your recommendations"); the reasons are ours, which the owner agreed to.
+
+1. **Placement.** A grade 2 child meets every earlier skill it has not played, grade 1 and kindergarten, as placement, by the mechanism a grade 1 child meets kindergarten skills by today, unchanged. A skill with a record keeps it. The number of placement questions stays as today (`DEFAULTS.placementLength`, 4 at this writing).
+2. **The banner.** A grade 2 profile shows no grade complete banner until the whole grade 2 map is built; the grade 1 banner is unchanged.
+3. **Skipping a grade.** The grade panel offers all three grades, so a grade may be skipped, with the 2-second held confirm.
+4. **Hidden until slice 1.** The engine gains the grade in slice 0, but the Grade button does not offer grade 2 until the first grade 2 skills exist (slice 1).
+ Nothing else below is done: each item waits for the ticket that builds it (slice 0 for the grade itself).
 
 - [design.md §2](../design.md) (Grade caps, line 41 onwards): a grade 2 entry; then a grade 2 skill map beside the two there (from section 2 of this page, as agreed).
 - Not needed now (decision 4: no speed stage within 20 for now). If that changes later: first ADR 0001's Decision sentence on the speed stage, then design.md line 52 and CONTEXT.md **Speed stage** (line 36).
 - [CONTEXT.md](../../CONTEXT.md): **Grade cap** (line 14) gains grade 2; **Speed stage** (line 36) says grade 2 gets none; **Grade complete** (line 54) says what grade 1 complete means (section 4) and that grade 2 is then the top grade.
 - `src/engine/skills.ts`: `Grade = 'K' | '1'` (line 8) gains `'2'`; `skillsForGrade` (line 484) gives a grade 2 profile every skill; the comment on line 2 ("The two skill maps").
-- The grade 1 placement rule, for a grade 2 child (open, as in the ADR amendment): whether grade 1 skills are placed at all, which (grade 1 only, or kindergarten too), and how many questions ([engine.md](../engine.md), "Grade 1 placement"; `src/engine/state.ts` line 181, `wantsPlacement`).
+- The placement rule, for a grade 2 child (decided 2026-11-21, point 1 above: every unplayed grade 1 and kindergarten skill, today's mechanism and number of questions); to build in slice 0 ([engine.md](../engine.md), "Grade 1 placement"; `src/engine/state.ts` line 181, `wantsPlacement`).
 - The Grade button and grade panel: three grades, not a switch between two (`src/app/grown-up.ts` lines 73, 161, 191 to 245; [app note 49](../app/49-the-grown-up-menu-progress-screen-and-grade.md)); the banner's line that grade 1 is the top grade.
 - The progress screen's grade headings (`src/app/grown-up.ts` lines 148 to 155).
 - `gradeChangeSummary` in the engine, which today knows only up to grade 1 and back to kindergarten ([engine.md](../engine.md), "Grade change").
@@ -308,7 +316,7 @@ Six: the five in the ticket and the mastery-creature roster. **The owner made al
 ### Decision 2: which strands first
 
 - **Options.** (a) His unit order, the existing games first: unit 1 and unit 3 in the existing games, then bar-model word problems as the first new game (unit 4), then on through his units. (b) All six games to 1,000 before any word problem. (c) Word problems first.
-- **Facts.** His units run 1 to 12 in this order (index, section 1); unit 3 is "the heart" of his grade 2 work (G2 U3 N); his word problems rest on the calculation units before them (unit 4 follows unit 3; most printed unit 4 and unit 6 problems need regrouping, picture check). Units 7 to 9 come after units 4 to 6, so (b) would put three-digit work before his word problems, against his order. design.md names bar-model word problems as the next strand (line 33).
+- **Facts.** His units run 1 to 12 in this order (index, section 1); unit 3 is "the heart" of his grade 2 work (G2 U3 N); his word problems rest on the calculation units before them (unit 4 follows unit 3; most printed unit 4 and unit 6 problems need regrouping, picture check). Units 7 to 9 come after units 4 to 6, so (b) would put three-digit work before his word problems, against his order. design.md's "Later" list named bar-model word problems as the next strand (until 2026-11-21; it now says so through this page).
 - **Our recommendation:** (a), as section 3 lays it out. Basis: his order (ADR 0010). Leaving his unit 2 until later is our judgement: he calls it a break from calculation (G2 U2 T7), it needs a new game, and the design names word problems first.
 - **Owner's decision, 2026-11-21:** our recommendation accepted. His unit 1 tune-up and unit 3 in the existing games first, then bar-model word problems as the first new game, then on through his units, as section 3 orders them.
 
@@ -317,7 +325,7 @@ Six: the five in the ticket and the mastery-creature roster. **The owner made al
 - **Options.** Section 4: A (keep as is), B (every gap item a grade 1 skill), C (split by what his grade 2 re-teaches).
 - **Facts.** Section 4's table. The Grade button does not depend on grade complete; only the banner does (`src/app/grown-up.ts` lines 158, 191).
 - **Our recommendation:** C. Each gap item becomes a grade 2 skill where his grade 2 re-teaches it: multiples of ten, shifting a ten within 100 and three addends first (unit 1); word problems to 20 as the first skills of the bar-model game (slice 9); the signs `<` and `>` with comparing in unit 7, which reviews them (G2 U7 T22 to T27); even and odd with his unit 2 strand; multiples of 100 with unit 8. Grade 1 gains no skill, and promotion stays an adult action. Basis: his grade 2 re-teaches every one of them, unit 1 being a tune-up of grade 1 methods (G2 U1 N); taking that as the place to teach them, rather than adding grade 1 skills, is our judgement. (An earlier draft made the signs a grade 1 skill; that broke this rule, since his unit 7 reviews them, and was dropped.) For Sparkle, section 4 says what this means.
-- **Owner's decision, 2026-11-21:** our recommendation accepted (option C). "Grade 1 complete" stays as it is, the 31 skills solid; the gap items become grade 2 skills where his grade 2 re-teaches them, early in grade 2; promotion stays an adult action.
+- **Owner's decision, 2026-11-21:** our recommendation accepted (option C). "Grade 1 complete" stays as it is, the 31 skills solid; the gap items become grade 2 skills at the point his grade 2 re-teaches each, as section 4 option C lists; promotion stays an adult action.
 
 ### Decision 4: a speed stage within 20 in grade 2
 

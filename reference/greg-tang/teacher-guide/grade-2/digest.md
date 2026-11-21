@@ -1,4 +1,4 @@
-*Made on 2026-11-20 for issue #124. No picture and no `.mhtml` was opened: picture claims are the unit notes' readings.*
+*Made on 2026-11-20 for issue #124. No picture and no `.mhtml` was opened when it was written: picture claims are the unit notes' readings. Those picture claims were checked on 2026-11-21, when all 173 grade 2 pictures were opened against the notes; the record, and every note it corrected, is in [picture-check.md](picture-check.md). No claim in this digest was found wrong by that check.*
 
 # Grade 2 digest: his teaching, for a grade 2 skill map
 

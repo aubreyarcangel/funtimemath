@@ -30,7 +30,7 @@ Kindergarten gets the first two, plus teen numbers as "10 and n", and Match make
 
 ### Later
 
-- Next strand after this release: word problems with bar models (the 15 additive problem types).
+- Grade 2 (issue #124): the owner wants Sparkle to be able to move up to grade 2 work once grade 1 is complete (2026-11-20), so [ADR 0001](adr/0001-grade-caps-and-depth-stages.md) gained a third grade (amendment of 2026-11-21); on 2026-11-21 the owner agreed the decisions and the order of building in the [grade 2 skill map](teaching/grade-2-skill-map.md). Nothing of it is built. In that order, the existing games come first (his grade 2 units 1 and 3); then the next new strand is word problems with bar models (the 15 additive problem types), the first new game; the grade 2 cap and skills are added to §2 below only as each skill is built.
 - Later still: picture graphs, geometry.
 - A comparison-symbol idea (dots joined so the symbol draws itself) is noted for a later game. Not decided yet.
 

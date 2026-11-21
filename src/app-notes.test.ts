@@ -9,9 +9,10 @@
  * - a note's browser measurements live beside it in docs/app/measurements/, in a file with the note's own name,
  *   titled with its number and title, linked from the note and linking back; no note carries a log under the old
  *   "Measured in Chromium" heading;
- * - every relative link in a Markdown file under docs/, and in AGENTS.md, CONTEXT.md and README.md, reaches a file
- *   (and a heading, when it names one), so a doc cites another by a link this test can follow
- *   (docs/agents/build-and-review.md#builders);
+ * - every relative inline link, [text](target), in a Markdown file under docs/ and in AGENTS.md, CONTEXT.md and
+ *   README.md reaches a file (and a heading, when it names one), so a doc cites another by a link this test can
+ *   follow (docs/agents/build-and-review.md#builders). Links inside code blocks are read too; reference-style links,
+ *   HTML links and angle-bracket targets are not followed;
  * - every number in "Interpretation N", "Interpretations N, M and K" or "Interpretations N to M" in src/, docs/, CONTEXT.md, AGENTS.md,
  *   README.md and .claude/ names a note that exists (in engine.md's list when the citation names engine.md, or
  *   sits in engine.md or src/engine/ without naming app.md; otherwise in the app's).

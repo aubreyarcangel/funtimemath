@@ -54,7 +54,7 @@ Most corrections were small counts in busy pictures and over-strong wording. No 
 A unit's notes are complete when every picture they describe has been opened and the result is recorded in a `picture-check.md` in the grade folder beside them, as [Grade 2's](grade-2/picture-check.md) is. A grade index, digest or map built on notes without that record says so in its first line. Step 1 above left no record of the pictures it opened, and the Grade 2 digest was written without opening any, so all 173 Grade 2 pictures had to be opened afterwards to trust it.
 
 - Grade 2 has the record (2026-11-21, all 173 pictures).
-- Kindergarten and Grade 1 have none. Each unit's `Checked` section names the pictures the second agent re-opened: in Grade 1, every picture for units 1, 2, 3, 8, 9 and 12, and listed pictures or entries for the rest; in Kindergarten, the pictures listed for each unit, never stated as all.
+- Kindergarten and Grade 1 have none. Each unit's `Checked` section names the pictures the second agent re-opened; in Grade 1, units 10 (24 of 25) and 11 (18 of 21) say plainly that some were not.
 
 ## Known weaknesses of the source
 

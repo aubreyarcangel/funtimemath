@@ -1,8 +1,8 @@
-# Grade 2 skill map (proposed)
+# Grade 2 skill map
 
-Status: **Proposed for the owner. Nothing is agreed and nothing is built.** Written for issue #124 on 2026-11-21. It is the issue's first step: a proposed grade 2 skill map, a draft amendment to [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md), what "grade 1 complete" should mean, and the owner's decisions, none of which is made.
+Status: **The six decisions (section 6) and the order of building (section 3) were agreed by the owner on 2026-11-21, who accepted our recommendations ("I'll go with all your recommendations"). Nothing is built.** [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md) has the amendment for a third grade, of the same date. Each skill row stays a proposal until its own ticket builds it: its id, range and stages are settled there, and a range marked judgement is ours, not the owner's. The points this page lists as open stay open, among them how a grade 2 child meets the earlier skills as placement. Written for issue #124 on 2026-11-21.
 
-Nothing here changes the app, [design.md](../design.md), [CONTEXT.md](../../CONTEXT.md) or any ADR. Those change only after the owner agrees, ADR first (AGENTS.md, Hard constraints).
+This page changes no code. Where it says what else must change (section 5), each change is made by the ticket that needs it.
 
 ## How to read this page
 
@@ -34,7 +34,7 @@ Sources: the index, section 1, and each unit's notes. He says grade 2 starts at 
 
 **Steady scale has no grade 2.** His grade 2 guide has no scale or seesaw picture, and his puzzle catalogue lists his balance puzzle in kindergarten and grade 1 only ("None in G2", `teacher-guide/puzzles.md` line 580; "Open: why G2 drops it", line 279). The nearest grade 2 work is judging written equations true (G2 U8 N and G2 U9 N, Brain Builders) and equations with two operations (G2 U2 N). A grade 2 Steady scale would be our own (decision 5).
 
-## 2. The proposed map
+## 2. The map (each row a proposal until its ticket)
 
 Two groups.
 
@@ -208,7 +208,7 @@ His unit order, with the existing games first (decision 2). Each slice is meant 
 
 | Slice | What | New skills | Count after |
 | --- | --- | --- | --- |
-| 0 | The grade itself: `Grade` gains `'2'`, the Grade button gets a third grade, and how a grade 2 child meets the grade 1 skills (placement or otherwise: open). Needs the ADR 0001 amendment (section 5) agreed first | none | 31 |
+| 0 | The grade itself: `Grade` gains `'2'`, the Grade button gets a third grade, and how a grade 2 child meets the grade 1 skills (placement or otherwise: open). The ADR 0001 amendment it needs was agreed on 2026-11-21 (section 5) | none | 31 |
 | 1 | Two-digit numbers as tens and ones, and their names (unit 1) | `g2-forms-two-digit` | 32 |
 | 2 | Shifting a ten within 100 (unit 1) | `g2-shift-a-ten-to-100` | 33 |
 | 3 | Three addends (unit 1) | `g2-three-addends` | 34 |
@@ -264,9 +264,11 @@ Grade 1 complete today covers grade 1 up to the caps in [design.md §2](../desig
 
 What option C means for Sparkle in practice: grade 1 complete stays what it is now, her 31 skills solid; nothing new has to be built for grade 1 before she can move up. Her grown-up can move her up at any time with the Grade button; the banner is advice, not a gate. Her first grade 2 work would be his unit 1 tune-up (slices 1 to 4), which re-teaches what his grade 2 assumes at its start. The gap items she has not met come in grade 2 where he re-teaches them, the signs `<` and `>` not until unit 7.
 
-## 5. Draft amendment to ADR 0001
+## 5. The amendment to ADR 0001
 
-**This is a draft for the owner. The ADR file is not changed until the owner agrees.** It follows the shape of the existing amendments (ADR 0001, "Amendment, 2026-11-11" and the two of 2026-11-12).
+The owner agreed it on 2026-11-21. It is in [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md#amendment-2026-11-21-a-third-grade-grade-2-issue-124), and that file is the record; the draft it was made from is kept below for the history. The ADR differs from the draft in two places, both from the decisions: within 100 is agreed and within 1,000 is not yet (decision 1), and there is no speed stage within 20 for now (decision 4).
+
+<details><summary>The draft, as proposed</summary>
 
 > ### Amendment, (date agreed): a third grade, grade 2 (issue #124)
 >
@@ -276,13 +278,17 @@ What option C means for Sparkle in practice: grade 1 complete stays what it is n
 >
 > What does not widen: kindergarten and grade 1 are unchanged, and no grade 2 range reaches a kindergarten or grade 1 profile. How a grade 2 child meets the grade 1 and kindergarten skills (placement, as a grade 1 child meets the kindergarten skills, or otherwise) is (open: to be decided with slice 0). The four stages stand, and the speed stage applies only within 5 (kindergarten) and within 10 (grade 1); any speed stage for grade 2 needs its own change to this decision first (decision 4). Answers stay untimed (ADR 0010). Promotion, to grade 2 as to grade 1, stays an adult action, never automatic.
 
-### What else must change when it is agreed
+</details>
+
+### What else must change
+
+Done on 2026-11-21: the ADR 0001 amendment; design.md's "Later" now points to this page and its order. Nothing else below is done: each item waits for the ticket that builds it (slice 0 for the grade itself).
 
 - [design.md §2](../design.md) (Grade caps, line 41 onwards): a grade 2 entry; then a grade 2 skill map beside the two there (from section 2 of this page, as agreed).
-- If decision 4 adds a speed stage within 20: first ADR 0001's Decision sentence on the speed stage, then design.md line 52 and CONTEXT.md **Speed stage** (line 36).
-- [CONTEXT.md](../../CONTEXT.md): **Grade cap** (line 14) gains grade 2; **Speed stage** (line 36) says grade 2 gets none, unless decision 4 adds one; **Grade complete** (line 54) says what grade 1 complete means (section 4) and that grade 2 is then the top grade.
+- Not needed now (decision 4: no speed stage within 20 for now). If that changes later: first ADR 0001's Decision sentence on the speed stage, then design.md line 52 and CONTEXT.md **Speed stage** (line 36).
+- [CONTEXT.md](../../CONTEXT.md): **Grade cap** (line 14) gains grade 2; **Speed stage** (line 36) says grade 2 gets none; **Grade complete** (line 54) says what grade 1 complete means (section 4) and that grade 2 is then the top grade.
 - `src/engine/skills.ts`: `Grade = 'K' | '1'` (line 8) gains `'2'`; `skillsForGrade` (line 484) gives a grade 2 profile every skill; the comment on line 2 ("The two skill maps").
-- The grade 1 placement rule, for a grade 2 child (open, as in the draft): whether grade 1 skills are placed at all, which (grade 1 only, or kindergarten too), and how many questions ([engine.md](../engine.md), "Grade 1 placement"; `src/engine/state.ts` line 181, `wantsPlacement`).
+- The grade 1 placement rule, for a grade 2 child (open, as in the ADR amendment): whether grade 1 skills are placed at all, which (grade 1 only, or kindergarten too), and how many questions ([engine.md](../engine.md), "Grade 1 placement"; `src/engine/state.ts` line 181, `wantsPlacement`).
 - The Grade button and grade panel: three grades, not a switch between two (`src/app/grown-up.ts` lines 73, 161, 191 to 245; [app note 49](../app/49-the-grown-up-menu-progress-screen-and-grade.md)); the banner's line that grade 1 is the top grade.
 - The progress screen's grade headings (`src/app/grown-up.ts` lines 148 to 155).
 - `gradeChangeSummary` in the engine, which today knows only up to grade 1 and back to kindergarten ([engine.md](../engine.md), "Grade change").
@@ -290,28 +296,28 @@ What option C means for Sparkle in practice: grade 1 complete stays what it is n
 
 ## 6. Decisions for the owner
 
-Six: the five in the ticket and the mastery-creature roster. **The owner has made none.** Each recommendation is ours; where it rests on judgement it says so.
+Six: the five in the ticket and the mastery-creature roster. **The owner made all six on 2026-11-21 by accepting our recommendations** ("I'll go with all your recommendations"). The recommendations and their bases are ours; the owner agreed to them and did not write the reasoning. Where a basis rests on judgement it still says so.
 
 ### Decision 1: the grade 2 cap
 
 - **Options.** (a) Widen to his grade 2 range, within 1,000, all at once. (b) Widen skill by skill, as each is built, each naming its exact questions, as grade 1 did. (c) Stop grade 2 at 100 for now.
 - **Facts.** ADR 0001 sets a hard range per grade, and since 2026-11-11 it follows his placement, widened when the skill is built. His grade 2 starts at 20 and soon reaches 1,000 (G2 U1 T7); units 7 to 9 work to 999 and 1,000 (G2 U7 N; G2 U8 N; G2 U9 N). Units 1, 3, 4 and 6 stay within about 100. Grade 1 was widened twice, each time only for one skill's questions (ADR 0001, the two amendments of 2026-11-12).
 - **Our recommendation:** (b). Agree within 100 first, for his units 1, 3, 4 and 6; agree within 1,000, for units 7 to 9, when those skills are reached. Basis: it follows his placement (ADR 0010) and the way grade 1 was widened; doing it in two steps is our judgement, so that nothing in the range is agreed long before any skill uses it.
-- **Owner's decision: not made.**
+- **Owner's decision, 2026-11-21:** our recommendation accepted. The grade 2 cap follows his placement and widens skill by skill, each skill naming its exact questions. Within 100 is agreed now (his units 1, 3, 4 and 6); within 1,000 is to be agreed when his units 7 to 9 are reached. Recorded in ADR 0001, amendment of 2026-11-21.
 
 ### Decision 2: which strands first
 
 - **Options.** (a) His unit order, the existing games first: unit 1 and unit 3 in the existing games, then bar-model word problems as the first new game (unit 4), then on through his units. (b) All six games to 1,000 before any word problem. (c) Word problems first.
 - **Facts.** His units run 1 to 12 in this order (index, section 1); unit 3 is "the heart" of his grade 2 work (G2 U3 N); his word problems rest on the calculation units before them (unit 4 follows unit 3; most printed unit 4 and unit 6 problems need regrouping, picture check). Units 7 to 9 come after units 4 to 6, so (b) would put three-digit work before his word problems, against his order. design.md names bar-model word problems as the next strand (line 33).
 - **Our recommendation:** (a), as section 3 lays it out. Basis: his order (ADR 0010). Leaving his unit 2 until later is our judgement: he calls it a break from calculation (G2 U2 T7), it needs a new game, and the design names word problems first.
-- **Owner's decision: not made.**
+- **Owner's decision, 2026-11-21:** our recommendation accepted. His unit 1 tune-up and unit 3 in the existing games first, then bar-model word problems as the first new game, then on through his units, as section 3 orders them.
 
 ### Decision 3: what a child must finish before moving up
 
 - **Options.** Section 4: A (keep as is), B (every gap item a grade 1 skill), C (split by what his grade 2 re-teaches).
 - **Facts.** Section 4's table. The Grade button does not depend on grade complete; only the banner does (`src/app/grown-up.ts` lines 158, 191).
 - **Our recommendation:** C. Each gap item becomes a grade 2 skill where his grade 2 re-teaches it: multiples of ten, shifting a ten within 100 and three addends first (unit 1); word problems to 20 as the first skills of the bar-model game (slice 9); the signs `<` and `>` with comparing in unit 7, which reviews them (G2 U7 T22 to T27); even and odd with his unit 2 strand; multiples of 100 with unit 8. Grade 1 gains no skill, and promotion stays an adult action. Basis: his grade 2 re-teaches every one of them, unit 1 being a tune-up of grade 1 methods (G2 U1 N); taking that as the place to teach them, rather than adding grade 1 skills, is our judgement. (An earlier draft made the signs a grade 1 skill; that broke this rule, since his unit 7 reviews them, and was dropped.) For Sparkle, section 4 says what this means.
-- **Owner's decision: not made.**
+- **Owner's decision, 2026-11-21:** our recommendation accepted (option C). "Grade 1 complete" stays as it is, the 31 skills solid; the gap items become grade 2 skills where his grade 2 re-teaches them, early in grade 2; promotion stays an adult action.
 
 ### Decision 4: a speed stage within 20 in grade 2
 
@@ -321,21 +327,21 @@ Six: the five in the ticket and the mastery-creature roster. **The owner has mad
 - **The evidence** ([time-pressure-and-fluency.md](../research/time-pressure-and-fluency.md)). Short, private, "beat your own score" practice on facts the child can already work out helped at-risk first graders more than untimed games: **moderate** that it helps, **weak** that timing itself, rather than the extra answers, is what helps (section 2; F1, F3). The trial was tutor-led, not a child alone on a tablet (F3). No experiment found shows timing causes maths anxiety at 5 to 8, and none shows it does not (F5 to F8). Strategy and competence before the clock is the WWC panel's advice, backed by the shape of its studies but not tested: no experiment varies when the clock comes in (F12); the page's verdict on that sub-question is "follow the author", weakly (section 5). Every study is about timing the answers; nothing tests a flash-time speed stage like ours.
 - **Against the decisions in force.** (b) and (c) both conflict with ADR 0001's Decision ("The speed stage applies only within 5 (kindergarten) and within 10 (grade 1)"), with design.md line 52 and with CONTEXT.md **Speed stage** (line 36). Either needs that ADR sentence changed first (AGENTS.md, Hard constraints), then design.md and CONTEXT.md. R178 allows only a picture's display time to shrink, which our speed stage is; it also records a private "beat your own best" round, the form the evidence tests, as not adopted and needing its own ADR (owner decision, 2026-11-19).
 - **Our recommendation:** (a) for now: no speed stage within 20 when grade 2 starts, and the question taken up again after unit 3. If the owner then wants one, (c) is the form we would suggest: a separate grade 2 skill, opened only once the within-20 strategy skills are mastered, after the ADR 0001 sentence is changed. Basis: his grade 2 wants facts to 20 fluent and memorised (above), but the evidence is moderate at best, tutor-led, and about timed answers, not about a shrinking picture, so it does not show our form helps; and it would change a hard constraint. Preferring (c) to (b) is our judgement: it keeps the rule that a skill's speed follows its own grade. This is weaker than the first draft of this page, which recommended (c) outright.
-- **Owner's decision: not made.**
+- **Owner's decision, 2026-11-21:** our recommendation accepted. No speed stage within 20 for now; looked at again after his unit 3. ADR 0001's sentence on the speed stage stands unchanged.
 
 ### Decision 5: Steady scale in grade 2
 
 - **Options.** (a) It ends at grade 1. (b) Extend it into grade 2 with larger numbers or taking away, as our own.
 - **Facts.** His grade 2 has no scale or seesaw (`teacher-guide/puzzles.md` lines 279, 580; section 1 above). Its nearest grade 2 work is judging written equations true and equations with two operations (G2 U2 N; G2 U8 N; G2 U9 N). Under ADR 0010 a game teaches as he does; a part that is not his needs cited evidence and the owner's agreement. [equal-sign-and-left-right.md](../research/equal-sign-and-left-right.md) is the research page that would be the start for (b); we did not find in it a case for grade 2 scale work in particular.
 - **Our recommendation:** (a). Basis: his grade 2 has none (ADR 0010). Extending it would be ours and would need its own cited evidence and the owner's agreement.
-- **Owner's decision: not made.**
+- **Owner's decision, 2026-11-21:** our recommendation accepted. Steady scale ends at grade 1.
 
 ### Decision 6: the mastery-creature roster past 36 skills
 
 - **Options.** (a) Keep 12 mastery creatures per world and let the deal go round a fourth time; rewrite the app.md sentence and its test so they hold for any number of skills. (b) Add mastery creatures to each world (a theme decision, with art). (c) Give grade 2 its own mastery creatures.
 - **Facts.** Each mastered skill earns one of 12 mastery creatures, dealt in order, round after round; repeats were accepted by the owner on 2026-11-11 ([app.md](../app.md), "Rewards"). The test pins 31 skills (`src/theme/themes.test.ts` line 94) and its sentence can say at most 36 (lines 23, 38; [adding-a-game.md](../agents/adding-a-game.md)). Filling the roster is "a separate owner decision" (themes.test.ts line 91; app.md, "Rewards"). The mastery creature is the only reward tied to mastery, and nothing earned is removed ([ADR 0008](../adr/0008-rewards-never-removed-never-tied-to-speed.md)). Under section 3's order the 37th skill is reached in slice 6.
 - **Our recommendation:** (a) before slice 6, with (b) left as a separate theme decision whenever the owner wants it. Basis: judgement. (a) changes one sentence and one test and nothing the child sees; with 30 grade 2 skills in Group A and up to 31 in Group B, the app would reach 61 to 92 skills, and each creature would come round five to eight times, which is the case for (b) or (c) later.
-- **Owner's decision: not made.**
+- **Owner's decision, 2026-11-21:** our recommendation accepted. Keep 12 mastery creatures per world; rewrite the sentence in app.md and its test in `src/theme/themes.test.ts` before the 37th skill (slice 5). More creatures stay a separate theme decision.
 
 ## 7. Limits
 

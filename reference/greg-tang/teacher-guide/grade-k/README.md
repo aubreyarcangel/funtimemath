@@ -1,3 +1,5 @@
+*Built on unit notes with no picture check: no `picture-check.md` records that every picture was opened ([teacher-guide/README.md](../README.md#when-a-units-notes-are-complete)).*
+
 # Kindergarten — index
 
 One-page index to Greg Tang's Kindergarten teacher guide (12 units, lessons 1-135): what each unit teaches, which unit folder to open for detail, and what the grade says on the project's open questions (Q1-Q24 in `docs/teaching/rules.md`).

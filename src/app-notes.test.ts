@@ -9,6 +9,9 @@
  * - a note's browser measurements live beside it in docs/app/measurements/, in a file with the note's own name,
  *   titled with its number and title, linked from the note and linking back; no note carries a log under the old
  *   "Measured in Chromium" heading;
+ * - every relative link in a Markdown file under docs/, and in AGENTS.md, CONTEXT.md and README.md, reaches a file
+ *   (and a heading, when it names one), so a doc cites another by a link this test can follow
+ *   (docs/agents/build-and-review.md#builders);
  * - every number in "Interpretation N", "Interpretations N, M and K" or "Interpretations N to M" in src/, docs/, CONTEXT.md, AGENTS.md,
  *   README.md and .claude/ names a note that exists (in engine.md's list when the citation names engine.md, or
  *   sits in engine.md or src/engine/ without naming app.md; otherwise in the app's).
@@ -137,6 +140,16 @@ function scanned(): string[] {
 }
 
 const SCANNED = scanned();
+
+/** Every Markdown file under docs/, with AGENTS.md, CONTEXT.md and README.md where present. */
+const DOCS = SCANNED.filter((f) => f.endsWith('.md') && (f.startsWith('docs/') || ['AGENTS.md', 'CONTEXT.md', 'README.md'].includes(f)));
+
+describe('the links of docs/ and the root docs', () => {
+  it('every relative link in them reaches a file (and its heading, when it names one)', () => {
+    expect(DOCS).toEqual(expect.arrayContaining(['AGENTS.md', 'CONTEXT.md', 'docs/agents/build-and-review.md', APP]));
+    expect(describeBroken(DOCS.flatMap(links))).toEqual([]);
+  });
+});
 
 describe('the Interpretations of docs/app.md', () => {
   it('are numbered 1 to N, with no gap and no repeat', () => {

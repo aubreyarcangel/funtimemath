@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs the fast, mechanical checks on each commit a push sends, and refuses the push if one fails: the typecheck,
 # the lint, and the three tests that pin the repo's rules (banned words and import boundaries, the rule book
-# against the fidelity record, the numbered app notes). Not the full check: `npm run check` still runs before a
-# pull request (docs/agents/build-and-review.md#both).
+# against the fidelity record, the numbered app notes and the links of docs/). Not the full check: `npm run check`
+# still runs before a pull request (docs/agents/build-and-review.md#both).
 #
 # It judges the pushed commit, not the working tree: several builders can share one checkout with half-done files
 # in it. Each commit is unpacked with `git archive` into a temporary folder, given this checkout's node_modules

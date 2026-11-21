@@ -37,6 +37,7 @@ A cloud session is pinned to one branch, so up to five agents (this ran with fiv
 - **Run only your own test files and the shared ones you touched.** One named agent runs the full `npm run check`, alone, once the others have stopped: the suite is sensitive to load ([testing.md](testing.md#the-full-suite)), and a shared test can only be judged when nobody is mid-edit. Without that, two builders left two shared tests out of step with each other, and only the final full check found it.
 - **A reviewer still takes its own detached worktree**, as under Setup. Use the `code-review` skill only when no builder is live in the primary checkout: it once moved that checkout (at effort `high`, see Reviewers), and a move would pull the files out from under the builders.
 - **Each agent states in its report which model it ran as**, so the owner's rule on who implements ([AGENTS.md](../../AGENTS.md#who-does-what)) can be checked.
+- **The orchestrator leaves a builder's uncommitted files alone.** A cloud session's own stop hook asks, each time the orchestrator's turn ends, to commit and push whatever is uncommitted; it is part of the cloud product and cannot be changed from the repo. While builders are mid-edit those files are theirs and half done, so committing them would push a broken state: answer that they belong to a running builder, and check the tree is clean and pushed once each builder reports.
 
 ## Builders
 

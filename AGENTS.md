@@ -10,6 +10,8 @@ Owner's standing instruction:
 - Opus 5.5 implements.
 - Sonnet or lower does tests, review legwork, research and other tasks.
 
+Launch these roles from their definitions in [.claude/agents/](.claude/agents/): `builder`, `reviewer`, `checker`.
+
 ## How work goes
 
 - Write the test first for logic.
@@ -55,7 +57,7 @@ Issues live in this repo's GitHub Issues. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+Six labels: the five defaults (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) and `needs-owner`. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

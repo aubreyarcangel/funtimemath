@@ -36,7 +36,7 @@
 
   /* Compact top bar: quiet icon buttons about 48 px, a smaller name tag. */
   .session .topbar { min-height: 0; gap: 10px; }
-  .session .topbar .icon-btn { width: 48px; height: 48px; border-radius: 16px; box-shadow: 0 4px 0 var(--quiet-edge); }
+  .session .topbar .icon-btn { width: 48px; height: 48px; border-radius: 16px; box-shadow: 0 4px 0 var(--sticker-ink); }
   .session[data-scene="world"] .topbar .icon-btn { border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
   .session .topbar .icon-btn svg { width: 30px; height: 30px; }
   .session .topbar .who { font-size: 18px; padding: 2px 12px; border-width: 3px; }
@@ -73,7 +73,7 @@
   .session .celebrate.with-work { gap: 14px; padding-right: 12px; }
   .session .celebrate.with-work .maths { font-size: 27px; }
 
-  .session .num-btn { border-radius: 16px; box-shadow: 0 4px 0 var(--quiet-edge); }
+  .session .num-btn { border-radius: 16px; box-shadow: 0 4px 0 var(--sticker-ink); }
   .session .tens-ones-pad .tens-row .num-btn[aria-pressed="true"] { box-shadow: 0 4px 0 var(--tens-edge); }
   .session .tens-ones-pad .ones-row .num-btn[aria-pressed="true"] { box-shadow: 0 4px 0 var(--ones-edge); }
   .session .tens-ones-readout { border-radius: 16px; }
@@ -91,7 +91,7 @@
   /* The verdict keys in the pad's kept place, smaller; a card with two equations a smaller face, so it fits. */
   .session .ss-stage { gap: 0; }
   .session .ss-verdict { top: var(--pt); gap: 10px; }
-  .session .ss-verdict .verdict-key { font-size: 30px; gap: 8px; padding: 0 10px 4px; border-radius: 16px; max-height: 76px; box-shadow: 0 4px 0 var(--quiet-edge); }
+  .session .ss-verdict .verdict-key { font-size: 30px; gap: 8px; padding: 0 10px 4px; border-radius: 16px; max-height: 76px; box-shadow: 0 4px 0 var(--sticker-ink); }
   .session .celebrate .maths.ss-maths:has(.ss-eqn + .ss-eqn) { font-size: 22px; }
   /* ---- Steady scale, both phones: end ---- */
 
@@ -103,8 +103,8 @@
     --fit-w: calc(100cqw - var(--pw));
     --fit-h: calc(100cqh - var(--mw-card-h) - var(--mw-gap) - var(--pw));
   }
-  .many-ways .mw-cards .mw-card { border-radius: 18px; box-shadow: var(--panel-edge), 0 4px 0 var(--lift); }
-  .many-ways .mw-cards .mw-card.matched { box-shadow: var(--panel-edge), 0 0 0 5px var(--look-here), 0 4px 0 var(--lift); }
+  .many-ways .mw-cards .mw-card { border-radius: 18px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .many-ways .mw-cards .mw-card.matched { box-shadow: 0 0 0 5px var(--look-here), 0 4px 0 var(--sticker-ink); }
   .mw-eq .tok.box { border-width: 3px; border-radius: 7px; }
   /* ---- Many ways, both phones: end ---- */
 }
@@ -187,7 +187,7 @@
   /* ---- Match maker: the "=" key under the panel, in the band beside the character. */
   .session .mm-stage { padding-bottom: 4px; gap: 10px; }
   .session .mm-row { --same: 64px; --gap: 12px; flex-direction: column; }
-  .session .mm-row .same-key { border-radius: 20px; padding-bottom: 6px; box-shadow: 0 4px 0 var(--quiet-edge); }
+  .session .mm-row .same-key { border-radius: 20px; padding-bottom: 6px; box-shadow: 0 4px 0 var(--sticker-ink); }
   .session .picture.compare {
     min-height: min(150px, calc(100cqh - var(--same) - var(--gap) - 79px)); --lane-in: 6px;
     --fit-w: calc(100cqw - var(--pw));
@@ -432,7 +432,7 @@
   /* Match maker: the "=" key beside the panel, as on the iPad. */
   .session .mm-stage { justify-content: center; }
   .session .mm-row { --same: 72px; --gap: 14px; flex-direction: row; }
-  .session .mm-row .same-key { border-radius: 22px; padding-bottom: 6px; box-shadow: 0 4px 0 var(--quiet-edge); }
+  .session .mm-row .same-key { border-radius: 22px; padding-bottom: 6px; box-shadow: 0 4px 0 var(--sticker-ink); }
   .session .picture.compare {
     min-height: min(100cqh, 220px); --lane-in: 6px;
     --fit-w: calc(100cqw - var(--pw) - var(--same) - var(--gap));

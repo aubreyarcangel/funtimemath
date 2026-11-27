@@ -6,11 +6,10 @@
  * (docs/app/64-the-rainbow-flight.md)
  */
 import * as THREE from 'three';
-import type { Flight, FlightEnd, FlightHooks, FlightPart, FlightRun } from './api';
+import type { Flight, FlightEnd, FlightHooks, FlightPart, FlightRun, FlightWay } from './api';
 import { createKit } from './materials';
 import { clamp, ease, lerp, painter, smooth } from './paint';
 import {
-  COURSE_SEED,
   CRUISE_Y,
   FLY_S,
   FLY_SPEED,
@@ -18,6 +17,7 @@ import {
   LAND_S,
   LAUNCH_S,
   endsAt,
+  hopHeight,
   landing,
   launchPosition,
   layoutCourse,
@@ -27,11 +27,16 @@ import {
   runDistance,
   runSpeed,
   showsHint,
+  showsTapHint,
   startFly,
+  startRunUp,
   stepFly,
+  stepRunUp,
+  type Course,
   type FlyEvent,
   type FlyState,
   type Phase,
+  type RunUpState,
   type Steer,
   type Vec,
 } from './rules';
@@ -103,8 +108,6 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   world.scene.add(tiger.group);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1500);
   const sound = createSound(doc);
-  // One course for every sky: the sky changes what is around the tiger, never the way.
-  const course = layoutCourse(COURSE_SEED);
   const flyY = world.road.end.y + CRUISE_Y;
   let lost = false;
   /** A frame threw: nothing more is drawn in this visit. */
@@ -115,6 +118,18 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     lost = true;
     player?.fail();
   });
+
+  /** The courses laid out so far, by seed: a session's run-up and its flight fly the same one. */
+  const courses = new Map<number, Course>();
+  function courseOf(seed: number): Course {
+    let c = courses.get(seed);
+    if (!c) {
+      c = layoutCourse(seed);
+      if (courses.size > 8) courses.clear();
+      courses.set(seed, c);
+    }
+    return c;
+  }
 
   // ---------------------------------------------------------------- the sky
   const fromZ = world.toWorld(launchPosition(LAUNCH_S)).z;
@@ -128,6 +143,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     cloud: world.cloud,
     sparkles: world.glitter.sparkles,
     sparks: (p) => world.glitter.burst(p, 30, 4, 0.9, 0.35, false),
+    wonder: () => sound.wonder(),
   };
   /** Each sky's scene, built the first time it is flown through, and kept. */
   const scenes = new Map<SkyName, SkyScene>();
@@ -159,6 +175,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     }
     player.pointer = pointerAt(e);
     player.pointerId = e.pointerId;
+    player.tapped = true;
     e.preventDefault();
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -221,6 +238,8 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     readonly ended: Promise<FlightEnd>;
     pointer: { x: number; y: number; h: number } | null = null;
     pointerId = -1;
+    /** The screen was tapped since the last step (the play break's run-up: a hop). */
+    tapped = false;
     private finish!: (e: FlightEnd) => void;
     private done = false;
     private failed = false;
@@ -237,7 +256,12 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     private roll = 0;
     private whooshed = false;
     private flaps = 0;
+    private hopFlaps = 0;
     private fly: FlyState | null = null;
+    /** The play break's run-up as played: its stars and hops (null in the whole flight). */
+    private readonly runUp: RunUpState | null;
+    /** The run-up's stars as a course the world draws (stars only; rules' coordinates). */
+    private readonly runStars: Course | null;
     private landFrom: Vec | null = null;
     /** The app's drawing over the glide (FlightHooks.gliding), called each frame with the seconds into the landing. */
     private glide: ((seconds: number) => void) | null = null;
@@ -254,10 +278,31 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     constructor(
       private readonly host: HTMLElement,
       private readonly part: FlightPart,
+      private readonly course: Course,
       private readonly hooks: FlightHooks,
+      seed: number,
     ) {
       this.ended = new Promise((resolve) => (this.finish = resolve));
       host.append(canvas);
+      if (part === 'runUp') {
+        this.runUp = startRunUp(seed);
+        // Each star over the rainbow where the tiger's body passes, raised for a hop where it is high.
+        const at = new THREE.Vector3();
+        const dir = new THREE.Vector3();
+        const e = world.road.end;
+        this.runStars = {
+          stars: this.runUp.stars.map((st) => {
+            roadFrame(world.road.start + st.s, at, dir);
+            return { p: { x: at.x - e.x, y: at.y + 1.3 + st.h - e.y, z: at.z - e.z }, got: false };
+          }),
+          rings: [],
+          hoops: [],
+          clouds: [],
+        };
+      } else {
+        this.runUp = null;
+        this.runStars = null;
+      }
       if (part === 'whole') {
         this.hud = doc.createElement('div');
         this.hud.className = 'flight-power';
@@ -271,7 +316,13 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
         this.hint.innerHTML = HAND;
         host.append(this.hud, this.hint);
       } else {
-        this.hud = this.fill = this.hint = null;
+        this.hud = this.fill = null;
+        // How to hop: a finger tapping, until the first tap.
+        this.hint = doc.createElement('div');
+        this.hint.className = 'flight-hint tap on';
+        this.hint.setAttribute('aria-hidden', 'true');
+        this.hint.innerHTML = HAND;
+        host.append(this.hint);
       }
       world.things.reset();
       world.glitter.reset();
@@ -369,6 +420,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       kit.time.value = this.time;
       const { phase, at } = phaseAt(this.part, this.t);
       if (phase !== this.phase) this.enter(phase);
+      if (this.runUp) this.playRunUp();
       switch (phase) {
         case 'run':
           this.run(at, dt);
@@ -388,7 +440,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
           break;
       }
       sky!.update({ time: this.time, dt, tiger: tiger.group.position, camera: this.camPos, flying: phase === 'fly', aspect: camera.aspect });
-      world.things.sync(phase === 'fly' ? this.fly!.course : null, this.time, dt);
+      world.things.sync(phase === 'fly' ? this.fly!.course : this.runStars, this.time, dt);
       world.glitter.update(dt);
       if (phase === 'fly' || phase === 'land' || phase === 'done') world.recycleClouds(this.camPos.z);
       if (!this.done && this.t >= endsAt(this.part)) {
@@ -401,7 +453,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       const first = this.phase === null;
       this.phase = phase;
       if (phase === 'fly') {
-        this.fly = startFly(course);
+        this.fly = startFly(this.course);
         world.trail.reset(world.toWorld(this.fly.pos));
         this.hint?.classList.add('on');
         this.hud?.classList.add('on');
@@ -475,10 +527,44 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       const going = smooth(at / 0.4) * clamp(v / 6, 0, 1);
       const p = blendPose(POSE_STAND(), poseGallop(this.gph), going);
       this.breathe(p, at);
-      const c = pos.clone().add(V(0, 1.3, 0));
+      const up = this.hop(p, dt);
+      const c = pos.clone().add(V(0, 1.3 + up, 0));
       placeTiger(c, dir);
       applyPose(tiger, p, this.time);
       this.chase(c, dir, 8 + v * 0.05, 2.6, 5, 4, dt);
+    }
+
+    /** The play break's run-up as the child plays it: a tap hops, and a star reached is caught. */
+    private playRunUp() {
+      const R = this.runUp!;
+      const events = stepRunUp(R, this.t, this.tapped);
+      this.tapped = false;
+      if (this.hint && !showsTapHint(R, this.t)) this.hint.classList.remove('on');
+      for (const e of events) {
+        if (e.kind === 'hop') {
+          sound.hop();
+          this.hopFlaps = 0;
+        } else {
+          this.runStars!.stars[e.index]!.got = true;
+          world.things.caught('star', e.index);
+          sound.chime(e.chime);
+          world.glitter.burst(world.toWorld(this.runStars!.stars[e.index]!.p), 22, 4, 0.9, 0.35, false);
+        }
+      }
+    }
+
+    /** A hop under way: the tiger off the rainbow by `up`, its wings beating. Changes the pose and says how high. */
+    private hop(p: Pose, dt: number): number {
+      const up = this.runUp ? hopHeight(this.runUp, this.t) : 0;
+      if (up <= 0) return 0;
+      const before = this.wingPh;
+      this.wingPh = (this.wingPh + dt * 2.6) % 1;
+      if (this.wingPh < before && this.hopFlaps++ < 1) sound.flap();
+      const k = Math.min(1, up / 0.6);
+      const f = poseFly(this.wingPh);
+      const b = blendPose(p, f, 0.75 * k);
+      Object.assign(p, b);
+      return up;
     }
 
     private breathe(p: Pose, at: number) {
@@ -495,7 +581,8 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       const p = blendPose(POSE_STAND(), POSE_READY(), ease(at / 1.2));
       this.breathe(p, at + 3);
       p.tWave = 0.12;
-      const c = pos.clone().add(V(0, 1.3, 0));
+      const up = this.hop(p, dt);
+      const c = pos.clone().add(V(0, 1.3 + up, 0));
       placeTiger(c, dir);
       applyPose(tiger, p, this.time);
       const k = ease(at / 2.5);
@@ -658,11 +745,11 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   }
 
   return {
-    play(host, part, name, hooks = {}) {
+    play(host, part, way: FlightWay, hooks = {}) {
       if (lost || broken) throw new Error('the drawing context is lost, or a frame could not be drawn');
       player?.stop();
-      useSky(name);
-      player = new Player(host, part, hooks);
+      useSky(way.sky);
+      player = new Player(host, part, courseOf(way.course), hooks, way.course);
       return player;
     },
   };

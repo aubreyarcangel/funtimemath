@@ -6,9 +6,14 @@
  * and away. No draw call of its own: every star of it is a point of light drawn with the glitter. Always above the
  * highest the tiger can be steered and well ahead of it, so it never comes near the tiger, the stars or the rings,
  * and never between the camera and the tiger (skies.test.ts).
+ *
+ * Its big moment: in the middle of the flying the whale swims back toward the tiger, nearer and bigger, and blows a
+ * spray of stars out from the top of its head, then swims on ahead again. It stays as high, so the spray is far over
+ * the way; it comes only as near as keeps the whole whale on the screen, less near on a narrow screen.
  */
 import * as THREE from 'three';
 import { rng } from '../paint';
+import { MOMENT_S, momentClock } from '../moment';
 import type { Sky } from '../sky';
 
 /** Its length (snout to the tips of the flukes) and the half height of its body at the most, in world units. */
@@ -19,6 +24,14 @@ const AHEAD = 100;
 const ABOVE = 21.5;
 /** Its stars: fewer than the first sky's points. */
 const STARS = 900;
+/** Its big moment: how near it comes (ahead of the tiger) on the iPad held sideways and on a phone held upright. */
+export const NEAREST = [80, 95] as const;
+/** The fountain's stars, how high it rises over the top of its head and how far it spreads out (it is near the top of the screen). */
+export const SPOUT = 160;
+const SPOUT_H = 7;
+const SPOUT_SPREAD = 12;
+/** How many times a second each of the fountain's stars rises. */
+const SPOUT_RATE = 0.55;
 
 const PALE = [0.78, 0.88, 1] as const;
 const WHITE = [0.97, 0.98, 1] as const;
@@ -125,7 +138,23 @@ export const starWhale: Sky = {
     }
 
     const { sparkles } = ctx;
-    const count = Math.min(n, sparkles.max);
+    const count = Math.min(n, sparkles.max - SPOUT);
+    // The fountain, from the top of its head: each star its own way out, and its own moment in the rise.
+    const blow = { x: xAt(0.12), y: body(0.12).top };
+    const spoutDir = new Float32Array(SPOUT * 2);
+    const spoutPh = new Float32Array(SPOUT);
+    for (let i = 0; i < SPOUT; i++) {
+      const a = r() * Math.PI * 2;
+      const w = 0.3 + r() * 0.7;
+      spoutDir[i * 2] = Math.cos(a) * w;
+      spoutDir[i * 2 + 1] = Math.sin(a) * w;
+      spoutPh[i] = r();
+    }
+    /** How far through the moment, 0 to 1, and how near it is: 0 at its usual place, 1 as near as it comes. */
+    let near = 0;
+    /** The fountain blows stars out from this moment to this (the drawing's clock), each rising and fading after. */
+    let blowFrom = Infinity;
+    let blowTo = -Infinity;
     const centre = new THREE.Vector3();
     let time = 0;
     /** Once the flying has begun; after it, the whale swims up and away. */
@@ -158,23 +187,52 @@ export const starWhale: Sky = {
         sparkles.pos[i * 3 + 1] = centre.y + y2;
         sparkles.pos[i * 3 + 2] = centre.z + z1;
       }
+      // The fountain: while it blows, stars rise from the top of its head and spread out as they go, then fade away
+      // out of sight; the rest of the time they wait far out of sight.
+      for (let i = 0; i < SPOUT; i++) {
+        const j = (count + i) * 3;
+        const u = (spoutPh[i]! + time * SPOUT_RATE) % 1;
+        const born = time - u / SPOUT_RATE;
+        if (born < blowFrom || born > blowTo) {
+          sparkles.pos[j] = centre.x;
+          sparkles.pos[j + 1] = 1e4;
+          sparkles.pos[j + 2] = centre.z;
+          continue;
+        }
+        const lean = u * SPOUT_SPREAD;
+        sparkles.pos[j] = centre.x + blow.x + spoutDir[i * 2]! * lean;
+        sparkles.pos[j + 1] = centre.y + blow.y * cr + SPOUT_H * (2 * u - u * u);
+        sparkles.pos[j + 2] = centre.z + spoutDir[i * 2 + 1]! * lean;
+      }
       sparkles.moved();
     };
     /** It keeps across from the camera (which follows the tiger across), so it stays framed on a narrow screen. */
-    const follow = (tigerZ: number, cameraX: number) => {
-      centre.set(cameraX + 1.5 * Math.sin(time * 0.21), ctx.flyY + ABOVE + 1.5 * Math.sin(time * 0.37) + away * 0.4, tigerZ + AHEAD + away);
+    const follow = (tigerZ: number, cameraX: number, aspect: number) => {
+      const narrow = THREE.MathUtils.clamp((1.3 - aspect) / 0.7, 0, 1);
+      const ahead = AHEAD + (NEAREST[0] + (NEAREST[1] - NEAREST[0]) * narrow - AHEAD) * near;
+      centre.set(cameraX + 1.5 * Math.sin(time * 0.21), ctx.flyY + ABOVE + 1.5 * Math.sin(time * 0.37) + away * 0.4, tigerZ + ahead + away);
     };
+    const moment = momentClock(ctx);
     return {
       group: new THREE.Group(),
       enter() {
         time = 0;
         flew = false;
         away = 0;
+        near = 0;
+        blowFrom = Infinity;
+        blowTo = -Infinity;
+        moment.reset();
+        for (let i = 0; i < SPOUT; i++) {
+          sparkles.col.set(i % 3 === 0 ? WHITE : PALE, (count + i) * 3);
+          sparkles.size[count + i] = 1.3 + (i % 4) * 0.25;
+          sparkles.tw[count + i] = 0.5 + (i % 9) * 0.6;
+        }
         sparkles.col.set(col.subarray(0, count * 3));
         sparkles.size.set(size.subarray(0, count));
         sparkles.tw.set(tw.subarray(0, count));
-        sparkles.show(count);
-        follow(ctx.fromZ - 40, ctx.end.x);
+        sparkles.show(count + SPOUT);
+        follow(ctx.fromZ - 40, ctx.end.x, 1.44);
         place();
       },
       update(m) {
@@ -182,7 +240,14 @@ export const starWhale: Sky = {
         if (m.flying) flew = true;
         // After the flying, it swims up and away ahead, out of the landing's way.
         else if (flew) away += 60 * m.dt;
-        follow(m.tiger.z, m.camera.x);
+        // The moment: it comes near over the first part, blows, and goes back to its place over the last.
+        const s = moment.at(m);
+        const u = s === null ? (flew && !m.flying ? 1 : 0) : Math.min(1, s / MOMENT_S);
+        const ease = (x: number) => x * x * (3 - 2 * x);
+        near = u <= 0 || u >= 1 ? 0 : u < 0.3 ? ease(u / 0.3) : u < 0.75 ? 1 : 1 - ease((u - 0.75) / 0.25);
+        // The fountain blows while it is near; the last of it has risen and gone by the time it is back.
+        if (s !== null && blowTo === -Infinity) [blowFrom, blowTo] = [time - s + 0.28 * MOMENT_S, time - s + 0.6 * MOMENT_S];
+        follow(m.tiger.z, m.camera.x, m.aspect ?? 1.44);
         place();
       },
     };

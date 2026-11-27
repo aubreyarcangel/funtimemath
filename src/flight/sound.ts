@@ -1,7 +1,8 @@
 /**
  * The flight's sound, made in code with Web Audio: gallop taps, the leap's whoosh, wing beats,
  * a rising scale of chimes for the stars, a chord for a ring, a run for a boost hoop, a puff for
- * a cloud and a chord for the landing. It is unlocked by the child's own taps (iOS starts audio
+ * a cloud, a chord for the landing, a springy rise for a hop at the play break and a soft shimmer for each
+ * sky's big moment. It is unlocked by the child's own taps (iOS starts audio
  * only after one) and stops with the page.
  */
 
@@ -14,6 +15,10 @@ export interface Sound {
   puff(): void;
   boost(): void;
   land(): void;
+  /** A hop off the rainbow at the play break. */
+  hop(): void;
+  /** A sky's big moment begins: a soft shimmer. */
+  wonder(): void;
   /** The page was hidden or the part stopped: silence at once. */
   pause(): void;
   resume(): void;
@@ -129,6 +134,16 @@ export function createSound(doc: Document): Sound {
       play((a, t) => {
         noise(a, t, 0.3, 'lowpass', 500, 150, 0.7, 0.22);
         run(a, t + 0.1, 392, [0, 4, 7, 12, 16], 0.1, 0.9, 'sine', 0.12);
+      }),
+    hop: () =>
+      play((a, t) => {
+        tone(a, 330, t, 0.3, 'sine', 0.16, 660);
+        tone(a, 990, t + 0.05, 0.18, 'sine', 0.03);
+      }),
+    wonder: () =>
+      play((a, t) => {
+        noise(a, t, 2.4, 'bandpass', 2400, 5200, 3, 0.05, 0.8);
+        run(a, t, 523.25, [0, 7, 12, 16, 19, 24], 0.22, 1.6, 'sine', 0.06);
       }),
     pause() {
       paused = true;

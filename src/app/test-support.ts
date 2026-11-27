@@ -344,6 +344,8 @@ export function hidingSpeaker(lineMs = 300, mode: HidingMode = 'unheard-at-hide'
 export interface FakeRun extends FlightRun {
   readonly part: FlightPart;
   readonly sky: SkyName;
+  /** The course it was asked to fly (sky-rule.ts, courseFor). */
+  readonly course: number;
   readonly host: HTMLElement;
   readonly hooks: FlightHooks | undefined;
   state: 'playing' | 'paused' | 'stopped';
@@ -358,7 +360,7 @@ export function fakeFlight(options: { failsToDraw?: boolean } = {}) {
   const runs: FakeRun[] = [];
   let loads = 0;
   const flight: Flight = {
-    play(host, part, sky, hooks) {
+    play(host, part, { sky, course }, hooks) {
       if (options.failsToDraw) throw new Error('no drawing context');
       let finish!: (e: FlightEnd) => void;
       const ended = new Promise<FlightEnd>((resolve) => (finish = resolve));
@@ -366,6 +368,7 @@ export function fakeFlight(options: { failsToDraw?: boolean } = {}) {
       const run: FakeRun = {
         part,
         sky,
+        course,
         host,
         hooks,
         state: 'playing',

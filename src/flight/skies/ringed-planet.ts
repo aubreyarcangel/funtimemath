@@ -3,11 +3,23 @@
  * band of glittering pale pieces that runs along under the way for a while. One draw call, two triangles: the
  * planet is a disc turned to the camera and shaded as a ball in its shader (round at any size, at the cost of
  * nothing); the ring's pieces are points of light drawn with the glitter, hidden where the planet is in front.
+ *
+ * Its big moment: three rings of the planet's little moons stand round the way one after another in the middle of the
+ * flying, each turning slowly, the next the other way, and the tiger flies through the middle of all three. Each moon
+ * is a point of light drawn with the glitter, the rings wide enough that none comes within 3 of where the tiger can be
+ * steered (skies.test.ts).
  */
 import * as THREE from 'three';
 import { GLSL_COMMON } from '../materials';
 import { rng } from '../paint';
+import { MOMENT_S, momentClock, momentZ } from '../moment';
 import type { Sky } from '../sky';
+
+/** The rings of moons round the way: how many, how many moons in each, their radius, and their middle over the flying height. */
+const MOON_RINGS = 3;
+const MOONS = 60;
+export const MOON_RING_R = 17.5;
+const MOON_RING_UP = 0.5;
 
 /** The planet's radius; the ring's inner and outer radii (world units). */
 const PLANET_R = 50;
@@ -20,6 +32,7 @@ const TILT = 0.22;
  * raised by the tilt) stays 3 below the lowest the tiger can be steered (4.5).
  */
 const UNDER = 12;
+/** The ring's pieces: with the moons, all a sky's points the glitter has room for. */
 const PIECES = 2400;
 /**
  * On a tall screen (a phone held upright) the planet and its ring stand this much nearer the way and this much lower,
@@ -97,34 +110,64 @@ export const ringedPlanet: Sky = {
       colours.set(cols[Math.floor(r() * cols.length)]!, i * 3);
     }
     const { sparkles } = ctx;
-    const n = Math.min(PIECES, sparkles.max);
+    const moons = MOON_RINGS * MOONS;
+    const n = Math.min(PIECES, sparkles.max - moons);
     const home = centre.clone();
     let shifted = 0;
+    const moonZ = Array.from({ length: MOON_RINGS }, (_, k) => momentZ(ctx, ((k + 0.6) / MOON_RINGS) * MOMENT_S));
+    /** Each moon's place round its ring (radians) and how far it sits in or out of it. */
+    const moonA = new Float32Array(moons);
+    const moonR = new Float32Array(moons);
+    for (let i = 0; i < moons; i++) {
+      moonA[i] = ((i % MOONS) / MOONS) * Math.PI * 2 + (r() - 0.5) * 0.06;
+      moonR[i] = MOON_RING_R + r() * 1.2;
+    }
+    const placeMoons = (time: number) => {
+      for (let i = 0; i < moons; i++) {
+        const k = Math.floor(i / MOONS);
+        const a = moonA[i]! + time * 0.22 * (k % 2 === 0 ? 1 : -1);
+        const j = (n + i) * 3;
+        sparkles.pos[j] = ctx.end.x + Math.cos(a) * moonR[i]!;
+        sparkles.pos[j + 1] = ctx.flyY + MOON_RING_UP + Math.sin(a) * moonR[i]!;
+        sparkles.pos[j + 2] = moonZ[k]!;
+      }
+    };
+    const moment = momentClock(ctx);
     return {
       group: planet,
       enter() {
         shifted = 0;
+        moment.reset();
         centre.copy(home);
         sparkles.pos.set(pieces.subarray(0, n * 3));
         sparkles.col.set(colours.subarray(0, n * 3));
         sparkles.size.set(sizes.subarray(0, n));
         sparkles.tw.set(tws.subarray(0, n));
-        sparkles.show(n);
+        for (let i = 0; i < moons; i++) {
+          sparkles.col.set(cols[i % cols.length]!, (n + i) * 3);
+          sparkles.size[n + i] = 2.0 + (i % 5) * 0.15;
+          sparkles.tw[n + i] = 0.5 + (i % 11) * 0.5;
+        }
+        placeMoons(0);
+        sparkles.show(n + moons);
         sparkles.moved();
       },
       update(m) {
+        moment.at(m);
+        placeMoons(m.time);
         // 0 on the iPad held sideways, 1 on a phone held upright (as flight.ts frames the camera).
         const narrow = THREE.MathUtils.clamp((1.3 - (m.aspect ?? 1.44)) / 0.7, 0, 1);
         const shift = NARROW_SHIFT * narrow;
-        if (shift === shifted) return;
-        const drop = NARROW_DROP * narrow;
-        centre.set(home.x - shift, home.y - drop, home.z);
-        for (let i = 0; i < n; i++) {
-          sparkles.pos[i * 3] = pieces[i * 3]! - shift;
-          sparkles.pos[i * 3 + 1] = pieces[i * 3 + 1]! - drop;
+        if (shift !== shifted) {
+          const drop = NARROW_DROP * narrow;
+          centre.set(home.x - shift, home.y - drop, home.z);
+          for (let i = 0; i < n; i++) {
+            sparkles.pos[i * 3] = pieces[i * 3]! - shift;
+            sparkles.pos[i * 3 + 1] = pieces[i * 3 + 1]! - drop;
+          }
+          shifted = shift;
         }
         sparkles.moved();
-        shifted = shift;
       },
     };
   },

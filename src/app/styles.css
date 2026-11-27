@@ -806,6 +806,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 .flight .flight-hint.on { opacity: 1; animation: drag-hint 2.2s ease-in-out infinite; }
 @keyframes drag-hint { 0%, 100% { transform: translateX(-120px); } 50% { transform: translateX(120px); } }
+/* How to hop at the play break: a finger tapping beside the tiger, until the first tap. */
+.play-break.run-up .flight-hint {
+  position: absolute; left: 70%; bottom: calc(110px + var(--pad-b)); width: 84px; height: 84px; margin-left: -42px;
+  opacity: 0; pointer-events: none; filter: drop-shadow(0 0 10px rgba(255, 246, 226, .6));
+}
+.play-break.run-up .flight-hint.on { opacity: 1; animation: tap-hint 1s ease-in-out infinite; }
+@keyframes tap-hint { 0%, 100% { transform: translateY(-10px) scale(1); } 45% { transform: translateY(6px) scale(.9); } }
 
 /* ---------- Constellations (Interpretation 65): stars joined by lines, the same picture over the flight's glide, on
    the rest card and in My sky. Pale gold lines, white sparkles with a soft glow: nothing in the theme's colours. */

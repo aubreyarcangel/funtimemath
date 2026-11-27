@@ -172,8 +172,16 @@ const within = (x: number, y: number, z: number): Vec => ({
   z,
 });
 
-/** The seed of the one course every flight flies, whatever its sky. */
-export const COURSE_SEED = 2024;
+export { COURSE_SEED, courseFor } from './sky-rule';
+
+/**
+ * The patterns a course is made of. Each block of four has a star ring, a cloud and two patterns of stars (a trail, a
+ * zigzag or a wreath), in an order of the course's own, so every course has as many rings and clouds as any other.
+ */
+type Pattern = 'trail' | 'ring' | 'cloud' | 'zigzag' | 'wreath';
+const STAR_PATTERNS: readonly Pattern[] = ['trail', 'zigzag', 'wreath'];
+/** How far along each pattern takes (units), and so where the next begins. */
+const PATTERN_LENGTH: Readonly<Record<Pattern, number>> = { trail: 22, ring: 20, cloud: 20, zigzag: 22, wreath: 18 };
 
 /** Where the stars, rings, clouds and hoops are: the same for the same seed. */
 export function layoutCourse(seed: number): Course {
@@ -185,17 +193,25 @@ export function layoutCourse(seed: number): Course {
   const hoopZ = HOOP_AT.map((s) => z0 + FLY_SPEED * s);
   const zEnd = z0 + FLY_SPEED * FLY_S - 30;
   let z = z0 + 26;
-  let pattern = 0;
+  let block: Pattern[] = [];
   while (z < zEnd && stars.length < MAX_STARS - 6) {
     // A pattern spans up to 16 units ahead: keep the whole of it clear of a hoop.
     if (hoopZ.some((hz) => hz > z - 12 && hz < z + 28)) {
       z += 6;
       continue;
     }
-    const kind = pattern % 4;
+    if (block.length === 0) {
+      // The next four patterns, shuffled.
+      block = ['ring', 'cloud', STAR_PATTERNS[Math.floor(r() * 3)]!, STAR_PATTERNS[Math.floor(r() * 3)]!];
+      for (let i = block.length - 1; i > 0; i--) {
+        const j = Math.floor(r() * (i + 1));
+        [block[i], block[j]] = [block[j]!, block[i]!];
+      }
+    }
+    const kind = block.pop()!;
     const cx = (r() - 0.5) * 11;
     const cy = CRUISE_Y + (r() - 0.4) * 6;
-    if (kind === 0 || kind === 2) {
+    if (kind === 'trail') {
       // A curving trail of stars.
       const dx = (r() - 0.5) * 8;
       const dy = (r() - 0.5) * 4;
@@ -203,23 +219,123 @@ export function layoutCourse(seed: number): Course {
         const t = i / 4;
         stars.push({ p: within(cx + dx * t, cy + dy * Math.sin(t * Math.PI), z + i * 3.2), got: false });
       }
-      z += 22;
-    } else if (kind === 1) {
+    } else if (kind === 'ring') {
       // A star ring with a star in the middle.
       const p = within(cx * 0.7, cy, z + 6);
       if (rings.length < MAX_RINGS) rings.push({ p, done: false });
       stars.push({ p: { ...p }, got: false });
-      z += 20;
-    } else {
+    } else if (kind === 'cloud') {
       // A cloud to burst, with stars behind it.
       if (clouds.length < MAX_CLOUDS) clouds.push({ p: within(cx, cy, z + 4), done: false });
       for (let i = 0; i < 3; i++) stars.push({ p: within(cx + (i - 1) * 1.6, cy + 0.5, z + 9), got: false });
-      z += 20;
+    } else if (kind === 'zigzag') {
+      // Stars from side to side, or up and down.
+      const across = r() < 0.6;
+      for (let i = 0; i < 6; i++) {
+        const w = i % 2 === 0 ? -1.6 : 1.6;
+        stars.push({ p: within(cx * 0.8 + (across ? w : 0), cy + (across ? 0 : w), z + i * 3), got: false });
+      }
+    } else {
+      // A wreath: a little circle of stars, all caught by flying through its middle.
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + r() * 0.3;
+        stars.push({ p: within(cx * 0.8 + Math.cos(a) * 1.5, cy + Math.sin(a) * 1.5, z + 8 + i * 0.35), got: false });
+      }
     }
-    pattern++;
+    z += PATTERN_LENGTH[kind];
   }
   const hoops = hoopZ.map((hz): Gate => ({ p: { x: 0, y: CRUISE_Y + 0.5, z: hz }, done: false }));
   return { stars, rings, hoops, clouds };
+}
+
+// ---------------------------------------------------------------- the play break's run-up: hops and stars
+
+/** A hop: how long it lasts and how high it goes (above the tiger's back on the rainbow); at the stop, a smaller one. */
+export const HOP_S = 0.7;
+export const HOP_H = 2.4;
+export const STAND_HOP_H = 1.1;
+/** How near a run-up star must be (along the rainbow, and up) to be caught. */
+const RUN_CATCH_ALONG = 1.6;
+const RUN_CATCH_UP = 0.9;
+/** The run-up's stars: low ones the tiger gallops through, high ones a hop reaches. */
+const RUN_STARS = 8;
+export const HIGH_STAR = 1.9;
+/** The drawn finger that shows to tap goes at the first tap, or after this long. */
+export const TAP_HINT_S = 4;
+
+export interface RunStar {
+  /** How far along the rainbow (the same measure as runDistance), and how high above the tiger's back. */
+  readonly s: number;
+  readonly h: number;
+  got: boolean;
+}
+
+/** The play break's run-up as the child plays it: its stars, and when the last hop began. */
+export interface RunUpState {
+  readonly stars: RunStar[];
+  /** Seconds into the part the last hop began, or null. */
+  hopAt: number | null;
+  /** The first tap, seconds into the part, or null: the drawn finger goes. */
+  tappedAt: number | null;
+  /** How many stars were caught: the chime's step up the scale. Never shown. */
+  caught: number;
+}
+
+/** Where the run-up's stars are, from the course's seed: a few low, a few high, along the gallop before the stop. */
+export function startRunUp(seed: number): RunUpState {
+  const r = rng(seed * 7 + 1);
+  const stop = runDistance('runUp', BREAK_STOP_S);
+  const from = 18;
+  const to = stop - 6;
+  const stars: RunStar[] = [];
+  for (let i = 0; i < RUN_STARS; i++) {
+    const s = from + ((to - from) * (i + 0.2 + r() * 0.6)) / RUN_STARS;
+    stars.push({ s, h: r() < 0.5 ? HIGH_STAR : 0, got: false });
+  }
+  // At least two of each, so there is always something to hop for and something caught without one.
+  const highs = stars.filter((x) => x.h > 0).length;
+  if (highs < 2) for (const i of [2, 5]) (stars[i] as { h: number }).h = HIGH_STAR;
+  if (highs > RUN_STARS - 2) for (const i of [0, 4]) (stars[i] as { h: number }).h = 0;
+  return { stars, hopAt: null, tappedAt: null, caught: 0 };
+}
+
+/** How high the tiger is off the rainbow now, `t` seconds into the part (0 when not hopping). */
+export function hopHeight(s: RunUpState, t: number): number {
+  if (s.hopAt === null) return 0;
+  const u = (t - s.hopAt) / HOP_S;
+  if (u <= 0 || u >= 1) return 0;
+  const top = phaseAt('runUp', s.hopAt).phase === 'stand' ? STAND_HOP_H : HOP_H;
+  return top * 4 * u * (1 - u);
+}
+
+/** Whether the drawn finger that shows to tap is still shown: until the first tap, for TAP_HINT_S. */
+export function showsTapHint(s: RunUpState, t: number): boolean {
+  return s.tappedAt === null && t < TAP_HINT_S;
+}
+
+export type RunUpEvent = { readonly kind: 'hop'; readonly standing: boolean } | { readonly kind: 'star'; readonly index: number; readonly chime: number };
+
+/**
+ * One step of the play break's run-up, `t` seconds into it: a tap starts a hop (not while one is under way), and a star
+ * the tiger reaches, galloping or hopping, is caught. Nothing is lost: a star passed by is only passed by.
+ */
+export function stepRunUp(s: RunUpState, t: number, tapped: boolean): RunUpEvent[] {
+  const events: RunUpEvent[] = [];
+  if (tapped) {
+    if (s.tappedAt === null) s.tappedAt = t;
+    if (hopHeight(s, t) === 0) {
+      s.hopAt = t;
+      events.push({ kind: 'hop', standing: phaseAt('runUp', t).phase === 'stand' });
+    }
+  }
+  const at = runDistance('runUp', t);
+  const up = hopHeight(s, t);
+  s.stars.forEach((st, index) => {
+    if (st.got || Math.abs(st.s - at) > RUN_CATCH_ALONG || Math.abs(st.h - up) > RUN_CATCH_UP) return;
+    st.got = true;
+    events.push({ kind: 'star', index, chime: s.caught++ });
+  });
+  return events;
 }
 
 // ---------------------------------------------------------------- flying

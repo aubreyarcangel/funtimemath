@@ -15,7 +15,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { USAGE, UsageError, boxProblems, fmt, parseArgs, screenProblems, screens, skyProblems } from './lib.js';
+import { USAGE, UsageError, boxProblems, fmt, hubProblems, parseArgs, screenProblems, screens, skyProblems } from './lib.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 /** WebGL in headless Chromium: drawn in software. */
@@ -92,6 +92,47 @@ function boxesOf({ pieces, controls }) {
 }
 
 /**
+ * Runs in the page: each hub tile as laid out (its own size, its centre on the screen, its turn, its box-shadow, and
+ * the box of the suggestion's star in the tile's own px), and the boxes the tiles must keep clear of.
+ */
+function hubLook() {
+  const box = (e) => {
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height };
+  };
+  const tiles = [...document.querySelectorAll('.hub .tile')].map((t, i) => {
+    const r = t.getBoundingClientRect();
+    const cs = getComputedStyle(t);
+    const after = getComputedStyle(t, '::after');
+    const px = (v) => parseFloat(v) || 0;
+    const star = after.content && after.content !== 'none' && after.display !== 'none'
+      ? { x: px(cs.borderLeftWidth) + px(after.left), y: px(cs.borderTopWidth) + px(after.top), w: px(after.width), h: px(after.height) }
+      : null;
+    return {
+      name: t.getAttribute('aria-label') ?? `tile ${i + 1}`,
+      cx: r.x + r.width / 2,
+      cy: r.y + r.height / 2,
+      w: t.offsetWidth,
+      h: t.offsetHeight,
+      transform: cs.transform,
+      shadow: cs.boxShadow,
+      star,
+      highlighted: t.classList.contains('highlighted'),
+      cut: (() => {
+        const n = t.querySelector('.tile-name');
+        return n !== null && n.scrollWidth > n.clientWidth + 0.5;
+      })(),
+    };
+  });
+  const q = (s) => box(document.querySelector(s));
+  return {
+    tiles,
+    avoid: { back: q('.hub .topbar .icon-btn'), 'name tag': q('.hub .topbar .who'), moon: q('.hub .topbar .my-sky-btn'), repeat: q('.hub .topbar .repeat'), character: q('.hub .character') },
+  };
+}
+
+/**
  * A screen, played again once when its only problem was a wait that ran out: software WebGL on a loaded runner can
  * take longer than any one step should (CI run 125). Any other problem, or a second wait that runs out, stands.
  */
@@ -101,6 +142,9 @@ async function checkOnce(browser, url, s, opts) {
   const again = await checkScreen(browser, url, s, opts);
   return { ...again, lines: [`  (played again: ${first.problems.join('; ')})`, ...again.lines] };
 }
+
+/** Thrown to stop a screen after its hubs, with --hub-only. */
+class HubOnly extends Error {}
 
 async function checkScreen(browser, url, s, opts) {
   const name = `${s.w}×${s.h}${s.inset ? ` i${s.inset}` : ''}`;
@@ -132,13 +176,36 @@ async function checkScreen(browser, url, s, opts) {
     lines.push(`  ${sky} ${what}: ${listed.length > 4 ? `${listed.length} pieces` : listed.map(([k, b]) => `${k} ${b ? fmt(b) : 'none'}`).join('; ')}`);
     await shot(what);
   };
+  /** The hub's tiles, still (reduced motion: no rise; the nudge is allowed for at its largest), clear of the top bar and the character. */
+  const checkHub = async (who) => {
+    await page.waitForSelector('.hub .tile', { timeout: STEP_MS });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const seen = await page.evaluate(hubLook);
+    const { boxes, problems: found } = hubProblems(`${name} ${who} hub`, seen, vp);
+    problems.push(...found);
+    if (seen.tiles.length === 0) problems.push(`${name} ${who} hub: no tiles`);
+    const tiles = seen.tiles.map((t) => `${t.name} ${Math.round(t.w)}×${Math.round(t.h)}, as drawn ${fmt(boxes[t.name])}`);
+    lines.push(`  ${who} hub: ${tiles.join('; ')}; ${Object.entries(seen.avoid).map(([k, b]) => `${k} ${b ? fmt(b) : 'none'}`).join('; ')}`);
+    const was = sky;
+    sky = `${who}-hub`;
+    await shot('tiles');
+    sky = was;
+    await page.emulateMedia({ reducedMotion: null });
+  };
   const skyOf = (sel) => page.evaluate((q) => document.querySelector(q)?.getAttribute('data-sky') ?? null, sel);
   const flown = [];
   try {
     await page.goto(`${url}/tools/flight/harness.html?speed=${opts.speed}&inset=${s.inset}&finished=${s.finished}`);
     await page.waitForFunction(() => window.__flight?.ready, null, { timeout: STEP_MS });
-    if (!(await page.evaluate(() => window.__flight.webgl))) throw new Error('no WebGL in this browser: the flight cannot be drawn');
+    // The hubs' tiles (Interpretation 70): Sparkle's five, then Rex's one.
+    await page.click('.card.sparkle');
+    await checkHub('sparkle');
+    await page.click('.hub .topbar .icon-btn');
     await page.click('.card.rex');
+    await checkHub('rex');
+    if (opts.hubOnly) throw new HubOnly();
+    if (!(await page.evaluate(() => window.__flight.webgl))) throw new Error('no WebGL in this browser: the flight cannot be drawn');
     await page.click('.tile', { timeout: STEP_MS });
     for (let k = 0; k < opts.sessions; k++) {
       if (k > 0) {
@@ -188,6 +255,7 @@ async function checkScreen(browser, url, s, opts) {
     await page.click('.rest-actions:not(.hidden) .icon-btn', { timeout: STEP_MS * 2 });
     await page.waitForSelector('.hub .my-sky-btn', { timeout: STEP_MS });
     await check('hub', { view: '.hub', controls: { back: '.hub .topbar .icon-btn', moon: '.hub .topbar .my-sky-btn', repeat: '.hub .topbar .repeat' } });
+    await checkHub('rex-again');
     await page.click('.hub .my-sky-btn');
     await page.waitForSelector('.my-sky .sky-shape', { timeout: STEP_MS });
     await page.waitForTimeout(700);
@@ -196,8 +264,10 @@ async function checkScreen(browser, url, s, opts) {
     if (shapes !== opts.sessions) problems.push(`${name} my sky: ${shapes} constellations after ${opts.sessions} sessions`);
     await checkBoxes('my sky pieces', { pieces: { constellation: '.my-sky .sky-shape .constellation *each', tiger: '.my-sky .sky-tiger' }, controls: { home: '.my-sky .topbar .icon-btn', 'name tag': '.my-sky .topbar .who', repeat: '.my-sky .topbar .repeat' } });
   } catch (e) {
-    problems.push(`${name}: ${String(e.message ?? e).split('\n')[0]}`);
-    await shot('stopped').catch(() => undefined);
+    if (!(e instanceof HubOnly)) {
+      problems.push(`${name}: ${String(e.message ?? e).split('\n')[0]}`);
+      await shot('stopped').catch(() => undefined);
+    }
   }
   for (const e of errors) problems.push(`${name}: page error: ${e}`);
   await page.close();
@@ -242,7 +312,8 @@ async function main() {
     browser = await playwright.chromium.launch({ args: GL_ARGS });
     const url = `http://127.0.0.1:${port}`;
     const all = screens(opts.sizes, opts.from);
-    console.log(`The flight, at ${all.length} screens, ${opts.sessions} session${opts.sessions > 1 ? 's' : ''} in a row at each, its clock ${opts.speed} times as fast:`);
+    if (opts.hubOnly) console.log(`The hubs only, at ${all.length} screens:`);
+    else console.log(`The flight, at ${all.length} screens, ${opts.sessions} session${opts.sessions > 1 ? 's' : ''} in a row at each, its clock ${opts.speed} times as fast:`);
     const results = [];
     // Two at a time: WebGL in software is heavy.
     for (let i = 0; i < all.length; i += 2) {

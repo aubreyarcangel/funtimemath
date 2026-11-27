@@ -189,11 +189,31 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 
 /* ---------- Hub: the games as chunky pieces; today's suggestion glows */
-.tiles { flex: 1; display: flex; gap: 6vmin; align-items: center; align-content: center; justify-content: center; flex-wrap: wrap; padding-bottom: 18vh; }
-/* Three games: in landscape all three stand in one row (at 1024 wide a third would otherwise wrap under the
-   other two, down by the character); in portrait the third wraps, and the rows stay together in the middle. */
+/* The tiles stand in a grid of --cols columns and --rows rows in the space under the top bar (Interpretation 70).
+   Its padding keeps each tile as drawn, the suggestion's gold ring and star and its nudge at their largest, clear of
+   the top bar (--reach-top) and inside the screen (--reach, less the screen's own padding). Each tile is as big as
+   the grid lets it be, up to --tile-max. A short last row keeps to the right, so the corner where the character
+   stands stays open. The flight check measures it (npm run flight-check -- --hub-only). */
+.tiles {
+  --cols: 3; --rows: 2; --col-gap: 6vmin; --row-gap: 6vmin; --reach-top: 52px; --reach: 44px; --tile-max: 340px;
+  flex: 1; min-height: 0; container-type: size;
+  display: grid; grid-template-columns: repeat(var(--cols), auto); gap: var(--row-gap) var(--col-gap);
+  justify-content: center; align-content: center; align-items: center;
+  padding: var(--reach-top) calc(var(--reach) - 16px) calc(var(--reach) - 12px);
+}
+.tiles .tile { width: min(var(--tile-max), (100cqw - (var(--cols) - 1) * var(--col-gap)) / var(--cols), (100cqh - (var(--rows) - 1) * var(--row-gap)) / var(--rows) * 1.2); }
+/* One game alone, two side by side; three or more stand three to a row in landscape and two to a row upright. */
+.tiles:not(:has(> .tile:nth-child(2))) { --cols: 1; --rows: 1; }
+.tiles:has(> .tile:nth-child(2)):not(:has(> .tile:nth-child(3))) { --cols: 2; --rows: 1; }
 @media (orientation: landscape) {
-  .tiles:has(> .tile:nth-child(3)) .tile { width: min(40vmin, 340px, calc((100vw - 32px - 12vmin) / 3 - 4px)); }
+  .tiles:has(> .tile:nth-child(3)):not(:has(> .tile:nth-child(4))) { --rows: 1; }
+  .tiles .tile:nth-child(3n + 4):nth-last-child(2) { grid-column: 2; }
+  .tiles .tile:nth-child(3n + 4):last-child { grid-column: 3; }
+}
+@media (orientation: portrait) {
+  .tiles:has(> .tile:nth-child(3)) { --cols: 2; }
+  .tiles:has(> .tile:nth-child(5)) { --rows: 3; }
+  .tiles .tile:nth-child(2n + 3):last-child { grid-column: 2; }
 }
 /* Each tile is a place in the child's world (the theme's art) under the game's own sky (--game), with the
    game's name on a white pill in the game's ink (--game-ink); app.md, Interpretation 40. The white edge stays on

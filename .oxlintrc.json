@@ -4,8 +4,12 @@
   // typescript-eslint's recommended type-checked set. Type-aware rules run on typescript-go (oxlint-tsgolint),
   // the compiler `npm run typecheck` uses; typescript-eslint does not support TypeScript 7.
   "categories": { "correctness": "error" },
+  // The import plugin only for no-cycle: a cycle between modules reads a constant before it is set (NaN, no error).
+  // Listing plugins replaces the defaults, so typescript, unicorn and oxc are named again.
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
   "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
   "rules": {
+    "import/no-cycle": "error",
     "typescript/ban-ts-comment": "error",
     "typescript/no-explicit-any": "error",
     "typescript/no-misused-promises": "error",

@@ -91,6 +91,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   height: calc(var(--band) + 40px);
   background: linear-gradient(to top, var(--calm, #fff6e4) var(--band), transparent);
 }
+/* Under the wash the ink is a grey. Behind a question the scenery's outlines take the world's faded ink instead
+   (World.fadedInk, set with --calm: a deep teal for Rex, a deep plum for Sparkle), which the wash makes a pale
+   shade of the world's own colour: the same stickers, further away (owner's choice, 2026-11-27, Interpretation 71).
+   Only the outlines' hue changes; the wash is as it was. The value is INK in sticker.ts (tested). */
+.session:not([data-scene="world"]) .scene [stroke="#2b2340"] { stroke: var(--faded-ink); }
 /* Scenery drawn for the world only (round dots that could pass for counters, behind the pad): not on a question. */
 .session:not([data-scene="world"]) .scene .play-only { display: none; }
 

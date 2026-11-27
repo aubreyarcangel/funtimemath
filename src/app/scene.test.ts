@@ -48,6 +48,8 @@ describe('the scene on screen', () => {
     expect(section(root).dataset.theme).toBe('dinosaurs');
     // Each themed screen carries the world's calm colour, for its question screens.
     expect(section(root).style.getPropertyValue('--calm')).toBe('#fff6e4');
+    // And the ink its faded world's outlines take behind a question (Interpretation 71).
+    expect(section(root).style.getPropertyValue('--faded-ink')).toBe(dinosaurs.world.fadedInk);
   });
 
   it('the character stays calm while a question is asked and answered, and cheers with the celebration', async () => {
@@ -563,14 +565,17 @@ describe('the world behind a question (owner’s decisions from the live site, i
       for (const m of markup) assertReadableColours(m);
       return [...new Set([...markup.join(' ').matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))];
     };
+    /** A layer as a question draws it: its ink outlines in the world's faded ink (the rule below, Interpretation 71). */
+    const asOnAQuestion = (t: typeof dinosaurs, markup: string) => markup.replaceAll(`stroke="${INK}"`, `stroke="${t.world.fadedInk}"`);
     /** Every colour the world shows on a question: the sky and every layer, less what is drawn for the world only. */
     const worldOnAQuestion = (t: typeof dinosaurs) => {
       const w = t.world;
       const ground = w.ground.replace(/<g class="play-only">[\s\S]*?<\/g>/g, '');
-      return coloursOf(...w.sky, w.heavens, w.far, w.farBase ?? '', ground, w.left, w.right).map((c) => washed(c, w.calm));
+      const layers = [w.heavens, w.far, w.farBase ?? '', ground, w.left, w.right].map((m) => asOnAQuestion(t, m));
+      return coloursOf(...w.sky, ...layers).map((c) => washed(c, w.calm));
     };
     /** What the top bar stands on: the sky and the heavens (sun, clouds). */
-    const topOnAQuestion = (t: typeof dinosaurs) => coloursOf(...t.world.sky, t.world.heavens).map((c) => washed(c, t.world.calm));
+    const topOnAQuestion = (t: typeof dinosaurs) => coloursOf(...t.world.sky, asOnAQuestion(t, t.world.heavens)).map((c) => washed(c, t.world.calm));
     const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
     const apart = (a: string, b: string) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]!));
     const themes = [dinosaurs, unicorns].map((t) => [t.id, t] as const);
@@ -611,9 +616,34 @@ describe('the world behind a question (owner’s decisions from the live site, i
       for (const c of worldOnAQuestion(t)) expect(contrast(INK, c), c).toBeGreaterThanOrEqual(4.5);
     });
 
+    // The faded world's outlines are a pale shade of the world's own colour, not grey (owner's choice, 2026-11-27,
+    // Interpretation 71): the same stickers seen from further away. Under the wash the ink itself is a grey
+    // (chroma 8 in Rex's world, 15 in Sparkle's); the faded ink keeps a hue of its own.
+    it('draws the scene’s ink outlines in the world’s faded ink on a question, and only on a question', () => {
+      const redrawn = all.filter((r) => /\[stroke=/.test(r.selector));
+      expect(redrawn.map((r) => r.selector)).toEqual([`${ON_A_QUESTION} .scene [stroke="${INK}"]`]);
+      expect(redrawn[0]!.body).toMatch(/^\s*stroke\s*:\s*var\(--faded-ink\)\s*;?\s*$/);
+    });
+
+    const tints = [
+      ['dinosaurs', 'a soft teal', dinosaurs, 160, 200],
+      ['unicorns', 'a soft plum', unicorns, 285, 330],
+    ] as const;
+    it.each(tints)('%s: its faded outlines are %s, not a grey', (_id, _name, t, from, to) => {
+      const seen = washed(t.world.fadedInk, t.world.calm);
+      const [h] = hexToHsl(seen);
+      expect(h, seen).toBeGreaterThanOrEqual(from);
+      expect(h, seen).toBeLessThanOrEqual(to);
+      const c = rgb(seen);
+      expect(Math.max(...c) - Math.min(...c), `${seen}: its chroma`).toBeGreaterThanOrEqual(24);
+      // Still a line that sits back: no darker than the washed ink it replaces, and the ink reads over it.
+      expect(contrast(seen, '#000000')).toBeGreaterThanOrEqual(contrast(washed(INK, t.world.calm), '#000000'));
+      expect(contrast(INK, seen)).toBeGreaterThanOrEqual(4.5);
+    });
+
     it.each(themes)('%s: the name tag stands out from every area of the sky it sits in (at least 3:1)', (_id, t) => {
-      // The ink's own lines (a cloud's outline, washed to a mid grey) are thin lines, not areas: the solid pill is never hidden by one.
-      const areas = topOnAQuestion(t).filter((c) => c !== washed(INK, t.world.calm));
+      // The outlines (a cloud's, in the faded ink under the wash) are thin lines, not areas: the solid pill is never hidden by one.
+      const areas = topOnAQuestion(t).filter((c) => c !== washed(t.world.fadedInk, t.world.calm));
       expect(areas.length).toBeGreaterThan(2);
       for (const c of areas) expect(contrast(t.profileColour, c), c).toBeGreaterThanOrEqual(3);
     });

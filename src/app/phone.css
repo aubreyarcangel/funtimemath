@@ -34,7 +34,7 @@
     --pw: calc(2 * var(--pp) + 8px);
   }
 
-  /* Compact top bar: quiet icon buttons about 48 px, a smaller name tag. */
+  /* Compact top bar: ink-edged icon buttons about 48 px (3 px edges, 4 px drops), a smaller name tag. */
   .session .topbar { min-height: 0; gap: 10px; }
   .session .topbar .icon-btn { width: 48px; height: 48px; border-radius: 16px; box-shadow: 0 4px 0 var(--sticker-ink); }
   .session[data-scene="world"] .topbar .icon-btn { border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }

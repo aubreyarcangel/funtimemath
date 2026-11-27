@@ -235,7 +235,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .session .character { left: calc(2px + var(--pad-l)); bottom: calc(var(--char-bottom) + var(--pad-b)); height: var(--char-h); }
 /* Small and calm in its corner: drawn smaller inside its place, which keeps the layout's size. */
 .session .character .pose svg { transform: scale(.8); transform-origin: 0 100%; }
-/* A plain top bar: quiet buttons with a soft edge and a plain name tag. */
+/* The top bar in stickers, a step quieter than the hub's (Interpretation 69): ink-edged buttons and name tag over hard ink drops. */
 .session .topbar .icon-btn { border-width: 4px; box-shadow: 0 5px 0 var(--sticker-ink); }
 .session .topbar .icon-btn:active { box-shadow: 0 1px 0 var(--sticker-ink); }
 .session .topbar .who { box-shadow: 0 4px 0 var(--sticker-ink); }

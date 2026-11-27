@@ -64,13 +64,16 @@
     width: min(var(--fit-w, calc(100cqw - var(--pw))), calc(var(--fit-h, calc(100cqh - var(--pw))) * var(--r, 5)));
   }
 
-  /* The celebration card: smaller, the same card. */
-  .session .celebrate { --critter: 48px; padding: 3px 18px 3px 8px; gap: 22px; border-width: 4px; border-radius: 24px; box-shadow: 0 5px 0 var(--ink), 0 12px 24px var(--glow); }
-  .session .celebrate .rainbow { left: -8px; top: -3px; right: -18px; bottom: -3px; border-radius: 20px 0 0 20px; }
+  /* The celebration card: smaller, the same card, a sticker over a 5 px ink drop (Interpretation 72). The
+     character centred in its place (--cel-pad and --cel-gap as wide together as before), the arch whole inside. */
+  .session .celebrate {
+    --critter: 48px; --cel-pad: 15px; --cel-gap: 15px; --arch-out: 9px; --arch-top: 0px; --arch-lift: 3px;
+    padding: 3px 18px 3px var(--cel-pad); border-width: 4px; border-radius: 24px; box-shadow: 0 5px 0 var(--sticker-ink);
+  }
   .session .celebrate .maths { font-size: 32px; }
   .session .mm-stage .celebrate .maths.compare:not(.same) { font-size: 24px; }
   /* A card with the work (two bonds and three steps for five and five) is the widest: a smaller face. */
-  .session .celebrate.with-work { gap: 14px; padding-right: 12px; }
+  .session .celebrate.with-work { --cel-pad: 12px; --cel-gap: 10px; --arch-out: 7px; --arch-lift: 4px; padding-right: 12px; }
   .session .celebrate.with-work .maths { font-size: 27px; }
 
   .session .num-btn { border-radius: 16px; box-shadow: 0 4px 0 var(--sticker-ink); }
@@ -362,7 +365,7 @@
   .session .celebrate, .session .bb-stage .celebrate, .session .mtm-stage .celebrate, .session .mm-stage .celebrate {
     position: absolute; top: 0; bottom: auto; left: 50%; translate: -50% 0; transform: none; margin: 0; height: 52px;
   }
-  .session .celebrate { --critter: 44px; }
+  .session .celebrate { --critter: 44px; --arch-lift: 6px; }
   .session .celebrate .maths { font-size: 28px; }
   .session .mm-stage .celebrate .maths.compare:not(.same) { font-size: 20px; }
   .session .celebrate.with-work .maths { font-size: 24px; }

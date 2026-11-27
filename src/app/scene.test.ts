@@ -737,3 +737,57 @@ describe('the burst’s colours', () => {
     }
   });
 });
+
+describe('the celebration card in stickers (app.md Interpretation 72)', () => {
+  /** Every rule of both stylesheets, the phone's media blocks included. */
+  const all = [...rules(css), ...rules(phoneCss)];
+  /** A selector that lands on the card itself (`.celebrate`, `.celebrate.with-work`, `.bb-stage > .celebrate`), not on a piece inside it. */
+  const onTheCard = (s: string) => /\.celebrate(?![\w-])[^\s>+~]*$/.test(s.trim());
+  const cardRules = all.flatMap((r) => r.selector.split(',').map((x) => x.trim()).filter(onTheCard).map((s) => [s, r.body] as const));
+
+  it('the card check itself tells the card from what is in it', () => {
+    for (const s of ['.celebrate', '.session .celebrate', '.celebrate.with-work', '.screen.session .main .bb-stage.written-bond > .celebrate']) expect(onTheCard(s), s).toBe(true);
+    for (const s of ['.celebrate .rainbow', '.celebrate .critter svg', '.session .mm-stage .celebrate .maths.compare:not(.same)', '.celebrated']) expect(onTheCard(s), s).toBe(false);
+  });
+
+  it('wears an ink outline over a hard ink drop, with no blurred shadow, at every size', () => {
+    const card = rules(css).find((r) => r.selector === '.celebrate')!.body;
+    expect(card).toMatch(/border\s*:\s*\d+px solid var\(--sticker-ink\)/);
+    expect(card).toMatch(/box-shadow\s*:\s*var\(--sticker-drop\)/);
+    expect(cardRules.length).toBeGreaterThan(5);
+    for (const [s, b] of cardRules) {
+      // A shadow on the card is the sticker's hard drop and nothing else: no blur, no soft glow.
+      const shadow = /box-shadow\s*:\s*([^;]+)/.exec(b)?.[1]?.trim();
+      if (shadow !== undefined) expect(shadow, s).toMatch(/^(var\(--sticker-drop\)|0 \d+px 0 var\(--sticker-ink\))$/);
+      expect(b, s).not.toMatch(/--glow|border-color/);
+      const border = /(?:^|;)\s*border\s*:\s*([^;]+)/.exec(b)?.[1];
+      if (border !== undefined) expect(border, s).toMatch(/solid var\(--sticker-ink\)/);
+    }
+  });
+
+  it('draws the rainbow as a whole arch in its own box, and keeps that box inside the card beside the character', () => {
+    const rainbow = all.filter((r) => r.selector.split(',').some((x) => /\.celebrate \.rainbow$/.test(x.trim())));
+    // The arch fills its box exactly: centred at the bottom, as wide and tall as the box, its outer band ending at the box's edge.
+    const drawn = rainbow.map((r) => r.body).join(';');
+    expect(drawn).toMatch(/radial-gradient\(ellipse farthest-side at 50% 100%,[^;]*#ff6f8e [\d.]+% 100%, transparent 100%\)/);
+    // Nothing rounds or clips the box (the old arch was cut off by the card's round corner).
+    for (const r of rainbow) expect(r.body, r.selector).not.toMatch(/border-radius|overflow|clip/);
+    expect(drawn).toMatch(/left\s*:\s*calc\(-1 \* var\(--arch-out\)\)/);
+    expect(drawn).toMatch(/right\s*:\s*calc\(-1 \* var\(--arch-out\)\)/);
+    // At every size the arch reaches out from the character less than the card's padding on the left and the gap
+    // to the maths on the right, and the card's padding and gap are those two.
+    const px = (b: string, name: string) => Number(new RegExp(`${name}\\s*:\\s*([\\d.]+)px`).exec(b)?.[1]);
+    const sized = cardRules.filter(([, b]) => /--arch-out/.test(b));
+    expect(sized.length).toBeGreaterThanOrEqual(3);
+    for (const [s, b] of sized) {
+      expect(px(b, '--arch-out'), s).toBeLessThan(px(b, '--cel-pad'));
+      expect(px(b, '--arch-out'), s).toBeLessThan(px(b, '--cel-gap'));
+    }
+    for (const [s, b] of cardRules) {
+      const gap = /(?:^|;)\s*gap\s*:\s*([^;]+)/.exec(b)?.[1]?.trim();
+      if (gap !== undefined) expect(gap, s).toBe('var(--cel-gap)');
+      const padding = /(?:^|;)\s*padding(-left)?\s*:\s*([^;]+)/.exec(b)?.[2]?.trim();
+      if (padding !== undefined) expect(padding, s).toMatch(/var\(--cel-pad\)$/);
+    }
+  });
+});

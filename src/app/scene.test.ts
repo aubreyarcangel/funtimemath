@@ -521,7 +521,10 @@ describe('the world behind a question (owner’s decisions from the live site, i
     const panel = body('.picture');
     expect(panel).toMatch(/background\s*:\s*var\(--panel\)/);
     expect(/--panel\s*:\s*(#[0-9a-f]{6})/i.exec(css)?.[1]).toBe('#ffffff');
-    expect(panel).toMatch(/box-shadow\s*:\s*var\(--panel-edge\)/);
+    // Its edge, since Interpretation 69: a sticker's, an ink outline over a hard ink drop, with no soft shadow.
+    expect(panel).toMatch(/border\s*:\s*4px solid var\(--sticker-ink\)/);
+    expect(panel).toMatch(/box-shadow\s*:\s*var\(--sticker-drop\)/);
+    expect(/--sticker-drop\s*:\s*0 \d+px 0 var\(--sticker-ink\)\s*;/.exec(css)).not.toBeNull();
     // Its box: the same padding and border width as before the restyle and through it.
     expect(panel).toMatch(/padding\s*:\s*18px/);
     expect(panel).toMatch(/border\s*:\s*4px solid/);
@@ -615,20 +618,18 @@ describe('the world behind a question (owner’s decisions from the live site, i
       for (const c of areas) expect(contrast(t.profileColour, c), c).toBeGreaterThanOrEqual(3);
     });
 
-    // The plain controls on the world (the top bar's buttons, Match maker's "=" key) are a white face with a
-    // #c3c9dd edge and drop, left as they are (issue #37). The app sets no limit for a control's edge; this
-    // records the floor the soft world gives, so it cannot get worse unnoticed: the boundary is whichever of the
-    // face or the edge stands out more from the world behind it. On the flat colour it was 1.54 (Rex) and 1.49.
-    const QUIET_EDGE = /--quiet-edge\s*:\s*(#[0-9a-f]{6})/i.exec(css)![1]!;
-    const boundary = (c: string) => Math.max(contrast('#ffffff', c), contrast(QUIET_EDGE, c));
-    const FLOOR: Record<string, { top: number; world: number }> = { dinosaurs: { top: 1.28, world: 1.28 }, unicorns: { top: 1.38, world: 1.29 } };
-    it.each(themes)('%s: a plain control’s edge over the sky holds its recorded floor', (_id, t) => {
-      const lowest = Math.min(...topOnAQuestion(t).map(boundary));
-      expect(lowest).toBeGreaterThanOrEqual(FLOOR[t.id]!.top);
-    });
-    it.each(themes)('%s: the "=" key’s edge over any part of the world holds its recorded floor', (_id, t) => {
-      const lowest = Math.min(...worldOnAQuestion(t).map(boundary));
-      expect(lowest).toBeGreaterThanOrEqual(FLOOR[t.id]!.world);
+    // The controls on a question (the top bar's buttons, the pad's keys, Match maker's "=" key) wear the sticker
+    // ink as their edge and drop since Interpretation 69, as the hub's do, so their edge is the ink itself: it reads over
+    // every part of the softened world at 4.5:1 or more (above), where the old #c3c9dd edge held only 1.28.
+    it('edges every control on a question in the sticker ink, which is the theme’s ink', () => {
+      expect(/--sticker-ink\s*:\s*(#[0-9a-f]{6})/i.exec(css)?.[1]).toBe(INK);
+      expect(css).not.toMatch(/--quiet-edge/);
+      for (const sel of ['.num-btn', '.mm-row .same-key']) {
+        expect(body(sel), sel).toMatch(/border\s*:\s*3px solid var\(--sticker-ink\)/);
+        expect(body(sel), sel).toMatch(/box-shadow\s*:\s*0 \d+px 0 var\(--sticker-ink\)/);
+      }
+      expect(body('.session .topbar .icon-btn')).toMatch(/box-shadow\s*:\s*0 \d+px 0 var\(--sticker-ink\)/);
+      expect(body('.session .topbar .who')).not.toMatch(/transparent|box-shadow\s*:\s*none/);
     });
 
     it('the tens and ones colours stand out from the white panel they sit on (at least 3:1)', () => {

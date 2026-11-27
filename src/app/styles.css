@@ -30,9 +30,11 @@
   --pad-r: env(safe-area-inset-right, 0px);
   --pad-b: env(safe-area-inset-bottom, 0px);
   --pad-l: env(safe-area-inset-left, 0px);
-  /* The sticker style's ink (the theme's INK) and the question screens' quiet key edge. */
+  /* The sticker style's ink (the theme's INK). Since Interpretation 69 (2026-11-27) a question's own pieces wear it too, one step
+     quieter than the hub's: the maths panels a 4 px ink outline over a hard 7 px ink drop (--sticker-drop), the
+     keys and the top bar's buttons a 3 or 4 px ink outline over a hard ink drop. */
   --sticker-ink: #2b2340;
-  --quiet-edge: #c3c9dd;
+  --sticker-drop: 0 7px 0 var(--sticker-ink);
   /* "Look here": the hub's suggested tile, and the gold tiles under a group about to move (pictures/render.ts,
      HIGHLIGHT_FILL, tested equal). */
   --look-here: #ffd23f;
@@ -233,10 +235,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .session .character { left: calc(2px + var(--pad-l)); bottom: calc(var(--char-bottom) + var(--pad-b)); height: var(--char-h); }
 /* Small and calm in its corner: drawn smaller inside its place, which keeps the layout's size. */
 .session .character .pose svg { transform: scale(.8); transform-origin: 0 100%; }
-/* A plain top bar: quiet buttons with a soft edge and a plain name tag. */
-.session .topbar .icon-btn { border: 3px solid var(--quiet-edge); box-shadow: 0 6px 0 var(--quiet-edge); }
-.session .topbar .icon-btn:active { box-shadow: 0 2px 0 var(--quiet-edge); }
-.session .topbar .who { border-color: transparent; box-shadow: none; }
+/* The top bar in stickers, a step quieter than the hub's (Interpretation 69): ink-edged buttons and name tag over hard ink drops. */
+.session .topbar .icon-btn { border-width: 4px; box-shadow: 0 5px 0 var(--sticker-ink); }
+.session .topbar .icon-btn:active { box-shadow: 0 1px 0 var(--sticker-ink); }
+.session .topbar .who { box-shadow: 0 4px 0 var(--sticker-ink); }
 /* Wide pictures span the screen: the stage keeps the character's corner clear, so the panel never covers it. */
 /* Bond builder's picture stands on that clear corner and never moves when the celebration
    joins the stage above it: the stage fills from the bottom, so the card grows upward. */
@@ -257,8 +259,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* The maths panel: plain white, high contrast, the largest thing on a question screen. */
 .picture {
   display: flex; justify-content: center; padding: 18px; border-radius: 36px;
-  background: var(--panel); border: 4px solid #fff;
-  box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
+  background: var(--panel); border: 4px solid var(--sticker-ink);
+  box-shadow: var(--sticker-drop);
 }
 .picture svg { height: auto; max-height: 46vh; }
 .picture.five-frame svg { width: min(56vw, 640px); }
@@ -266,8 +268,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .picture.two-ten-frames svg { width: min(calc(100vw - 80px), 1100px); }
 .numerals, .maths { display: flex; gap: 0.3em; align-items: center; font-size: clamp(56px, 11vmin, 120px); font-weight: 900; }
 .ff-stage .numerals, .bb-stage .numerals {
-  padding: 0.1em 0.5em; border-radius: 36px; background: var(--panel); border: 4px solid #fff;
-  box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
+  padding: 0.1em 0.5em; border-radius: 36px; background: var(--panel); border: 4px solid var(--sticker-ink);
+  box-shadow: var(--sticker-drop);
 }
 .tok.num { color: var(--ink); }
 .tok.op { color: var(--pop); }
@@ -371,8 +373,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 .picture.make-ten svg, .picture.take-within-100 svg { width: min(calc(100vw - 80px), 1100px); }
 .mtm-stage .numerals {
-  order: -1; padding: 0.1em 0.5em; border-radius: 36px; background: var(--panel); border: 4px solid #fff;
-  box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
+  order: -1; padding: 0.1em 0.5em; border-radius: 36px; background: var(--panel); border: 4px solid var(--sticker-ink);
+  box-shadow: var(--sticker-drop);
 }
 .mtm-stage .celebrate { position: static; order: -1; transform: none; animation: pop-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
 @media (orientation: landscape) {
@@ -481,9 +483,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* As specific as a pad key's rules, which come later, so the key keeps its own size and face. */
 .mm-row .same-key {
   flex: none; width: var(--same); height: var(--same); max-width: none; border-radius: 36px; padding: 0 0 8px;
-  border: 3px solid var(--quiet-edge); background: #fff;
+  border: 3px solid var(--sticker-ink); background: #fff;
   font-size: calc(var(--same) * 0.62); font-weight: 900; line-height: 1; color: var(--sticker-ink);
-  box-shadow: 0 6px 0 var(--quiet-edge);
+  box-shadow: 0 5px 0 var(--sticker-ink);
 }
 /* In the second part the key keeps its place, quiet: only the pad answers. */
 .mm-row .same-key.off { opacity: 0.35; }
@@ -590,16 +592,16 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    needed to beat the pad key's rules, which land on a card while it answers, so it keeps one size and face. */
 .many-ways .mw-cards .mw-card {
   flex: none; width: var(--mw-card-w); height: var(--mw-card-h); min-width: 0; max-width: none; margin: 0; padding: var(--card-pad);
-  box-sizing: border-box; border: 4px solid #fff; border-radius: 26px; background: var(--panel);
+  box-sizing: border-box; border: 4px solid var(--sticker-ink); border-radius: 26px; background: var(--panel);
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font); font-size: calc(var(--bond-h) * 0.26); font-weight: 900; line-height: 1; color: var(--ink);
-  box-shadow: var(--panel-edge), 0 6px 0 var(--lift);
+  box-shadow: 0 6px 0 var(--sticker-ink);
   opacity: 1; transform: none !important; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 /* Pressed, a card only shades: it never moves. */
 .many-ways .mw-cards .mw-card.num-btn:active { background: #eef2fa; }
 /* Once matched: the card being filled in is edged in the highlight's gold; the other two fade where they are. */
-.many-ways .mw-cards .mw-card.matched { box-shadow: var(--panel-edge), 0 0 0 7px var(--look-here), 0 6px 0 var(--lift); }
+.many-ways .mw-cards .mw-card.matched { box-shadow: 0 0 0 7px var(--look-here), 0 6px 0 var(--sticker-ink); }
 .many-ways .mw-cards .mw-card.faded { opacity: 0.3; }
 .mw-face { display: flex; align-items: center; justify-content: center; }
 .mw-face svg.bond { display: block; height: var(--bond-h); width: auto; }
@@ -627,8 +629,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    picture on a picture stage, where the celebration card takes its place; on the numerals stage where
    the bond always stood. Its size comes from the stylesheet, its height from its own proportions. */
 .bond-numerals {
-  display: flex; justify-content: center; padding: 6px 14px; border-radius: 28px; background: var(--panel); border: 4px solid #fff;
-  box-shadow: var(--panel-edge), 0 8px 0 var(--lift), 0 18px 40px var(--glow);
+  display: flex; justify-content: center; padding: 6px 14px; border-radius: 28px; background: var(--panel); border: 4px solid var(--sticker-ink);
+  box-shadow: var(--sticker-drop);
 }
 .bond-numerals svg.bond { display: block; height: clamp(150px, 22vh, 260px); width: auto; }
 .bb-stage:not(.written) .bond-numerals { order: -1; }
@@ -745,15 +747,15 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .pad-row { display: flex; gap: 8px; justify-content: center; }
 .num-btn {
   flex: 1 1 0; min-width: 0; max-width: 140px; height: var(--key-h); border-radius: 22px; padding: 0 0 4px;
-  border: 3px solid var(--quiet-edge); background: #fff;
+  border: 3px solid var(--sticker-ink); background: #fff;
   font-size: 46px; font-weight: 900; color: var(--sticker-ink);
-  box-shadow: 0 6px 0 var(--quiet-edge);
+  box-shadow: 0 5px 0 var(--sticker-ink);
 }
 .pad[data-size="6"] .num-btn { max-width: 160px; font-size: 56px; }
 .pad[data-size="21"] .num-btn { font-size: 40px; }
 /* Narrow screens: a row of 11 keys is about 57 px wide, so "10" gets a smaller face. */
 @media (max-width: 860px) { .pad[data-size="11"] .num-btn, .pad[data-size="21"] .num-btn { font-size: 36px; } }
-.num-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--quiet-edge); background: #f1f3f9; }
+.num-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--sticker-ink); background: #f1f3f9; }
 
 /* ---------- Play break: little ones of the theme's kind to tap */
 .play-break { position: absolute; inset: 0; }

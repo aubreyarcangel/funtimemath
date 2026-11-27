@@ -138,6 +138,7 @@ Each is in its own file in [app/](app/), named by its number, which never change
 | 67 | [Many ways](app/67-many-ways.md) | Many ways, hub tile |
 | 68 | [A new flight each session](app/68-a-new-flight-each-session.md) | Play break, end of a session |
 | 69 | [A question in stickers](app/69-a-question-in-stickers.md) | Question screens, all games |
+| 71 | [The faded world in its own colour](app/71-the-faded-world-in-its-own-colour.md) | Question screens, the world behind a question |
 | 72 | [The celebration card in stickers](app/72-the-celebration-card-in-stickers.md) | Celebration card, all games |
 
 ## Known limits

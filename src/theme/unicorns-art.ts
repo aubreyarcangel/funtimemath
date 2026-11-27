@@ -89,6 +89,7 @@ const band = (r: number, colour: string) =>
 export const unicornWorld: World = {
   sky: ['#ffd3ef', '#ffe9f7'],
   calm: '#fdf0f5',
+  fadedInk: '#6a2c6e',
   stands: 'lighter',
   farBase: HILL_BACK,
   heavens: svg(

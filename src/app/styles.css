@@ -91,6 +91,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   height: calc(var(--band) + 40px);
   background: linear-gradient(to top, var(--calm, #fff6e4) var(--band), transparent);
 }
+/* Under the wash the ink is a grey. Behind a question the scenery's outlines take the world's faded ink instead
+   (World.fadedInk, set with --calm: a deep teal for Rex, a deep plum for Sparkle), which the wash makes a pale
+   shade of the world's own colour: the same stickers, further away (owner's choice, 2026-11-27, Interpretation 71).
+   Only the outlines' hue changes; the wash is as it was. The value is INK in sticker.ts (tested). */
+.session:not([data-scene="world"]) .scene [stroke="#2b2340"] { stroke: var(--faded-ink); }
 /* Scenery drawn for the world only (round dots that could pass for counters, behind the pad): not on a question. */
 .session:not([data-scene="world"]) .scene .play-only { display: none; }
 
@@ -184,11 +189,31 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 
 /* ---------- Hub: the games as chunky pieces; today's suggestion glows */
-.tiles { flex: 1; display: flex; gap: 6vmin; align-items: center; align-content: center; justify-content: center; flex-wrap: wrap; padding-bottom: 18vh; }
-/* Three games: in landscape all three stand in one row (at 1024 wide a third would otherwise wrap under the
-   other two, down by the character); in portrait the third wraps, and the rows stay together in the middle. */
+/* The tiles stand in a grid of --cols columns and --rows rows in the space under the top bar (Interpretation 70).
+   Its padding keeps each tile as drawn, the suggestion's gold ring and star and its nudge at their largest, clear of
+   the top bar (--reach-top) and inside the screen (--reach, less the screen's own padding). Each tile is as big as
+   the grid lets it be, up to --tile-max. A short last row keeps to the right, so the corner where the character
+   stands stays open. The flight check measures it (npm run flight-check -- --hub-only). */
+.tiles {
+  --cols: 3; --rows: 2; --col-gap: 6vmin; --row-gap: 6vmin; --reach-top: 52px; --reach: 44px; --tile-max: 340px;
+  flex: 1; min-height: 0; container-type: size;
+  display: grid; grid-template-columns: repeat(var(--cols), auto); gap: var(--row-gap) var(--col-gap);
+  justify-content: center; align-content: center; align-items: center;
+  padding: var(--reach-top) calc(var(--reach) - 16px) calc(var(--reach) - 12px);
+}
+.tiles .tile { width: min(var(--tile-max), (100cqw - (var(--cols) - 1) * var(--col-gap)) / var(--cols), (100cqh - (var(--rows) - 1) * var(--row-gap)) / var(--rows) * 1.2); }
+/* One game alone, two side by side; three or more stand three to a row in landscape and two to a row upright. */
+.tiles:not(:has(> .tile:nth-child(2))) { --cols: 1; --rows: 1; }
+.tiles:has(> .tile:nth-child(2)):not(:has(> .tile:nth-child(3))) { --cols: 2; --rows: 1; }
 @media (orientation: landscape) {
-  .tiles:has(> .tile:nth-child(3)) .tile { width: min(40vmin, 340px, calc((100vw - 32px - 12vmin) / 3 - 4px)); }
+  .tiles:has(> .tile:nth-child(3)):not(:has(> .tile:nth-child(4))) { --rows: 1; }
+  .tiles .tile:nth-child(3n + 4):nth-last-child(2) { grid-column: 2; }
+  .tiles .tile:nth-child(3n + 4):last-child { grid-column: 3; }
+}
+@media (orientation: portrait) {
+  .tiles:has(> .tile:nth-child(3)) { --cols: 2; }
+  .tiles:has(> .tile:nth-child(5)) { --rows: 3; }
+  .tiles .tile:nth-child(2n + 3):last-child { grid-column: 2; }
 }
 /* Each tile is a place in the child's world (the theme's art) under the game's own sky (--game), with the
    game's name on a white pill in the game's ink (--game-ink); app.md, Interpretation 40. The white edge stays on
@@ -313,26 +338,32 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .celebrate {
   position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 3;
   --critter: clamp(64px, 10vmin, 104px);
-  background: #fff; border: 5px solid var(--ink); border-radius: 32px; padding: 6px 28px 6px 12px;
-  display: flex; align-items: center; gap: 34px;
-  box-shadow: 0 8px 0 var(--ink), 0 18px 34px var(--glow);
+  /* The character's place: the card's left padding (--cel-pad) and the gap to the maths (--cel-gap), the
+     character centred between them; together as wide as before, so the card's box is unchanged. The arch
+     reaches --arch-out past the character on each side, less than either, and its foot is lifted
+     (--arch-lift) clear of the card's round corner. */
+  --cel-pad: 24px; --cel-gap: 22px; --arch-out: 15px; --arch-top: -3px; --arch-lift: 2px;
+  /* A sticker since Interpretation 72, as the question's panels: an ink outline (5 px, as before, so the box
+     is unchanged) over the hard ink drop, with no soft shadow. */
+  background: #fff; border: 5px solid var(--sticker-ink); border-radius: 32px; padding: 6px 28px 6px var(--cel-pad);
+  display: flex; align-items: center; gap: var(--cel-gap);
+  box-shadow: var(--sticker-drop);
   animation: pop .5s cubic-bezier(.3, 1.6, .5, 1) both;
 }
 .celebrate .critter { position: relative; z-index: 0; display: block; width: var(--critter); height: var(--critter); }
 .celebrate .critter svg { display: block; width: 100%; height: 100%; }
-/* One picture: the character stands in front of a rainbow. The arch rises out of the card's left edge,
-   passes behind the character and comes down between it and the maths; both feet end in the card's
-   own edge. Its box is the card's inside from the left edge to just short of the maths, so it can
-   never reach a numeral, the outside of the card or the top bar. The open middle of the arch is where
-   the character's body and face are. Sizes follow the character's (--critter). */
+/* One picture: the character stands in front of a rainbow, the whole arch inside the card (Interpretation 72;
+   before it the arch rose out of the card's left edge, cut off there). The arch is the whole of its own box,
+   centred on the character: its feet stand on the box's bottom corners and its top is the box's top. The box
+   reaches --arch-out past the character on each side, so it stays inside the card's padding on the left and
+   short of the maths on the right, and never reaches a numeral, the outside of the card or the top bar. The
+   open middle of the arch is where the character's body and face are. */
 .celebrate .rainbow {
-  --r: var(--critter);
-  position: absolute; left: -12px; top: -6px; right: -28px; bottom: -6px; z-index: -1;
-  border-radius: 27px 0 0 27px;
-  background: radial-gradient(circle at calc(12px + var(--r) * 0.3) 100%,
-    transparent calc(var(--r) * 0.85), #c39af2 calc(var(--r) * 0.85) calc(var(--r) * 0.885), #7cc6f2 calc(var(--r) * 0.885) calc(var(--r) * 0.92),
-    #8edc7c calc(var(--r) * 0.92) calc(var(--r) * 0.955), #ffe066 calc(var(--r) * 0.955) calc(var(--r) * 0.99),
-    #ffb04d calc(var(--r) * 0.99) calc(var(--r) * 1.025), #ff6f8e calc(var(--r) * 1.025) calc(var(--r) * 1.06), transparent calc(var(--r) * 1.06));
+  position: absolute; z-index: -1;
+  left: calc(-1 * var(--arch-out)); right: calc(-1 * var(--arch-out)); top: var(--arch-top); bottom: var(--arch-lift);
+  background: radial-gradient(ellipse farthest-side at 50% 100%,
+    transparent 80%, #c39af2 80% 83.3%, #7cc6f2 83.3% 86.7%, #8edc7c 86.7% 90%,
+    #ffe066 90% 93.3%, #ffb04d 93.3% 96.7%, #ff6f8e 96.7% 100%, transparent 100%);
 }
 /* Only the character cheers; the rainbow behind it stays put in the card. */
 .celebrate .critter svg { animation: cheer .5s ease-in-out .2s 2; transform-origin: 50% 100%; }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKIES as APP_SKIES, skyFor } from '../../src/flight/sky-rule';
-import { IPAD, PHONE, SKIES, UsageError, boxProblems, parseArgs, screenProblems, screens, skyAfter, skyProblems } from './lib.js';
+import { readFileSync } from 'node:fs';
+import { IPAD, NO_REACH, NUDGE, PHONE, SKIES, UsageError, angleOf, boxProblems, dressedBox, hubProblems, parseArgs, pieceReach, screenProblems, screens, shadowReach, skyAfter, skyProblems, widest } from './lib.js';
 
 const VP = { w: 1180, h: 820 };
 const full = { x: 0, y: 0, w: 1180, h: 820 };
@@ -11,6 +12,8 @@ describe('the flight check', () => {
     const o = parseArgs([]);
     expect(o.sizes).toEqual([...IPAD, ...PHONE]);
     expect(o.speed).toBe(4);
+    expect(o.hubOnly).toBe(false);
+    expect(parseArgs(['--hub-only']).hubOnly).toBe(true);
     expect(parseArgs(['--sizes', '390x844', '--speed', '1']).sizes).toEqual([{ w: 390, h: 844 }]);
     expect(() => parseArgs(['--sizes', 'big'])).toThrow(UsageError);
     expect(() => parseArgs(['--speed', '0'])).toThrow(UsageError);
@@ -87,5 +90,66 @@ describe('the flight check', () => {
     expect(boxProblems('s', { sky: { x: 1000, y: 100, w: 200, h: 200 } }, VP)).toEqual(['s: sky not wholly on the screen (200×200 @1000,100)']);
     expect(boxProblems('s', { tiger: { x: 5, y: 100, w: 200, h: 200 } }, VP, {}, 8)).toEqual(['s: tiger not wholly on the screen with 8 px to spare (200×200 @5,100)']);
     expect(boxProblems('s', { tiger: null }, VP)).toEqual(['s: no tiger']);
+  });
+
+  it("reads how far a box's shadows reach outside it: offset, blur and spread, and no inset shadow", () => {
+    expect(shadowReach('none')).toEqual(NO_REACH);
+    // The hub's tile: a hard 8 px drop.
+    expect(shadowReach('rgb(43, 35, 64) 0px 8px 0px 0px')).toEqual({ top: 0, right: 0, bottom: 8, left: 0 });
+    // The suggested tile: the drop and rings out to 21 px.
+    const ring = 'rgb(43, 35, 64) 0px 8px 0px 0px, rgb(255, 255, 255) 0px 0px 0px 6px, rgb(43, 35, 64) 0px 0px 0px 9px, rgb(255, 210, 63) 0px 0px 0px 18px, rgb(43, 35, 64) 0px 0px 0px 21px';
+    expect(shadowReach(ring)).toEqual({ top: 21, right: 21, bottom: 21, left: 21 });
+    expect(shadowReach('rgba(0, 0, 0, 0.5) -4px 2px 10px 1px')).toEqual({ top: 9, right: 7, bottom: 13, left: 15 });
+    expect(shadowReach('rgb(43, 35, 64) 0px 0px 0px 4px inset')).toEqual(NO_REACH);
+  });
+
+  it('reads how far a piece reaches outside its box, the most of several reaches, and the turn of a transform', () => {
+    // The suggestion's star on an iPad tile 340 × 283 with a 5 px edge: right -34px, top -38px, 78 px square.
+    expect(pieceReach({ x: 340 - 5 + 34 - 78, y: 5 - 38, w: 78, h: 78 }, 340, 283)).toEqual({ top: 33, right: 29, bottom: 0, left: 0 });
+    expect(widest({ top: 21, right: 21, bottom: 21, left: 21 }, { top: 33, right: 29, bottom: 0, left: 0 })).toEqual({ top: 33, right: 29, bottom: 21, left: 21 });
+    expect(angleOf('none')).toBe(0);
+    const a = (2 * Math.PI) / 180;
+    expect(angleOf(`matrix(${Math.cos(a)}, ${Math.sin(a)}, ${-Math.sin(a)}, ${Math.cos(a)}, 0, 0)`)).toBeCloseTo(a, 6);
+  });
+
+  it("a tile's box as drawn takes in its reach, its turn and its growth", () => {
+    const near = (got, want) => Object.entries(want).forEach(([k, v]) => expect(got[k]).toBeCloseTo(v, 6));
+    near(dressedBox({ cx: 100, cy: 100, w: 100, h: 50 }), { x: 50, y: 75, w: 100, h: 50 });
+    near(dressedBox({ cx: 100, cy: 100, w: 100, h: 50, reach: { top: 10, right: 0, bottom: 8, left: 0 } }), { x: 50, y: 65, w: 100, h: 68 });
+    near(dressedBox({ cx: 100, cy: 100, w: 100, h: 50, grow: 1.1 }), { x: 45, y: 72.5, w: 110, h: 55 });
+    const turned = dressedBox({ cx: 0, cy: 0, w: 100, h: 100, angle: Math.PI / 4 });
+    expect(turned.w).toBeCloseTo(100 * Math.SQRT2, 6);
+    expect(turned.x).toBeCloseTo(-50 * Math.SQRT2, 6);
+  });
+
+  it("knows how far the suggested tile grows in its nudge, as the app's stylesheet draws it", () => {
+    const css = readFileSync(new URL('../../src/app/styles.css', import.meta.url), 'utf8');
+    const nudge = /@keyframes nudge \{([^@]*)\}\s*\n/.exec(css)?.[1] ?? '';
+    const scales = [...nudge.matchAll(/scale: ([\d.]+)/g)].map((m) => Number(m[1]));
+    expect(scales.length).toBeGreaterThan(0);
+    expect(Math.max(...scales)).toBe(NUDGE);
+  });
+
+  it('a hub tile, with its drop, ring, star and nudge, must be on the screen and clear of the top bar and the character, its name whole', () => {
+    const avoid = { back: { x: 16, y: 12, w: 76, h: 76 }, 'name tag': { x: 106, y: 26, w: 170, h: 50 }, character: { x: 18, y: 540, w: 260, h: 260 } };
+    const tile = (over) => ({ name: 'Flash frame', cx: 590, cy: 300, w: 340, h: 283, transform: 'none', shadow: 'rgb(43, 35, 64) 0px 8px 0px 0px', star: null, highlighted: false, ...over });
+    expect(hubProblems('hub', { tiles: [tile()], avoid }, VP).problems).toEqual([]);
+    // Clear by its own box, but its star reaches the name tag (76 px down).
+    const star = { x: 267, y: -33, w: 78, h: 78 };
+    expect(hubProblems('hub', { tiles: [tile({ cx: 300, cy: 230 })], avoid }, VP).problems).toEqual([]);
+    expect(hubProblems('hub', { tiles: [tile({ cx: 300, cy: 230, star })], avoid }, VP).problems).toEqual([expect.stringMatching(/^hub: Flash frame \(.*\) over name tag /)]);
+    // Its gold ring, and the nudge at its largest, reach further than the tile.
+    const ring = 'rgb(43, 35, 64) 0px 8px 0px 0px, rgb(43, 35, 64) 0px 0px 0px 21px';
+    expect(hubProblems('hub', { tiles: [tile({ cx: 300, cy: 222.5 })], avoid }, VP).problems).toEqual([]);
+    expect(hubProblems('hub', { tiles: [tile({ cx: 300, cy: 222.5, shadow: ring })], avoid }, VP).problems).toHaveLength(1);
+    expect(hubProblems('hub', { tiles: [tile({ cx: 300, cy: 222.5, highlighted: true })], avoid }, VP).problems).toHaveLength(1);
+    // Off the screen.
+    expect(hubProblems('hub', { tiles: [tile({ cx: 1100 })], avoid }, VP).problems).toEqual([expect.stringMatching(/not wholly on the screen/)]);
+    // Over the character, turned, or a piece missing.
+    expect(hubProblems('hub', { tiles: [tile({ cx: 400, cy: 540 - 141.5 - 8 + 1 })], avoid }, VP).problems).toEqual([expect.stringMatching(/over character/)]);
+    expect(hubProblems('hub', { tiles: [tile({ cx: 400, cy: 540 - 141.5 - 8 - 1 })], avoid }, VP).problems).toEqual([]);
+    expect(hubProblems('hub', { tiles: [tile({ cx: 400, cy: 540 - 141.5 - 8 - 1, transform: 'matrix(0.999391, 0.0348995, -0.0348995, 0.999391, 0, 0)' })], avoid }, VP).problems).toEqual([expect.stringMatching(/over character/)]);
+    expect(hubProblems('hub', { tiles: [tile()], avoid: { ...avoid, moon: null } }, VP).problems).toEqual(['hub: no moon']);
+    expect(hubProblems('hub', { tiles: [tile({ cut: true })], avoid }, VP).problems).toEqual(['hub: Flash frame: its name is cut off in its pill']);
   });
 });

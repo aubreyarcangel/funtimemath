@@ -74,6 +74,7 @@ const right = svg('0 0 320 520', 'xMaxYMax meet', stickerBush(230, 500, 1.6, LEA
 export const dinosaurWorld: World = {
   sky: ['#7fd3ff', '#bdeaff'],
   calm: '#fff6e4',
+  fadedInk: '#005a6e',
   stands: 'deeper',
   farBase: HILL_BACK,
   heavens: svg(

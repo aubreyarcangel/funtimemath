@@ -48,6 +48,14 @@ export interface World {
    */
   readonly calm: string;
   /**
+   * The ink of the world's outlines behind a question, in place of the sticker ink
+   * (owner's choice, 2026-11-27, Interpretation 71): under the calm wash the ink is a
+   * grey, and this deep shade of the world's own colour washes to a pale one (Rex's
+   * a soft teal, Sparkle's a soft plum), so the world reads as the same stickers
+   * seen from further away. The hub, the picker and the play break keep the ink.
+   */
+  readonly fadedInk: string;
+  /**
    * Whether the character is deeper or lighter than the world it stands in. A deeper
    * character has light things behind it and a lighter one has deep things, so the
    * app keeps each backdrop on the right side (the picker card's flat sky, and whether

@@ -275,7 +275,7 @@ export function createApp(deps: AppDeps): void {
         'data-stands': theme?.world.stands,
         'data-mood': 'calm',
         'data-motion': reducedMotion() ? 'reduced' : 'full',
-        style: theme ? `--profile:${theme.profileColour};--calm:${theme.world.calm}` : undefined,
+        style: theme ? `--profile:${theme.profileColour};--calm:${theme.world.calm};--faded-ink:${theme.world.fadedInk}` : undefined,
       },
       renderScene(doc, theme ? theme.world : pickerWorld),
       ...children,

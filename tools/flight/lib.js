@@ -33,13 +33,17 @@ each screen opens the hub and My sky and checks their buttons, constellations an
 screen whose only problems are waits that ran out is played once more. Each screen plays its sessions in a row ("keep going" on the rest card),
 on a profile that has already finished as many sessions as the screen's place in the list (round
 the five skies), so the screens between them fly every sky at the iPad and at the phone sizes;
-each session's sky must be the next in order, the run-up's the same as its flight's. Exit code 1
-on any problem, 2 on a usage error.
+each session's sky must be the next in order, the run-up's the same as its flight's. Before it
+plays, each screen opens Sparkle's hub (five games) and Rex's (one), and checks that every tile,
+with its drop, the suggestion's gold ring and star and its nudge at its largest, is on the screen
+and clear of the top bar's buttons and name tag and of the character's box, its name whole in its
+pill; after its sessions, Rex's hub again. Exit code 1 on any problem, 2 on a usage error.
 
   --sizes WxH,...   only these sizes (default: the four iPad and the four phone sizes)
   --sessions N      sessions in a row at each screen (default 2)
   --from N          the first screen's profile has finished N sessions (default 0)
   --speed N         the flight's clock runs N times as fast (default 4)
+  --hub-only        only the hubs' tiles, as above, and no flight (no WebGL needed; seconds a screen)
   --shots DIR       a screenshot of each screen checked, in DIR (git-ignored: use shots/)
   --help            this text
 `;
@@ -47,7 +51,7 @@ on any problem, 2 on a usage error.
 export class UsageError extends Error {}
 
 export function parseArgs(argv) {
-  const opts = { sizes: [...IPAD, ...PHONE], speed: 4, shots: null, help: false, sessions: 2, from: 0 };
+  const opts = { sizes: [...IPAD, ...PHONE], speed: 4, shots: null, help: false, sessions: 2, from: 0, hubOnly: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -56,6 +60,7 @@ export function parseArgs(argv) {
       return v;
     };
     if (a === '--help' || a === '-h') opts.help = true;
+    else if (a === '--hub-only') opts.hubOnly = true;
     else if (a === '--sizes') {
       opts.sizes = value()
         .split(',')
@@ -157,3 +162,95 @@ export function boxProblems(name, boxes, viewport, avoid = {}, margin = 0) {
 
 export const fmt = (b) => `${round(b.w)}×${round(b.h)} @${round(b.x)},${round(b.y)}`;
 const round = (n) => Math.round(n * 10) / 10;
+
+/** No reach outside a box on any side. */
+export const NO_REACH = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** The most of several reaches, side by side. */
+export const widest = (...reaches) => Object.fromEntries(Object.keys(NO_REACH).map((k) => [k, Math.max(...reaches.map((r) => r[k]))]));
+
+/**
+ * How far a computed `box-shadow` reaches outside its box on each side, in px: the most over its outer shadows of
+ * the spread and blur, moved by the offset. Inset shadows reach nowhere outside; `none` reaches nowhere.
+ */
+export function shadowReach(css) {
+  if (!css || css === 'none') return { ...NO_REACH };
+  const shadows = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i <= css.length; i++) {
+    const c = css[i];
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if ((c === ',' && depth === 0) || i === css.length) {
+      shadows.push(css.slice(start, i));
+      start = i + 1;
+    }
+  }
+  const out = { ...NO_REACH };
+  for (const s of shadows) {
+    if (/\binset\b/.test(s)) continue;
+    const [x = 0, y = 0, blur = 0, spread = 0] = (s.replace(/[a-z]+\([^)]*\)/gi, ' ').match(/-?[\d.]+(?=px|\b)/g) ?? []).map(Number);
+    const r = spread + blur;
+    out.top = Math.max(out.top, r - y);
+    out.bottom = Math.max(out.bottom, r + y);
+    out.left = Math.max(out.left, r - x);
+    out.right = Math.max(out.right, r + x);
+  }
+  return out;
+}
+
+/** How far a piece (`x, y, w, h` in its box's own px, from the box's top left) reaches outside a box `w` × `h`. */
+export const pieceReach = (piece, w, h) => ({
+  top: Math.max(0, -piece.y),
+  right: Math.max(0, piece.x + piece.w - w),
+  bottom: Math.max(0, piece.y + piece.h - h),
+  left: Math.max(0, -piece.x),
+});
+
+/** The turn of a computed `transform` (`none` or `matrix(a, b, c, d, e, f)`), in radians. */
+export function angleOf(transform) {
+  const m = /^matrix\(([^)]+)\)$/.exec(transform ?? '');
+  if (!m) return 0;
+  const [a, b] = m[1].split(',').map(Number);
+  return Math.atan2(b, a);
+}
+
+/**
+ * The screen's box round a piece as drawn, with everything it wears outside its own edges: a box `w` × `h` (its own
+ * px), turned by `angle` about its centre (`cx`, `cy` on the screen), with `reach` outside it on each side, the whole
+ * grown `grow` times about the centre (a hub tile's nudge). Its corners are taken square, so the box is never smaller
+ * than the drawing.
+ */
+export function dressedBox({ cx, cy, w, h, angle = 0, reach = NO_REACH, grow = 1 }) {
+  const xs = [-w / 2 - reach.left, w / 2 + reach.right].map((v) => v * grow);
+  const ys = [-h / 2 - reach.top, h / 2 + reach.bottom].map((v) => v * grow);
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const pts = xs.flatMap((x) => ys.map((y) => [cx + x * cos - y * sin, cy + x * sin + y * cos]));
+  const left = Math.min(...pts.map((p) => p[0]));
+  const top = Math.min(...pts.map((p) => p[1]));
+  return { x: left, y: top, w: Math.max(...pts.map((p) => p[0])) - left, h: Math.max(...pts.map((p) => p[1])) - top };
+}
+
+/** The most the suggested tile grows in its nudge (src/app/styles.css, @keyframes nudge; lib.test.js holds them equal). */
+export const NUDGE = 1.05;
+
+/**
+ * The problems with a hub's tiles (Interpretation 70): each tile as drawn (`seen.tiles`, as the page reported it: its
+ * own size, centre and turn, its computed box-shadow, the box of its suggestion star in its own px or null, and
+ * whether it is the suggestion), with its drop, its gold ring and star, and the suggestion's nudge at its largest,
+ * must be wholly on the screen and clear of the top bar's buttons and name tag and of the character's box (`seen.avoid`);
+ * and its written name must be whole in its pill (`cut`: whether the page found it cut off).
+ */
+export function hubProblems(name, seen, viewport) {
+  const boxes = {};
+  for (const t of seen.tiles) {
+    const reach = widest(shadowReach(t.shadow), t.star ? pieceReach(t.star, t.w, t.h) : NO_REACH);
+    boxes[t.name] = dressedBox({ cx: t.cx, cy: t.cy, w: t.w, h: t.h, angle: angleOf(t.transform), reach, grow: t.highlighted ? NUDGE : 1 });
+  }
+  const out = boxProblems(name, boxes, viewport, seen.avoid);
+  for (const t of seen.tiles) if (t.cut) out.push(`${name}: ${t.name}: its name is cut off in its pill`);
+  for (const [k, b] of Object.entries(seen.avoid)) if (!b) out.push(`${name}: no ${k}`);
+  return { boxes, problems: out };
+}

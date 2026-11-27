@@ -64,13 +64,16 @@
     width: min(var(--fit-w, calc(100cqw - var(--pw))), calc(var(--fit-h, calc(100cqh - var(--pw))) * var(--r, 5)));
   }
 
-  /* The celebration card: smaller, the same card. */
-  .session .celebrate { --critter: 48px; padding: 3px 18px 3px 8px; gap: 22px; border-width: 4px; border-radius: 24px; box-shadow: 0 5px 0 var(--ink), 0 12px 24px var(--glow); }
-  .session .celebrate .rainbow { left: -8px; top: -3px; right: -18px; bottom: -3px; border-radius: 20px 0 0 20px; }
+  /* The celebration card: smaller, the same card, a sticker over a 5 px ink drop (Interpretation 72). The
+     character centred in its place (--cel-pad and --cel-gap as wide together as before), the arch whole inside. */
+  .session .celebrate {
+    --critter: 48px; --cel-pad: 15px; --cel-gap: 15px; --arch-out: 9px; --arch-top: 0px; --arch-lift: 3px;
+    padding: 3px 18px 3px var(--cel-pad); border-width: 4px; border-radius: 24px; box-shadow: 0 5px 0 var(--sticker-ink);
+  }
   .session .celebrate .maths { font-size: 32px; }
   .session .mm-stage .celebrate .maths.compare:not(.same) { font-size: 24px; }
   /* A card with the work (two bonds and three steps for five and five) is the widest: a smaller face. */
-  .session .celebrate.with-work { gap: 14px; padding-right: 12px; }
+  .session .celebrate.with-work { --cel-pad: 12px; --cel-gap: 10px; --arch-out: 7px; --arch-lift: 4px; padding-right: 12px; }
   .session .celebrate.with-work .maths { font-size: 27px; }
 
   .session .num-btn { border-radius: 16px; box-shadow: 0 4px 0 var(--sticker-ink); }
@@ -362,7 +365,7 @@
   .session .celebrate, .session .bb-stage .celebrate, .session .mtm-stage .celebrate, .session .mm-stage .celebrate {
     position: absolute; top: 0; bottom: auto; left: 50%; translate: -50% 0; transform: none; margin: 0; height: 52px;
   }
-  .session .celebrate { --critter: 44px; }
+  .session .celebrate { --critter: 44px; --arch-lift: 6px; }
   .session .celebrate .maths { font-size: 28px; }
   .session .mm-stage .celebrate .maths.compare:not(.same) { font-size: 20px; }
   .session .celebrate.with-work .maths { font-size: 24px; }
@@ -561,8 +564,7 @@
   .picker .cards { gap: 4vw; }
   .picker .card { width: min(43vw, 300px); }
 
-  .hub .tiles { gap: 22px 5vw; padding-bottom: calc(min(20vh, 150px) + 8px); }
-  .hub .tile { width: min(calc((100vw - 32px - 5vw) / 2 - 6px), 240px); }
+  .hub .tiles { --row-gap: 22px; --col-gap: 5vw; --reach-top: 30px; --reach: 30px; --tile-max: 240px; }
   .hub .character { height: min(20vh, 150px); }
 
   /* Upright the play break's area is tall and narrow: two columns of three, the button under them. */
@@ -592,9 +594,17 @@
   .picker .card { width: 172px; }
   .picker .card .window { aspect-ratio: 1 / 0.62; }
 
-  .hub .tiles { gap: 24px; padding-bottom: 0; }
-  .hub .tiles .tile, .hub .tiles:has(> .tile:nth-child(3)) .tile { width: min(186px, calc((100vh - 130px) * 1.2), calc((100vw - 260px) / 3)); }
-  .hub .tile-name { font-size: 16px; }
+  /* Sideways the games stand in one row, high under the top bar, so they pass over the character (Interpretation 70).
+     Under Safari's tab bar (under 360 px tall) the row reaches down beside it, so two or more keep to its right. */
+  .hub .tiles { --rows: 1; --col-gap: 18px; --reach-top: 30px; --reach: 30px; --tile-max: 186px; display: flex; justify-content: center; align-items: flex-start; }
+  .hub .tiles:has(> .tile:nth-child(2)) { padding-left: max(var(--reach) - 16px, min(min(26vh, 92px) - 4px + var(--reach), (360px - 100vh) * 1000)); }
+  .hub .tiles:has(> .tile:nth-child(3)) { --cols: 3; }
+  .hub .tiles:has(> .tile:nth-child(4)) { --cols: 4; }
+  .hub .tiles:has(> .tile:nth-child(5)) { --cols: 5; }
+  .hub .tiles:has(> .tile:nth-child(6)) { --cols: 6; }
+  /* A narrow tile writes its game's name smaller, so the name stays whole in its pill (Interpretation 70). */
+  .hub .tile { container-type: inline-size; }
+  .hub .tile-name { font-size: min(16px, (100cqw - 18px) / 8); }
   .hub .character { height: min(26vh, 92px); bottom: calc(6px + var(--pad-b)); left: calc(4px + var(--pad-l)); }
 
   /* Sideways the play break's area is the whole screen under the top band: floaters in two rows over the

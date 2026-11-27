@@ -12,7 +12,16 @@ import {
   STEER_Y,
   WHOLE_RUN_S,
   WHOLE_S,
+  COURSE_SEED,
+  HIGH_STAR,
+  HOP_S,
+  TAP_HINT_S,
+  courseFor,
   endsAt,
+  hopHeight,
+  showsTapHint,
+  startRunUp,
+  stepRunUp,
   landing,
   launchPosition,
   layoutCourse,
@@ -132,6 +141,131 @@ describe('the course', () => {
 
   it('keeps stars clear of the boost hoops, so a loop-the-loop does not hide them', () => {
     for (const h of course.hoops) for (const s of course.stars) expect(Math.abs(s.p.z - h.p.z)).toBeGreaterThan(10);
+  });
+});
+
+describe('a new course each session', () => {
+  const courses = Array.from({ length: 60 }, (_, n) => layoutCourse(courseFor(n)));
+  const where = (c: ReturnType<typeof layoutCourse>) => c.stars.map((s) => `${s.p.x.toFixed(2)},${s.p.y.toFixed(2)},${s.p.z.toFixed(1)}`).join(' ');
+
+  it("comes from the profile's count of finished sessions alone: the first flight flies the first course, every session the next", () => {
+    expect(courseFor(0)).toBe(COURSE_SEED);
+    expect(courseFor(7)).toBe(COURSE_SEED + 7);
+    for (const odd of [-3, Number.NaN, Infinity]) expect(courseFor(odd)).toBe(COURSE_SEED);
+    expect(courseFor(2.9)).toBe(courseFor(2));
+  });
+
+  it('lays the stars out differently from one session to the next', () => {
+    const seen = new Set(courses.map(where));
+    expect(seen.size).toBe(courses.length);
+    for (let n = 1; n < courses.length; n++) expect(where(courses[n]!), `session ${n}`).not.toBe(where(courses[n - 1]!));
+  });
+
+  it('every course is as full as any other, all within reach of the steering, along the whole flying, and clear of the hoops', () => {
+    const end = launchPosition(LAUNCH_S).z + FLY_SPEED * FLY_S;
+    const counts = courses.map((c) => c.stars.length);
+    // No course is better than another: about the same number of stars, rings and clouds in each.
+    expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(4);
+    for (const c of courses) {
+      expect(c.stars.length).toBeGreaterThan(30);
+      expect(c.rings.length).toBeGreaterThanOrEqual(3);
+      expect(c.clouds.length).toBeGreaterThanOrEqual(3);
+      expect(c.hoops.length).toBe(2);
+      expect(Math.max(...c.stars.map((s) => s.p.z))).toBeGreaterThan(end * 0.85);
+      for (const t of [...c.stars, ...c.rings, ...c.hoops, ...c.clouds]) {
+        expect(Math.abs(t.p.x)).toBeLessThanOrEqual(STEER_X);
+        expect(t.p.y).toBeGreaterThanOrEqual(CRUISE_Y + STEER_Y[0]);
+        expect(t.p.y).toBeLessThanOrEqual(CRUISE_Y + STEER_Y[1]);
+        expect(t.p.z).toBeGreaterThan(10);
+        expect(t.p.z).toBeLessThan(end);
+      }
+      for (const h of c.hoops) for (const s of c.stars) expect(Math.abs(s.p.z - h.p.z)).toBeGreaterThan(10);
+    }
+  });
+
+  it('left alone, the tiger still flies itself to the stars of any course', () => {
+    for (const n of [0, 3, 11, 42]) {
+      const s = startFly(layoutCourse(courseFor(n)));
+      for (let t = 0; t < FLY_S; t += DT) stepFly(s, DT, hands());
+      expect(s.caught, `session ${n}`).toBeGreaterThan(s.course.stars.length / 2);
+    }
+  });
+});
+
+describe("the play break's run-up: a tap hops", () => {
+  /** Plays the run-up with taps at these seconds; returns the state and every event. */
+  function runUp(taps: readonly number[], until = BREAK_STOP_S + 3, seed = COURSE_SEED) {
+    const s = startRunUp(seed);
+    const events: ReturnType<typeof stepRunUp> = [];
+    const left = [...taps];
+    for (let t = 0; t < until; t += 0.05) {
+      const tapped = left.length > 0 && left[0]! <= t;
+      if (tapped) left.shift();
+      events.push(...stepRunUp(s, t, tapped));
+    }
+    return { s, events };
+  }
+
+  it('has stars along the gallop before the stop: some low, galloped through, and some high, for a hop', () => {
+    for (let n = 0; n < 30; n++) {
+      const s = startRunUp(courseFor(n));
+      const stop = runDistance('runUp', BREAK_STOP_S);
+      expect(s.stars.filter((x) => x.h === 0).length).toBeGreaterThanOrEqual(2);
+      expect(s.stars.filter((x) => x.h === HIGH_STAR).length).toBeGreaterThanOrEqual(2);
+      for (const x of s.stars) {
+        expect(x.s).toBeGreaterThan(10);
+        expect(x.s).toBeLessThan(stop - 4);
+      }
+    }
+  });
+
+  it('untouched, the tiger gallops through the low stars and passes the high ones by; nothing else changes', () => {
+    const { s, events } = runUp([]);
+    expect(events.every((e) => e.kind === 'star')).toBe(true);
+    for (const x of s.stars) expect(x.got).toBe(x.h === 0);
+    expect(hopHeight(s, 4)).toBe(0);
+  });
+
+  it('a tap makes a hop that goes up and comes down within HOP_S, and a tap mid-hop does not start another', () => {
+    const s = startRunUp(COURSE_SEED);
+    expect(stepRunUp(s, 2, true)).toContainEqual({ kind: 'hop', standing: false });
+    expect(hopHeight(s, 2 + HOP_S / 2)).toBeGreaterThan(2);
+    expect(stepRunUp(s, 2 + HOP_S / 3, true).some((e) => e.kind === 'hop')).toBe(false);
+    expect(hopHeight(s, 2 + HOP_S + 0.01)).toBe(0);
+  });
+
+  it('a hop just before a high star catches it, and the chime goes up one step a star', () => {
+    const s0 = startRunUp(COURSE_SEED);
+    const high = s0.stars.find((x) => x.h === HIGH_STAR)!;
+    // When the gallop reaches it, and a tap a little before.
+    let reach = 0;
+    while (runDistance('runUp', reach) < high.s) reach += 0.01;
+    const { s, events } = runUp([reach - HOP_S / 2]);
+    expect(s.stars.find((x) => x.s === high.s)!.got).toBe(true);
+    const chimes = events.flatMap((e) => (e.kind === 'star' ? [e.chime] : []));
+    expect(chimes).toEqual(chimes.map((_, i) => i));
+  });
+
+  it('tapping all the way catches every star', () => {
+    const taps = Array.from({ length: 200 }, (_, i) => i * 0.05);
+    expect(runUp(taps).s.stars.every((x) => x.got)).toBe(true);
+  });
+
+  it('at the stop a tap is a small hop, and the run-up still ends when the tiger stops, whatever was tapped', () => {
+    const s = startRunUp(COURSE_SEED);
+    expect(stepRunUp(s, BREAK_STOP_S + 1, true)).toContainEqual({ kind: 'hop', standing: true });
+    const top = Math.max(...Array.from({ length: 20 }, (_, i) => hopHeight(s, BREAK_STOP_S + 1 + (i / 20) * HOP_S)));
+    expect(top).toBeLessThan(1.5);
+    expect(endsAt('runUp')).toBe(BREAK_STOP_S);
+  });
+
+  it('the drawn finger that shows to tap goes at the first tap, or after TAP_HINT_S', () => {
+    const a = startRunUp(COURSE_SEED);
+    expect(showsTapHint(a, 0)).toBe(true);
+    expect(showsTapHint(a, TAP_HINT_S - 0.1)).toBe(true);
+    expect(showsTapHint(a, TAP_HINT_S + 0.1)).toBe(false);
+    stepRunUp(a, 1, true);
+    expect(showsTapHint(a, 1.1)).toBe(false);
   });
 });
 

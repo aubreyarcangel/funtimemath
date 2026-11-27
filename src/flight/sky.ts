@@ -1,8 +1,9 @@
 /**
- * The flight's sky: the one thing that changes from one flight to the next (issue #116). The run-up, the leap,
- * the course, the length and the landing are the same in every sky; a sky gives only what is around the tiger:
+ * The flight's sky (issue #116). The run-up, the leap, the length and the landing are the same in every sky, and
+ * the course is the session's whatever the sky; a sky gives only what is around the tiger:
  * the dome's colours, how many background stars, the clouds' tint, and a scene of its own (skies/), built the first
- * time it is flown through and kept. Which sky a flight gets is sky-rule.ts.
+ * time it is flown through and kept, with a big moment of its own in the middle of the flying (MOMENT_AT). Which
+ * sky a flight gets is sky-rule.ts.
  *
  * Each sky keeps the way easy to see: nothing near the colours of the tiger, the stars, the rings or the hoops
  * (orange, gold, the rainbow) behind them, nothing between the camera and the tiger, and no number. None may cost
@@ -62,7 +63,11 @@ export interface SkyContext {
   readonly sparkles: Sparkles;
   /** A small burst of sparks at `p` (world). */
   sparks(p: THREE.Vector3): void;
+  /** The sky's big moment begins: its sound (a soft shimmer). */
+  wonder(): void;
 }
+
+export { MOMENT_AT, MOMENT_S, flownAt, momentClock, momentZ } from './moment';
 
 /** Each step, what a sky's scene may follow. */
 export interface SkyMoment {

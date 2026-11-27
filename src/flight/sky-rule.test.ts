@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SKIES, skyFor } from './sky-rule';
+import { COURSE_SEED, SKIES, courseFor, skyFor, wayFor } from './sky-rule';
 
 describe('the sky', () => {
   it('there are five skies, cloud canyon first', () => {
@@ -19,5 +19,15 @@ describe('the sky', () => {
   it('a count that is not a whole number of sessions gives the first sky, never an error', () => {
     for (const n of [-1, -7, NaN, Infinity, -Infinity]) expect(skyFor(n)).toBe('cloudCanyon');
     expect(skyFor(2.7)).toBe('cometShower');
+  });
+});
+
+describe('the way', () => {
+  it("is the session's sky and its course, both from the count of finished sessions alone", () => {
+    expect(wayFor(0)).toEqual({ sky: 'cloudCanyon', course: COURSE_SEED });
+    expect(wayFor(6)).toEqual({ sky: 'aurora', course: courseFor(6) });
+    // The sky comes round again after five; the course does not.
+    expect(wayFor(5).sky).toBe(wayFor(0).sky);
+    expect(wayFor(5).course).not.toBe(wayFor(0).course);
   });
 });

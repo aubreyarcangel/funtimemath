@@ -4,6 +4,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, deserialize, serialize, type PlanStep } from '../engine';
 import { click, fakeFlight, mountApp, padButton, planOf, questionStep, seeQuestion, setHidden } from './test-support';
+import { wayFor } from '../flight/api';
+
+const courseFor = (n: number) => wayFor(n).course;
 
 const NOW = new Date(2026, 10, 16, 10).getTime();
 
@@ -331,7 +334,7 @@ describe('a different sky each flight', () => {
     const shown = root.querySelector('.screen.flight .flight-view')?.getAttribute('data-sky');
     whole!.end();
     await until(() => isShown(root.querySelector('.rest-actions')));
-    return { runUp: runUp!.sky, whole: whole!.sky, shown };
+    return { runUp: runUp!.sky, whole: whole!.sky, shown, courses: [runUp!.course, whole!.course] };
   }
   const keepGoing = (root: HTMLElement) => click(root.querySelector('.rest-actions .big-btn'));
 
@@ -360,6 +363,19 @@ describe('a different sky each flight', () => {
       expect(deserialize(storage.getItem('funtimemath:profile:rex')!).sessionsFinished).toBe(n + 1);
     }
     expect(skies).toEqual(['cloudCanyon', 'aurora', 'cometShower', 'ringedPlanet', 'starWhale', 'cloudCanyon']);
+  });
+
+  it("every session flies a new course, its run-up's the same as its flight's, even when the sky comes round again", async () => {
+    const f = fakeFlight();
+    const { root } = await start({ flight: f.load, storage: rexWith(4) });
+    const first = await playSession(root, f);
+    keepGoing(root);
+    const second = await playSession(root, f);
+    expect(first.courses).toEqual([courseFor(4), courseFor(4)]);
+    expect(second.courses).toEqual([courseFor(5), courseFor(5)]);
+    // The sky after the star whale is the cloud canyon again, the first sky; its course is not the first course.
+    expect(second.whole).toBe('cloudCanyon');
+    expect(second.courses[0]).not.toBe(courseFor(0));
   });
 
   it("comes from the profile's stored count of finished sessions", async () => {
@@ -392,6 +408,7 @@ describe('a different sky each flight', () => {
       ['cloudCanyon', 'cloudCanyon'],
       ['aurora', 'aurora'],
     ]);
+    expect(seen.map((s) => s.courses[1])).toEqual([courseFor(0), courseFor(1)]);
     expect(storage.getItem('funtimemath:profile:rex')).toBe(saved);
     // Back to the list and in again: from the first sky again.
     click(root.querySelector('.rest-actions .icon-btn'));

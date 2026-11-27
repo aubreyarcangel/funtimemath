@@ -29,6 +29,16 @@ Added 2026-11-16 ([ADR 0012](../adr/0012-the-rainbow-flight.md), amended; [app.m
 - **Text.** No new written or spoken words.
 - **Look of the screens.** The same as slice 1's: a full-screen 3D sky behind the top bar.
 
+## A new course each session, a big moment in each sky, and a play break to play
+
+Added 2026-11-27 ([ADR 0012](../adr/0012-the-rainbow-flight.md), amended; [Interpretation 68](../app/68-a-new-flight-each-session.md)).
+
+- **What they follow.** Nothing of the reference teacher's, as above. The course, the moments and the hops teach nothing, and they ask no question and show no number. His material has no flying, hopping or courses to follow.
+- **Names.** "Course", "big moment", "hop", "falls", "arches", "great comet", "rings of moons" and "spray" are plain descriptions, used in the code and the records. The child sees and hears no name for any of them.
+- **Artwork.** All of it is the repository's own drawing, made in code (`src/flight/skies/`, `src/flight/flight.ts`): points of light for the falls, the moons and the spray, rings of light shaded in the aurora's own shader, one more strip of the comet tails' mesh, and the course's own stars over the rainbow. No image, model or texture file was loaded, and no game, film, book or picture was looked at, traced or copied while building. Galloping and hopping to catch things in the air, and flying through arches, are common to many games; neither the layout nor the look follows any named work.
+- **Text.** No new written or spoken words. The drawn finger that shows to tap is the flight's own drawn finger.
+- **Look of the screens.** The same as slice 1's: a full-screen 3D sky behind the top bar.
+
 ## What it could not cover
 
 - The same limits as the game pages ([README](README.md), "What it could not cover").

@@ -3,13 +3,38 @@
  * bright tail; flying through a tail scatters sparks. Nothing is caught or counted: a tail flown through only
  * sparkles. One draw call for the tails (each a strip turned to the camera); the heads are points of light drawn
  * with the glitter.
+ *
+ * Its big moment: a great comet, twice the size of the others, comes up from behind the camera high over the way,
+ * overtakes the tiger, flies on ahead of it for a while, then races away and up into the sky. Its tail is one more
+ * strip of the same mesh, its head one more point; it keeps above the highest the tiger can be steered (GREAT_UP),
+ * so it never comes near the tiger, the stars or the rings, and never between the camera and the tiger.
  */
 import * as THREE from 'three';
 import { GLSL_COMMON } from '../materials';
 import { rng } from '../paint';
+import { MOMENT_S, momentClock } from '../moment';
 import type { Sky } from '../sky';
 
 const COMETS = 6;
+/** The great comet: its tail's length and width at the head, and how high its head is over the flying height. */
+export const GREAT_TAIL = 38;
+export const GREAT_WIDTH = 3.2;
+export const GREAT_UP = 13.5;
+/** Across from the middle of the way, to the left as the camera sees it. */
+const GREAT_X = 3;
+
+/**
+ * Where the great comet's head is, ahead of the tiger (z) and up from its height at the start (y), `s` seconds into
+ * the moment: it comes up from behind the camera, overtakes, flies on ahead for a while, then races away and up.
+ */
+export function greatComet(s: number): { readonly ahead: number; readonly rise: number } {
+  const u = Math.min(Math.max(s / MOMENT_S, 0), 1);
+  const ease = (x: number) => x * x * (3 - 2 * x);
+  if (u < 0.35) return { ahead: -30 + 62 * ease(u / 0.35), rise: 0 };
+  if (u < 0.75) return { ahead: 32 + 10 * ((u - 0.35) / 0.4), rise: 0 };
+  const k = (u - 0.75) / 0.25;
+  return { ahead: 42 + 160 * k * k, rise: 30 * k * k };
+}
 /** Segments of a tail, its length and its width at the head (world units). */
 const SEG = 12;
 const TAIL = 24;
@@ -32,10 +57,12 @@ export const cometShower: Sky = {
   build(ctx) {
     const r = rng(4242);
     const verts = (SEG + 1) * 2;
-    const pos = new Float32Array(COMETS * verts * 3);
-    const uv = new Float32Array(COMETS * verts * 2);
+    // The shower's comets, then the great comet's tail.
+    const STRIPS = COMETS + 1;
+    const pos = new Float32Array(STRIPS * verts * 3);
+    const uv = new Float32Array(STRIPS * verts * 2);
     const idx: number[] = [];
-    for (let c = 0; c < COMETS; c++) {
+    for (let c = 0; c < STRIPS; c++) {
       for (let i = 0; i <= SEG; i++) {
         const k = (c * verts + i * 2) * 2;
         uv.set([0, i / SEG, 1, i / SEG], k);
@@ -88,16 +115,50 @@ export const cometShower: Sky = {
     const p = new THREE.Vector3();
     const near = new THREE.Vector3();
     let started = false;
+    const moment = momentClock(ctx);
+    /** Where the great comet's head is, and the way its tail streams back. */
+    const great = new THREE.Vector3();
+    const greatBack = new THREE.Vector3(0, 0, -1);
+    /** Writes a tail strip: from `head` back along `dir`, `length` long and `width` wide at the head, turned to the camera. */
+    const strip = (ci: number, head: THREE.Vector3, dir: THREE.Vector3, length: number, width: number, camera: THREE.Vector3) => {
+      toCam.copy(camera).sub(head).normalize();
+      side.crossVectors(dir, toCam).normalize();
+      for (let i = 0; i <= SEG; i++) {
+        const t = i / SEG;
+        p.copy(head).addScaledVector(dir, t * length);
+        // The tail bends a little, and narrows to nothing.
+        p.y += t * t * 1.5;
+        const w = width * (1 - t * 0.75);
+        const k = (ci * (SEG + 1) * 2 + i * 2) * 3;
+        pos[k] = p.x - side.x * w;
+        pos[k + 1] = p.y - side.y * w;
+        pos[k + 2] = p.z - side.z * w;
+        pos[k + 3] = p.x + side.x * w;
+        pos[k + 4] = p.y + side.y * w;
+        pos[k + 5] = p.z + side.z * w;
+      }
+    };
+    /** Out of sight: far behind the camera, its tail nothing. */
+    const hideGreat = (camera: THREE.Vector3) => {
+      great.set(camera.x, -1e4, camera.z - 1e4);
+      strip(COMETS, great, greatBack, 0, 0, camera);
+      sparkles.pos.set([great.x, great.y, great.z], COMETS * 3);
+    };
     return {
       group: mesh,
       enter() {
         started = false;
+        moment.reset();
         for (let c = 0; c < COMETS; c++) {
           sparkles.col.set([0.85, 0.92, 1], c * 3);
           sparkles.size[c] = 2.4;
           sparkles.tw[c] = 0;
         }
-        sparkles.show(COMETS);
+        sparkles.col.set([0.92, 0.96, 1], COMETS * 3);
+        sparkles.size[COMETS] = 7;
+        sparkles.tw[COMETS] = 0;
+        sparkles.show(COMETS + 1);
+        hideGreat(ctx.end);
       },
       update(m) {
         if (!started) {
@@ -110,22 +171,7 @@ export const cometShower: Sky = {
           // Gone past the tiger (so never between the camera and it), or across: it starts again ahead.
           if (Math.abs(c.head.x) > SPAN + TAIL || c.head.z < m.tiger.z) launch(c, m.camera.z, m.tiger.y, 0);
           back.copy(c.vel).normalize().negate();
-          toCam.copy(m.camera).sub(c.head).normalize();
-          side.crossVectors(back, toCam).normalize();
-          for (let i = 0; i <= SEG; i++) {
-            const t = i / SEG;
-            p.copy(c.head).addScaledVector(back, t * TAIL);
-            // The tail bends a little, and narrows to nothing.
-            p.y += t * t * 1.5;
-            const w = WIDTH * (1 - t * 0.75);
-            const k = (ci * (SEG + 1) * 2 + i * 2) * 3;
-            pos[k] = p.x - side.x * w;
-            pos[k + 1] = p.y - side.y * w;
-            pos[k + 2] = p.z - side.z * w;
-            pos[k + 3] = p.x + side.x * w;
-            pos[k + 4] = p.y + side.y * w;
-            pos[k + 5] = p.z + side.z * w;
-          }
+          strip(ci, c.head, back, TAIL, WIDTH, m.camera);
           sparkles.pos.set([c.head.x, c.head.y, c.head.z], ci * 3);
           // Flying through the tail (or the head) scatters sparks, once a crossing.
           if (m.flying && !c.touched) {
@@ -138,6 +184,17 @@ export const cometShower: Sky = {
             }
           }
         });
+        // The great comet, over the moment and a little after it, while it races away.
+        const s = moment.at(m);
+        if (s === null || s > MOMENT_S + 2) hideGreat(m.camera);
+        else {
+          const { ahead, rise } = greatComet(s);
+          great.set(ctx.end.x + GREAT_X, ctx.flyY + GREAT_UP + rise, m.tiger.z + ahead);
+          // Its tail streams back the way it came, a little down as it climbs away.
+          greatBack.set(0, -Math.min(0.5, rise / 40), -1).normalize();
+          strip(COMETS, great, greatBack, GREAT_TAIL, GREAT_WIDTH, m.camera);
+          sparkles.pos.set([great.x, great.y, great.z], COMETS * 3);
+        }
         tigerAt.value.copy(m.tiger);
         g.attributes.position!.needsUpdate = true;
         sparkles.moved();

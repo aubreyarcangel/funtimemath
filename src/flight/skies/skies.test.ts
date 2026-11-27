@@ -3,8 +3,13 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CRUISE_Y, FLY_S, FLY_SPEED, LAUNCH_S, STEER_X, STEER_Y, launchPosition } from '../rules';
-import { SKY, type SkyContext, type SkyScene, type Sparkles } from '../sky';
+import { MOMENT_AT, MOMENT_S, SKY, momentZ, type SkyContext, type SkyScene, type Sparkles } from '../sky';
 import { SKIES, type SkyName } from '../sky-rule';
+import { ARCH_FOOT, ARCH_R, archPoint } from './aurora';
+import { FALLS, FALL_HALF } from './cloud-canyon';
+import { GREAT_UP, greatComet } from './comet-shower';
+import { MOON_RING_R } from './ringed-planet';
+import { SPOUT } from './star-whale';
 
 /** Room around where the tiger's body can be, for its wings and the stars and rings it flies through. */
 const ROOM = 3;
@@ -22,6 +27,7 @@ function context() {
     moved: () => undefined,
   };
   const end = new THREE.Vector3(0, 27, 104);
+  const wonders = { n: 0 };
   const flyY = end.y + CRUISE_Y;
   const fromZ = end.z + launchPosition(LAUNCH_S).z;
   const ctx: SkyContext = {
@@ -34,8 +40,9 @@ function context() {
     cloud: new THREE.Texture(),
     sparkles,
     sparks: () => undefined,
+    wonder: () => void wonders.n++,
   };
-  return { ctx, shown, flyY, end };
+  return { ctx, shown, flyY, end, wonders };
 }
 
 /** Whether a point is where the tiger can fly, with room around it. */
@@ -70,7 +77,9 @@ describe('the skies', () => {
         for (let i = 0; i < c.shown.n; i++) {
           const x = c.ctx.sparkles.pos[i * 3]! - c.end.x;
           const y = c.ctx.sparkles.pos[i * 3 + 1]!;
-          if (Math.abs(x) < STEER_X + ROOM) worst = Math.min(worst, name === 'starWhale' ? y - (c.flyY + STEER_Y[1]) : c.flyY + STEER_Y[0] - y);
+          // The ring below the way (the moons round it are their own test), the whale above it.
+          const below = y < c.flyY;
+          if (Math.abs(x) < STEER_X + ROOM && (name === 'starWhale' || below)) worst = Math.min(worst, name === 'starWhale' ? y - (c.flyY + STEER_Y[1]) : c.flyY + STEER_Y[0] - y);
           if (inTheWay(c.flyY, x, y)) expect.fail(`${name}: a point at ${x.toFixed(1)}, ${(y - c.flyY).toFixed(1)} from the way`);
         }
       }, aspect);
@@ -121,7 +130,9 @@ describe('the skies', () => {
         let x1 = -Infinity;
         let on = 0;
         const p = new THREE.Vector3();
-        for (let i = 0; i < c.shown.n; i++) {
+        // The whale's own stars (its spray, after them, is not the whale).
+        const whale = c.shown.n - SPOUT;
+        for (let i = 0; i < whale; i++) {
           p.set(c.ctx.sparkles.pos[i * 3]!, c.ctx.sparkles.pos[i * 3 + 1]!, c.ctx.sparkles.pos[i * 3 + 2]!).project(cam);
           if (Math.abs(p.x) <= 1 && p.y >= -1 && p.y <= 0.9) on++;
           x0 = Math.min(x0, p.x);
@@ -129,7 +140,11 @@ describe('the skies', () => {
         }
         steps++;
         // Nearly all of it on the screen (under the top bar), and at least a third of the screen's width.
-        if (on >= 0.97 * c.shown.n && x1 - x0 >= 0.66) inView++;
+        const whole = on >= 0.97 * whale && x1 - x0 >= 0.66;
+        if (whole) inView++;
+        // In its big moment, as near as it comes, all of it is on the screen.
+        const s = t - MOMENT_AT;
+        if (s > 0.35 * MOMENT_S && s < 0.7 * MOMENT_S) expect(whole, `aspect ${aspect}, ${s.toFixed(1)} s into the moment: the whole whale on the screen`).toBe(true);
       }
       expect(inView / steps, `aspect ${aspect}: the share of the flying the whole whale is on the screen, a good size`).toBeGreaterThanOrEqual(0.7);
     }
@@ -241,5 +256,116 @@ describe('the skies', () => {
       scene.update(at());
       expect(sparks, `comet ${k + 1}, again`).toBe(once);
     }
+  });
+
+  it("each sky's big moment comes once a flight, in the middle of the flying, with its sound, and again in the next flight", () => {
+    for (const name of SKIES) {
+      const c = context();
+      const scene = SKY[name].build(c.ctx);
+      for (let flight = 1; flight <= 2; flight++) {
+        scene.enter();
+        const tiger = new THREE.Vector3(c.end.x, c.end.y + 1.3, c.end.z - 60);
+        // The run-up and the leap: not flying, no moment.
+        for (let t = 0; t < 8; t += 0.25) {
+          tiger.z += 7;
+          scene.update({ time: t, dt: 0.25, tiger, camera: tiger.clone().add(new THREE.Vector3(0, 2, -8.5)), flying: false });
+        }
+        expect(c.wonders.n, `${name}, flight ${flight}: before the flying`).toBe(flight - 1);
+        let heard = -1;
+        for (let t = 0; t < FLY_S; t += 0.25) {
+          tiger.set(c.end.x, c.flyY, c.ctx.fromZ + FLY_SPEED * t);
+          const before = c.wonders.n;
+          scene.update({ time: 8 + t, dt: 0.25, tiger, camera: tiger.clone().add(new THREE.Vector3(0, 2, -8.5)), flying: true });
+          if (c.wonders.n > before) heard = t;
+        }
+        expect(c.wonders.n, `${name}, flight ${flight}`).toBe(flight);
+        expect(heard).toBeGreaterThanOrEqual(MOMENT_AT);
+        expect(heard).toBeLessThan(MOMENT_AT + 0.5);
+      }
+    }
+    // Between the boost hoops (8 and 18 s into the flying: rules.ts), so a loop-the-loop is never in it.
+    expect(MOMENT_AT).toBeGreaterThan(8 + 2);
+    expect(MOMENT_AT + MOMENT_S).toBeLessThan(18);
+  });
+
+  it("the canyon's falls, the planet's moons and the whale's spray stay out of the way the tiger can fly, all through the flying", () => {
+    for (const [name, aspect] of [['cloudCanyon', 1.44], ['ringedPlanet', 1.44], ['ringedPlanet', 0.46], ['starWhale', 1.44], ['starWhale', 0.46]] as const) {
+      let points = 0;
+      fly(name, (_, c) => {
+        points = Math.max(points, c.shown.n);
+        for (let i = 0; i < c.shown.n; i++) {
+          const x = c.ctx.sparkles.pos[i * 3]! - c.end.x;
+          const y = c.ctx.sparkles.pos[i * 3 + 1]!;
+          if (inTheWay(c.flyY, x, y)) expect.fail(`${name}: a point at ${x.toFixed(1)}, ${(y - c.flyY).toFixed(1)} from the way`);
+        }
+      }, aspect);
+      expect(points, name).toBeLessThanOrEqual(2600);
+    }
+    // The falls and the moons' rings, by their own measures.
+    for (const f of FALLS) expect(f.x - FALL_HALF).toBeGreaterThanOrEqual(STEER_X + ROOM);
+    expect(MOON_RING_R).toBeGreaterThan(Math.hypot(STEER_X + ROOM, Math.max(STEER_Y[1], -STEER_Y[0]) + ROOM + 0.5));
+  });
+
+  it('the canyon has its falls of glitter where the tiger passes in the moment, either side of the way', () => {
+    const c = context();
+    const scene = SKY.cloudCanyon.build(c.ctx);
+    scene.enter();
+    const zs = new Set<number>();
+    const sides = new Set<number>();
+    for (let i = 0; i < c.shown.n; i++) {
+      zs.add(Math.round(c.ctx.sparkles.pos[i * 3 + 2]! / 10));
+      sides.add(Math.sign(c.ctx.sparkles.pos[i * 3]! - c.end.x));
+    }
+    expect(sides).toEqual(new Set([-1, 1]));
+    for (const z of zs) {
+      expect(z * 10).toBeGreaterThan(momentZ(c.ctx, 0) - 10);
+      expect(z * 10).toBeLessThan(momentZ(c.ctx, MOMENT_S) + 10);
+    }
+  });
+
+  it("the aurora's arches stand over the way, all of each band out of where the tiger can fly", () => {
+    const c = context();
+    for (let i = 0; i <= 200; i++) {
+      for (const v of [0, 0.5, 1]) {
+        const p = archPoint(i / 200, v);
+        expect(inTheWay(c.flyY, p.x, c.flyY + p.y), `the arch at ${p.x.toFixed(1)}, ${p.y.toFixed(1)}`).toBe(false);
+      }
+    }
+    // Over the way: its top above it, its feet either side of it, below the flying height.
+    expect(archPoint(0.5, 0).y).toBeGreaterThan(ARCH_R * 0.9);
+    expect(archPoint(0, 0).x).toBeGreaterThan(STEER_X + ROOM);
+    expect(archPoint(1, 0).x).toBeLessThan(-(STEER_X + ROOM));
+    expect(archPoint(0, 0).y).toBeLessThan(0);
+    expect(ARCH_FOOT).toBeLessThan(0.5);
+  });
+
+  it('the great comet comes from behind the camera, overtakes the tiger high over the way, flies on ahead and races away', () => {
+    expect(greatComet(0).ahead).toBeLessThan(-8.5 - 10);
+    expect(greatComet(MOMENT_S * 0.5).ahead).toBeGreaterThan(20);
+    expect(greatComet(MOMENT_S).ahead).toBeGreaterThan(150);
+    expect(greatComet(MOMENT_S).rise).toBeGreaterThan(20);
+    let last = -Infinity;
+    for (let s = 0; s <= MOMENT_S; s += 0.1) {
+      const g = greatComet(s);
+      expect(g.ahead).toBeGreaterThanOrEqual(last);
+      last = g.ahead;
+    }
+    // Its head and the whole of its tail, as drawn, stay above the highest the tiger can be steered.
+    const c = context();
+    const scene = SKY.cometShower.build(c.ctx);
+    scene.enter();
+    const pos = (scene.group as THREE.Mesh).geometry.attributes.position!;
+    const tiger = new THREE.Vector3();
+    let seen = 0;
+    for (let t = 0; t < FLY_S; t += 0.1) {
+      tiger.set(c.end.x + 9 * Math.sin(t), c.flyY + STEER_Y[1], c.ctx.fromZ + FLY_SPEED * t);
+      scene.update({ time: t, dt: 0.1, tiger, camera: tiger.clone().add(new THREE.Vector3(0, 2.2, -8.5)), flying: true });
+      const head = c.ctx.sparkles.pos[6 * 3 + 1]!;
+      if (head < -1e3) continue;
+      seen++;
+      expect(head - c.flyY).toBeGreaterThanOrEqual(GREAT_UP);
+      for (let i = 6 * 26; i < 7 * 26; i++) expect(pos.getY(i) - c.flyY, `the great comet's tail at ${t.toFixed(1)} s`).toBeGreaterThan(STEER_Y[1] + ROOM);
+    }
+    expect(seen * 0.1).toBeGreaterThan(MOMENT_S);
   });
 });

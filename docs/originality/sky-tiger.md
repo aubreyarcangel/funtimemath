@@ -19,6 +19,10 @@ Nothing of the reference teacher's. The flight teaches nothing: it asks no quest
 
 The owner owns a screen print of a tiger with gold wings, a gold unicorn horn and gold sunglasses, rearing on a rainbow among grey clouds on a black, speckled sky (signed by its artist). The owner asked for the hero to look as much like it as it can, for the family's own use. What is taken from it is the idea and its parts, drawn again in 3D in code: an orange tiger with black stripes and a cream belly, gold feathered wings, a gold spiral horn, flat gold sunglasses, an ink outline and a grainy, printed look, and the rearing leap off a rainbow, framed from the side for a moment. **No part of the print's image is in the app**: the photo of it was looked at while building and is not in the repository, the build or the deployed site, and nothing was traced or sampled from it (its colours were matched by eye). The artist's name is not in the product.
 
+## The site's icons and link preview
+
+Added 2026-11-27, at the owner's request. The browser-tab icon, the iPad home-screen icon and the link-preview picture (`public/favicon-32.png`, `public/apple-touch-icon.png`, `public/og-image.png`) are screenshots of the app's own code-drawn Sky Tiger, taken from `tools/flight/tiger.html` by `tools/favicon/favicon.js`: its head and horn for the icons, the whole tiger rearing for the preview. They are not the print or a photo of it, and nothing was traced from it, as above. They replace the ten-frame tile icon (#100).
+
 ## The five skies (issue #116)
 
 Added 2026-11-16 ([ADR 0012](../adr/0012-the-rainbow-flight.md), amended; [app.md](../app/64-the-rainbow-flight.md), Interpretation 64). Each flight goes through one of five skies: cloud canyon, aurora, comet shower, ringed planet, star whale.

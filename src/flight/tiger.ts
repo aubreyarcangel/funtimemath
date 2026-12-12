@@ -5,7 +5,7 @@
  * profiles, outside the theme (ADR 0012).
  */
 import * as THREE from 'three';
-import type { Kit } from './materials';
+import { GLSL_COMMON, type Kit } from './materials';
 import {
   ATLAS,
   COL,
@@ -229,7 +229,7 @@ function featherGeometry(list: readonly FeatherCard[]) {
         // Bent like a real feather: the edges drop below the shaft.
         const p = base.clone().addScaledVector(D, f.len * t).addScaledVector(Sd, a * hw).addScaledVector(n, -cup * hw * a * a);
         pos.push(p.x, p.y, p.z);
-        const bn = n.clone().addScaledVector(Sd, cup * a * 0.9).normalize();
+        const bn = n.clone().addScaledVector(Sd, cup * a * 1.7).normalize();
         nor.push(bn.x, bn.y, bn.z);
         uv.push(lerp(u0, u1, s), hFrac * t);
         row.push(f.row);
@@ -277,7 +277,7 @@ function buildWing(kit: Kit, mat: THREE.Material, side: number): Wing {
   // Secondaries (the bottom row), then two rows of coverts on top, each row a little higher and fanned.
   for (let i = 0; i < 5; i++) {
     const t = i / 4;
-    inner.push({ type: 'secondary', x: 0.08 + t * 0.78, ang: 0.08 + t * 0.22, len: 1.05 + 0.15 * t, wid: 0.44, layer: 0, row: 0, tilt: 0.3, cup: 0.22 });
+    inner.push({ type: 'secondary', x: 0.08 + t * 0.78, ang: 0.08 + t * 0.22, len: 1.22 + 0.15 * t, wid: 0.51, layer: 0, row: 0, tilt: 0.3, cup: 0.22 });
   }
   for (let i = 0; i < 5; i++) {
     const t = i / 4;
@@ -289,7 +289,7 @@ function buildWing(kit: Kit, mat: THREE.Material, side: number): Wing {
   }
   for (let i = 0; i < 6; i++) {
     const t = i / 5;
-    outer.push({ type: 'primary', x: t * 0.72, ang: 0.35 + t * 1.0, len: 1.45 + 0.45 * Math.sin(Math.PI * (0.25 + t * 0.6)), wid: 0.5, layer: -0.012 * i, row: 0, tilt: 0.28, lift: 0.05, cup: 0.18 });
+    outer.push({ type: 'primary', x: t * 0.72, ang: 0.35 + t * 1.0, len: 1.57 + 0.55 * Math.sin(Math.PI * (0.25 + t * 0.6)), wid: 0.56, layer: -0.012 * i, row: 0, tilt: 0.28, lift: 0.05, cup: 0.34 });
   }
   for (let i = 0; i < 5; i++) {
     const t = i / 4;
@@ -317,7 +317,7 @@ function buildWing(kit: Kit, mat: THREE.Material, side: number): Wing {
 function buildHorn(kit: Kit, p: Painter) {
   const g = new THREE.Group();
   const pts: THREE.Vector2[] = [];
-  const L = 0.78;
+  const L = 0.68;
   const N = 60;
   for (let i = 0; i <= N; i++) {
     const h = i / N;
@@ -343,8 +343,43 @@ function buildHorn(kit: Kit, p: Painter) {
   return g;
 }
 
+// A curved reflection painted in lens space. The view normal moves the horizon as
+// the tiger turns. Both lenses share a shader and need no reflection render target.
+function mirroredLenses(kit: Kit) {
+  return new THREE.ShaderMaterial({
+    uniforms: { time: kit.time },
+    vertexShader: `
+      varying vec2 lens;
+      varying vec3 viewNormal;
+      void main() {
+        lens = position.xy * vec2(6., 11.);
+        viewNormal = normalMatrix * normal;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: GLSL_COMMON + `
+      uniform float time;
+      varying vec2 lens;
+      varying vec3 viewNormal;
+      void main() {
+        vec3 n = normalize(viewNormal);
+        float x = lens.x + .35*n.x;
+        float y = lens.y + .27*x*x - .25*n.y + .08*sin(time*2.);
+        vec3 gold = mix(vec3(.66,.12,.012), vec3(1.,.78,.12), smoothstep(-.8,.8,y));
+        float arc = 1.-smoothstep(.31,.43,abs(y+.12));
+        vec3 c = mix(gold, rainbow(.5 + (y+.12)*1.45), arc*.86);
+        float glint = x - .45*lens.y - .4*sin(time*1.6);
+        c += vec3(1.,.96,.8)*(.68*(1.-smoothstep(.02,.16,abs(glint)))
+          + .55*(1.-smoothstep(.01,.05,abs(glint-.23))));
+        c = mix(vec3(1.,.59,.055),c,smoothstep(.53,.75,n.z));
+        gl_FragColor = vec4(c,1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 function buildGlasses(kit: Kit, parent: THREE.Object3D) {
   const gold = kit.toon({ color: 0xe8c878, sheen: 1.2 });
+  const lenses = mirroredLenses(kit);
   const shape = new THREE.Shape();
   // A flat, wide lens: a straight brow, a rounded lower edge, fuller at the outside.
   shape.moveTo(-0.14, 0.07);
@@ -357,7 +392,7 @@ function buildGlasses(kit: Kit, parent: THREE.Object3D) {
   geo.translate(0, 0, -0.012);
   for (const s of [-1, 1]) {
     // Wrapped round the face, as in the print, so from the side a lens still shows its face.
-    const lens = kit.part(parent, geo, gold, { pos: V(s * 0.18, 0.095, 0.385), scale: V(-s * 1.05, 1.1, 1), rot: [0.08, s * 0.62, 0], hull: true, maxW: 0.02, thick: 0.004 });
+    const lens = kit.part(parent, geo, lenses, { pos: V(s * 0.18, 0.095, 0.385), scale: V(-s * 1.05, 1.1, 1), rot: [0.08, s * 0.62, 0], hull: true, maxW: 0.02, thick: 0.004 });
     lens.renderOrder = 1;
     const arm = new THREE.CylinderGeometry(0.02, 0.02, 0.32, 6);
     arm.rotateX(Math.PI / 2);
@@ -392,7 +427,40 @@ export interface Tiger {
   readonly wings: readonly Wing[];
 }
 
-const PAW_GEO = () => new THREE.SphereGeometry(1, 28, 18);
+// Sculpt the shared meshes once. Keep each paw and each cheek in one piece
+// so toes and fur tips follow the skeleton without extra moving parts.
+function sculpt(width: number, height: number, shape: (v: THREE.Vector3) => void) {
+  const geo = new THREE.SphereGeometry(1, width, height);
+  const pos = geo.attributes.position!;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    shape(v);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function pawGeometry() {
+  return sculpt(48, 18, (v) => {
+    const toes = THREE.MathUtils.smoothstep(v.z, .35, .9) * (1 - Math.cos(v.x * 11));
+    v.z += .08 * Math.max(0, v.z) - .075 * toes;
+    v.y = Math.max(-.76, v.y * (1 - .1 * toes));
+    v.x *= 1 + .2 * v.z;
+  });
+}
+
+function cheekGeometry() {
+  return sculpt(32, 32, (v) => {
+    const tufts = Math.pow(.5 + .5 * Math.cos(10 * v.y), 2);
+    const tip = tufts * Math.max(0, v.x) ** 2;
+    v.x += .5 * tip;
+    v.z -= .66 * tip;
+    v.y -= .32 * tip;
+  });
+}
+
 
 export function buildTiger(kit: Kit, p: Painter): Tiger {
   const group = new THREE.Group();
@@ -412,7 +480,7 @@ export function buildTiger(kit: Kit, p: Painter): Tiger {
   const legMatH = kit.toon({ map: kit.texture(legPaint(p, 61, 1.0), true) });
   const legMatF = kit.toon({ map: kit.texture(legPaint(p, 71, 0.7), true) });
   const pawMat = kit.toon({ map: kit.texture(pawPaint(p)) });
-  const pawGeo = PAW_GEO();
+  const pawGeo = pawGeometry();
   const legs = {} as Record<'fl' | 'fr' | 'hl' | 'hr', Leg>;
   for (const name of ['fl', 'fr', 'hl', 'hr'] as const) {
     const hind = name[0] === 'h';
@@ -427,24 +495,34 @@ export function buildTiger(kit: Kit, p: Painter): Tiger {
   sweepMesh(kit, body, tail, kit.toon({ map: kit.texture(tailPaint(p), true) }), 0.035);
 
   const head = new THREE.Group();
-  head.scale.setScalar(1.18);
+  head.scale.setScalar(1.32);
   body.add(head);
-  const sph = new THREE.SphereGeometry(1, 40, 28);
+  const sph = new THREE.SphereGeometry(1, 32, 22);
+  const small = new THREE.SphereGeometry(1, 20, 14);
   kit.part(head, sph, kit.toon({ map: kit.texture(headPaint(p)) }), { scale: V(0.43, 0.39, 0.42), maxW: 0.04 });
   const jaw = kit.toon({ map: kit.texture(jawPaint(p)) });
   kit.part(head, sph, jaw, { pos: V(0, -0.15, 0.06), scale: V(0.47, 0.3, 0.36), maxW: 0.04 });
-  // Cheek ruffs: the tufts that make a tiger's face wide.
-  for (const s of [-1, 1]) kit.part(head, sph, jaw, { pos: V(s * 0.36, -0.13, -0.04), scale: V(0.17, 0.22, 0.2), rot: [0, 0, s * 0.5], maxW: 0.03 });
-  kit.part(head, sph, kit.toon({ color: COL.orange }), { pos: V(0, 0.03, 0.3), scale: V(0.15, 0.13, 0.25), rot: [-0.25, 0, 0], maxW: 0.03 });
-  kit.part(head, sph, kit.toon({ map: kit.texture(muzzlePaint(p)) }), { pos: V(0, -0.11, 0.37), scale: V(0.24, 0.17, 0.2), maxW: 0.035 });
-  kit.part(head, sph, kit.toon({ color: 0x3a1a1c }), { pos: V(0, -0.01, 0.55), scale: V(0.085, 0.05, 0.05), maxW: 0.015 });
-  kit.part(head, sph, kit.toon({ color: COL.cream }), { pos: V(0, -0.27, 0.3), scale: V(0.15, 0.08, 0.13), maxW: 0.025 });
-  // Round ears with cream insides.
-  const earMat = kit.toon({ color: COL.orange });
-  const earIn = kit.toon({ color: COL.cream });
+  const cheek = cheekGeometry();
   for (const s of [-1, 1]) {
-    const ear = kit.part(head, sph, earMat, { pos: V(s * 0.27, 0.33, -0.1), scale: V(0.14, 0.14, 0.06), rot: [-0.2, s * 0.3, s * -0.35], maxW: 0.03 });
-    kit.part(ear, sph, earIn, { pos: V(0, -0.12, 0.55), scale: V(0.62, 0.62, 0.5), outline: false });
+    kit.part(head, cheek, jaw, { pos: V(s * .35, -.115, -.025), scale: V(s * .19, .25, .225), rot: [0, 0, -s * .1], maxW: .019 });
+  }
+  kit.part(head, small, kit.toon({ color: COL.orange }), { pos: V(0, .03, .3), scale: V(.15, .13, .25), rot: [-.25, 0, 0], maxW: .02 });
+  const muzzle = sculpt(40, 24, (v) => {
+    // Two rounded whisker pads with a shallow cleft below the nose.
+    v.z *= 1 - .11 * Math.exp(-65 * v.x * v.x);
+    v.y += .034 * Math.exp(-40 * v.x * v.x);
+  });
+  kit.part(head, muzzle, kit.toon({ map: kit.texture(muzzlePaint(p)) }), { pos: V(0, -.125, .365), scale: V(.295, .19, .22), maxW: .02 });
+  const nose = sculpt(20, 14, (v) => { v.x *= 1 + .55 * v.y; });
+  kit.part(head, nose, kit.toon({ color: 0x592031 }), { pos: V(0, -.012, .557), scale: V(.098, .065, .062), maxW: .012 });
+  kit.part(head, small, kit.toon({ color: COL.cream }), { pos: V(0, -.285, .32), scale: V(.19, .1, .15), maxW: .018 });
+  const earMat = kit.toon({ color: 0x341b2b });
+  const earSpot = kit.toon({ color: COL.cream });
+  const earIn = kit.toon({ color: 0xffab81 });
+  for (const s of [-1, 1]) {
+    const ear = kit.part(head, small, earMat, { pos: V(s * .295, .31, -.1), scale: V(.161, .17, .087), rot: [-.2, s * .45, s * -.35], maxW: .018 });
+    kit.part(ear, small, earIn, { pos: V(0, -.1, .55), scale: V(.74, .78, .54), outline: false });
+    kit.part(ear, small, earSpot, { pos: V(0, .2, -.82), scale: V(.54, .38, .23), outline: false });
   }
   const horn = buildHorn(kit, p);
   horn.position.set(0, 0.33, 0.2);
@@ -517,20 +595,26 @@ export const POSE_STAND = (): Pose => pose({});
 
 /**
  * Standing at the end of the run-up, waiting to take off: the wings lifted and opened like the print's, turned so
- * the camera behind and a little to the side sees their feathers face-on, not their edge.
+ * the orbiting camera sees the feather layers as it comes around to the face.
  */
-export const POSE_READY = (): Pose => pose({ wRaise: 0.95, wYaw: -0.2, wFold: 0.15, wTwist: -0.5 });
+export const POSE_READY = (): Pose => pose({ wRaise: 0.87, wYaw: -0.38, wFold: 0.12, wTwist: -0.34, wAsym: 0.12, tCurl: 0.16 });
+
+// Ease into the recovery stroke without the abrupt hinge at cos(phase) = 0.
+const recovery = (phase: number) => {
+  const c = Math.cos(phase);
+  return .5 * (c + Math.sqrt(c * c + .04));
+};
 
 export function poseGallop(ph: number): Pose {
   const legF = (o: number) => {
     const q = (ph + o) * Math.PI * 2;
-    const fold = Math.max(0, Math.cos(q));
+    const fold = recovery(q);
     const a1 = 0.05 + 0.5 * Math.sin(q);
     return [a1, a1 - 0.1 - 1.2 * fold, 1.2 - 1.5 * fold];
   };
   const legH = (o: number) => {
     const q = (ph + o) * Math.PI * 2;
-    const fold = Math.max(0, Math.cos(q));
+    const fold = recovery(q);
     const a1 = 0.32 + 0.45 * Math.sin(q);
     const a2 = a1 - 1.05 - 0.5 * fold;
     return [a1, a2, a2 + 0.85 + 0.5 * fold, 1.2 - 1.4 * fold];
@@ -548,7 +632,11 @@ export function poseGallop(ph: number): Pose {
     tLift: 0.2 + 0.1 * Math.sin(P),
     tCurl: 0.07,
     tWave: 0.16,
-    wRaise: 0.65 + 0.06 * Math.sin(P),
+    wRaise: .69 + .095 * Math.sin(P - .45),
+    wFold: .42 + .09 * Math.sin(P - 1.1),
+    wYaw: .38,
+    wTwist: -.41 + .08 * Math.sin(P - .85),
+    tSway: .23,
   });
 }
 
@@ -576,21 +664,21 @@ export const POSE_REAR = (): Pose =>
 
 export function poseFly(ph: number): Pose {
   const P = Math.PI * 2 * ph;
-  const flap = Math.sin(P);
+  const flap = Math.sin(P + .15 * Math.cos(P));
   return pose({
     pitch: -0.08 + 0.04 * Math.sin(P + 1),
     lift: 0.08 * Math.sin(P + 2.2),
     flex: 0.06 * Math.sin(P),
     head: 0.05,
-    fl: [1.45, 1.25, 0.9],
-    fr: [1.3, 1.0, 0.7],
+    fl: [1.45, 1.25 + .07 * Math.cos(P), .9 + .1 * flap],
+    fr: [1.3, 1 + .07 * Math.cos(P - .4), .7 + .1 * flap],
     hl: [-1.25, -1.8, -1.45, -1.3],
     hr: [-1.15, -1.7, -1.4, -1.25],
     wRaise: 0.35 + 0.8 * flap,
-    wYaw: 0.28,
-    wFold: 0.12 + 0.35 * Math.max(0, Math.cos(P)),
+    wYaw: .28 + .09 * Math.cos(P),
+    wFold: .1 + .46 * recovery(P - .38),
     // Turned so the camera behind sees the wings' feathers at every point of the beat, never their edge.
-    wTwist: -0.42 - 0.13 * flap,
+    wTwist: -.42 - .17 * Math.sin(P - .52),
     tLift: 0.22,
     tCurl: 0.05,
     tWave: 0.12,
@@ -643,16 +731,16 @@ const TORSO_BASE = [
   [0, 1.86, 1.48],
 ].map(([x, y, z]) => [x!, y! + RAISE, z!] as const);
 /** Across and up: a deep chest, a waist tucked up under the belly, strong haunches. */
-const TORSO_RW = [0.03, 0.38, 0.5, 0.4, 0.39, 0.47, 0.4, 0.33, 0.29];
+const TORSO_RW = [0.03, 0.38, 0.51, 0.38, 0.42, 0.54, 0.49, 0.38, 0.32];
 const TORSO_RH = [0.03, 0.42, 0.58, 0.44, 0.45, 0.64, 0.5, 0.4, 0.33];
 const LEN_F = [0.63, 0.58, 0.15];
 const LEN_H = [0.6, 0.58, 0.38, 0.15];
-const FORE_RW = [0.23, 0.24, 0.16, 0.13, 0.07];
-const FORE_RH = [0.3, 0.3, 0.18, 0.14, 0.07];
+const FORE_RW = [0.27, 0.29, 0.175, 0.14, 0.08];
+const FORE_RH = [0.34, 0.36, 0.21, 0.15, 0.08];
 /** The print's strong hind legs: a big thigh tapering hard to a slim hock. */
 const HIND_RW = [0.34, 0.38, 0.2, 0.12, 0.11, 0.06];
 const HIND_RH = [0.5, 0.55, 0.24, 0.13, 0.12, 0.06];
-const TAIL_R = [0.12, 0.12, 0.11, 0.105, 0.1, 0.095, 0.09, 0.088, 0.085, 0.082, 0.08, 0.078, 0.07, 0.015];
+const TAIL_R = [0.12, 0.12, 0.11, 0.105, 0.1, 0.095, 0.09, 0.088, 0.092, 0.092, 0.093, 0.10, 0.096, 0.025];
 const X_AXIS = V(1, 0, 0);
 const tmp = new THREE.Vector3();
 
@@ -662,7 +750,7 @@ function placePaw(L: Leg, k: number, ang: number, prev: number, size: number) {
   L.P[k + 1]!.set(end.x, end.y - Math.cos(prev) * 0.06, end.z + Math.sin(prev) * 0.06);
   L.paw.position.set(end.x, end.y - Math.cos(ang) * 0.12, end.z + Math.sin(ang) * 0.12);
   L.paw.rotation.set(Math.PI / 2 - ang, 0, 0);
-  L.paw.scale.set(0.19 * size, 0.15 * size, 0.24 * size);
+  L.paw.scale.set(0.235 * size, 0.184 * size, 0.29 * size);
 }
 
 export function applyPose(T: Tiger, p: Pose, time: number): void {
@@ -737,10 +825,10 @@ export function applyPose(T: Tiger, p: Pose, time: number): void {
     const k = i - 2;
     dirA += p.tCurl + p.tWave * Math.sin(time * 4.2 - k * 0.55) * (0.3 + k / 12);
     const sw = p.tSway * Math.sin(time * 2.1 - k * 0.4) * (k / 12);
-    const sl = 0.17;
+    const sl = 0.19;
     y += Math.sin(dirA) * sl;
     z -= Math.cos(dirA) * sl;
-    x += sw * sl;
+    x += sw * sl * 2.3;
     tp[i]!.set(x, y, z);
   }
   T.tail.update(tp, TAIL_R, TAIL_R);
@@ -748,6 +836,6 @@ export function applyPose(T: Tiger, p: Pose, time: number): void {
     w.root.position.set(w.side * 0.2, 1.72 + RAISE, 0.42);
     w.tilt.rotation.x = -p.pitch * p.wComp;
     w.shoulder.rotation.set(p.wTwist, p.wYaw + w.side * p.wAsym, p.wRaise - w.side * p.wAsym * 0.6);
-    w.elbow.rotation.set(0, p.wFold, 0);
+    w.elbow.rotation.set(0, p.wFold, -.24 * p.wFold);
   }
 }

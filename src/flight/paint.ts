@@ -27,8 +27,8 @@ export const ease = (t: number) => {
 
 /** The print's colours: orange fur, cream, a gold edge between them, ink, and the gold foil of the wings, horn and glasses. */
 export const COL = {
-  orange: '#e2512e',
-  cream: '#f2e9d2',
+  orange: '#ff681b',
+  cream: '#fff2d7',
   gold: '#f0c443',
   ink: '#17110f',
   foil: '#dcc185',
@@ -108,6 +108,27 @@ function taper(x: Ctx, pts: readonly Pt[], w: number, prof?: (t: number) => numb
 const PROF_SPINE = (t: number) => Math.pow(1 - t, 0.75) * (0.55 + 0.45 * Math.min(1, t * 6));
 const PROF_LEAF = (t: number) => Math.pow(Math.sin(Math.PI * clamp(t, 0, 1)), 0.7);
 
+// Short strokes baked into the existing coat textures. The strand direction
+// follows the grain of the body, with a parting at the centre of the face.
+function fur(x: Ctx, w: number, h: number, seed: number, face = false) {
+  const r = rng(seed);
+  x.save();
+  x.lineWidth = 1.3;
+  for (const color of ['rgba(91,28,13,.14)', 'rgba(255,229,157,.19)']) {
+    x.strokeStyle = color;
+    x.beginPath();
+    for (let i = 0; i < w * h / 95; i++) {
+      const u = r(), v = r();
+      const angle = (face ? 1.25 * Math.sin((u - .25) * Math.PI * 2) : .38 * Math.sin(u * 12)) + (r() - .5) * .5;
+      const length = 3 + r() * 8;
+      x.moveTo(u * w, v * h);
+      x.lineTo(u * w + Math.sin(angle) * length, v * h + Math.cos(angle) * length);
+    }
+    x.stroke();
+  }
+  x.restore();
+}
+
 /** Torso and neck (sweep UV: u around, 0 = belly, .5 = spine; v along, 0 = rump, 1 = head; canvas top = v 0). */
 export function torsoPaint(p: Painter): HTMLCanvasElement {
   const W = 1024;
@@ -178,7 +199,7 @@ export function torsoPaint(p: Painter): HTMLCanvasElement {
     }
     v += 0.06 + r() * 0.04;
   }
-  grain(x, W, H, 0.08, 5);
+  fur(x, W, H, 5);
   return c;
 }
 
@@ -222,7 +243,7 @@ export function legPaint(p: Painter, seed: number, creamFront: number): HTMLCanv
   x.fillStyle = COL.ink;
   for (const u of [0.18, 0.25, 0.32]) x.fillRect((u - 0.006) * W, 0.9 * H, 0.012 * W, 0.1 * H);
   x.fillRect(0, 0.855 * H, W, 0.008 * H);
-  grain(x, W, H, 0.08, seed + 1);
+  fur(x, W, H, seed + 1);
   return c;
 }
 
@@ -234,17 +255,23 @@ export function pawPaint(p: Painter): HTMLCanvasElement {
   x.fillRect(0, 0, W, H);
   x.fillStyle = COL.gold;
   x.beginPath();
-  x.ellipse(0.25 * W, 0.62 * H, 0.15 * W, 0.42 * H, 0, 0, Math.PI * 2);
+  x.ellipse(0.25 * W, 0.62 * H, 0.2 * W, 0.45 * H, 0, 0, Math.PI * 2);
   x.fill();
   x.fillStyle = COL.cream;
   x.beginPath();
-  x.ellipse(0.25 * W, 0.64 * H, 0.13 * W, 0.38 * H, 0, 0, Math.PI * 2);
+  x.ellipse(0.25 * W, 0.64 * H, 0.19 * W, 0.42 * H, 0, 0, Math.PI * 2);
   x.fill();
   x.fillStyle = COL.ink;
   for (const u of [0.19, 0.25, 0.31]) taper(x, [[u * W, 0.25 * H], [u * W, 0.62 * H]], 0.014 * W, PROF_LEAF);
-  x.fillRect(0.6 * W, 0.2 * H, 0.03 * W, 0.2 * H);
-  x.fillRect(0.8 * W, 0.15 * H, 0.03 * W, 0.22 * H);
-  grain(x, W, H, 0.08, 17);
+  // The sole wraps around the south pole of the sphere.
+  x.fillStyle = '#73343b';
+  x.fillRect(0, .88 * H, W, .12 * H);
+  for (const u of [.09, .2, .3, .41]) {
+    x.beginPath();
+    x.ellipse(u * W, .75 * H, .043 * W, .07 * H, 0, 0, 2 * Math.PI);
+    x.fill();
+  }
+  fur(x, W, H, 17);
   return c;
 }
 
@@ -272,8 +299,8 @@ export function tailPaint(p: Painter): HTMLCanvasElement {
     v += 0.08 - k * 0.002;
     k++;
   }
-  x.fillRect(0, 0.95 * H, W, 0.05 * H);
-  grain(x, W, H, 0.09, 21);
+  x.fillRect(0, 0.87 * H, W, 0.13 * H);
+  fur(x, W, H, 21);
   return c;
 }
 
@@ -330,7 +357,7 @@ export function headPaint(p: Painter): HTMLCanvasElement {
     const u0 = 0.62 + i * 0.05;
     taper(x, [[u0 * W, 0.04 * H], [(u0 + 0.01) * W, 0.2 * H], [(u0 - 0.005) * W, 0.36 * H]], 0.016 * W, PROF_LEAF);
   }
-  grain(x, W, H, 0.08, 33);
+  fur(x, W, H, 33, true);
   return c;
 }
 
@@ -358,7 +385,7 @@ export function jawPaint(p: Painter): HTMLCanvasElement {
       taper(x, pts, (0.035 + r() * 0.02) * H, PROF_LEAF);
     }
   }
-  grain(x, W, H, 0.07, 43);
+  fur(x, W, H, 43, true);
   return c;
 }
 
@@ -378,30 +405,33 @@ export function muzzlePaint(p: Painter): HTMLCanvasElement {
   x.ellipse(0.25 * W, 0.0, 0.11 * W, 0.38 * H, 0, 0, Math.PI * 2);
   x.fill();
   x.fillStyle = COL.ink;
-  // Whisker dots.
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      for (let j = 0; j < 3; j++) {
-        x.beginPath();
-        x.arc((0.25 + s * (0.07 + j * 0.035)) * W, (0.5 + i * 0.07) * H, 4, 0, Math.PI * 2);
-        x.fill();
-      }
+  for (const side of [-1, 1]) {
+    for (const [u, v] of [[.068, .46], [.105, .42], [.135, .46], [.092, .51]] as const) {
+      x.beginPath();
+      x.arc((.25 + side * u) * W, v * H, 3.7, 0, Math.PI * 2);
+      x.fill();
     }
   }
-  // Mouth: philtrum and smile.
-  x.lineWidth = 7;
+  // A broad smile that wraps around both whisker pads.
+  x.scale(W, H);
   x.strokeStyle = COL.ink;
   x.lineCap = 'round';
+  x.lineWidth = .021;
   x.beginPath();
-  x.moveTo(0.25 * W, 0.45 * H);
-  x.lineTo(0.25 * W, 0.66 * H);
+  x.moveTo(.25, .37);
+  x.lineTo(.25, .59);
   x.stroke();
   x.beginPath();
-  x.moveTo(0.16 * W, 0.62 * H);
-  x.quadraticCurveTo(0.2 * W, 0.74 * H, 0.25 * W, 0.66 * H);
-  x.quadraticCurveTo(0.3 * W, 0.74 * H, 0.34 * W, 0.62 * H);
+  x.moveTo(.075, .49);
+  x.quadraticCurveTo(.165, .665, .25, .59);
+  x.quadraticCurveTo(.335, .665, .425, .49);
+  x.bezierCurveTo(.332, .88, .168, .88, .075, .49);
+  x.fill();
   x.stroke();
-  grain(x, W, H, 0.06, 47);
+  x.fillStyle = '#ff8180';
+  x.beginPath();
+  x.ellipse(.25, .713, .063, .044, 0, 0, Math.PI * 2);
+  x.fill();
   return c;
 }
 
@@ -458,6 +488,26 @@ export function featherPaint(p: Painter): HTMLCanvasElement {
     g.addColorStop(1, COL.foilLt);
     x.fillStyle = g;
     x.fill();
+    // Opposite faces of the vane catch different amounts of light.
+    x.save();
+    x.clip();
+    x.strokeStyle = 'rgba(255,252,202,.5)';
+    x.lineWidth = 5;
+    x.stroke();
+    for (let i = 2; i < N - 2; i++) {
+      const l = Lp[i]!;
+      const edge = Rp[i]!;
+      const mid = lerp(l[0], edge[0], .48);
+      for (const end of [l, edge]) {
+        x.beginPath();
+        x.moveTo(mid, l[1]);
+        x.lineTo(end[0], end[1] - h * .095);
+        x.lineWidth = i % 4 === 0 ? 4 : 2;
+        x.strokeStyle = end === l ? 'rgba(255,255,210,.55)' : 'rgba(152,68,8,.38)';
+        x.stroke();
+      }
+    }
+    x.restore();
     // Notches cut into the trailing edge, like the print's feather separations.
     x.strokeStyle = COL.ink;
     x.lineWidth = 9;
@@ -473,8 +523,8 @@ export function featherPaint(p: Painter): HTMLCanvasElement {
       x.stroke();
     }
     // The shaft.
-    x.strokeStyle = 'rgba(150,115,50,0.55)';
-    x.lineWidth = 6;
+    x.strokeStyle = '#fff2a0';
+    x.lineWidth = 9;
     x.beginPath();
     for (let i = 0; i <= N * 0.8; i++) {
       const t = i / N;

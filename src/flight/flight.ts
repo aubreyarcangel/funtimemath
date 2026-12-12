@@ -594,14 +594,15 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       placeTiger(c, dir);
       applyPose(tiger, p, this.time);
       const k = ease(at / 2.5);
+      // Turn toward the orbiting camera as the wings settle.
+      tiger.head.rotation.y = -0.3 * k;
       // On a narrow screen the camera stands a little further off, so the opened wings stay inside the screen with room
       // to spare (the flight check holds them there).
-      const z = this.framing.zoom * lerp(1, 1.2, this.framing.narrow);
+      const z = this.framing.zoom * lerp(1, 1.34, this.framing.narrow);
       const flat = V(dir.x, 0, dir.z).normalize();
       const side = new THREE.Vector3().crossVectors(flat, UP).normalize();
       // Orbit at a fixed radius so neither wing sweeps through the lens.
-      const nw = this.framing.narrow;
-      const angle = k * lerp(1.98, 0.23, nw);
+      const angle = k * 2.19;
       const want = c.clone().addScaledVector(flat, -8.1 * z * Math.cos(angle))
         .addScaledVector(side, 8.1 * z * Math.sin(angle)).add(V(0, lerp(2.6, 1.45, k) * z, 0));
       const look = c.clone().addScaledVector(flat, lerp(5, 0.25, k)).add(V(0, lerp(0.7, 0.5, k), 0));
@@ -630,11 +631,11 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       const swing = L < o0 ? 0 : L < o0 + o1 ? ease((L - o0) / o1) : L < b0 ? 1 : 1 - ease((L - b0) / b1);
       const z = this.framing.zoom;
       const ang = Math.PI * 0.43 * swing;
-      const dist = lerp(8.6, 9.2, swing) * z;
+      const dist = lerp(8.6, 9.9, swing) * z;
       const hgt = lerp(2.7, 0.4, swing) * z;
       const offs = V(0, 0, -1).applyAxisAngle(UP, ang).multiplyScalar(dist);
       this.camPos.copy(c).add(offs).add(V(0, hgt, 0)).addScaledVector(flat, -swing * 1.6);
-      this.camLook.copy(c).add(V(0, lerp(0.8, 0.3, swing), 0)).addScaledVector(flat, lerp(5, -2.0, swing));
+      this.camLook.copy(c).add(V(0, lerp(0.8, 0.52, swing), 0)).addScaledVector(flat, lerp(5, -2.0, swing));
       (world.skyBow.material as THREE.ShaderMaterial).uniforms.on!.value = swing;
       // The rainbow road seen from the side would be a second, thin rainbow under the print's broad one: it fades.
       setRoad(1 - smooth(swing / 0.6), true);
@@ -724,7 +725,9 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
         const k = smooth((at - LAND_GLIDE_S) / 0.6);
         // Settled by the nest, the wings stay half-raised, so the camera in front sees their feathers.
         ps = blendPose(POSE_REAR(), POSE_STAND(), k);
-        ps.wRaise = lerp(1.0, 0.62, k);
+        ps.wRaise = lerp(1.0, 0.66, k);
+        ps.wYaw = lerp(ps.wYaw, .12, k);
+        ps.wTwist = lerp(ps.wTwist, .45, k);
       }
       ps.head += 0.03 * Math.sin(this.time * 1.5);
       placeTiger(p, V(L.dir.x, L.dir.y, L.dir.z));

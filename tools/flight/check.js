@@ -260,8 +260,15 @@ async function checkScreen(browser, url, s, opts) {
     await page.waitForSelector('.my-sky .sky-shape', { timeout: STEP_MS });
     await page.waitForTimeout(700);
     await check('my sky', { view: '.screen.my-sky', controls: { home: '.my-sky .topbar .icon-btn', repeat: '.my-sky .topbar .repeat' } });
-    const shapes = await page.$$eval('.my-sky .sky-shape', (els) => els.length);
-    if (shapes !== opts.sessions) problems.push(`${name} my sky: ${shapes} constellations after ${opts.sessions} sessions`);
+    const readPage = () => page.$$eval('.my-sky .sky-shape', (els) => els.map((el) => el.dataset.constellation));
+    const shapes = new Set(await readPage());
+    while (await page.$('.my-sky .sky-earlier:enabled')) {
+      const before = shapes.size;
+      await page.click('.my-sky .sky-earlier');
+      for (const id of await readPage()) shapes.add(id);
+      if (shapes.size === before) break;
+    }
+    if (shapes.size !== opts.sessions) problems.push(`${name} my sky: ${shapes.size} constellations after ${opts.sessions} sessions`);
     await checkBoxes('my sky pieces', { pieces: { constellation: '.my-sky .sky-shape .constellation *each', tiger: '.my-sky .sky-tiger' }, controls: { home: '.my-sky .topbar .icon-btn', 'name tag': '.my-sky .topbar .who', repeat: '.my-sky .topbar .repeat' } });
   } catch (e) {
     if (!(e instanceof HubOnly)) {

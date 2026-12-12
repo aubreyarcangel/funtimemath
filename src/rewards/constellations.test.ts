@@ -50,6 +50,30 @@ describe('which constellation comes next', () => {
     expect(nextConstellation(ids, ['zz'])).toBe('a');
   });
 
+  it('keeps producing distinct, reproducible drawings beyond the original sky', () => {
+    const had = [...CONSTELLATION_ORDER, 'rocket', 'rocket', 'unknown'];
+    const pictures = new Set<string>();
+    for (let i = 0; i < 512; i++) {
+      const id = nextConstellation(CONSTELLATION_ORDER, had);
+      const c = constellationById(id)!;
+      expect(had.includes(id)).toBe(false);
+      expect(c.id).toBe(id);
+      expect(c.name).toMatch(/^[bcdfghjklmnpqrstvwxyz][a-z ]*$/);
+      expect(constellationById(id)).toEqual(c);
+      const points = starsOf(c);
+      expect(points.length).toBeGreaterThanOrEqual(5);
+      expect(points.length).toBeLessThanOrEqual(18);
+      expect(points.every(([x, y]) => x >= 4 && x <= 96 && y >= 4 && y <= 96)).toBe(true);
+      pictures.add(JSON.stringify(c.strokes));
+      had.push(id);
+    }
+    expect(pictures.size).toBe(512);
+    expect(skyOf(had)).toHaveLength(CONSTELLATION_ORDER.length + 512);
+    expect(constellationById('sky1-0')).toBeUndefined();
+    expect(constellationById('sky1-1x')).toBeUndefined();
+    expect(constellationById('sky1-01')).toBeUndefined();
+  });
+
   it('takes nothing but what has been earned: no score, speed or count of stars caught', () => {
     expect(nextConstellation.length).toBe(2);
   });

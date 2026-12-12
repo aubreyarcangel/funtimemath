@@ -67,12 +67,13 @@ export const ringedPlanet: Sky = {
         '\nuniform vec3 axis; uniform vec3 lightDir; varying vec2 vP;' +
         'void main(){ float rr=dot(vP,vP); if(rr>1.0) discard;' +
         ' vec3 nv=vec3(vP,sqrt(1.0-rr)); vec3 n=transpose(mat3(viewMatrix))*nv;' +
-        ' float lat=dot(n,axis); float band=sin(lat*13.0+sin(lat*5.0)*1.5);' +
-        ' vec3 teal=s2l(vec3(0.24,0.58,0.66)), violet=s2l(vec3(0.42,0.33,0.72)), pale=s2l(vec3(0.62,0.74,0.86));' +
+        ' float lat=dot(n,axis); float curl=lat+.036*sin(n.x*12.+lat*9.)+.014*sin(n.z*25.+lat*28.);' +
+        ' float band=sin(curl*14.+sin(curl*5.)*1.5)+.17*sin(curl*96.);' +
+        ' vec3 teal=s2l(vec3(0.02,0.81,0.95)), violet=s2l(vec3(0.45,0.19,0.89)), pale=s2l(vec3(0.45,0.95,1.0));' +
         ' vec3 c=mix(teal,violet,smoothstep(-0.2,0.2,band)); c=mix(c,pale,smoothstep(0.75,0.95,band)*0.6);' +
-        // Shaded in two tones like the rest of the flight, with a pale rim.
-        ' float d=dot(n,lightDir); c*=mix(0.45,1.0,smoothstep(-0.15,0.05,d));' +
-        ' c=mix(c,s2l(vec3(0.7,0.85,1.0)),pow(1.0-nv.z,3.0)*0.55);' +
+        // The thin blue atmosphere catches the light even on the night side.
+        ' float d=dot(n,lightDir); c*=mix(0.09,1.2,smoothstep(-0.55,0.85,d));' +
+        ' c+=vec3(.28,.84,1.)*pow(1.-nv.z,3.)+vec3(.01,.015,.1);' +
         ' c*=0.93+0.14*hash(floor(gl_FragCoord.xy*0.5));' +
         ' gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}',
     });

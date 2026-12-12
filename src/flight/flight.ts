@@ -99,7 +99,6 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   canvas.className = 'flight-canvas';
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(win.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x0e0c11, 1);
   const kit = createKit(renderer);
   const paint = painter(doc);
@@ -405,7 +404,8 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       const h = Math.max(1, this.host.clientHeight);
       if (w === this.size.w && h === this.size.h) return;
       this.size = { w, h };
-      renderer.setSize(w, h, false);
+      // Limit multisampled fill to about 1.5x per axis on a full-screen 1080 x 810 iPad.
+      renderer.setDrawingBufferSize(w, h, Math.min(win!.devicePixelRatio || 1, 2, Math.sqrt(2_000_000 / (w * h))));
       this.framing = framingFor(w / h);
       camera.aspect = w / h;
       camera.fov = this.framing.fov;
@@ -440,7 +440,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
           break;
       }
       sky!.update({ time: this.time, dt, tiger: tiger.group.position, camera: this.camPos, flying: phase === 'fly', aspect: camera.aspect });
-      world.things.sync(phase === 'fly' ? this.fly!.course : this.runStars, this.time, dt);
+      world.things.sync(phase === 'fly' ? this.fly!.course : this.runStars, this.time, dt, this.runStars ? tiger.group.position.z : undefined);
       world.glitter.update(dt);
       if (phase === 'fly' || phase === 'land' || phase === 'done') world.recycleClouds(this.camPos.z);
       if (!this.done && this.t >= endsAt(this.part)) {
@@ -518,16 +518,24 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       roadFrame(world.road.start + runDistance(this.part, at), pos, dir);
       const before = this.gph;
       this.gph = (this.gph + (1.1 + v * 0.075) * dt) % 1;
-      // Gallop taps at the four footfalls, while it gallops.
-      if (v > 2) {
-        for (const o of [0.02, 0.12, 0.52, 0.62]) {
-          if ((this.gph - o + 1) % 1 < (before - o + 1) % 1) sound.tap(o > 0.5 ? 1 : 0.7);
-        }
-      }
       const going = smooth(at / 0.4) * clamp(v / 6, 0, 1);
       const p = blendPose(POSE_STAND(), poseGallop(this.gph), going);
       this.breathe(p, at);
       const up = this.hop(p, dt);
+      // Gallop taps at the four footfalls, while it gallops.
+      if (v > 2) {
+        for (const o of [0.02, 0.12, 0.52, 0.62]) {
+          if ((this.gph - o + 1) % 1 < (before - o + 1) % 1) {
+            sound.tap(o > 0.5 ? 1 : 0.7);
+            if (up < 0.05) {
+              const paw = pos.clone().addScaledVector(dir, o > 0.5 ? -0.85 : 0.85);
+              paw.x += o === 0.02 || o === 0.52 ? 0.34 : -0.34;
+              paw.y += 0.12;
+              world.glitter.burst(paw, 5, 2.2, 0.38, 0.22, false);
+            }
+          }
+        }
+      }
       const c = pos.clone().add(V(0, 1.3 + up, 0));
       placeTiger(c, dir);
       applyPose(tiger, p, this.time);
@@ -586,17 +594,18 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       placeTiger(c, dir);
       applyPose(tiger, p, this.time);
       const k = ease(at / 2.5);
+      // Turn toward the orbiting camera as the wings settle.
+      tiger.head.rotation.y = -0.3 * k;
       // On a narrow screen the camera stands a little further off, so the opened wings stay inside the screen with room
       // to spare (the flight check holds them there).
-      const z = this.framing.zoom * lerp(1, 1.2, this.framing.narrow);
+      const z = this.framing.zoom * lerp(1, 1.34, this.framing.narrow);
       const flat = V(dir.x, 0, dir.z).normalize();
       const side = new THREE.Vector3().crossVectors(flat, UP).normalize();
-      const behind = c.clone().addScaledVector(flat, -8.1 * z).add(V(0, 2.6 * z, 0));
-      // On a narrow screen the camera comes less far round and looks nearer the tiger, so its open wings stay on it.
-      const nw = this.framing.narrow;
-      const beside = c.clone().addScaledVector(flat, -8.4 * z).addScaledVector(side, lerp(3.2, 1.9, nw) * z).add(V(0, 3.2 * z, 0));
-      const want = behind.lerp(beside, k);
-      const look = c.clone().addScaledVector(flat, lerp(5, lerp(3.2, 0.6, nw), k)).add(V(0, lerp(0.7, 0.2, k), 0));
+      // Orbit at a fixed radius so neither wing sweeps through the lens.
+      const angle = k * 2.19;
+      const want = c.clone().addScaledVector(flat, -8.1 * z * Math.cos(angle))
+        .addScaledVector(side, 8.1 * z * Math.sin(angle)).add(V(0, lerp(2.6, 1.45, k) * z, 0));
+      const look = c.clone().addScaledVector(flat, lerp(5, 0.25, k)).add(V(0, lerp(0.7, 0.5, k), 0));
       const a = 1 - Math.exp(-3 * dt);
       this.camPos.lerp(want, a);
       this.camLook.lerp(look, a);
@@ -622,11 +631,11 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       const swing = L < o0 ? 0 : L < o0 + o1 ? ease((L - o0) / o1) : L < b0 ? 1 : 1 - ease((L - b0) / b1);
       const z = this.framing.zoom;
       const ang = Math.PI * 0.43 * swing;
-      const dist = lerp(8.6, 9.2, swing) * z;
+      const dist = lerp(8.6, 9.9, swing) * z;
       const hgt = lerp(2.7, 0.4, swing) * z;
       const offs = V(0, 0, -1).applyAxisAngle(UP, ang).multiplyScalar(dist);
       this.camPos.copy(c).add(offs).add(V(0, hgt, 0)).addScaledVector(flat, -swing * 1.6);
-      this.camLook.copy(c).add(V(0, lerp(0.8, 0.3, swing), 0)).addScaledVector(flat, lerp(5, -2.0, swing));
+      this.camLook.copy(c).add(V(0, lerp(0.8, 0.52, swing), 0)).addScaledVector(flat, lerp(5, -2.0, swing));
       (world.skyBow.material as THREE.ShaderMaterial).uniforms.on!.value = swing;
       // The rainbow road seen from the side would be a second, thin rainbow under the print's broad one: it fades.
       setRoad(1 - smooth(swing / 0.6), true);
@@ -716,7 +725,9 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
         const k = smooth((at - LAND_GLIDE_S) / 0.6);
         // Settled by the nest, the wings stay half-raised, so the camera in front sees their feathers.
         ps = blendPose(POSE_REAR(), POSE_STAND(), k);
-        ps.wRaise = lerp(1.0, 0.62, k);
+        ps.wRaise = lerp(1.0, 0.66, k);
+        ps.wYaw = lerp(ps.wYaw, .12, k);
+        ps.wTwist = lerp(ps.wTwist, .45, k);
       }
       ps.head += 0.03 * Math.sin(this.time * 1.5);
       placeTiger(p, V(L.dir.x, L.dir.y, L.dir.z));

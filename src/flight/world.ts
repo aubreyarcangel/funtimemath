@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { GLSL_COMMON, hullGeometry, setGlow, type Kit } from './materials';
-import { cloudPaint, eggPaint, hoopPaint, moonPaint, nestPaint, rng, type Painter } from './paint';
+import { cloudPaint, eggPaint, hoopPaint, moonPaint, nebulaPaint, nestPaint, rng, type Painter } from './paint';
 import { NEST_FROM_TOP, ROAD_RUN, type Course, type Vec } from './rules';
 import type { SkyLook, Sparkles } from './sky';
 
@@ -23,7 +23,7 @@ export interface Road {
 
 export interface Things {
   /** Draws the course as the rules have it now, or nothing (null). */
-  sync(course: Course | null, time: number, dt: number): void;
+  sync(course: Course | null, time: number, dt: number, runZ?: number): void;
   /** Something was caught: it flashes or fades. */
   caught(kind: 'star' | 'ring' | 'hoop' | 'cloud', index: number): void;
   reset(): void;
@@ -135,7 +135,7 @@ function setInst(mesh: THREE.InstancedMesh, i: number, p: THREE.Vector3, s: numb
 export function buildWorld(kit: Kit, paint: Painter): World {
   const scene = new THREE.Scene();
 
-  // The sky dome: near black with a soft grain; it follows the camera.
+  // The sky dome: painted nebula behind the stars; it follows the camera.
   const skyGroup = new THREE.Group();
   scene.add(skyGroup);
   const domeTop = { value: new THREE.Vector3() };
@@ -143,12 +143,12 @@ export function buildWorld(kit: Kit, paint: Painter): World {
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(900, 24, 16),
     new THREE.ShaderMaterial({
-      uniforms: { top: domeTop, low: domeLow },
-      vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      uniforms: { top: domeTop, low: domeLow, nebula: { value: kit.texture(nebulaPaint(paint), true) } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
       fragmentShader:
         GLSL_COMMON +
-        '\nuniform vec3 top; uniform vec3 low; varying vec3 vP; void main(){ vec3 d=normalize(vP); float h=d.y;' +
-        'vec3 c=mix(s2l(low),s2l(top),smoothstep(-.2,.6,h)); c*=0.9+0.2*hash(floor(gl_FragCoord.xy*0.5));gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}',
+        '\nuniform vec3 top; uniform vec3 low; uniform sampler2D nebula; varying vec2 vUv; void main(){ float h=(vUv.y-.5)*3.14;' +
+        'vec3 c=mix(s2l(low),s2l(top),smoothstep(-.2,.6,h)); c+=texture2D(nebula,vUv).rgb+vec3(.026,.012,.13)*(1.-smoothstep(-.24,.16,h));gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}',
       side: THREE.BackSide,
       depthWrite: false,
     }),
@@ -173,7 +173,7 @@ export function buildWorld(kit: Kit, paint: Painter): World {
       pos[i * 3 + 1] = u * 800;
       pos[i * 3 + 2] = Math.sin(a) * s * 800;
       const big = r();
-      size[i] = big > 0.985 ? 4.5 : big > 0.9 ? 2.6 : 1.4 + r() * 0.8;
+      size[i] = big > 0.985 ? 14 : big > 0.9 ? 4.6 : 2.2 + r() * 0.8;
       ph[i] = r() * 6.28;
     }
     const g = starGeo;
@@ -187,7 +187,7 @@ export function buildWorld(kit: Kit, paint: Painter): World {
         vertexShader:
           'attribute float size; attribute float ph; uniform float time; uniform float dpr; varying float vA;' +
           'void main(){ vA=0.65+0.35*sin(time*1.7+ph); gl_PointSize=size*dpr; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-        fragmentShader: 'varying float vA; void main(){ vec2 p=gl_PointCoord-0.5; float d=length(p); float a=smoothstep(0.5,0.15,d)*vA; gl_FragColor=vec4(vec3(1.0,0.98,0.94)*a,a);}',
+        fragmentShader: 'varying float vA; void main(){ vec2 p=gl_PointCoord-0.5; float d=length(p); float a=(1.-smoothstep(.1,.5,d))*vA; a*=.42+.58*(1.-smoothstep(.0,.09,min(abs(p.x),abs(p.y)))); gl_FragColor=vec4(.78,.9,1.,a);}',
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -208,10 +208,15 @@ export function buildWorld(kit: Kit, paint: Painter): World {
     fragmentShader:
       GLSL_COMMON +
       '\nuniform float time; uniform float fade; varying vec2 vUv;' +
-      'void main(){ float u=vUv.x, v=vUv.y; float core=smoothstep(0.0,0.2,u)*smoothstep(1.0,0.8,u);' +
-      'vec3 c=rainbow((u-0.16)/0.68); float lines=smoothstep(0.92,1.0,fract(v*60.0-time*1.5))*0.25;' +
-      'c+=lines*core; float a=fade*core*0.95*smoothstep(0.0,0.06,v)*smoothstep(1.0,0.985,v);' +
-      'c*=0.92+0.16*hash(floor(gl_FragCoord.xy*0.5)); gl_FragColor=vec4(c,a);\n#include <colorspace_fragment>\n}',
+      'void main(){ float u=vUv.x, v=vUv.y; float edge=abs(u-.5);' +
+      'float core=1.-smoothstep(.336,.345,edge); float halo=1.-smoothstep(.34,.5,edge);' +
+      'float x=(u-.16)/.68; vec3 c=rainbow(x);' +
+      'float stripe=abs(fract(x*6.+.5)-.5); float seam=1.-smoothstep(.0,.032,stripe);' +
+      'float glint=1.-smoothstep(.0,.009,abs(edge-.336));' +
+      'float wave=.5+.5*sin(v*64.-time*3.+u*4.);' +
+      'c+=vec3(.95,.87,1.)*(glint+.17*seam*core+.07*wave*wave);' +
+      'float a=fade*(.6*core+.4*halo)*smoothstep(0.,.06,v)*(1.-smoothstep(.985,1.,v));' +
+      'gl_FragColor=vec4(c,a);\n#include <colorspace_fragment>\n}',
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -463,19 +468,21 @@ function buildThings(kit: Kit, scene: THREE.Scene, paint: Painter, cloudTex: THR
       hoopFlash.fill(0);
       cloudT.fill(0);
     },
-    sync(course, time, dt) {
+    sync(course, time, dt, runZ) {
       for (let i = 0; i < MAX_STARS; i++) {
         const s = course?.stars[i];
         if (s && starFade[i]! > 0) starFade[i] = Math.max(0, starFade[i]! - dt * 4);
         if (s && (!s.got || starFade[i]! > 0)) {
-          const sc = s.got ? starFade[i]! * 2.0 : 1.35 + 0.1 * Math.sin(time * 4 + i);
           toWorld(s.p, dummy.position);
+          // Shrink stars behind the runner before they can fill the camera.
+          const visibility = runZ === undefined ? 1 : THREE.MathUtils.smoothstep(dummy.position.z - runZ, -2, 0);
+          const sc = visibility * (s.got ? starFade[i]! * 2.0 : 1.35 + 0.1 * Math.sin(time * 4 + i));
           dummy.rotation.set(0, time * 2 + i, 0);
           dummy.scale.set(sc, sc, sc);
           haloPos[i * 3] = dummy.position.x;
           haloPos[i * 3 + 1] = dummy.position.y;
           haloPos[i * 3 + 2] = dummy.position.z;
-          haloA[i] = s.got ? 0 : 1;
+          haloA[i] = s.got ? 0 : visibility;
         } else {
           dummy.position.copy(hidden);
           dummy.scale.set(0, 0, 0);

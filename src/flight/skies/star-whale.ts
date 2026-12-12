@@ -33,9 +33,9 @@ const SPOUT_SPREAD = 12;
 /** How many times a second each of the fountain's stars rises. */
 const SPOUT_RATE = 0.55;
 
-const PALE = [0.78, 0.88, 1] as const;
+const PALE = [0.19, 0.82, 1] as const;
 const WHITE = [0.97, 0.98, 1] as const;
-const BELLY = [0.85, 0.74, 1] as const;
+const BELLY = [0.71, 0.48, 1] as const;
 
 /** Its outline at `u`, 0 at the snout to 1 at the root of the flukes: the top and the bottom of the body (y). */
 const body = (u: number) => {
@@ -62,7 +62,8 @@ export const starWhale: Sky = {
       if (n >= STARS) return;
       local.set([x, y, z], n * 3);
       col.set(c, n * 3);
-      size[n] = s;
+      // Let the cyan outline overlap into a ribbon of light, with occasional bright guide stars.
+      size[n] = c === WHITE ? s * 1.45 : s * 1.18;
       tw[n] = 0.5 + r() * 6;
       fluke[n] = isFluke ? 1 : 0;
       n++;
@@ -210,7 +211,15 @@ export const starWhale: Sky = {
     const follow = (tigerZ: number, cameraX: number, aspect: number) => {
       const narrow = THREE.MathUtils.clamp((1.3 - aspect) / 0.7, 0, 1);
       const ahead = AHEAD + (NEAREST[0] + (NEAREST[1] - NEAREST[0]) * narrow - AHEAD) * near;
-      centre.set(cameraX + 1.5 * Math.sin(time * 0.21), ctx.flyY + ABOVE + 1.5 * Math.sin(time * 0.37) + away * 0.4, tigerZ + ahead + away);
+      // Swim up alongside the rising road. Leave the middle clear for the hop stars,
+      // then meet the original flight path as the tiger reaches the launch.
+      const remaining = Math.max(0, ctx.end.z - tigerZ);
+      const side = -28 * (1 - narrow) * THREE.MathUtils.smoothstep(remaining, 0, 40);
+      centre.set(
+        cameraX + side + 1.5 * Math.sin(time * 0.21),
+        ctx.flyY + ABOVE - remaining * 0.24 + 1.5 * Math.sin(time * 0.37) + away * 0.4,
+        tigerZ + ahead + away,
+      );
     };
     const moment = momentClock(ctx);
     return {

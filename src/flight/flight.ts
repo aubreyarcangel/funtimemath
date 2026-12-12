@@ -99,7 +99,6 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   canvas.className = 'flight-canvas';
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(win.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x0e0c11, 1);
   const kit = createKit(renderer);
   const paint = painter(doc);
@@ -405,7 +404,8 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       const h = Math.max(1, this.host.clientHeight);
       if (w === this.size.w && h === this.size.h) return;
       this.size = { w, h };
-      renderer.setSize(w, h, false);
+      // Limit multisampled fill to about 1.5x per axis on a full-screen 1080 x 810 iPad.
+      renderer.setDrawingBufferSize(w, h, Math.min(win!.devicePixelRatio || 1, 2, Math.sqrt(2_000_000 / (w * h))));
       this.framing = framingFor(w / h);
       camera.aspect = w / h;
       camera.fov = this.framing.fov;
@@ -518,16 +518,24 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       roadFrame(world.road.start + runDistance(this.part, at), pos, dir);
       const before = this.gph;
       this.gph = (this.gph + (1.1 + v * 0.075) * dt) % 1;
-      // Gallop taps at the four footfalls, while it gallops.
-      if (v > 2) {
-        for (const o of [0.02, 0.12, 0.52, 0.62]) {
-          if ((this.gph - o + 1) % 1 < (before - o + 1) % 1) sound.tap(o > 0.5 ? 1 : 0.7);
-        }
-      }
       const going = smooth(at / 0.4) * clamp(v / 6, 0, 1);
       const p = blendPose(POSE_STAND(), poseGallop(this.gph), going);
       this.breathe(p, at);
       const up = this.hop(p, dt);
+      // Gallop taps at the four footfalls, while it gallops.
+      if (v > 2) {
+        for (const o of [0.02, 0.12, 0.52, 0.62]) {
+          if ((this.gph - o + 1) % 1 < (before - o + 1) % 1) {
+            sound.tap(o > 0.5 ? 1 : 0.7);
+            if (up < 0.05) {
+              const paw = pos.clone().addScaledVector(dir, o > 0.5 ? -0.85 : 0.85);
+              paw.x += o === 0.02 || o === 0.52 ? 0.34 : -0.34;
+              paw.y += 0.12;
+              world.glitter.burst(paw, 5, 2.2, 0.38, 0.22, false);
+            }
+          }
+        }
+      }
       const c = pos.clone().add(V(0, 1.3 + up, 0));
       placeTiger(c, dir);
       applyPose(tiger, p, this.time);
@@ -591,12 +599,12 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       const z = this.framing.zoom * lerp(1, 1.2, this.framing.narrow);
       const flat = V(dir.x, 0, dir.z).normalize();
       const side = new THREE.Vector3().crossVectors(flat, UP).normalize();
-      const behind = c.clone().addScaledVector(flat, -8.1 * z).add(V(0, 2.6 * z, 0));
-      // On a narrow screen the camera comes less far round and looks nearer the tiger, so its open wings stay on it.
+      // Orbit at a fixed radius so neither wing sweeps through the lens.
       const nw = this.framing.narrow;
-      const beside = c.clone().addScaledVector(flat, -8.4 * z).addScaledVector(side, lerp(3.2, 1.9, nw) * z).add(V(0, 3.2 * z, 0));
-      const want = behind.lerp(beside, k);
-      const look = c.clone().addScaledVector(flat, lerp(5, lerp(3.2, 0.6, nw), k)).add(V(0, lerp(0.7, 0.2, k), 0));
+      const angle = k * lerp(1.98, 0.23, nw);
+      const want = c.clone().addScaledVector(flat, -8.1 * z * Math.cos(angle))
+        .addScaledVector(side, 8.1 * z * Math.sin(angle)).add(V(0, lerp(2.6, 1.45, k) * z, 0));
+      const look = c.clone().addScaledVector(flat, lerp(5, 0.25, k)).add(V(0, lerp(0.7, 0.5, k), 0));
       const a = 1 - Math.exp(-3 * dt);
       this.camPos.lerp(want, a);
       this.camLook.lerp(look, a);

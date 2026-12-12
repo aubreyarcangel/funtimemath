@@ -1,20 +1,24 @@
 /**
- * The flight's look, shared by everything drawn: a two-tone "screen print" shading, an ink
+ * The flight's look, shared by everything drawn: warm key and cool rim lighting, an ink
  * outline drawn as a back-face hull, and the uniforms every material reads (the clock, the
  * light, the pixel scale). One kit per flight.
  */
 import * as THREE from 'three';
 
-export const INK = 0x17110f;
+export const INK = 0x21132d;
 
 /** GLSL shared by the sky, the rainbow and the trail: a grain hash, sRGB to linear, and the rainbow's colours. */
 export const GLSL_COMMON = [
   'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}',
   'vec3 s2l(vec3 c){return pow(c,vec3(2.2));}',
   'vec3 rainbow(float x){',
-  '  vec3 c0=vec3(.20,.45,.88),c1=vec3(.27,.71,.32),c2=vec3(.97,.85,.24),c3=vec3(.97,.58,.18),c4=vec3(.91,.22,.25);',
-  '  x=clamp(x,0.,1.)*4.;',
-  '  vec3 c=mix(c0,c1,smoothstep(0.,1.,x));c=mix(c,c2,smoothstep(1.,2.,x));c=mix(c,c3,smoothstep(2.,3.,x));c=mix(c,c4,smoothstep(3.,4.,x));',
+  '  x=clamp(x,0.,1.)*6.;',
+  '  vec3 c=mix(vec3(.59,.21,1.),vec3(.15,.49,1.),smoothstep(.15,.85,x));',
+  '  c=mix(c,vec3(0.,.96,1.),smoothstep(1.15,1.85,x));',
+  '  c=mix(c,vec3(.27,1.,.49),smoothstep(2.15,2.85,x));',
+  '  c=mix(c,vec3(1.,.94,.22),smoothstep(3.15,3.85,x));',
+  '  c=mix(c,vec3(1.,.49,.08),smoothstep(4.15,4.85,x));',
+  '  c=mix(c,vec3(1.,.14,.42),smoothstep(5.15,5.85,x));',
   '  return s2l(c);}',
 ].join('\n');
 
@@ -37,13 +41,14 @@ const TOON_FS = [
   '  vec3 base=color; if(useMap>0.5) base*=texture2D(map,vUv).rgb;',
   '  vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;',
   '  float d=dot(n,lightDir);',
-  '  float t=mix(0.66,0.84,smoothstep(-0.46,-0.38,d)); t=mix(t,1.0,smoothstep(0.06,0.14,d));',
-  '  vec3 c=base*t;',
+  '  float rim=1.0-abs(n.z); rim*=rim;',
+  '  vec3 c=base*mix(vec3(.36,.26,.53),vec3(1.25,1.12,1.04),smoothstep(-.75,.88,d));',
+  '  c+=rim*mix(vec3(.12,.45,.95),vec3(1.,.68,.28),smoothstep(-.25,.35,d));',
   '  if(sheen>0.0){',
-  '    float band=sin(dot(vW,vec3(0.9,1.4,0.6))*1.7-time*2.4);',
-  '    float s=smoothstep(0.80,0.97,band);',
-  '    float f=pow(1.0-abs(n.z),2.0);',
-  '    c+=sheen*(s*0.6+f*0.22)*vec3(1.0,0.9,0.62);',
+  '    float reflection=n.y+.38*n.x+.13*sin(time*1.8+vW.y);',
+  '    float flash=1.-smoothstep(.02,.2,abs(reflection-.28));',
+  '    c*=vec3(1.38,.78,.32);',
+  '    c+=sheen*(flash+rim*.65)*vec3(1.,.88,.48);',
   '  }',
   '  c+=glow*vec3(1.0,0.9,0.6);',
   '  gl_FragColor=vec4(c,1.0);',

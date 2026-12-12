@@ -513,7 +513,52 @@ export function hornPaint(p: Painter, turns: number): HTMLCanvasElement {
   return c;
 }
 
-/** A soft airbrushed grey cloud, fading to nothing well inside its edges. */
+/** Bake the Milky Way once. The edges wrap around the dome at the same longitude. */
+export function nebulaPaint(p: Painter): HTMLCanvasElement {
+  const { c, x } = p.canvas(1024, 512);
+  const r = rng(308);
+  // Accumulate into pixels directly. Thousands of translucent canvas gradients
+  // can build up a visible dither pattern, especially when magnified on the dome.
+  const sky = x.createImageData(c.width, c.height);
+  const pixels = sky.data;
+  for (let i = 0; i < pixels.length; i += 4) {
+    pixels[i] = 3;
+    pixels[i + 1] = 8;
+    pixels[i + 2] = 32;
+    pixels[i + 3] = 255;
+  }
+  for (let i = 0; i < 1800; i++) {
+    const u = r();
+    const cx = u * c.width;
+    const cy = 224 + 48 * Math.sin(u * 4 * Math.PI + 1.6) + 9 * Math.sin(u * 38) + (r() + r() - 1) * 55;
+    const radius = i < 120 ? 50 + r() * 60 : 2 + r() ** 3 * 28;
+    const blue = r() < 0.42;
+    for (let y = Math.max(0, Math.floor(cy - radius)); y < Math.min(c.height, cy + radius); y++) {
+      const dy = (y - cy) / radius;
+      for (let col = Math.floor(cx - radius); col < cx + radius; col++) {
+        const dx = (col - cx) / radius;
+        const k = 1 - dx * dx - dy * dy;
+        if (k <= 0) continue;
+        const j = 4 * (y * c.width + (col + c.width) % c.width);
+        const light = k * k * k;
+        pixels[j] = pixels[j]! + light * (blue ? 1 : 9);
+        pixels[j + 1] = pixels[j + 1]! + light * (blue ? 8 : 2);
+        pixels[j + 2] = pixels[j + 2]! + light * 16;
+      }
+    }
+  }
+  x.putImageData(sky, 0, 0);
+  // Faint pinpricks beneath the larger, animated stars.
+  x.fillStyle = '#c1d4ff';
+  for (let i = 0; i < 3800; i++) {
+    x.globalAlpha = 0.18 + r() ** 4 * 0.75;
+    x.fillRect(r() * c.width, 60 + r() * 380, 0.85, 0.85);
+  }
+  x.globalAlpha = 1;
+  return c;
+}
+
+/** Scalloped cloud banks with a backlit crest, painted once for every sprite. */
 export function cloudPaint(p: Painter): HTMLCanvasElement {
   const W = 512;
   const H = 256;
@@ -527,23 +572,25 @@ export function cloudPaint(p: Painter): HTMLCanvasElement {
     [0.76, 0.67, 0.09],
     [0.5, 0.66, 0.15],
   ] as const;
-  // A soft dark underside first, then lit puffs on top.
-  x.fillStyle = 'rgba(95,92,104,0.9)';
-  x.filter = 'blur(10px)';
-  x.beginPath();
-  x.ellipse(0.5 * W, 0.74 * H, 0.3 * W, 0.1 * H, 0, 0, Math.PI * 2);
-  x.fill();
-  x.filter = 'blur(13px)';
+  x.filter = 'blur(4px)';
   for (const [bx, by, br] of blobs) {
-    const g = x.createRadialGradient(bx * W - br * W * 0.3, by * H - br * W * 0.45, 0, bx * W, by * H, br * W);
-    g.addColorStop(0, 'rgba(236,234,240,1)');
-    g.addColorStop(0.6, 'rgba(184,182,192,1)');
-    g.addColorStop(0.92, 'rgba(130,128,140,0.95)');
-    g.addColorStop(1, 'rgba(120,118,130,0)');
-    x.fillStyle = g;
-    x.beginPath();
-    x.arc(bx * W, by * H, br * W, 0, Math.PI * 2);
-    x.fill();
+    const radius = br * W;
+    for (let i = 0; i < 10; i++) {
+      const angle = Math.PI * (1 + i / 10);
+      const cx = bx * W + (i ? 0.62 * radius * Math.cos(angle) : 0);
+      const cy = by * H + (i ? 0.56 * radius * Math.sin(angle) : 0);
+      const size = radius * (i ? 0.28 + r() * 0.24 : 0.9);
+      const g = x.createLinearGradient(cx, cy - size, cx, cy + size);
+      g.addColorStop(0, '#fff2fc');
+      g.addColorStop(0.13, '#ffd5fa');
+      g.addColorStop(0.35, '#af92f8');
+      g.addColorStop(0.73, '#6255bd');
+      g.addColorStop(1, '#303884');
+      x.fillStyle = g;
+      x.beginPath();
+      x.arc(cx, cy, size, 0, Math.PI * 2);
+      x.fill();
+    }
   }
   x.filter = 'none';
   x.globalCompositeOperation = 'destination-in';
@@ -557,19 +604,6 @@ export function cloudPaint(p: Painter): HTMLCanvasElement {
   x.fillRect(0, 0, W, H);
   x.restore();
   x.globalCompositeOperation = 'source-over';
-  const id = x.getImageData(0, 0, W, H);
-  const d = id.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3]! < 8) continue;
-    const k = r();
-    if (k < 0.025) d[i] = d[i + 1] = d[i + 2] = 250;
-    else if (k > 0.975) {
-      d[i] = d[i]! * 0.8;
-      d[i + 1] = d[i + 1]! * 0.8;
-      d[i + 2] = d[i + 2]! * 0.8;
-    }
-  }
-  x.putImageData(id, 0, 0);
   return c;
 }
 

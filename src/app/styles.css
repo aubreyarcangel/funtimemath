@@ -850,19 +850,21 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* ---------- Constellations (Interpretation 65): stars joined by lines, the same picture over the flight's glide, on
    the rest card and in My sky. Pale gold lines, white sparkles with a soft glow: nothing in the theme's colours. */
 .constellation { display: block; width: 100%; height: 100%; overflow: visible; }
-.constellation .sky-lines line { stroke: #fff1bf; stroke-width: 1.7; stroke-linecap: round; opacity: .72; }
-.sky-star .sky-glow { fill: rgba(255, 236, 170, .35); }
-.sky-star .sky-point { fill: #fffbea; }
+.constellation .sky-lines { stroke: #fffde9; stroke-width: 1.25; stroke-linecap: round; }
 /* Over the flight: drawn by the flight's clock (my-sky.ts), touching nothing. */
 .flight-constellation { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
 .flight-constellation .sky-lines { stroke: #fff1bf; stroke-linecap: round; }
-.flight-constellation .sky-star { filter: drop-shadow(0 0 4px rgba(255, 240, 190, .9)); }
+
 
 /* ---------- My sky: a deep night with faint fixed stars, every constellation in a grid that fits the screen, the
    newest glowing and twinkling, the Sky Tiger sitting on a little moon in the corner. No 3D. */
-.my-sky { background: linear-gradient(180deg, #0a1033 0%, #182063 62%, #2c2b78 100%); }
+.my-sky { background:
+  radial-gradient(ellipse 48% 35% at 4% 79%, #2062c9 0%, transparent 95%),
+  radial-gradient(ellipse 52% 47% at 97% 98%, #502ca2 0%, transparent 95%),
+  radial-gradient(ellipse 59% 32% at 55% -4%, #323495 0%, transparent 100%),
+  linear-gradient(150deg, #180f4b, #060e30 34%, #282068 50%, #0c1242 62%, #13164a); }
 .my-sky > .scene { display: none; }
-.my-sky > .sky-night { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; fill: #fff; opacity: .5; pointer-events: none; }
+.my-sky > .sky-night { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; fill: #e0faff; opacity: .88; pointer-events: none; }
 .sky-body { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; gap: 2vmin; align-items: stretch; }
 .sky-field {
   flex: 1; min-width: 0; min-height: 0; display: grid;
@@ -876,7 +878,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   display: block; flex: none; width: clamp(8px, 1.5vmin, 14px); aspect-ratio: 1; background: #ffd23f;
   clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 77%, 20% 100%, 30% 60%, 0 38%, 38% 36%);
 }
-.sky-shape.newest .sky-picture { filter: drop-shadow(0 0 5px rgba(255, 233, 160, .9)) drop-shadow(0 0 16px rgba(255, 214, 110, .55)); }
+.sky-shape.newest .sky-picture { filter: drop-shadow(0 0 9px rgba(255, 221, 115, .68)); }
 .my-sky .sky-shape.newest .sky-point { animation: twinkle 1.8s ease-in-out infinite; }
 .my-sky .sky-shape.newest .s1 .sky-point { animation-delay: -.6s; }
 .my-sky .sky-shape.newest .s2 .sky-point { animation-delay: -1.2s; }
@@ -896,7 +898,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* On the rest card, where no flight was seen to its end: the constellation on a night-sky disc beside the egg. */
 .rest-star {
   width: clamp(110px, 17vmin, 160px); aspect-ratio: 1; flex: none; border-radius: 50%; padding: 4%;
-  background: radial-gradient(circle at 50% 40%, #2c3486 0%, #121845 75%); border: 5px solid var(--sticker-ink);
+  background: radial-gradient(circle at 50% 40%, #394498, #0a1038 68%, #985dff 72%); border: 5px solid var(--sticker-ink);
   box-shadow: 0 6px 0 var(--sticker-ink);
 }
 /* Kept hidden (and taking no room) until it is shown: the row under the hatchling stays as before until then. */

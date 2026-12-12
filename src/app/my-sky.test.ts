@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { CONSTELLATIONS, starsOf } from '../rewards';
+import { CONSTELLATIONS, linesOf, starsOf } from '../rewards';
 import { LINES_S, SNAP_S, constellationMarkup, createGlideShow, flash, glideBox, linesProgress, skyGrid, skyShapeMarkup, starProgress } from './my-sky';
 
 describe('the glide: the stars fly out of the tiger and snap into the picture', () => {
@@ -47,6 +47,10 @@ describe('the glide: the stars fly out of the tiger and snap into the picture', 
     expect(svg.querySelectorAll('.sky-star')).toHaveLength(starsOf(CONSTELLATIONS[0]!).length);
     for (let s = 0; s < SNAP_S; s += 0.1) frame(s);
     expect(said).toBe(0);
+    frame(LINES_S[0]);
+    expect(svg.querySelector('.sky-gem')!.getAttribute('opacity')).toBe('0');
+    frame(SNAP_S);
+    expect(svg.querySelector('.sky-gem')!.getAttribute('opacity')).toBe('1');
     for (let s = SNAP_S; s < 6; s += 0.1) frame(s);
     expect(said).toBe(1);
     expect(svg.textContent).toBe('');
@@ -64,6 +68,19 @@ describe("My sky's grid", () => {
       }
     }
     expect(skyGrid(0, 100, 100)).toEqual({ cols: 1, rows: 1 });
+  });
+
+  it('keeps every star and connecting line, with unambiguous paint references across a full sky', () => {
+    const field = document.createElement('div');
+    field.innerHTML = CONSTELLATIONS.map(constellationMarkup).join('');
+    const ids = [...field.querySelectorAll('[id]')].map((el) => el.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    CONSTELLATIONS.forEach((c, i) => {
+      const picture = field.children[i]!;
+      expect(picture.querySelectorAll('.sky-star')).toHaveLength(starsOf(c).length);
+      expect(picture.querySelectorAll('.sky-lines line')).toHaveLength(linesOf(c).length);
+      expect(picture.querySelector('.sky-gem')).not.toBeNull();
+    });
   });
 
   it('a shape earned once shows no star; one earned again shows exactly one, never a row or a number', () => {

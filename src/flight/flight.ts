@@ -440,7 +440,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
           break;
       }
       sky!.update({ time: this.time, dt, tiger: tiger.group.position, camera: this.camPos, flying: phase === 'fly', aspect: camera.aspect });
-      world.things.sync(phase === 'fly' ? this.fly!.course : this.runStars, this.time, dt);
+      world.things.sync(phase === 'fly' ? this.fly!.course : this.runStars, this.time, dt, this.runStars ? tiger.group.position.z : undefined);
       world.glitter.update(dt);
       if (phase === 'fly' || phase === 'land' || phase === 'done') world.recycleClouds(this.camPos.z);
       if (!this.done && this.t >= endsAt(this.part)) {

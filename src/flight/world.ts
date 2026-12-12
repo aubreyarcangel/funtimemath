@@ -23,7 +23,7 @@ export interface Road {
 
 export interface Things {
   /** Draws the course as the rules have it now, or nothing (null). */
-  sync(course: Course | null, time: number, dt: number): void;
+  sync(course: Course | null, time: number, dt: number, runZ?: number): void;
   /** Something was caught: it flashes or fades. */
   caught(kind: 'star' | 'ring' | 'hoop' | 'cloud', index: number): void;
   reset(): void;
@@ -468,19 +468,21 @@ function buildThings(kit: Kit, scene: THREE.Scene, paint: Painter, cloudTex: THR
       hoopFlash.fill(0);
       cloudT.fill(0);
     },
-    sync(course, time, dt) {
+    sync(course, time, dt, runZ) {
       for (let i = 0; i < MAX_STARS; i++) {
         const s = course?.stars[i];
         if (s && starFade[i]! > 0) starFade[i] = Math.max(0, starFade[i]! - dt * 4);
         if (s && (!s.got || starFade[i]! > 0)) {
-          const sc = s.got ? starFade[i]! * 2.0 : 1.35 + 0.1 * Math.sin(time * 4 + i);
           toWorld(s.p, dummy.position);
+          // Shrink stars behind the runner before they can fill the camera.
+          const visibility = runZ === undefined ? 1 : THREE.MathUtils.smoothstep(dummy.position.z - runZ, -2, 0);
+          const sc = visibility * (s.got ? starFade[i]! * 2.0 : 1.35 + 0.1 * Math.sin(time * 4 + i));
           dummy.rotation.set(0, time * 2 + i, 0);
           dummy.scale.set(sc, sc, sc);
           haloPos[i * 3] = dummy.position.x;
           haloPos[i * 3 + 1] = dummy.position.y;
           haloPos[i * 3 + 2] = dummy.position.z;
-          haloA[i] = s.got ? 0 : 1;
+          haloA[i] = s.got ? 0 : visibility;
         } else {
           dummy.position.copy(hidden);
           dummy.scale.set(0, 0, 0);

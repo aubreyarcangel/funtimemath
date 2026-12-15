@@ -1,3 +1,5 @@
+*Built on unit notes with no picture check: no `picture-check.md` records that every picture was opened ([teacher-guide/README.md](../README.md#when-a-units-notes-are-complete)).*
+
 # Grade 1 — index
 
 This is a one-page map of Grade 1 (12 units). Use it to pick which unit folder to open, then read that unit's `notes.md` for detail.

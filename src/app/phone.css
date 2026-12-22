@@ -604,7 +604,7 @@
   .picker .card { width: min(43vw, 300px); }
 
   .hub .tiles { --row-gap: 22px; --col-gap: 5vw; --reach-top: 30px; --reach: 30px; --tile-max: 240px; }
-  /* Six or seven: two to a row in the top of four rows, so the bottom left corner is the character's (Interpretation 73). */
+  /* Six or seven: two to a row in the top of four rows, so the bottom left corner is the character's (Interpretation 74). */
   .hub .tiles:has(> .tile:nth-child(6)) { --cols: 2; --rows: 4; --row-gap: 16px; align-content: start; }
   .hub .tiles .tile:nth-child(7):last-child { grid-column: 2; }
   .hub .character { height: min(20vh, 150px); }

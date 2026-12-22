@@ -19,6 +19,10 @@ Nothing of the reference teacher's. The look is the app's own theme layer (ADR 0
 
 The four new dinosaurs are generic real kinds (a horned frill, a long-neck, a flyer, a club-tail): the same set a well-known dinosaur film series uses, but drawn fresh in our own sticker style, with their own names, colours and shapes, and nothing taken from that series' designs. The two characters were compared by eye with well-known green-dinosaur and unicorn-pony characters (from memory of those characters, against the drawings at iPad size; no pictures of them were opened) and are not copies: Rex is a round leaf-green dinosaur with orange back plates, a sunny belly and a wide muzzle; Sparkle is a white unicorn with a mane of rainbow balls, a gold horn and pink hooves, with no marks on her body.
 
+## The Sky crew (2026-12-22)
+
+Rex and Sparkle were redrawn as a dragon and a winged unicorn ([app.md](../app/73-the-sky-crew.md), Interpretation 73). Both were drawn from scratch in code, after the app's own Sky Tiger; no picture of any other character was opened or traced, and the reference teacher's games have no characters. Compared from memory with well-known cartoon dragons and winged unicorn ponies, not against pictures: gold sunglasses, tiger stripes, a gold-lined cream belly and the rearing pose are their own. The paragraph above about the two characters describes the drawings they replaced.
+
 ## The names
 
 Rex's world: Bramble the Thornfrill, Maple the Treetopper, Kite the Cliffswooper, Clonk the Acorntail. Sparkle's world: Button the Daisyfoal, Feather the Skyhoof, Splish the Shellfin, Skip the Meadowhorn. They follow the hatchlings' own pattern, "Given name the Kind", where the kind is two everyday words joined. The given names are ordinary English words, not names of characters.

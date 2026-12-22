@@ -5,7 +5,7 @@ Everything a new game touches, in the order that works. Each item names the file
 ## Decide with the owner first
 
 - **The game's name.** The `GameId` carries it and, like the skill ids and the facts' item keys, it is stored in saves; it cannot be renamed once a child has played.
-- **The hub tile's colour.** `src/games/registry.test.ts` and `src/app/hub-tiles.test.ts` have no free hue left. The sixth game needed a recorded exception, one pale tile, Many ways' ([docs/app/67-many-ways.md](../app/67-many-ways.md)), and the test allows exactly one pale tile and one dark one. The seventh is a second exception, one dark tile, Story boxes' ([its app note](../app/73-story-boxes.md)). An eighth needs a new owner decision before any code.
+- **The hub tile's colour.** `src/games/registry.test.ts` and `src/app/hub-tiles.test.ts` have no free hue left. The sixth game needed a recorded exception, one pale tile, Many ways' ([docs/app/67-many-ways.md](../app/67-many-ways.md)), and the test allows exactly one pale tile and one dark one. The seventh is a second exception, one dark tile, Story boxes' ([its app note](../app/74-story-boxes.md)). An eighth needs a new owner decision before any code.
 
 ## The checklist
 

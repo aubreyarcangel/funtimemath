@@ -1,6 +1,6 @@
-# Measurements for Interpretation 73: Story boxes
+# Measurements for Interpretation 74: Story boxes
 
-Back to [Interpretation 73](../73-story-boxes.md).
+Back to [Interpretation 74](../74-story-boxes.md).
 
 **Measured with `npm run measure`** (2026-12-21, Chromium; [measuring.md](../../agents/measuring.md)): the five skills at both their stages, the four iPad sizes and the four phone sizes with their insets, both worlds, every state with a wrong first try at each part: 3,024 screens, no problems. The story, the three boxes and the pad's place are listed as steady, so none changed between the states of a question. The run holds the longest sentence of any story, "How many ducks are on the pond now?", to its line.
 

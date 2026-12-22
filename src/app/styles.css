@@ -209,7 +209,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   .tiles:has(> .tile:nth-child(3)):not(:has(> .tile:nth-child(4))) { --rows: 1; }
   .tiles .tile:nth-child(4):nth-last-child(2) { grid-column: 2; }
   .tiles .tile:nth-child(4):last-child { grid-column: 3; }
-  /* Six or seven stand four to a row, so the second row still leaves the character's corner open (Interpretation 73). */
+  /* Six or seven stand four to a row, so the second row still leaves the character's corner open (Interpretation 74). */
   .tiles:has(> .tile:nth-child(6)) { --cols: 4; }
   .tiles .tile:nth-child(5):nth-last-child(2) { grid-column: 3; }
   .tiles .tile:nth-child(5):nth-last-child(3) { grid-column: 2; }
@@ -218,7 +218,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   .tiles:has(> .tile:nth-child(3)) { --cols: 2; }
   .tiles:has(> .tile:nth-child(5)) { --rows: 3; }
   .tiles .tile:nth-child(2n + 3):last-child { grid-column: 2; }
-  /* Six or seven: three to a row (Interpretation 73); a phone keeps two to a row (phone.css). */
+  /* Six or seven: three to a row (Interpretation 74); a phone keeps two to a row (phone.css). */
   .tiles:has(> .tile:nth-child(6)) { --cols: 3; }
   .tiles .tile:nth-child(7):last-child { grid-column: 3; }
 }

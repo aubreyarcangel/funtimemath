@@ -1,12 +1,14 @@
 /**
- * Rex's world: a sunny valley with a little volcano, and Rex's own dinosaur.
+ * Rex's world: a sunny valley with a little volcano, and Rex's own dragon, one of the Sky crew
+ * (crew.ts, Interpretation 73).
  * Original art in the bold-sticker style the owner chose (issue #19, direction
  * B): thick ink outlines, flat bright fills with a shine, white sticker edges.
- * The drawings themselves are in dinosaurs-drawn.ts; this file gives them
- * their colours and builds the world's layers.
+ * The newcomers' drawings are in dinosaurs-drawn.ts; this file gives the dragon
+ * its colours and builds the world's layers.
  */
-import { relative } from './colour';
-import { calm, happy, POSE_VIEWBOX, KIND_VIEWBOX, acorntail, cliffswooper, thornfrill, treetopper, type Palette } from './dinosaurs-drawn';
+import { relative, shift } from './colour';
+import { CREW_VIEWBOX, skyDragon, type CrewPalette } from './crew';
+import { KIND_VIEWBOX, acorntail, cliffswooper, thornfrill, treetopper } from './dinosaurs-drawn';
 import { dinosaurPlaces } from './dinosaurs-places';
 import { svg } from './sky';
 import { INK, inked, stickerBush, stickerCloud, stickerDot, stickerDrop, stickerSvg } from './sticker';
@@ -14,19 +16,28 @@ import type { Colours, Pose, World } from './types';
 
 const P = 'dinosaurs';
 
-/** Rex's dinosaur: a bright leaf green, orange plates, a sunny belly. */
-const own: Colours = { body: '#5fd068', belly: '#fff1a8', accent: '#ff8a3d' };
-/** His far legs, a shade deeper than his body. */
-const OWN_FAR = '#3fae4f';
+/** Rex's dragon: green, a cream belly, and the Sky Tiger's gold on its wings and spikes. */
+const own: Colours = { body: '#3cb54a', belly: '#fff2d7', accent: '#f5c542' };
+/** Its far legs, a shade deeper than its body, and the shine on its head. */
+const OWN_FAR = '#2f9a3c';
+const OWN_LIGHT = '#8be38a';
 
-function palette(c: Colours): Palette {
-  return { body: c.body, belly: c.belly, accent: c.accent, far: relative(c.body, own.body, OWN_FAR), toe: '#fff' };
+function palette(c: Colours): CrewPalette {
+  return {
+    body: c.body,
+    far: relative(c.body, own.body, OWN_FAR),
+    light: relative(c.body, own.body, OWN_LIGHT),
+    belly: c.belly,
+    trim: c.accent,
+    wing: [c.accent, shift(c.accent, 7), shift(c.accent, 16)],
+    accent: c.accent,
+    mane: [],
+  };
 }
 
-/** The dinosaur, facing right, standing on y = 297 of its box. Calm: eyes open, a closed smile. Happy: eyes shut in arcs, mouth open, a hop, twinkles. */
-function dinosaur(pose: Pose, c: Colours = own): string {
-  const draw = pose === 'happy' ? happy : calm;
-  return stickerSvg(P, POSE_VIEWBOX, 'xMidYMax meet', (url) => draw(palette(c), url));
+/** The dragon, facing right, standing on y = 297 of its box. Calm: reared up, a closed smile. Happy: a leap, mouth open, wings high, twinkles. */
+function dragon(pose: Pose, c: Colours = own): string {
+  return stickerSvg(P, CREW_VIEWBOX, 'xMidYMax meet', (url) => skyDragon(pose, palette(c), url));
 }
 
 /** A drawing of a new kind of its own (Thornfrill, Treetopper and the rest). */
@@ -105,7 +116,7 @@ export const dinosaurWorld: World = {
   ),
   left,
   right,
-  character: dinosaur,
+  character: dragon,
   colours: own,
   masteryColours: { body: '#e886d6', belly: '#fff0f6', accent: '#fffdf2' },
   egg,

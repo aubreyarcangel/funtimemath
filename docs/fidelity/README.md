@@ -514,7 +514,7 @@ Not recommended: timing answers, or copying his Start/More/Total box or any work
 
 ## 21. Story problems (Story boxes, 2026-12-21)
 
-Checked by the builder against the notes of his teacher guide (TG K U5, U7, U8; G1 U1, U2, U6, by search) and two pictures (G1 U1 image09, K U5 image11), and the rule book; not yet rechecked by an independent audit. Its teaching page is [story-boxes.md](../teaching/story-boxes.md). No child has played it.
+Checked by the builder against the notes of his teacher guide (TG K U5, U7, U8; G1 U1, U2, U6, by search) and two pictures (G1 U1 image09, K U5 image11), and the rule book; rechecked by an independent reviewer on 2026-12-22, who added the two rows on the answer and on what comes before stories. Its teaching page is [story-boxes.md](../teaching/story-boxes.md). No child has played it.
 
 | Item | What he says or shows | What we do | Verdict |
 | --- | --- | --- | --- |
@@ -525,6 +525,8 @@ Checked by the builder against the notes of his teacher guide (TG K U5, U7, U8; 
 | Ranges | Within 5, then 10, in kindergarten; within 20 in grade 1 (R96, R102) | The same; within 20 every story crosses ten | Matches; crossing ten every time is judgement |
 | Words | No "more means add" (R142) | "More" only for who comes, with every kind of unknown | Matches |
 | Equations | The child writes the subtraction and the addition | Both shown at the end | Differs, for the owner |
+| Answer | In a sentence | A number on the pad | Differs, for the owner (the teaching page) |
+| Before stories | "Learning problems" first | None | Differs, for the owner (the teaching page) |
 | Kinds of story | Add-to, put-together, take-from, take-apart; comparing in grade 1 | The first three | Not built: take-apart with both parts unknown, comparing, three addends |
 
 Open, for the owner (the teaching page's "Open decisions"): reading the whole story first; whether grade 1 complete waits for these stories; comparing stories.

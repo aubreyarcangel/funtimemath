@@ -12,11 +12,11 @@ export const dinosaurs: Theme = {
   id: 'dinosaurs',
   avatar: '🦖',
   profileColour: '#c8322f',
-  creaturesWord: 'dinosaurs',
+  creaturesWord: 'dragons',
   flavourWords: [
     { id: 'roar', text: 'Roar' },
     { id: 'stomp', text: 'Stomp stomp' },
-    { id: 'dino-mite', text: 'Dino-mite' },
+    { id: 'fired-up', text: 'Fired up' },
   ],
   world: dinosaurWorld,
   egg: { glyph: '🥚', tint: '#f3e6c8' },

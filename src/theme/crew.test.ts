@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { band, limb, stripe, type P } from './crew-shapes';
-import { CREW_VIEWBOX, skyDragon, skyUnicorn, type CrewPalette } from './crew';
+import { skyDragon, skyUnicorn } from './crew';
+import * as kinds from './crew-kinds';
+import { CREW_VIEWBOX, type CrewPalette } from './crew-pieces';
 
 const LEG: readonly P[] = [[0, 0, 20], [40, 10, 18], [80, -20, 12], [100, 20, 14]];
 /** The numbers of a path, two by two: every point it names (its curves' handles too). */
@@ -44,15 +46,26 @@ describe('the Sky crew’s shapes', () => {
   });
 });
 
-describe.each([['dragon', skyDragon], ['unicorn', skyUnicorn]] as const)('the Sky crew’s %s', (_name, draw) => {
-  it.each(['calm', 'happy'] as const)('%s: every piece is wholly inside its box, white edge and all', (pose) => {
+/** Every white-edged shape's path in a drawing. */
+const edges = (markup: string) => [...markup.matchAll(/<path d="([^"]*)" fill="#fff" stroke="#fff"/g)].map((m) => m[1]!);
+
+/** Each drawing by name: the two in both poses, and the eight newcomers. */
+const DRAWINGS: readonly (readonly [string, () => string])[] = [
+  ...(['calm', 'happy'] as const).flatMap((pose) => [
+    [`dragon, ${pose}`, () => skyDragon(pose, palette, 'url(#d)')] as const,
+    [`unicorn, ${pose}`, () => skyUnicorn(pose, palette, 'url(#d)')] as const,
+  ]),
+  ...Object.entries(kinds).map(([name, draw]) => [name, () => draw('url(#d)')] as const),
+];
+
+describe.each(DRAWINGS)('the Sky crew: %s', (name, draw) => {
+  it('every piece is wholly inside its box, white edge and all', () => {
     const [x0, y0, w, h] = CREW_VIEWBOX.split(' ').map(Number) as [number, number, number, number];
-    const markup = draw(pose, palette, 'url(#d)');
+    const markup = draw();
     const [, tx, ty, s] = /translate\((\S+) (\S+)\) scale\((\S+)\)/.exec(markup)!.map(Number) as [number, number, number, number];
     const edge = (17 / 2) * s;
     // Every white-edged shape: smooth ones in steps, straight ones (horn, spikes, fin) and the wing's sheet in full.
-    const shapes = [...markup.matchAll(/<path d="([^"]*)" fill="#fff" stroke="#fff"/g)].map((m) => m[1]!);
-    expect(shapes.some((d) => !d.includes('c'))).toBe(true);
+    const shapes = edges(markup);
     const spots = shapes.flatMap((d) => (d.includes('c') ? ends(d) : points(d)));
     expect(spots.length).toBeGreaterThan(50);
     for (const [x, y] of spots) {
@@ -63,7 +76,13 @@ describe.each([['dragon', skyDragon], ['unicorn', skyUnicorn]] as const)('the Sk
     }
   });
 
-  it('is short enough to draw many at once, as the play break does: under 60 kB a drawing', () => {
-    for (const pose of ['calm', 'happy'] as const) expect(draw(pose, palette, 'url(#d)').length).toBeLessThan(60_000);
+  it('finds the straight shapes as well as the smooth ones, so the box check misses neither', () => {
+    // Bramble alone has no straight, white-edged shape: every edge of its is smooth.
+    if (name !== 'thornfrill') expect(edges(draw()).some((d) => !d.includes('c'))).toBe(true);
+    expect(edges(draw()).some((d) => d.includes('c'))).toBe(true);
+  });
+
+  it('is short enough to draw many at once, as the play break does: under 60 kB', () => {
+    expect(draw().length).toBeLessThan(60_000);
   });
 });

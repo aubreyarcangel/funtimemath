@@ -7,7 +7,7 @@
  * and `npm run measure -- --help`.
  *
  * Needs Playwright and its Chromium (installed globally); they are not a
- * dependency of the app. CI installs them in its measure jobs (.github/workflows/ci.yml).
+ * dependency of the app. CI installs them for the long proofs (.github/workflows/ci.yml).
  */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -30,6 +30,7 @@ import {
   knownSmallLine,
   parseArgs,
   planJobs,
+  questionsOf,
   screenOrder,
   screenProblems,
   selectorsFor,
@@ -44,7 +45,7 @@ import {
 import { ROOT, UsageError, baseTree, describeCheckout, exitCleanly, git } from './tree.js';
 
 const HARNESS = ['tools/measure/harness.html', 'tools/measure/harness.ts'];
-/** Longest wait on the Node side for the page's next state; the page gives up on its own after 20 s. */
+/** Longest real wait for the page's next state; the page gives up on its own after 20 s by its own clock. */
 const NEXT_MS = 45000;
 
 /** Resolves as `p` does, or rejects after `ms` with `what` in the message. */
@@ -84,28 +85,30 @@ const freePort = () =>
     });
   });
 
-/** Vite, serving one checkout on a port of its own, with its own cache (removed by `cleanups`). */
+/**
+ * The harness of one checkout, built once by Vite into a folder of its own (removed by `cleanups`) and served from
+ * it on a port of its own: a page then loads two or three files, not every module of the app.
+ */
 async function serve(root, cleanups) {
-  const { createServer } = await import('vite');
-  const port = await freePort();
-  const config = path.join(root, 'vite.config.ts');
-  const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'measure-vite-'));
-  cleanups.push(() => fs.rmSync(cacheDir, { recursive: true, force: true }));
-  const server = await createServer({
-    root,
-    configFile: fs.existsSync(config) ? config : false,
-    cacheDir,
-    logLevel: 'silent', // what goes wrong in the page is collected from the page itself
-    clearScreen: false,
-    server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null },
+  const { build, preview } = await import('vite');
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'measure-build-'));
+  cleanups.push(() => fs.rmSync(outDir, { recursive: true, force: true }));
+  const common = { root, configFile: false, logLevel: 'silent', clearScreen: false };
+  await build({
+    ...common,
+    build: { outDir, emptyOutDir: true, copyPublicDir: false, minify: false, cssMinify: false, target: 'esnext', reportCompressedSize: false, rolldownOptions: { input: path.join(root, 'tools/measure/harness.html') } },
   });
+  // The page the questions are measured in, each in a frame of its own (measureQuestion).
+  fs.writeFileSync(path.join(outDir, 'frames.html'), '<!doctype html><title>frames</title><style>body { margin: 0 } iframe { border: 0; display: block }</style><script>const measurePage = ' + measurePage.toString() + '</script>');
+  const server = await preview({ ...common, build: { outDir }, preview: { host: '127.0.0.1', port: await freePort(), strictPort: true } });
   cleanups.push(() => server.close());
-  await server.listen();
-  return { url: `http://127.0.0.1:${port}` };
+  return { url: server.resolvedUrls.local[0].replace(/\/$/, '') };
 }
 
-/** Runs in the page: the boxes, keys and counters of the screen as it is now. Self-contained (it is serialised). */
-function measurePage(sel) {
+/** Runs in the page: the boxes, keys and counters of the screen in `win` as it is now. Self-contained (it is serialised). */
+function measurePage(sel, win = window) {
+  const { document, innerWidth, innerHeight } = win;
+  const getComputedStyle = win.getComputedStyle.bind(win);
   const r2 = (n) => Math.round(n * 100) / 100;
   const first = (s) => {
     for (const one of [].concat(s ?? [])) {
@@ -158,30 +161,125 @@ function measurePage(sel) {
 
 const shotName = (j, state) => `${j.skill}/${j.question}-${sizeKey(j.size)}-i${j.inset}-${j.world}-${state}.png`;
 
-/** Opens one page and walks one question through its states, measuring each. */
+/** The harness's address for one question. */
+function harnessUrl(server, j, inset) {
+  const params = new URLSearchParams({ world: j.world, skill: j.skill, stage: j.stage, fact: JSON.stringify(j.scenario.fact), wrong: j.scenario.wrong, inset: String(inset) });
+  return `${server.url}/tools/measure/harness.html?${params}`;
+}
+
+/** One state of one question as measured (what measurePage gave), as a screen of the report with its problems. */
+function screenOf(j, state, { cells, ...m }, sel) {
+  // Only where the game draws small tens is a small ten's counter reported, so every other screen is as it was.
+  Object.assign(m, counterSizes(cells, Boolean(sel.smallTen)));
+  const screen = { id: `${jobId(j)}|${state}`, job: jobId(j), skill: j.skill, stage: j.stage, scenario: j.question, size: sizeKey(j.size), inset: j.inset, world: j.world, state, ...m };
+  screen.derived = derived(screen, j.game);
+  screen.problems = screenProblems(screen);
+  return screen;
+}
+
+/** What one question gave at one size: its screens, and its own problems (boxes that move, errors, a state not reached). */
+function resultOf(j, screens, failed, errors) {
+  const problems = [];
+  const id = jobId(j);
+  if (failed) problems.push({ id, rule: 'state not reached', what: `after ${screens.at(-1)?.state ?? 'the start'}`, detail: failed.split('\n')[0] });
+  problems.push(...unsteady(screens, GAME_BOXES[j.game].steady).map((p) => ({ ...p, id })));
+  for (const e of errors) problems.push({ id, rule: 'page error', what: 'page', detail: e });
+  return { screens, problems };
+}
+
+/**
+ * Runs in the page: walks one question in a frame, and measures each state at every place (a size and an inset) by
+ * giving the frame that size, all in one task, so the app sees no turn. That is what a page opened at that size
+ * would show, unless the app draws by the size itself: a place that answers any media query the app has asked
+ * otherwise than the frame's own is left for a walk of its own at that size, and all are when the app reads or watches its
+ * size (harness.html, `answers`). Self-contained (it is serialised), but for measurePage, which frames.html holds.
+ */
+async function walkInFrame({ url, places, sel, ms }) {
+  const out = places.map(() => ({ states: [], failed: null }));
+  const within = (p) => {
+    let timer;
+    const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error(`the next state took longer than ${ms / 1000} s`)), ms)));
+    return Promise.race([p, late]).finally(() => clearTimeout(timer));
+  };
+  let left = places.map((_, i) => i);
+  while (left.length > 0) {
+    const own = left[0];
+    let shared = left;
+    const frame = document.createElement('iframe');
+    let inset = null;
+    const place = (i) => {
+      frame.style.width = `${places[i].w}px`;
+      frame.style.height = `${places[i].h}px`;
+      if (inset) inset.textContent = places[i].inset > 0 ? `:root { --pad-b: ${places[i].inset}px !important; }` : '';
+    };
+    place(own);
+    frame.src = url;
+    const loaded = new Promise((resolve) => (frame.onload = resolve));
+    document.body.append(frame);
+    try {
+      await within(loaded);
+      const win = frame.contentWindow;
+      if (!win.__measure) throw new Error('the harness did not start');
+      inset = win.document.head.appendChild(win.document.createElement('style'));
+      place(own);
+      await within(win.__measure.started);
+      for (;;) {
+        const reached = await within(win.__measure.next());
+        if (reached.kind === 'done') break;
+        const answers = win.__clock.answers();
+        shared = shared.filter((i) => {
+          place(i);
+          if (i !== own && (answers === null || win.__clock.answers() !== answers)) return false;
+          out[i].states.push({ reached, seen: measurePage(sel, win) });
+          return true;
+        });
+        place(own);
+        if (reached.kind === 'celebration') break;
+      }
+    } catch (e) {
+      for (const i of shared) out[i].failed = String(e?.message ?? e);
+    }
+    frame.remove();
+    left = left.filter((i) => !shared.includes(i));
+    for (const i of left) out[i].states = [];
+  }
+  return out;
+}
+
+/** One question in one world, measured at every size and inset of `jobs` (planJobs, grouped by questionsOf). */
+async function measureQuestion(page, server, jobs) {
+  const [j] = jobs;
+  const sel = { ...selectorsFor(j.game), keys: KEYS, controls: CONTROLS };
+  const errors = [];
+  const onError = (e) => errors.push(e.message);
+  const onConsole = (m) => m.type() === 'error' && errors.push(m.text());
+  page.on('pageerror', onError);
+  page.on('console', onConsole);
+  try {
+    const places = jobs.map((x) => ({ w: x.size.w, h: x.size.h, inset: x.inset }));
+    const walked = await page.evaluate(walkInFrame, { url: harnessUrl(server, j, 0), places, sel, ms: NEXT_MS });
+    // An error is reported at every size of the question: it is the question's, whichever size it was walked at.
+    return jobs.map((x, i) => resultOf(x, walked[i].states.map(({ reached, seen }) => screenOf(x, stateName(reached, GAME_BOXES[x.game].parts), seen, sel)), walked[i].failed, errors));
+  } catch (e) {
+    return jobs.map((x) => resultOf(x, [], String(e.message ?? e), errors));
+  } finally {
+    page.off('pageerror', onError);
+    page.off('console', onConsole);
+  }
+}
+
+/** Opens one page at one size and walks one question through its states, measuring each: with --shots or --separate. */
 async function measureJob(browser, server, label, j, shots) {
   const ctx = await browser.newContext({ viewport: { width: j.size.w, height: j.size.h }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   const errors = [];
   const screens = [];
-  const problems = [];
+  let failed = null;
   try {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-    const params = new URLSearchParams({
-      world: j.world,
-      skill: j.skill,
-      stage: j.stage,
-      fact: JSON.stringify(j.scenario.fact),
-      wrong: j.scenario.wrong,
-      inset: String(j.inset),
-    });
-    await page.goto(`${server.url}/tools/measure/harness.html?${params}`);
-    await page.waitForFunction(() => window.__measure && (window.__measure.ready || window.__measure.error), null, { timeout: 20000 }).catch(() => {
-      throw new Error(`the harness did not start within 20 s${errors.length ? `: ${errors[0]}` : ''}`);
-    });
-    const failed = await page.evaluate(() => window.__measure.error);
-    if (failed) throw new Error(failed);
+    await page.goto(harnessUrl(server, j, j.inset));
+    await within(page.evaluate(() => window.__measure.started), NEXT_MS, 'the harness to start');
     const sel = { ...selectorsFor(j.game), keys: KEYS, controls: CONTROLS };
     for (;;) {
       const reached = await within(
@@ -191,34 +289,25 @@ async function measureJob(browser, server, label, j, shots) {
       );
       if (reached.kind === 'done') break;
       const state = stateName(reached, GAME_BOXES[j.game].parts);
-      const { cells, ...m } = await page.evaluate(measurePage, sel);
-      // Only where the game draws small tens is a small ten's counter reported, so every other screen is as it was.
-      Object.assign(m, counterSizes(cells, Boolean(sel.smallTen)));
-      const screen = { id: `${jobId(j)}|${state}`, job: jobId(j), skill: j.skill, stage: j.stage, scenario: j.question, size: sizeKey(j.size), inset: j.inset, world: j.world, state, ...m };
-      screen.derived = derived(screen, j.game);
-      screen.problems = screenProblems(screen);
+      screens.push(screenOf(j, state, await page.evaluate(measurePage, sel), sel));
       if (shots) await page.screenshot({ path: path.join(shots, label, shotName(j, state)) });
-      screens.push(screen);
       if (reached.kind === 'celebration') break;
     }
   } catch (e) {
     // Keep what was measured; the state that was not reached is a problem of its own.
-    const after = screens.at(-1)?.state ?? 'the start';
-    problems.push({ id: jobId(j), rule: 'state not reached', what: `after ${after}`, detail: String(e.message ?? e).split('\n')[0] });
+    failed = String(e.message ?? e);
   } finally {
     await ctx.close().catch(() => {});
   }
-  problems.push(...unsteady(screens, GAME_BOXES[j.game].steady).map((p) => ({ ...p, id: jobId(j) })));
-  for (const e of errors) problems.push({ id: jobId(j), rule: 'page error', what: 'page', detail: e });
-  return { screens, problems };
+  return resultOf(j, screens, failed, errors);
 }
 
 async function pool(items, n, fn) {
   let next = 0;
-  const work = async () => {
+  const work = async (_, worker) => {
     while (next < items.length) {
       const i = next++;
-      await fn(items[i], i);
+      await fn(items[i], i, worker);
     }
   };
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, work));
@@ -386,25 +475,35 @@ async function main() {
       t.run.screens.push(...r.screens);
       t.run.problems.push(...r.problems);
     };
+    // One page a question and size with --shots or --separate; else one walk a question for all its sizes.
+    const separate = Boolean(shots) || opts.separate;
+    const units = separate ? jobs.map((j) => [j]) : questionsOf(jobs);
+    const pages = [];
+    const newPage = async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1200, height: 1200 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+      return ctx.newPage();
+    };
+    const measure = async (t, unit, worker) => {
+      if (separate) return record(t, await measureJob(browser, t.server, t.label, unit[0], shots));
+      const page = (pages[worker] ??= await newPage());
+      // A page of the build measured, so its frames are its own and can be read.
+      if (!page.url().startsWith(t.server.url)) await page.goto(`${t.server.url}/frames.html`);
+      for (const r of await measureQuestion(page, t.server, unit)) record(t, r);
+    };
     // The first question on each side first: if the branch reaches a state there and base reaches none,
     // the harness cannot run on base (its seams differ), and nothing else is worth measuring.
-    const [first, ...rest] = jobs;
-    const firsts = [];
-    for (const t of trees) {
-      const r = await measureJob(browser, t.server, t.label, first, shots);
-      record(t, r);
-      firsts.push(r);
-    }
-    if (opts.base && firsts[0].screens.length === 0 && firsts[1].screens.length > 0) {
-      const why = firsts[0].problems[0]?.detail ?? 'no state reached';
+    const [first, ...rest] = units;
+    for (const t of trees) await measure(t, first, 0);
+    if (opts.base && trees[0].run.screens.length === 0 && trees[1].run.screens.length > 0) {
+      const why = trees[0].run.problems[0]?.detail ?? 'no state reached';
       throw new UsageError(`The measuring harness cannot run on ${trees[0].ref} (${why}); choose a later --base.`);
     }
-    const work = trees.flatMap((t) => rest.map((j) => ({ t, j })));
-    let done = trees.length;
+    const work = trees.flatMap((t) => rest.map((unit) => ({ t, unit })));
+    let done = trees.length * first.length;
     const total = trees.length * jobs.length;
-    await pool(work, concurrency, async ({ t, j }) => {
-      record(t, await measureJob(browser, t.server, t.label, j, shots));
-      done++;
+    await pool(work, concurrency, async ({ t, unit }, _, worker) => {
+      await measure(t, unit, worker);
+      done += unit.length;
       if (process.stderr.isTTY) process.stderr.write(`\r${done}/${total} questions measured`);
     });
     if (process.stderr.isTTY) process.stderr.write('\n');

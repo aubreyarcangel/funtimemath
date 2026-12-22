@@ -309,6 +309,17 @@ export function planJobs(opts) {
   return jobs;
 }
 
+/** The pages of planJobs that ask the same question in the same world, together: each group is one walk, at every size. */
+export function questionsOf(jobs) {
+  const groups = new Map();
+  for (const j of jobs) {
+    const key = [j.skill, j.question, j.world].join('|');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(j);
+  }
+  return [...groups.values()];
+}
+
 /** The stages asked that a skill does not have: [{ skill, stages }], one entry per skill with any. */
 export function skippedStages(opts) {
   return opts.skills.map((skill) => ({ skill, stages: opts.stages.filter((st) => !stagesOf(skill).includes(st)) })).filter((s) => s.stages.length > 0);
@@ -406,6 +417,8 @@ Options:
   --tolerance px     differences up to this are not reported (default 0.05)
   --fail-on-diff     with --base: exit 1 when anything differs from it, too
   --shots <dir>      save screenshots (device scale 2) and contact sheets there; must be git-ignored
+  --separate         a page of its own for every question at every size (slow), not one walk measured at
+                     each: to check that both give the same; --shots does so too
   --json <file>      write every measurement there
   --table            print every screen's boxes (one block per question, a column per state; not with --base)
   --jobs n           pages measured at once (default: up to 4)
@@ -432,6 +445,7 @@ export function parseArgs(argv) {
     tolerance: 0.05,
     failOnDiff: false,
     shots: null,
+    separate: false,
     json: null,
     table: false,
     jobs: null,
@@ -511,6 +525,9 @@ export function parseArgs(argv) {
         break;
       case '--shots':
         opts.shots = value();
+        break;
+      case '--separate':
+        opts.separate = true;
         break;
       case '--json':
         opts.json = value();

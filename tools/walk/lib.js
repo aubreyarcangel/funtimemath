@@ -228,6 +228,8 @@ Options:
   --limit n|all      differences printed in full (default 40); the counts cover all of them
   --jobs n           worker threads walking at once (default: up to 4)
   --pass-on-diff     with --base: report differences, but exit 1 only when a walk throws (CI)
+  --check-page       also draw every walk in happy-dom, and fail where the walk's own page
+                     (tools/walk/page.ts) draws it otherwise: slow, for a change to that page
   --help
 
 Each question (skill, stage, fact) is walked in practice and in a check, by three
@@ -247,7 +249,7 @@ export function exitCode({ diffs, thrown }, { passOnDiff }) {
 
 /** Parses argv into options; throws an Error with a one-line message on a bad option. */
 export function parseArgs(argv) {
-  const opts = { base: null, games: null, skills: null, limit: 40, jobs: null, passOnDiff: false, help: false };
+  const opts = { base: null, games: null, skills: null, limit: 40, jobs: null, passOnDiff: false, checkPage: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = () => {
@@ -279,6 +281,9 @@ export function parseArgs(argv) {
       case '--jobs':
         opts.jobs = Number(value());
         if (!Number.isInteger(opts.jobs) || opts.jobs < 1) throw new Error('--jobs is a whole number of 1 or more');
+        break;
+      case '--check-page':
+        opts.checkPage = true;
         break;
       case '--pass-on-diff':
         opts.passOnDiff = true;

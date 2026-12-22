@@ -199,9 +199,10 @@ describe('the report', () => {
 
 describe('the options', () => {
   it('reads --base, --games, --skills, --limit, --jobs, --pass-on-diff and --help', () => {
-    expect(parseArgs([])).toMatchObject({ base: null, games: null, skills: null, limit: 40, jobs: null, passOnDiff: false, help: false });
+    expect(parseArgs([])).toMatchObject({ base: null, games: null, skills: null, limit: 40, jobs: null, passOnDiff: false, checkPage: false, help: false });
     expect(parseArgs(['--jobs', '2']).jobs).toBe(2);
     expect(parseArgs(['--pass-on-diff']).passOnDiff).toBe(true);
+    expect(parseArgs(['--check-page']).checkPage).toBe(true);
     expect(parseArgs(['--base', 'origin/main', '--games', 'flash-frame,match-maker', '--skills', 'k-teens', '--limit', 'all'])).toMatchObject({
       base: 'origin/main',
       games: ['flash-frame', 'match-maker'],

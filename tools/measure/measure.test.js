@@ -19,10 +19,12 @@ import {
   outside,
   parseArgs,
   planJobs,
+  questionsOf,
   screenOrder,
   screenProblems,
   selectorsFor,
   sheetRows,
+  sizeKey,
   skippedLine,
   skippedStages,
   stagesOf,
@@ -157,7 +159,7 @@ describe('the difference between two builds', () => {
 
 /**
  * A game still being built (IN_PROGRESS_GAMES) has no screen to measure, so it has no table and its skills no
- * question here; CI's measure takes every skill in SKILL_PLANS (.github/scripts/shard.sh). Once a game is built,
+ * question here; CI's measure takes every skill in SKILL_PLANS (--all). Once a game is built,
  * these tests ask for its table, its skills' questions and a skill in the default set.
  */
 const BUILT_SKILLS = SKILLS.filter((s) => BUILT_GAMES.includes(s.game));
@@ -442,5 +444,24 @@ describe('the counters measured', () => {
 
   it('only a game that draws small tens asks for their counter', () => {
     for (const game of Object.keys(GAME_BOXES)) expect(Boolean(selectorsFor(game).smallTen), game).toBe(game === 'make-ten-mover');
+  });
+});
+
+describe('one walk a question, for all its sizes', () => {
+  it('groups every page of the same question in the same world, and loses none', () => {
+    const jobs = planJobs(parseArgs(['--phone', '--stages', 'counters,numerals', '--skills', 'k-story-to-10,k-see-to-5']));
+    const groups = questionsOf(jobs);
+    // k-story-to-10 asks two questions, k-see-to-5 one; each at two stages in two worlds.
+    expect(groups).toHaveLength((2 + 1) * 2 * 2);
+    for (const g of groups) {
+      expect(new Set(g.map((j) => `${j.skill} ${j.question} ${j.world}`)).size).toBe(1);
+      expect(g.map((j) => `${sizeKey(j.size)} ${j.inset}`)).toEqual(['393x659 0', '393x659 34', '393x852 0', '393x852 34', '852x393 0', '852x393 21', '852x283 0', '852x283 21']);
+    }
+    expect(groups.flat().map(jobId).sort()).toEqual(jobs.map(jobId).sort());
+  });
+
+  it('--separate opens a page for each instead', () => {
+    expect(parseArgs([]).separate).toBe(false);
+    expect(parseArgs(['--separate']).separate).toBe(true);
   });
 });

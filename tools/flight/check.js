@@ -3,8 +3,9 @@
  * The flight check (docs/agents/measuring.md, "The flight"): the real app and the real flight in
  * Chromium, with WebGL drawn in software, at the four iPad and four phone sizes. Each screen plays
  * a session of two questions through the play break's run-up and the whole flight to the rest
- * card, and the flight's screens are checked (lib.js, screenProblems). The flight keeps to its own
- * clock, so the checks wait by the clock, never by frames. See `npm run flight-check -- --help`.
+ * card, and the flight's screens are checked (lib.js, screenProblems). The flight's clock is the
+ * harness's: it moves a fixed time for each frame drawn and is held while a screen is looked at, so
+ * every run looks at the same moments however fast the machine draws. See `npm run flight-check -- --help`.
  *
  * Needs Playwright and its Chromium (installed globally), as the measure does.
  */
@@ -22,6 +23,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const GL_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 /** The longest wait for one step; software WebGL under load once took longer than 30 s (CI run 125). */
 const STEP_MS = 45_000;
+/** The canvas's pixels for each CSS px, unless screenshots are asked for: nothing checked reads a pixel. */
+const PIXELS = 0.1;
+/** How many screens are played at once. */
+const AT_ONCE = 5;
 /** How far inside the screen's edges the tiger standing at the play break's stop must keep, wings and all (px). */
 const TIGER_MARGIN = 8;
 
@@ -194,9 +199,17 @@ async function checkScreen(browser, url, s, opts) {
     await page.emulateMedia({ reducedMotion: null });
   };
   const skyOf = (sel) => page.evaluate((q) => document.querySelector(q)?.getAttribute('data-sky') ?? null, sel);
+  /** Runs the flight's clock until `sel` is on the page (when given) and `ms` more, and holds it there. */
+  const runTo = async (ms, sel) => {
+    let timer;
+    const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error(`runTo ${sel ?? `${ms} ms`}: Timeout ${STEP_MS * 3}ms exceeded.`)), STEP_MS * 3)));
+    await Promise.race([page.evaluate(([m, q]) => window.__flight.runTo(m, q), [ms, sel]), late]).finally(() => clearTimeout(timer));
+  };
+  const run = () => page.evaluate(() => window.__flight.run());
+  const hold = () => page.evaluate(() => window.__flight.hold());
   const flown = [];
   try {
-    await page.goto(`${url}/tools/flight/harness.html?speed=${opts.speed}&inset=${s.inset}&finished=${s.finished}`);
+    await page.goto(`${url}/tools/flight/harness.html?clock=frames${opts.shots ? '' : `&pixels=${PIXELS}`}&inset=${s.inset}&finished=${s.finished}`);
     await page.waitForFunction(() => window.__flight?.ready, null, { timeout: STEP_MS });
     // The hubs' tiles (Interpretation 70): Sparkle's six, then all seven games, then Rex's one.
     await page.click('.card.sparkle');
@@ -223,6 +236,7 @@ async function checkScreen(browser, url, s, opts) {
         // Keep going: the next session, and the next sky.
         await page.click('.rest-actions:not(.hidden) .big-btn', { timeout: STEP_MS * 2 });
       }
+      await hold(); // each part starts held, at its first moment
       for (const v of [3, 2]) await page.click(`.num-btn[data-value="${v}"]`, { timeout: STEP_MS });
       await page.waitForSelector('.play-break', { timeout: STEP_MS });
       if (!(await page.$('.play-break .flight-view canvas'))) throw new Error('the play break is not the run-up: the flight did not load in time or could not be drawn');
@@ -230,11 +244,12 @@ async function checkScreen(browser, url, s, opts) {
       sky = runUp ?? 'no-sky';
       await page.evaluate(() => window.__flight.resetBusiest());
       await check('run-up', { view: '.play-break .flight-view', controls: { home: '.session .topbar .icon-btn', repeat: '.session .topbar .repeat' } });
+      await run();
       await page.waitForSelector('.play-break .continue:not(.hidden)', { timeout: STEP_MS * 2 });
       await check('run-up, keep playing', { view: '.play-break .flight-view', controls: { home: '.session .topbar .icon-btn', 'keep playing': '.play-break .continue' } });
       // The tiger stands at the stop with its wings open: wholly inside the screen, with room to spare. Measured once the
-      // camera has come round beside it (about 3 s of the flight's clock after the stop), the pose a child looks at.
-      await page.waitForTimeout(Math.ceil(4000 / opts.speed) + 500);
+      // camera has come round beside it and is still (about 3 s of the flight's clock after the stop), the pose a child looks at.
+      await runTo(6000);
       const t = await page.evaluate(() => window.__flight.tiger());
       const tiger = t && { x: t.x * s.w, y: t.y * s.h, w: t.w * s.w, h: t.h * s.h };
       problems.push(...boxProblems(`${name} ${sky} run-up stop`, { tiger }, vp, {}, TIGER_MARGIN));
@@ -247,15 +262,14 @@ async function checkScreen(browser, url, s, opts) {
       sky = flight ?? 'no-sky';
       await page.evaluate(() => window.__flight.resetBusiest());
       // Into the flying: the run-up and the leap take 10.4 s of the flight's clock.
-      await page.waitForSelector('.screen.flight .flight-power.on', { timeout: STEP_MS * 2 });
-      await page.waitForTimeout(600);
+      await runTo(2400, '.screen.flight .flight-power.on');
       await check('flying', { view: '.screen.flight .flight-view', controls: { home: '.screen.flight .topbar .icon-btn', repeat: '.screen.flight .topbar .repeat', 'rainbow bar': '.screen.flight .flight-power' } });
       // The glide: the session's constellation snaps together over the view, under the top bar (issue #117).
-      await page.waitForSelector('.screen.flight .flight-constellation', { timeout: STEP_MS * 3 });
-      await page.waitForTimeout(Math.ceil(3000 / opts.speed) + 400);
+      await runTo(3000, '.screen.flight .flight-constellation');
       if (await page.$('.screen.flight .flight-constellation')) {
         await checkBoxes('constellation', { pieces: { constellation: '.screen.flight .flight-constellation .sky-star' }, controls: { home: '.screen.flight .topbar .icon-btn', 'name tag': '.screen.flight .topbar .who', repeat: '.screen.flight .topbar .repeat' } });
       }
+      await run();
       await page.waitForSelector('.rest', { timeout: STEP_MS * 3 });
       const b = await page.evaluate(() => window.__flight.busiest);
       lines.push(`  ${sky}: then the rest card; the busiest frame of the flight drew ${b ? `${b.calls} draw calls, ${b.triangles} triangles, ${b.points} points` : '(not measured)'}`);
@@ -324,12 +338,18 @@ async function main() {
     const url = `http://127.0.0.1:${port}`;
     const all = screens(opts.sizes, opts.from);
     if (opts.hubOnly) console.log(`The hubs only, at ${all.length} screens:`);
-    else console.log(`The flight, at ${all.length} screens, ${opts.sessions} session${opts.sessions > 1 ? 's' : ''} in a row at each, its clock ${opts.speed} times as fast:`);
-    const results = [];
-    // Two at a time: WebGL in software is heavy.
-    for (let i = 0; i < all.length; i += 2) {
-      results.push(...(await Promise.all(all.slice(i, i + 2).map((s) => checkOnce(browser, url, s, opts)))));
-    }
+    else console.log(`The flight, at ${all.length} screens, ${opts.sessions} session${opts.sessions > 1 ? 's' : ''} in a row at each:`);
+    // Most of a screen's time is the app's own waits, so more are played at once than there are CPUs; two when each
+    // draws every pixel for its screenshots, which is heavy in software.
+    const results = all.map(() => null);
+    let next = 0;
+    const play = async () => {
+      while (next < all.length) {
+        const i = next++;
+        results[i] = await checkOnce(browser, url, all[i], opts);
+      }
+    };
+    await Promise.all(Array.from({ length: opts.shots ? 2 : AT_ONCE }, play));
     for (const r of results) console.log(`${r.name}\n${r.lines.join('\n')}`);
     const problems = results.flatMap((r) => r.problems);
     console.log(problems.length ? `Problems (${problems.length}):\n${problems.map((p) => `  ${p}`).join('\n')}` : 'Problems: none');

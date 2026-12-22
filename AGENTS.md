@@ -13,14 +13,14 @@ Owner's standing instruction:
 ## How work goes
 
 - Write the test first for logic.
-- Measure every visual change with `npm run measure`, against `main` with `--base`; CI runs the full measure only for a pull request or when asked ([docs/agents/measuring.md](docs/agents/measuring.md)).
-- Prove a change meant to leave the games as they are (a refactor) with the walk against `origin/main`; CI runs it only for a pull request or when asked ([docs/agents/walking.md](docs/agents/walking.md)).
+- Measure every visual change with `npm run measure`, against `main` with `--base`; CI runs the full measure when a pull request is opened or when asked ([docs/agents/measuring.md](docs/agents/measuring.md)).
+- Prove a change meant to leave the games as they are (a refactor) with the walk against `origin/main`; CI runs it when a pull request is opened or when asked ([docs/agents/walking.md](docs/agents/walking.md)).
 - Before writing or changing a test, read [docs/agents/testing.md](docs/agents/testing.md): take plan steps, runner walks and a child's saved state from its test kit, and follow its rules for a test that draws many pages in happy-dom.
 - Give every game a page in [docs/teaching/](docs/teaching/README.md), with sources labelled by how they were checked.
 - Before building or reviewing a branch, read [docs/agents/build-and-review.md](docs/agents/build-and-review.md).
 - Before adding a game or a skill, read [docs/agents/adding-a-game.md](docs/agents/adding-a-game.md).
 - Get an independent review before anything merges to `main`. `main` deploys to Vercel.
-- Run `npm run check` (typecheck, lint, tests, build); CI runs the same four on every push ([docs/agents/build-and-review.md](docs/agents/build-and-review.md#both)). Turn a rule off in `.oxlintrc.json` only with its reason beside it.
+- Run `npm run check` (typecheck, lint, tests, build); CI runs the same four for a pull request, at each push to it, and on `main`, and nothing on a branch without one ([docs/agents/build-and-review.md](docs/agents/build-and-review.md#both)). Turn a rule off in `.oxlintrc.json` only with its reason beside it.
 - Work on a feature branch and open a pull request.
 - Push to the feature branch without asking, once the tests, typecheck and build pass and the push conflicts with nothing (owner, 2026-11-11). Say what was pushed. Opening a pull request and merging to `main` still need the owner's go, an independent review, and the originality and fidelity records.
 

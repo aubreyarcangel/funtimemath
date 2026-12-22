@@ -16,6 +16,7 @@ import { makeTenMover } from './make-ten-mover';
 import { manyWays } from './many-ways';
 import { matchMaker } from './match-maker';
 import { steadyScale } from './steady-scale';
+import { storyBoxes } from './story-boxes';
 import type { Decor } from './shared/view';
 
 /**
@@ -59,7 +60,7 @@ export interface GameModule {
 }
 
 /** Every game with a module, built or still being built. */
-export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover, matchMaker, steadyScale, manyWays];
+export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover, matchMaker, steadyScale, manyWays, storyBoxes];
 
 /**
  * Games still being built: they can present only some of their skills. A new

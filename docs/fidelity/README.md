@@ -118,7 +118,7 @@ Source: one transcript, PD. Its captions are **auto-generated** and garbled in p
 ## 7. Sequence
 
 - **Kindergarten**: within 5 and 10, all ways to make 10, teens by the end of the year, subitizing to 100. We match on those (subitizing to 100 since issue #13). He also counts; we don't. Comparing is in Match maker (section 11).
-- **Grade 1**: add to 20 with make-ten, subtract across 10, then add and subtract within 100. We match except for subtraction within 100 other than take to ten (built in issue #12), shift a ten (regrouping) and word problems.
+- **Grade 1**: add to 20 with make-ten, subtract across 10, then add and subtract within 100. We match except for subtraction within 100 other than take to ten (built in issue #12), shift a ten (regrouping) and word problems (story problems within 20 built since, 2026-12-21, section 21).
 - **Catching up**: a child behind in kindergarten stays behind. Our grade 1 child starts with a kindergarten placement check, which fits.
 
 ## 8. What he warns against
@@ -511,3 +511,22 @@ Rows 1 to 14 bring a game closer to his teaching (2026-11-11). From row 15 (2026
 | 24 | After a wrong answer, show the model and let the child try again (R177). **Decided 2026-11-20** for delayed checks and placement questions: on a delayed check the answer is recorded first, with no hint, no "look again" and no second try; after a miss the model is then shown (for a flash, the picture), and the miss stands (evidence, adults only: R177, Pashler and others 2005, word pairs, a final test one week later; carrying it to a child's check is judgement). A placement question is unchanged: nothing is shown after a miss. Today a practice or warm-up question already does what R177 asks: a wrong first try brings the model into view with "Let's look together" and the question again, and a wrong second try shows the answer with the model, then goes on (`hints` true for practice and warm-up, `src/engine/plan.ts` lines 66 and 67: `const helped = kind === 'practice' || kind === 'warmup';` then `hints: helped`; `src/session/runner.ts` lines 202 to 213). A wrong answer on a delayed check or a placement question shows nothing and allows no second try: the question ends at once, the picture stays as it was asked (a flashed picture stays hidden; Match maker's two numbers stay in view, unmatched) and the line is "Next one." (`src/session/runner.ts` line 212; the `moveOn` case in each of the four games' `present.ts`). So placement already does what was decided; the work is the model after a missed delayed check | Small to medium | No, with [ADR 0002](../adr/0002-mastery-accuracy-window-plus-delayed-checks.md) as clarified on 2026-11-20: "unhelped" means no help before the answer is recorded, so the model after a recorded miss on a check is allowed; a check still gives no second try. Placement questions stay unhelped (`src/engine/plan.ts` line 34) |
 
 Not recommended: timing answers, or copying his Start/More/Total box or any worksheet page layout. (The joined bond itself is standard notation, drawn the way he draws it: ADR 0010.)
+
+## 21. Story problems (Story boxes, 2026-12-21)
+
+Checked by the builder against the notes of his teacher guide (TG K U5, U7, U8; G1 U1, U2, U6, by search) and two pictures (G1 U1 image09, K U5 image11), and the rule book; rechecked by an independent reviewer on 2026-12-22, who added the two rows on the answer and on what comes before stories. Its teaching page is [story-boxes.md](../teaching/story-boxes.md). No child has played it.
+
+| Item | What he says or shows | What we do | Verdict |
+| --- | --- | --- | --- |
+| Part or total | At each line ask whether the number is a part or the total, and put it in the diagram | Each number of the story is placed in a box as its sentence is told | Matches |
+| Two readings | Read once for what it is about, then line by line | Line by line only | Differs, for the owner |
+| Diagram | A total over two parts, labelled, "?" for the unknown | The same arrangement in our own boxes | Matches |
+| Order of the unknowns | Result, change, start; start optional in grade 1 (R103) | The same; the start is asked in grade 1 | Matches; the start in grade 1 is for the owner |
+| Ranges | Within 5, then 10, in kindergarten; within 20 in grade 1 (R96, R102) | The same; within 20 every story crosses ten | Matches; crossing ten every time is judgement |
+| Words | No "more means add" (R142) | "More" only for who comes, with every kind of unknown | Matches |
+| Equations | The child writes the subtraction and the addition | Both shown at the end | Differs, for the owner |
+| Answer | In a sentence | A number on the pad | Differs, for the owner (the teaching page) |
+| Before stories | "Learning problems" first | None | Differs, for the owner (the teaching page) |
+| Kinds of story | Add-to, put-together, take-from, take-apart; comparing in grade 1 | The first three | Not built: take-apart with both parts unknown, comparing, three addends |
+
+Open, for the owner (the teaching page's "Open decisions"): reading the whole story first; whether grade 1 complete waits for these stories; comparing stories.

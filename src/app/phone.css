@@ -50,6 +50,18 @@
   .flight .flight-power { height: 16px; border-width: 3px; bottom: calc(10px + var(--pad-b)); }
   .flight .flight-hint { width: 76px; height: 76px; margin-left: -38px; bottom: calc(36px + var(--pad-b)); }
 
+  /* Story boxes: smaller pieces, the same look. */
+  .session .sb-story { padding: 6px 14px; border-radius: 22px; border-width: 3px; }
+  .session .sb-box { padding: 18px 10px 5px; gap: 6px; border-radius: 20px; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .session .sb-label { left: 12px; top: 4px; font-size: 15px; }
+  .session .sb-box.shown { box-shadow: 0 0 0 5px var(--look-here), 0 4px 0 var(--sticker-ink); }
+  .session .sb-slot { gap: 8px; }
+  .session .sb-chip { min-width: 72px; padding: 3px 12px; gap: 10px; border-radius: 20px; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .session .sb-chip svg { height: 40px; }
+  .session .sb-slot .celebrate .maths { font-size: 28px; }
+  .session .sb-stage .sb-slot .celebrate:has(+ .sb-eq) .maths, .session .sb-slot .celebrate + .sb-eq, .session .sb-slot .sb-eq { font-size: 21px; }
+  .session .sb-eq { border-width: 3px; border-radius: 18px; box-shadow: 0 4px 0 var(--sticker-ink); }
+
   /* The panels: a little less padding and rounding, the same look. */
   .session .picture, .session .picture.compare { padding: var(--pp); border-radius: 24px; }
   .session .ff-stage .numerals, .session .bb-stage .numerals, .session .mtm-stage .numerals { border-radius: 24px; }
@@ -225,6 +237,15 @@
   }
   .session .mw-stage > .mw-cards { align-self: flex-end; }
   /* ---- Many ways, phone upright: end ---- */
+
+  /* ---- Story boxes, phone upright: its rules go here. Start ---- */
+  .screen.session:has(.story-boxes) { --kh21: clamp(48px, 7.3vh, 62px); }
+  .session .sb-stage { --line: clamp(24px, 3.9vh, 34px); --num: 36px; --slot-h: 64px; --slot-l: 0px; --sb-gap: 8px; padding: 0 0 4px; }
+  .session .sb-line { font-size: min(calc(var(--line) * 0.72), 100cqw / 21); }
+  .session .sb-slot { padding: 0 0 0 calc(0.8 * var(--char-h) + 6px); gap: 6px; }
+  .session .sb-slot .celebrate { --cel-pad: 10px; --cel-gap: 9px; --arch-out: 7px; --critter: 44px; }
+  .session .sb-stage .sb-slot .celebrate:has(+ .sb-eq) .maths, .session .sb-stage .sb-slot .celebrate + .sb-eq { font-size: 20px; }
+  /* ---- Story boxes, phone upright: end ---- */
 
   /* ---- Stacked pictures (src/pictures/arrangement.ts; the views add `.stacked` and --r upright).
      A stacked picture is tall, so the stage's height limits it as often as its width. The stage keeps no
@@ -476,6 +497,24 @@
     flex-direction: row; justify-content: center; align-items: center; gap: 16px;
   }
   /* ---- Many ways, phone sideways: end ---- */
+
+  /* ---- Story boxes, phone sideways: its rules go here. Start ---- */
+  /* Two columns between the top bar's name tag and its speaker: the story over the slot, the boxes beside them. */
+  .session .sb-stage {
+    --line: clamp(17px, 6vh, 26px); --num: 32px; --slot-h: clamp(38px, 13.2vh, 52px); --sb-gap: 6px; padding: 0 56px 2px 164px;
+    grid-template: "story boxes" minmax(0, 1fr) "slot boxes" var(--slot-h) / minmax(0, 8fr) minmax(0, 7fr);
+  }
+  .session .sb-story { padding: 4px 10px; }
+  /* The slot reaches left under the top bar's buttons, over the character's corner. */
+  .session .sb-slot { margin-left: -156px; }
+  .session .sb-chip { padding: 0 10px; }
+  .session .sb-chip svg { height: 30px; }
+  .session .sb-chip .sb-num { font-size: 28px; }
+  .session .sb-stage .sb-slot .celebrate { --critter: clamp(26px, 9vh, 36px); height: 100%; min-height: 0; }
+  .session .sb-line { font-size: min(calc(var(--line) * 0.8), 100cqw / 21); }
+  .session .sb-box { padding: 16px 5px 4px; gap: 3px; }
+  .session .sb-box .sb-num { font-size: 27px; }
+  /* ---- Story boxes, phone sideways: end ---- */
 }
 
 /*
@@ -498,7 +537,7 @@
   .picker .card .window { border-radius: 22px; }
 
   /* Hub: the game's name always inside its pill. */
-  .hub .tile-name { font-size: 15px; border-width: 3px; padding: .1em .55em .14em; max-width: calc(100% - 12px); }
+  .hub .tile-name { font-size: min(15px, (100cqw - 20px) / 10.2); border-width: 3px; padding: .1em .55em .14em; max-width: calc(100% - 12px); }
   .hub .tile { border-radius: 26px; }
   .hub .tile-place { border-radius: 19px; }
   .hub .tile.highlighted::after { width: 54px; height: 54px; right: -22px; top: -26px; }
@@ -565,6 +604,9 @@
   .picker .card { width: min(43vw, 300px); }
 
   .hub .tiles { --row-gap: 22px; --col-gap: 5vw; --reach-top: 30px; --reach: 30px; --tile-max: 240px; }
+  /* Six or seven: two to a row in the top of four rows, so the bottom left corner is the character's (Interpretation 74). */
+  .hub .tiles:has(> .tile:nth-child(6)) { --cols: 2; --rows: 4; --row-gap: 16px; align-content: start; }
+  .hub .tiles .tile:nth-child(7):last-child { grid-column: 2; }
   .hub .character { height: min(20vh, 150px); }
 
   /* Upright the play break's area is tall and narrow: two columns of three, the button under them. */
@@ -602,9 +644,9 @@
   .hub .tiles:has(> .tile:nth-child(4)) { --cols: 4; }
   .hub .tiles:has(> .tile:nth-child(5)) { --cols: 5; }
   .hub .tiles:has(> .tile:nth-child(6)) { --cols: 6; }
+  .hub .tiles:has(> .tile:nth-child(7)) { --cols: 7; }
   /* A narrow tile writes its game's name smaller, so the name stays whole in its pill (Interpretation 70). */
-  .hub .tile { container-type: inline-size; }
-  .hub .tile-name { font-size: min(16px, (100cqw - 18px) / 8); }
+  .hub .tile-name { font-size: min(16px, (100cqw - 20px) / 10.2); }
   .hub .character { height: min(26vh, 92px); bottom: calc(6px + var(--pad-b)); left: calc(4px + var(--pad-l)); }
 
   /* Sideways the play break's area is the whole screen under the top band: floaters in two rows over the

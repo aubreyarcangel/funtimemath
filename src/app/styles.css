@@ -207,18 +207,26 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .tiles:has(> .tile:nth-child(2)):not(:has(> .tile:nth-child(3))) { --cols: 2; --rows: 1; }
 @media (orientation: landscape) {
   .tiles:has(> .tile:nth-child(3)):not(:has(> .tile:nth-child(4))) { --rows: 1; }
-  .tiles .tile:nth-child(3n + 4):nth-last-child(2) { grid-column: 2; }
-  .tiles .tile:nth-child(3n + 4):last-child { grid-column: 3; }
+  .tiles .tile:nth-child(4):nth-last-child(2) { grid-column: 2; }
+  .tiles .tile:nth-child(4):last-child { grid-column: 3; }
+  /* Six or seven stand four to a row, so the second row still leaves the character's corner open (Interpretation 74). */
+  .tiles:has(> .tile:nth-child(6)) { --cols: 4; }
+  .tiles .tile:nth-child(5):nth-last-child(2) { grid-column: 3; }
+  .tiles .tile:nth-child(5):nth-last-child(3) { grid-column: 2; }
 }
 @media (orientation: portrait) {
   .tiles:has(> .tile:nth-child(3)) { --cols: 2; }
   .tiles:has(> .tile:nth-child(5)) { --rows: 3; }
   .tiles .tile:nth-child(2n + 3):last-child { grid-column: 2; }
+  /* Six or seven: three to a row (Interpretation 74); a phone keeps two to a row (phone.css). */
+  .tiles:has(> .tile:nth-child(6)) { --cols: 3; }
+  .tiles .tile:nth-child(7):last-child { grid-column: 3; }
 }
 /* Each tile is a place in the child's world (the theme's art) under the game's own sky (--game), with the
    game's name on a white pill in the game's ink (--game-ink); app.md, Interpretation 40. The white edge stays on
    every tile, so the highlight's gold ring, outside it, reads on any colour. */
 .tile {
+  container-type: inline-size; /* a small tile writes its name smaller, so it stays whole in its pill */
   position: relative; width: min(40vmin, 340px); aspect-ratio: 1.2; border-radius: 34px; padding: 0;
   background: #fff; border: 5px solid var(--sticker-ink);
   display: block;
@@ -232,7 +240,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .tile-name {
   position: absolute; left: 50%; bottom: 7%; translate: -50% 0; max-width: calc(100% - 20px);
   white-space: nowrap; overflow: hidden; text-overflow: clip;
-  font-family: var(--font); font-weight: 900; font-size: clamp(17px, 3.1vmin, 28px); line-height: 1.15; letter-spacing: .01em;
+  font-family: var(--font); font-weight: 900; font-size: min(clamp(17px, 3.1vmin, 28px), (100cqw - 40px) / 9.4); line-height: 1.15; letter-spacing: .01em;
   color: var(--game-ink, var(--ink)); background: #fff; padding: .1em .7em .14em; border-radius: 999px;
   border: 4px solid var(--sticker-ink);
 }
@@ -643,6 +651,72 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   .mw-stage { --bond-h: min(136px, ((100vw - 72px) / 3 - 40px) / 1.334); --mw-pb: calc(var(--char-h) + 8px); }
 }
 /* ---- Many ways (docs/teaching/many-ways.md): end ---- */
+
+/* ---- Story boxes (docs/teaching/story-boxes.md): its rules. Start ---- */
+/* The story on its panel, the boxes (the total over its two parts), and one kept place (the slot) for the number
+   being placed, then the celebration and the equations. Every sentence has its line from the start, a box is
+   sized by the room and never by what is in it, and the slot has one height, so nothing here moves between
+   the states of a question. The slot stands beside the character's corner. */
+.story-boxes { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.sb-stage {
+  --line: 44px; --num: 64px; --slot-h: max(calc(var(--char-h) * 0.8), 112px); --slot-l: calc(var(--char-h) + 8px); --sb-gap: 16px;
+  flex: 1; min-height: 0; position: relative; display: grid; gap: var(--sb-gap); padding: 4px 0 8px;
+  grid-template: "story" auto "boxes" minmax(0, 1fr) "slot" var(--slot-h) / minmax(0, 1fr);
+}
+.sb-story {
+  grid-area: story; justify-self: center; width: min(100%, 760px); padding: 14px 26px; container-type: inline-size; border-radius: 32px;
+  background: var(--panel); border: 4px solid var(--sticker-ink); box-shadow: var(--sticker-drop);
+}
+/* A sentence never wraps, so its size also follows the panel's width: the longest, "How many ducks are on the pond
+   now?", is about 19.3em wide and always fits (the measure's "text past its line" rule). */
+.sb-line { margin: 0; height: var(--line); line-height: var(--line); font-size: min(calc(var(--line) * 0.7), 100cqw / 21); white-space: nowrap; color: var(--ink-soft); }
+.sb-line.now { color: var(--ink); }
+.sb-line b { font-weight: 900; font-size: 1.2em; color: var(--ink); }
+.sb-diagram { grid-area: boxes; justify-self: center; width: min(100%, 760px); max-height: 440px; min-height: 0; display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--sb-gap); }
+/* A box answers as a pad key does, but never looks like one: these beat the pad key's rules, which come later. */
+.story-boxes .sb-diagram .sb-key {
+  min-width: 0; max-width: none; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 30px; background: none; box-shadow: none;
+  display: flex; gap: var(--sb-gap); font: inherit; color: var(--ink); opacity: 1; transform: none !important; touch-action: manipulation;
+}
+.sb-box {
+  flex: 1 1 0; min-width: 0; position: relative; display: flex; align-items: center; gap: 12px; padding: 26px 18px 10px; border-radius: 28px;
+  background: var(--panel); border: 4px solid var(--sticker-ink); box-shadow: 0 6px 0 var(--sticker-ink);
+}
+.sb-label { position: absolute; left: 18px; top: 6px; font-size: 20px; line-height: 1; font-weight: 800; color: var(--ink-soft); }
+.sb-box .sb-num { flex: none; width: 1.25em; text-align: center; font-size: var(--num); line-height: 1; font-weight: 900; }
+/* A part is always under ten, one digit, so its counters get the rest of the room. */
+.sb-box.part .sb-num { width: 0.8em; }
+.sb-box.unknown .sb-num, .sb-chip.unknown .sb-num, .sb-box.found .sb-num { color: var(--pop); }
+.sb-count { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+.sb-count svg { display: block; width: 100%; height: 100%; }
+/* An empty box waits, dashed; the right box after a second miss is edged in the highlight's gold. */
+.sb-box.empty { border-style: dashed; }
+.sb-box.shown { box-shadow: 0 0 0 7px var(--look-here), 0 6px 0 var(--sticker-ink); }
+.story-boxes .sb-key.num-btn:active .sb-box { background: #eef2fa; }
+.sb-slot { grid-area: slot; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 0 0 0 var(--slot-l); min-width: 0; min-height: 0; }
+.sb-chip {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 16px; height: 100%; max-height: 116px; min-width: 116px; padding: 8px 22px; border-radius: 28px;
+  background: var(--look-here); border: 4px solid var(--sticker-ink); box-shadow: 0 6px 0 var(--sticker-ink);
+}
+.sb-chip.unknown { background: #ffe1ec; }
+.sb-chip .sb-num { font-size: var(--num); line-height: 1; font-weight: 900; }
+.sb-chip svg { display: block; height: 72px; width: auto; }
+.sb-eq { display: flex; gap: 0.25em; font-size: 48px; font-weight: 900; white-space: nowrap; padding: 0.1em 0.45em; border-radius: 28px; background: var(--panel); border: 4px solid var(--sticker-ink); box-shadow: 0 6px 0 var(--sticker-ink); }
+/* The card takes the number's place, with the other equation beside it. */
+.story-boxes .sb-stage .sb-slot .celebrate { position: static; translate: none; transform: none; margin: 0; animation: pop-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.sb-slot .celebrate .maths { font-size: 48px; }
+.sb-slot .celebrate:has(+ .sb-eq) .maths, .sb-slot .celebrate + .sb-eq { font-size: min(34px, 3.4vw); }
+.sb-slot:has(.celebrate + .sb-eq) { gap: 14px; }
+@media (orientation: landscape) {
+  /* The story beside the boxes, over the character's corner. */
+  .sb-stage { --slot-l: 0px; grid-template: "story boxes" minmax(0, 1fr) "story slot" var(--slot-h) / minmax(0, 1fr) minmax(0, 1fr); --line: min(48px, 3.7vw); }
+  .sb-story { align-self: start; }
+  .sb-diagram { width: 100%; }
+  .sb-chip svg { height: 60px; }
+  .sb-slot .celebrate:has(+ .sb-eq) .maths, .sb-slot .celebrate + .sb-eq { font-size: min(34px, 2.9vw); }
+}
+@media (orientation: portrait) { .sb-chip svg { height: 60px; } .sb-slot .celebrate:has(+ .sb-eq) .maths, .sb-slot .celebrate + .sb-eq { font-size: 27px; } }
+/* ---- Story boxes (docs/teaching/story-boxes.md): end ---- */
 
 /* A pad smaller than its question's largest (0 to 10 before 0 to 20) stands at the foot of the larger
    pad's kept place, so nothing above it moves between the parts. */

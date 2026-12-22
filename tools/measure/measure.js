@@ -151,7 +151,9 @@ function measurePage(sel) {
   }
   // Every counter drawn, in order (counterSizes in lib.js picks from them).
   const cells = [...document.querySelectorAll(sel.counter)].map((c) => ({ width: r2(c.getBoundingClientRect().width), smallTen: Boolean(sel.smallTen && c.closest(sel.smallTen)) }));
-  return { viewport: { w: innerWidth, h: innerHeight }, boxes, keys, controls, cells };
+  // A line that never wraps can run out of its box with every box in place, so its text is measured too.
+  const cutText = sel.text ? [...document.querySelectorAll(sel.text)].filter((e) => e.scrollWidth > e.clientWidth).map((e) => ({ text: e.textContent, by: e.scrollWidth - e.clientWidth })) : [];
+  return { viewport: { w: innerWidth, h: innerHeight }, boxes, keys, controls, cells, ...(cutText.length > 0 ? { cutText } : {}) };
 }
 
 const shotName = (j, state) => `${j.skill}/${j.question}-${sizeKey(j.size)}-i${j.inset}-${j.world}-${state}.png`;

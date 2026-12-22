@@ -69,6 +69,7 @@ export function screenProblems(screen) {
     // To 0.1 px, as the report gives sizes: a counter that rounds to its floor is at it.
     if (typeof d === 'number' && Math.round(d * 10) / 10 < floor) out.push({ rule: 'too small', what: COUNTER_NAMES[k], detail: `${round(d)} px, under the ${floor} px floor` });
   }
+  for (const t of screen.cutText ?? []) out.push({ rule: 'text past its line', what: `"${t.text}"`, detail: `${t.by} px too wide` });
   for (const rule of RULES) {
     const against =
       rule.against === 'controls'
@@ -380,7 +381,7 @@ export function sheetRows(runs) {
 /** The selectors the page measures for one game. */
 export function selectorsFor(game) {
   const g = GAME_BOXES[game];
-  return { boxes: { ...COMMON_BOXES, ...g.boxes }, lanes: g.lanes ?? {}, counter: g.counter, smallTen: g.smallTen ?? null };
+  return { boxes: { ...COMMON_BOXES, ...g.boxes }, lanes: g.lanes ?? {}, counter: g.counter, smallTen: g.smallTen ?? null, text: g.text ?? null };
 }
 
 export const USAGE = `Measures the real app in Chromium at iPad (or phone) sizes, and compares two builds.

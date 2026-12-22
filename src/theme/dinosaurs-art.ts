@@ -3,12 +3,13 @@
  * (crew.ts, Interpretation 73).
  * Original art in the bold-sticker style the owner chose (issue #19, direction
  * B): thick ink outlines, flat bright fills with a shine, white sticker edges.
- * The newcomers' drawings are in dinosaurs-drawn.ts; this file gives the dragon
+ * The newcomers' drawings are in crew-kinds.ts; this file gives the dragon
  * its colours and builds the world's layers.
  */
 import { relative, shift } from './colour';
-import { CREW_VIEWBOX, skyDragon, type CrewPalette } from './crew';
-import { KIND_VIEWBOX, acorntail, cliffswooper, thornfrill, treetopper } from './dinosaurs-drawn';
+import { CREW_VIEWBOX, type CrewPalette } from './crew-pieces';
+import { skyDragon } from './crew';
+import { acorntail, cliffswooper, thornfrill, treetopper } from './crew-kinds';
 import { dinosaurPlaces } from './dinosaurs-places';
 import { svg } from './sky';
 import { INK, inked, stickerBush, stickerCloud, stickerDot, stickerDrop, stickerSvg } from './sticker';
@@ -41,7 +42,7 @@ function dragon(pose: Pose, c: Colours = own): string {
 }
 
 /** A drawing of a new kind of its own (Thornfrill, Treetopper and the rest). */
-const kindOf = (draw: (sticker: string) => string) => stickerSvg(P, KIND_VIEWBOX, 'xMidYMax meet', draw);
+const kindOf = (draw: (sticker: string) => string) => stickerSvg(P, CREW_VIEWBOX, 'xMidYMax meet', draw);
 
 /** A spotted egg sticker: cream, outlined, with green and orange spots. */
 const EGG_PATH = 'M80 14C120 14 146 92 146 130C146 168 118 188 80 188S14 168 14 130C14 92 40 14 80 14Z';

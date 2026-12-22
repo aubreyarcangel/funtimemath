@@ -23,6 +23,8 @@ The four new dinosaurs are generic real kinds (a horned frill, a long-neck, a fl
 
 Rex and Sparkle were redrawn as a dragon and a winged unicorn ([app.md](../app/73-the-sky-crew.md), Interpretation 73). Both were drawn from scratch in code, after the app's own Sky Tiger; no picture of any other character was opened or traced, and the reference teacher's games have no characters. Compared from memory with well-known cartoon dragons and winged unicorn ponies, not against pictures: gold sunglasses, tiger stripes, a gold-lined cream belly and the rearing pose are their own. The paragraph above about the two characters describes the drawings they replaced.
 
+The eight newcomers were redrawn in code the same day, in the same style and by the same rule: no picture of any other character opened or traced. Rex's four are still generic real kinds of dinosaur. Compared from memory with well-known cartoon dinosaurs, winged and sea ponies and horned rabbits (an old folk-tale animal), not against pictures: the sunglasses, stripes and gold-lined belly, the acorn club, the kite tail and the daisies are their own. Names are unchanged. The descriptions of the newcomers' drawings above are of those they replaced.
+
 ## The names
 
 Rex's world: Bramble the Thornfrill, Maple the Treetopper, Kite the Cliffswooper, Clonk the Acorntail. Sparkle's world: Button the Daisyfoal, Feather the Skyhoof, Splish the Shellfin, Skip the Meadowhorn. They follow the hatchlings' own pattern, "Given name the Kind", where the kind is two everyday words joined. The given names are ordinary English words, not names of characters.

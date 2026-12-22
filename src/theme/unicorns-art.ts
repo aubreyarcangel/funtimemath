@@ -2,13 +2,14 @@
  * Sparkle's world: a pink meadow with a rainbow and a little castle, and
  * Sparkle's own unicorn, one of the Sky crew (crew.ts, Interpretation 73). Original art in the bold-sticker style the owner
  * chose (issue #19, direction B): thick ink outlines, flat bright fills with a
- * shine, white sticker edges. The newcomers' drawings are in unicorns-drawn.ts;
+ * shine, white sticker edges. The newcomers' drawings are in crew-kinds.ts;
  * this file gives the unicorn her colours and builds the world's layers.
  */
 import { shift } from './colour';
-import { CREW_VIEWBOX, skyUnicorn, type CrewPalette } from './crew';
+import { CREW_VIEWBOX, type CrewPalette } from './crew-pieces';
+import { skyUnicorn } from './crew';
 import { unicornPlaces } from './unicorns-places';
-import { KIND_VIEWBOX, daisyfoal, meadowhorn, shellfin, skyhoof } from './unicorns-drawn';
+import { daisyfoal, meadowhorn, shellfin, skyhoof } from './crew-kinds';
 import { svg } from './sky';
 import { INK, inked, stickerCloud, stickerDot, stickerDrop, stickerSvg } from './sticker';
 import type { Colours, Pose, World } from './types';
@@ -50,7 +51,7 @@ function unicorn(pose: Pose, c: Colours = own): string {
 }
 
 /** A drawing of a new kind of its own (Daisyfoal, Skyhoof and the rest). */
-const kindOf = (draw: (sticker: string) => string) => stickerSvg(P, KIND_VIEWBOX, 'xMidYMax meet', draw);
+const kindOf = (draw: (sticker: string) => string) => stickerSvg(P, CREW_VIEWBOX, 'xMidYMax meet', draw);
 
 /** A spotted egg sticker: pale pink, outlined, with lilac and sky spots. */
 const EGG_PATH = 'M80 14C120 14 146 92 146 130C146 168 118 188 80 188S14 168 14 130C14 92 40 14 80 14Z';

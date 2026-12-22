@@ -128,7 +128,14 @@ describe('on the rest card', () => {
     await vi.advanceTimersByTimeAsync(20_000);
     expect(root.querySelector('.rest .hatch .name')?.textContent).toBe('Bramble the Thornfrill');
     // Drawn in its own shape, not as the character.
-    expect(root.querySelector('.rest .art.hatched svg')?.getAttribute('viewBox')).toBe('-6 -6 252 206');
+    const shapes = (el: ParentNode) => [...el.querySelectorAll('path')].map((p) => p.getAttribute('d'));
+    const own = document.createElement('div');
+    own.innerHTML = dinosaurs.world.kinds['bramble']!;
+    expect(shapes(own).length).toBeGreaterThan(20);
+    const character = document.createElement('div');
+    character.innerHTML = dinosaurs.world.character('happy');
+    expect(shapes(own)).not.toEqual(shapes(character));
+    expect(shapes(root.querySelector('.rest .art.hatched')!)).toEqual(shapes(own));
     const saved = JSON.parse(storage.getItem('funtimemath:collection:rex')!) as { hatchlings: { creatureId: string }[] };
     expect(saved.hatchlings.map((h) => h.creatureId)).toEqual([...BEFORE.rex.hatchlings.map(([id]) => id), 'bramble']);
   });

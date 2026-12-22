@@ -149,7 +149,7 @@ export function cliffswooper(url: string): string {
 /** Clonk the Acorntail: a plated tank with an acorn for a club. */
 export function acorntail(url: string): string {
   const [body, far, light] = ['#b48cff', '#9a72ee', '#dcc8ff'];
-  const spine: P[] = [[92, 268, 46], [158, 244, 56], [226, 252, 48], [268, 250, 32]];
+  const spine: P[] = [[92, 268, 46], [158, 244, 56], [226, 252, 48], [270, 246, 32], [306, 236, 20]];
   const tail: P[] = [[84, 260, 30], [44, 236, 18], [34, 192, 13], [54, 156, 11]];
   const legs = {
     farHind: [[108, 292, 28], [128, 336, 20], [132, 360, 18]],
@@ -168,7 +168,7 @@ export function acorntail(url: string): string {
       piece(smooth(nut([[-32, 8, 0], [-26, -8, 0], [0, -12, 0], [26, -8, 0], [32, 8, 0], [16, 22, 0], [-16, 22, 0]])), GOLD_DEEP, stroke(curve(nut([[-24, 6, 0], [0, 10, 0], [24, 6, 0]])), 3)),
       farLeg(legs.farHind, far), ...claws(legs.farHind, 0),
       farLeg(legs.farFore, far), ...claws(legs.farFore, -10),
-      ...[0.1, 0.26, 0.42, 0.58, 0.74].map((t, i) => plate(t, [17, 20, 22, 20, 16][i]!)),
+      ...[0.08, 0.21, 0.35, 0.49, 0.62].map((t, i) => plate(t, [17, 20, 22, 20, 16][i]!)),
       torso(spine, body, []),
       ...([[112, 232, 15], [150, 218, 17], [190, 222, 16], [134, 258, 12], [172, 256, 13], [228, 236, 13]] as const).map(([x, y, r]) => scute(x, y, r)),
       leg(legs.nearHind, body), ...claws(legs.nearHind, 0),
@@ -227,6 +227,7 @@ export function skyhoof(url: string): string {
       hoof(legs.farHind, 90, GOLD), hoof(legs.farFore, -50, GOLD),
       farLeg(legs.farHind, p.far), farLeg(legs.farFore, p.far),
       ...puffs([[96, 362, 20], [132, 346, 28], [176, 338, 34], [222, 348, 27], [256, 364, 18], [176, 364, 24], [216, 366, 18], [134, 366, 18]], '#ffffff'),
+      inner(smooth(oval(176, 358, 76, 13)), '#ffffff', '', 0),
       ...hair([[262, 92, 0], [226, 108, 0], [208, 146, 0], [178, 172, 0]], p.mane, 11, 12),
       torso(spine, p.body, [0.12, 0.26, 0.4]),
       hoof(legs.nearHind, 80, GOLD), leg(legs.nearHind, p.body, 1, [0.26, 0.38]),
@@ -241,9 +242,10 @@ export function skyhoof(url: string): string {
 /** Splish the Shellfin: half unicorn, half fish, up out of a wave. */
 export function shellfin(url: string): string {
   const p = palette('#7ff0dc', '#58d6c4', '#d2fff6', ['#ff7a8a', '#ffb14d', '#ffe27a']);
-  const spine: P[] = [[132, 318, 38], [150, 268, 42], [192, 216, 42], [230, 168, 30], [248, 126, 23]];
+  const spine: P[] = [[126, 342, 32], [150, 268, 42], [192, 216, 42], [230, 168, 30], [248, 126, 23]];
   const tail: P[] = [[140, 322, 38], [92, 330, 28], [54, 296, 17], [52, 248, 9]];
   const fore = { far: [[222, 200, 20], [286, 212, 13], [334, 194, 11]], near: [[210, 218, 24], [262, 254, 15], [308, 250, 12]] } satisfies Record<string, P[]>;
+  const body = torso(spine, p.body, [0.5, 0.64, 0.78]);
   const fin = place(52, 244, -8);
   const shell = place(158, 218, -48, 1.12);
   const fan = Array.from({ length: 11 }, (_, i): P => {
@@ -259,8 +261,7 @@ export function shellfin(url: string): string {
       piece(smooth(shell([[0, 10, 0], ...fan])), '#ff9db0', [-0.8, -0.4, 0, 0.4, 0.8].map((a) => stroke(curve(shell([[8 * a, -6, 0], [58 * Math.sin(a), -58 * Math.cos(a), 0]])), 3.6)).join('')),
       piece(limb(tail, 4), p.body, fill(band(tail, 0.05, 0.92, -0.25, -1), GOLD) + fill(band(tail, 0.05, 0.92, -0.42, -1), CREAM)),
       ...hair([[248, 90, 0], [210, 104, 0], [194, 144, 0], [170, 178, 0]], p.mane, 11, 12),
-      torso(spine, p.body, [0.5, 0.64, 0.78]),
-      inner(smooth(oval(134, 300, 34, 30)), p.body, scale(118, 288) + scale(138, 286) + scale(128, 302) + scale(148, 302) + scale(118, 316), 0),
+      { ...body, on: body.on + scale(122, 288) + scale(142, 286) + scale(118, 304) + scale(138, 304) },
       hoof(fore.near, -40, GOLD), leg(fore.near, p.body, -1),
       ...unicornHead(place(260, 110, -14, 0.94), p, true),
       piece(

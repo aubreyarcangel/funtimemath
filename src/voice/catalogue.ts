@@ -623,7 +623,7 @@ export function allSampleUtterances(): Utterance[] {
       const question = lines.at(-1)!;
       storyNumbers(f).forEach((x, i) => {
         const ask = LINES.partOrTotal(x.known ? x.value : null);
-        out.push([lines[i]!, ask], [LINES.letsLookTogether(), LINES.storyHelp(x.box), ask]);
+        out.push([lines[i]!, ask], [LINES.letsLookTogether(), lines[i]!, LINES.storyHelp(x.box), ask]);
       });
       out.push([question], [LINES.letsLookTogether(), question]);
     }

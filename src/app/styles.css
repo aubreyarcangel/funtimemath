@@ -664,10 +664,12 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   grid-template: "story" auto "boxes" minmax(0, 1fr) "slot" var(--slot-h) / minmax(0, 1fr);
 }
 .sb-story {
-  grid-area: story; justify-self: center; width: min(100%, 760px); padding: 14px 26px; border-radius: 32px;
+  grid-area: story; justify-self: center; width: min(100%, 760px); padding: 14px 26px; container-type: inline-size; border-radius: 32px;
   background: var(--panel); border: 4px solid var(--sticker-ink); box-shadow: var(--sticker-drop);
 }
-.sb-line { margin: 0; height: var(--line); line-height: var(--line); font-size: calc(var(--line) * 0.7); white-space: nowrap; color: var(--ink-soft); }
+/* A sentence never wraps, so its size also follows the panel's width: the longest, "How many ducks are on the pond
+   now?", is about 19.3em wide and always fits (the measure's "text past its line" rule). */
+.sb-line { margin: 0; height: var(--line); line-height: var(--line); font-size: min(calc(var(--line) * 0.7), 100cqw / 21); white-space: nowrap; color: var(--ink-soft); }
 .sb-line.now { color: var(--ink); }
 .sb-line b { font-weight: 900; font-size: 1.2em; color: var(--ink); }
 .sb-diagram { grid-area: boxes; justify-self: center; width: min(100%, 760px); max-height: 440px; min-height: 0; display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--sb-gap); }
@@ -682,6 +684,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 .sb-label { position: absolute; left: 18px; top: 6px; font-size: 20px; line-height: 1; font-weight: 800; color: var(--ink-soft); }
 .sb-box .sb-num { flex: none; width: 1.25em; text-align: center; font-size: var(--num); line-height: 1; font-weight: 900; }
+/* A part is always under ten, one digit, so its counters get the rest of the room. */
+.sb-box.part .sb-num { width: 0.8em; }
 .sb-box.unknown .sb-num, .sb-chip.unknown .sb-num, .sb-box.found .sb-num { color: var(--pop); }
 .sb-count { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
 .sb-count svg { display: block; width: 100%; height: 100%; }
@@ -705,10 +709,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .sb-slot:has(.celebrate + .sb-eq) { gap: 14px; }
 @media (orientation: landscape) {
   /* The story beside the boxes, over the character's corner. */
-  .sb-stage { --slot-l: 0px; grid-template: "story boxes" minmax(0, 1fr) "story slot" var(--slot-h) / minmax(0, 5fr) minmax(0, 7fr); --line: min(48px, 3.7vw); }
+  .sb-stage { --slot-l: 0px; grid-template: "story boxes" minmax(0, 1fr) "story slot" var(--slot-h) / minmax(0, 1fr) minmax(0, 1fr); --line: min(48px, 3.7vw); }
   .sb-story { align-self: start; }
-  .sb-line { font-size: min(calc(var(--line) * 0.7), 2.05vw); }
   .sb-diagram { width: 100%; }
+  .sb-chip svg { height: 60px; }
+  .sb-slot .celebrate:has(+ .sb-eq) .maths, .sb-slot .celebrate + .sb-eq { font-size: min(34px, 2.9vw); }
 }
 @media (orientation: portrait) { .sb-chip svg { height: 60px; } .sb-slot .celebrate:has(+ .sb-eq) .maths, .sb-slot .celebrate + .sb-eq { font-size: 27px; } }
 /* ---- Story boxes (docs/teaching/story-boxes.md): end ---- */

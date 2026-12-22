@@ -142,7 +142,7 @@ describe('a double is not the first bond a child meets (R68, R137)', () => {
       }
       expect(seen.size).toBeGreaterThan(0);
     }
-  }, 20_000);
+  });
 
   it('for old saves: a grade 1 save from before the joins, and a kindergarten save with the split open', () => {
     const g1 = () => {

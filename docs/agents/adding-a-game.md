@@ -5,7 +5,7 @@ Everything a new game touches, in the order that works. Each item names the file
 ## Decide with the owner first
 
 - **The game's name.** The `GameId` carries it and, like the skill ids and the facts' item keys, it is stored in saves; it cannot be renamed once a child has played.
-- **The hub tile's colour.** `src/games/registry.test.ts` and `src/app/hub-tiles.test.ts` have no free hue left. The sixth game needed a recorded exception, one pale tile, Many ways' ([docs/app/67-many-ways.md](../app/67-many-ways.md)), and the test allows exactly one pale tile. A seventh needs a new owner decision before any code.
+- **The hub tile's colour.** `src/games/registry.test.ts` and `src/app/hub-tiles.test.ts` have no free hue left. The sixth game needed a recorded exception, one pale tile, Many ways' ([docs/app/67-many-ways.md](../app/67-many-ways.md)), and the test allows exactly one pale tile and one dark one. The seventh is a second exception, one dark tile, Story boxes' ([its app note](../app/73-story-boxes.md)). An eighth needs a new owner decision before any code.
 
 ## The checklist
 
@@ -29,8 +29,8 @@ Everything a new game touches, in the order that works. Each item names the file
 Find them at HEAD, since they move with every game: `grep -rl "'match-maker'" src tools --include=*.test.ts --include=*.test.js` lists the test files that hold a list of games (the hub's tiles, the games a grade unlocks, the grown-up names). Update each list in the order the code gives it.
 
 - **The skill count.** `src/theme/themes.test.ts` pins `SKILLS.length` (line 94) and reads the sentence in `docs/app.md` ("there are N skills ... each world has 12 mastery creatures ...") and the phrase "**N skills share 12 mastery creatures**" in `docs/teaching/flash-frame.md`, `bond-builder.md` and `make-ten-mover.md` (the page list is at line 60, and `expect(pages).toBe(3)`). Edit all four places and the pinned number together.
-- **How far that sentence goes.** Each skill mastered earns one of 12 mastery creatures, dealt in order, round after round. The test's third-round branch (line 38) can say the 25th to the 36th skill: with 36 skills the sentence reads "the 25th to 36th the first twelve ones a third time", so it can express 5 skills more than the 31 now. At 37 skills the deal starts a fourth round and the test has no branch for it; its number words stop at "fifteen" (line 23), so it would still accept a false third-round sentence up to 39. Grade 2 (issue #124) will add many skills, so plan the owner's decision on the roster, or a rewritten test and sentence, before the 37th skill.
-- **Other docs that say "31 skills".** `docs/agents/measuring.md` and `docs/agents/build-and-review.md` (the measure's "all 31 skills"); no test pins them, so grep for the number.
+- **How far that sentence goes.** Each skill mastered earns one of 12 mastery creatures, dealt in order, round after round. The test's third-round branch (line 38) can say the 25th to the 36th skill: with 36 skills the sentence reads "the 25th to 36th the first twelve ones a third time", so it is full with the 36 now. At 37 skills the deal starts a fourth round and the test has no branch for it; its number words stop at "fifteen" (line 23), so it would still accept a false third-round sentence up to 39. Grade 2 (issue #124) will add many skills, so plan the owner's decision on the roster, or a rewritten test and sentence, before the 37th skill.
+- **Other docs that say "36 skills".** `docs/agents/measuring.md` and `docs/agents/build-and-review.md` (the measure's "all 36 skills"); no test pins them, so grep for the number.
 
 ## Run the words test before every commit that touches `src/`
 

@@ -527,4 +527,4 @@ Checked by the builder against the notes of his teacher guide (TG K U5, U7, U8; 
 | Equations | The child writes the subtraction and the addition | Both shown at the end | Differs, for the owner |
 | Kinds of story | Add-to, put-together, take-from, take-apart; comparing in grade 1 | The first three | Not built: take-apart with both parts unknown, comparing, three addends |
 
-Open, for the owner (the teaching page's "Open decisions"): the tile's colour; reading the whole story first; whether grade 1 complete waits for these stories; comparing stories.
+Open, for the owner (the teaching page's "Open decisions"): reading the whole story first; whether grade 1 complete waits for these stories; comparing stories.

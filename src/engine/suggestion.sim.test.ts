@@ -264,8 +264,8 @@ function turns(rule: Rule, game: GameId, child: { profile: ProfileId; p: number;
 const LATE_SLACK = 2;
 /**
  * Days a child who answers everything right may finish after the rules before #25 and of #25. With seven games and
- * 36 skills it is 252 days against 251 (it was the same day with six games): which day the last check lands on
- * moves by one as games share the days. Measured with Story boxes' skills in nine places in the skill list: 252
+ * 36 skills it is 252 days against 251 (with six games it was 223 against 226, three days sooner): the day the
+ * last check lands on moves as games share the days. Measured with Story boxes' skills in nine places in the skill list: 252
  * against 251 in every one, so it is not the list's order.
  */
 const FINISH_SLACK = 1;

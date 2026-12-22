@@ -46,7 +46,7 @@ A story told a sentence at a time. Each number in it goes in the total box or a 
 
 No buzzer, no "wrong" (R177).
 
-- **A wrong box**: "Let's look together. That is only some of them." (or "That is all of them."), and the question again. A second miss: "It's a part." (or "It's the total."), the number in its box, the box edged in gold.
+- **A wrong box**: "Let's look together.", the sentence again, "That is only some of them." (or "That is all of them."), and the question again. A second miss: "It's a part." (or "It's the total."), the number in its box, the box edged in gold.
 - **A wrong number**: the counters come into the boxes. Where a part is missing, the total's counters show the known part hollow, so the solid ones are the part asked for. A second miss: "It's 5. 14 take away 9 is 5.", with the boxes complete.
 - Only the first try counts toward mastery. Delayed checks and placement give no help, as in every game.
 

@@ -87,11 +87,13 @@ export const padFor = (q: QuestionSpec): Pad => ({ min: 0, max: HOLDS[q.skill]! 
 
 const EMPTY: BoxFace = { kind: 'empty', value: null, counters: false, outlined: 0, shown: false };
 
+/** The two parts in the order the story tells them, as the boxes hold them. */
+const partsTold = (f: StoryFact) => storyNumbers(f).filter((x) => x.box === STORY_BOX.part).map((x) => x.value) as [number, number];
+
 /** Both ways of writing a missing part, or the one sum where the total is missing, the unknown worked out. */
 function equationsOf(f: StoryFact): Token[][] {
-  const told = storyNumbers(f);
-  const missing = told.find((x) => !x.known)!;
-  const [p, s] = told.filter((x) => x.box === STORY_BOX.part).map((x) => x.value) as [number, number];
+  const missing = storyNumbers(f).find((x) => !x.known)!;
+  const [p, s] = partsTold(f);
   const sum = f.a + f.b;
   const added = [num(p), plus, num(s), eq, num(sum)];
   return missing.box === STORY_BOX.total ? [added] : [[num(sum), minus, num(sum - missing.value), eq, num(missing.value)], added];
@@ -151,7 +153,8 @@ export function present(state: RunnerState): Presentation {
         ...page(phase.part, phase.part),
         answering: true,
         chip: { value, counters: value !== null && (drawn || phase.helped) },
-        prompt: [...(phase.helped ? [...look, LINES.storyHelp(x.box)] : [lines[phase.part]!]), LINES.partOrTotal(value)],
+        // Helped, the sentence is said again, so "that" has something to point at and the repeat button gives it.
+        prompt: [...look, lines[phase.part]!, ...(phase.helped ? [LINES.storyHelp(x.box)] : []), LINES.partOrTotal(value)],
       };
     }
     case 'showAnswer':
@@ -176,9 +179,9 @@ export function present(state: RunnerState): Presentation {
   }
 }
 
-/** The maths said: "3 and 2 make 5.", or for a missing part "14 take away 9 is 5." */
+/** The maths said, the parts in the order the card writes them: "3 and 2 make 5.", or for a missing part "14 take away 9 is 5." */
 function said(f: StoryFact): Line {
   const missing = storyNumbers(f).find((x) => !x.known)!;
   const sum = f.a + f.b;
-  return missing.box === STORY_BOX.total ? LINES.makes(f.a, f.b, sum) : LINES.takeAwayIs(sum, sum - missing.value, missing.value);
+  return missing.box === STORY_BOX.total ? LINES.makes(...partsTold(f), sum) : LINES.takeAwayIs(sum, sum - missing.value, missing.value);
 }

@@ -561,7 +561,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 48. **Story problems (Story boxes).** Five skills, each with the counters and numerals stages (`onlyStages`), no speed stage: `k-story-to-5`, `k-story-to-10`, `g1-story-to-20`, `g1-story-change` and `g1-story-start`. The fact is `{ kind: 'story', story, a, b, unknown }`: `come` (a, then b come), `leave` (a left once b have gone, so the start is a + b) or `together` (two groups, only the end asked).
     - **Answer parts**: four. The first three place the story's three numbers in the order it tells them (`storyNumbers`), each `STORY_BOX.part` (1) or `STORY_BOX.total` (2); the last is the number the story does not give.
     - **Facts**: totals 2 to 5, 6 to 10, and 11 to 18 with both parts under ten.
-    - **The always-right child finishes a day later** than under the rules before #25 and of #25 (252 days against 251), where it was the same day with six games. Nine other places in the skill list gave the same, so `suggestion.sim.test.ts` now allows one day (`FINISH_SLACK`).
+    - **The always-right child finishes a day later** than under the rules before #25 and of #25 (252 days against 251), where with six games it finished three days sooner (223 against 226). Nine other places in the skill list gave the same, so `suggestion.sim.test.ts` now allows one day (`FINISH_SLACK`).
     - **Tested** in [story.test.ts](../src/engine/story.test.ts) and through the game in [src/games/story-boxes/](../src/games/story-boxes/).
 
 ## Known limits

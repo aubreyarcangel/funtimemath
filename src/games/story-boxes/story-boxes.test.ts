@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS, STORY_BOX, buildQuestion, factsForSkill, storyNumbers, type Fact, type QuestionSpec, type SkillId, type Stage } from '../../engine';
 import type { RunnerState } from '../../session';
 import { begin, walk, type Script } from '../../test-support';
-import { storyLines, lineText, utteranceText } from '../../voice';
+import { LINES, storyLines, lineText, utteranceText } from '../../voice';
 import { canPresent, present } from './present';
 import { renderStoryBoxes } from './view';
 
@@ -27,7 +27,7 @@ const OWN = SKILLS.filter((s) => s.game === 'story-boxes');
 describe('the stories’ words', () => {
   it('tell each number in turn, with "some" for the one not given, and end with the question', () => {
     expect(text(change)).toEqual(['9 birds are in the tree.', 'Some more birds come.', 'Now there are 14 birds.', 'How many birds came?']);
-expect(text(story('leave', 9, 6, 'start'))).toEqual(['Some birds are in the tree.', '6 birds fly away.', 'Now 9 birds are left.', 'How many birds were there at first?']);
+    expect(text(story('leave', 9, 6, 'start'))).toEqual(['Some birds are in the tree.', '6 birds fly away.', 'Now 9 birds are left.', 'How many birds were there at first?']);
     expect(text(story('come', 3, 1, 'end'))).toEqual(['3 ducks are on the pond.', '1 more duck comes.', 'How many ducks are on the pond now?']);
     expect(text(story('together', 1, 3, 'end'))).toEqual(['There is 1 red shell.', 'There are 3 blue shells.', 'How many shells are there in all?']);
   });
@@ -54,11 +54,12 @@ describe('Story boxes: placing the numbers', () => {
 
   it('a wrong box is helped with what the number stands for; a second one shows the box', () => {
     const x = q('g1-story-change', change);
-    expect(said(at(x, [total]))).toBe("Let's look together. That is only some of them. Is 9 a part, or the total?");
+    expect(said(at(x, [total]))).toBe("Let's look together. 9 birds are in the tree. That is only some of them. Is 9 a part, or the total?");
     const shown = at(x, [total, total]);
     expect(said(shown)).toBe("It's a part.");
-    expect(render(shown).querySelectorAll('.sb-box.shown')).toHaveLength(1);
-    expect(said(at(x, [part, part, part]))).toBe("Let's look together. That is all of them. Is 14 a part, or the total?");
+    expect([...render(shown).querySelectorAll('.sb-box.shown')].map((b) => b.className)).toEqual(['sb-box part known shown']);
+    expect([...render(at(x, [part, part, part, part])).querySelectorAll('.sb-box.shown')].map((b) => b.className)).toEqual(['sb-box total known shown']);
+    expect(said(at(x, [part, part, part]))).toBe("Let's look together. Now there are 14 birds. That is all of them. Is 14 a part, or the total?");
   });
 
   it('the same two keys answer for every number of every story, whatever is full, so nothing gives its box away', () => {
@@ -99,6 +100,40 @@ describe('Story boxes: the missing number', () => {
     expect(said(shown)).toBe("It's 5. 14 take away 9 is 5.");
     expect(boxes(render(shown))).toEqual(['14', '9', '5']);
     expect(present(at(q('k-story-to-5', story('come', 3, 2, 'end')), [part, part, total, 5])).equations).toHaveLength(1);
+  });
+
+  it('the celebration draws the first equation on its card and any second one beside it', () => {
+    const drawn = (question: QuestionSpec, last: number) => {
+      const slot = render(at(question, [...question.expected.slice(0, 3), last])).querySelector('.sb-slot')!;
+      return { card: slot.querySelectorAll('.celebrate').length, maths: slot.querySelector('.celebrate .maths')!.textContent, beside: [...slot.querySelectorAll('.sb-eq')].map((e) => e.textContent) };
+    };
+    expect(drawn(x, 5)).toEqual({ card: 1, maths: '14−9=5', beside: ['9+5=14'] });
+    expect(drawn(q('k-story-to-5', story('come', 3, 2, 'end')), 5)).toEqual({ card: 1, maths: '3+2=5', beside: [] });
+  });
+
+  it('a total found is said with its parts in the order the card writes them, in every story', () => {
+    const y = q('g1-story-start', story('leave', 9, 8, 'start'));
+    const done = present(at(y, y.expected));
+    expect(done.celebration!.map((t) => (t.kind === 'num' ? t.value : t.kind === 'op' ? t.text : '☐')).join(' ')).toBe('8 + 9 = 17');
+    expect(utteranceText(done.prompt!)).toBe('8 and 9 make 17.');
+    for (const s of OWN) {
+      for (const fact of factsForSkill(s.id) as readonly StoryFact[]) {
+        const z = q(s.id, fact);
+        const p = present(at(z, z.expected));
+        const written = p.celebration!.flatMap((t) => (t.kind === 'num' ? [t.value] : []));
+        expect(utteranceText(p.prompt!).match(/\d+/g)!.map(Number), z.itemKey).toEqual(written);
+      }
+    }
+  });
+
+  it('a check missed moves on without help and without giving anything away', () => {
+    const number = at(x, [...placed, 4], 'check');
+    expect(said(number)).toBe(utteranceText([LINES.nextOne()]));
+    expect(boxes(render(number))).toEqual(['14', '9', '?']);
+    expect(present(number).equations).toEqual([]);
+    const box = at(x, [total], 'check');
+    expect(boxes(render(box))).toEqual(['', '', '']);
+    expect(render(box).querySelectorAll('.sb-box.shown')).toHaveLength(0);
   });
 
   it('is never on the page before it is answered, in any story of any skill', () => {

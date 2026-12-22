@@ -117,6 +117,8 @@ export const GAME_BOXES = {
       equation: '.sb-slot > .sb-eq',
     },
     counter: '.story-boxes [data-cell]',
+    // Its sentences, each on one line that never wraps.
+    text: '.sb-story > .sb-line',
     steady: ['panel', 'drawing', 'written', 'partFirst', 'partSecond', 'pad'],
     parts: ['second-number', 'third-number', 'missing-number'],
   },
@@ -196,7 +198,8 @@ export const SKILL_PLANS = {
     fact: { kind: 'forms', a: 10, b: 4, card: 'bond', cards: [[1, 4], [10, 4], [10, 3]] },
     also: [{ name: 'ones', fact: { kind: 'forms', a: 10, b: 4, card: 'bond-part', cards: [[1, 13], [10, 4], [10, 3]] } }],
   },
-  'k-story-to-5': { stages: ['counters', 'numerals'], fact: { kind: 'story', story: 'come', a: 3, b: 2, unknown: 'end' } },
+  // Its longest sentence, "How many ducks are on the pond now?", is the longest of any story.
+  'k-story-to-5': { stages: ['counters', 'numerals'], fact: { kind: 'story', story: 'come', a: 3, b: 1, unknown: 'end' } },
   'k-story-to-10': {
     stages: ['counters', 'numerals'],
     fact: { kind: 'story', story: 'leave', a: 5, b: 4, unknown: 'end' },

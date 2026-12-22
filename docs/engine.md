@@ -146,10 +146,15 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `k-forms-to-5` | K | many-ways | k-join-to-5 | no |
 | `k-forms-to-10` | K | many-ways | k-forms-to-5, k-join-to-10 | no |
 | `k-forms-teens` | K | many-ways | k-forms-to-10, k-teens | no |
+| `k-story-to-5` | K | story-boxes | k-split-to-5 | no |
+| `k-story-to-10` | K | story-boxes | k-story-to-5, k-split-to-10 | no |
+| `g1-story-to-20` | 1 | story-boxes | k-story-to-10, g1-subtract-across-10 | no |
+| `g1-story-change` | 1 | story-boxes | g1-story-to-20 | no |
+| `g1-story-start` | 1 | story-boxes | g1-story-change | no |
 
 A kindergarten profile has the K skills. A grade 1 profile has all of them; the K skills are placed first.
 
-Every skill has the **stages** counters → blank → numerals → missing. A skill where the **speed stage** applies adds `fast` after `missing`. The comparing skills (Match maker) have the counters stage only (Interpretation 41), and so do Many ways' three (Interpretation 46). Steady scale's three have counters, numerals and missing (Interpretation 47).
+Every skill has the **stages** counters → blank → numerals → missing. A skill where the **speed stage** applies adds `fast` after `missing`. The comparing skills (Match maker) have the counters stage only (Interpretation 41), and so do Many ways' three (Interpretation 46). Steady scale's three have counters, numerals and missing (Interpretation 47). Story boxes' five have counters and numerals (Interpretation 48).
 
 How each stage shows a fact:
 
@@ -552,6 +557,12 @@ Where docs/design.md was silent or ambiguous, these choices were made.
     - **Prerequisites** (judgement, from his order: frame, bond, equation, then the scale): within 5 once `k-join-to-5` has passed every support stage, its equation stage included (`prerequisiteStage: 'missing'`); within 10 after within 5 and `k-join-to-10` the same way; within 20 after within 10 and `g1-add-across-10`, through counters. A grade 1 child meets the two kindergarten skills as placement, like every kindergarten skill, and its placement checks run on `missing`, the last support stage (`placementTrackStage`).
     - **Order**: `g1-balance-to-20` is listed after `g1-subtract-within-100` and before the two later adding ways, so those stay the last of the list and the focus once open (Interpretations 37 and 42).
     - **Tested** in [balance.test.ts](../src/engine/balance.test.ts) (the facts, the trap, the half true through the planner, the grade cap) and through the game in [src/games/steady-scale/](../src/games/steady-scale/).
+
+48. **Story problems (Story boxes).** Five skills, each with the counters and numerals stages (`onlyStages`), no speed stage: `k-story-to-5`, `k-story-to-10`, `g1-story-to-20`, `g1-story-change` and `g1-story-start`. The fact is `{ kind: 'story', story, a, b, unknown }`: `come` (a, then b come), `leave` (a left once b have gone, so the start is a + b) or `together` (two groups, only the end asked).
+    - **Answer parts**: four. The first three place the story's three numbers in the order it tells them (`storyNumbers`), each `STORY_BOX.part` (1) or `STORY_BOX.total` (2); the last is the number the story does not give.
+    - **Facts**: totals 2 to 5, 6 to 10, and 11 to 18 with both parts under ten.
+    - **The always-right child finishes a day later** than under the rules before #25 and of #25 (252 days against 251), where with six games it finished three days sooner (223 against 226). Nine other places in the skill list gave the same, so `suggestion.sim.test.ts` now allows one day (`FINISH_SLACK`).
+    - **Tested** in [story.test.ts](../src/engine/story.test.ts) and through the game in [src/games/story-boxes/](../src/games/story-boxes/).
 
 ## Known limits
 

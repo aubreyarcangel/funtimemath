@@ -93,6 +93,11 @@ describe('screen problems', () => {
     expect(at(null)).toEqual([]); // no counter drawn
   });
 
+  it('finds a line of text that runs out of its box', () => {
+    const cutText = [{ text: 'How many ducks are on the pond now?', by: 56 }];
+    expect(screenProblems(screen({ panel: box(200, 100, 600, 300) }, { cutText }))).toEqual([{ rule: 'text past its line', what: '"How many ducks are on the pond now?"', detail: '56 px too wide' }]);
+  });
+
   it("holds a small ten's counter to its own floor, 6 px", () => {
     const at = (smallTenCounter) => rules(screen({ panel: box(200, 100, 600, 300) }, { counter: 20.5, smallTenCounter }));
     expect(at(5.9)).toEqual(['too small: small ten']);

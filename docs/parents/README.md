@@ -4,7 +4,7 @@ A short guide for the grown-ups of the two children who use this app. It is not 
 
 ## What the app is for
 
-Six small maths games for number sense: knowing how numbers fit together, so sums and take-aways do not need counting on fingers.
+Seven small maths games for number sense: knowing how numbers fit together, so sums and take-aways do not need counting on fingers.
 
 ## Whose way of teaching it follows
 
@@ -18,7 +18,7 @@ The games follow Greg Tang's way of teaching number sense, as we read it in reco
 
 The app is not made, checked or endorsed by Greg Tang, and his name is not in it. The games have their own names, pictures and look; his names, artwork, worksheet pages and screens are not copied. His recordings are talks for adults, not a children's lesson plan, so each page says what ours follows of his teaching and where it differs.
 
-## The six games
+## The seven games
 
 | Game | What it is | Who plays |
 | --- | --- | --- |
@@ -28,8 +28,9 @@ The app is not made, checked or endorsed by Greg Tang, and his name is not in it
 | [Match maker](match-maker.md) | Two amounts, one above the other. Are they the same? Which has more, or fewer? How many? | Kindergarten and grade 1 |
 | [Steady scale](steady-scale.md) | A written sum with a scale beside it. What is each side worth? Is the statement true or false? What number keeps the scale balanced? | Kindergarten and grade 1 |
 | [Many ways](many-ways.md) | Counters in two parts, and three cards. Which card shows the same parts? Then fill in its blank. | Kindergarten (grade 1 plays it only as quick questions) |
+| [Story boxes](story-boxes.md) | A story, one sentence at a time. Is each number a part, or the total? Then find the missing one. | Kindergarten and grade 1 |
 
-Rex (kindergarten) plays Flash frame, Bond builder and Match maker, and later, as the skills they build on go well, Steady scale and Many ways. Sparkle (grade 1) plays Flash frame, Bond builder, Make-ten mover and Match maker, and Steady scale from its within-20 version on (Many ways has no grade 1 version of its own). Steady scale and Many ways were added on 2026-11-20 at the owner's request, before any child had played them, so their pages describe the design. Each profile starts in its own grade; a grown-up can change it (see "The grown-up screens" below). The first sessions include four quick questions on each kindergarten skill not yet answered, to see whether it is already known. That includes kindergarten skills added by an update: after the update that brought amounts past 20, a grade 1 child gets four quick questions on each of the two new skills in Flash frame. A skill that is not known yet is practised in its turn, after the skills that come before it. A child who already had such skills open before this update keeps them open. A game appears on the hub only when its skills are open. The numbers stay inside the grade, and the work gets deeper, not bigger.
+Rex (kindergarten) plays Flash frame, Bond builder and Match maker, and later, as the skills they build on go well, Steady scale, Many ways and Story boxes. Sparkle (grade 1) plays Flash frame, Bond builder, Make-ten mover and Match maker, and Steady scale from its within-20 version on (Many ways has no grade 1 version of its own), and Story boxes. Steady scale and Many ways were added on 2026-11-20 at the owner's request, before any child had played them, so their pages describe the design. Each profile starts in its own grade; a grown-up can change it (see "The grown-up screens" below). The first sessions include four quick questions on each kindergarten skill not yet answered, to see whether it is already known. That includes kindergarten skills added by an update: after the update that brought amounts past 20, a grade 1 child gets four quick questions on each of the two new skills in Flash frame. A skill that is not known yet is practised in its turn, after the skills that come before it. A child who already had such skills open before this update keeps them open. A game appears on the hub only when its skills are open. The numbers stay inside the grade, and the work gets deeper, not bigger.
 
 ## How a session goes
 

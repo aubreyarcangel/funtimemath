@@ -198,9 +198,20 @@ async function checkScreen(browser, url, s, opts) {
   try {
     await page.goto(`${url}/tools/flight/harness.html?speed=${opts.speed}&inset=${s.inset}&finished=${s.finished}`);
     await page.waitForFunction(() => window.__flight?.ready, null, { timeout: STEP_MS });
-    // The hubs' tiles (Interpretation 70): Sparkle's five, then Rex's one.
+    // The hubs' tiles (Interpretation 70): Sparkle's six, then all seven games, then Rex's one.
     await page.click('.card.sparkle');
     await checkHub('sparkle');
+    // Every game open, as later in grade 1: Make-ten mover joins, its longest name on a copy of the third tile, suggested.
+    await page.evaluate(() => {
+      const third = document.querySelectorAll('.hub .tile')[2];
+      const more = third.cloneNode(true);
+      more.setAttribute('aria-label', 'Make-ten mover');
+      more.querySelector('.tile-name').textContent = 'Make-ten mover';
+      document.querySelector('.hub .tile.highlighted')?.classList.remove('highlighted');
+      more.classList.add('highlighted');
+      third.before(more);
+    });
+    await checkHub('sparkle, every game,');
     await page.click('.hub .topbar .icon-btn');
     await page.click('.card.rex');
     await checkHub('rex');

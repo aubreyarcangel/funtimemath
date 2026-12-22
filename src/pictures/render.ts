@@ -40,7 +40,7 @@ export interface RenderOptions {
   readonly arrangement?: Arrangement;
 }
 
-function el<K extends keyof SVGElementTagNameMap>(
+export function el<K extends keyof SVGElementTagNameMap>(
   doc: Document,
   tag: K,
   attrs: Record<string, string | number>,

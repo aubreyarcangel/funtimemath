@@ -13,8 +13,8 @@ level. Depth grows, number range does not.
 
 Design settled. The shared skill model and mastery engine are built as pure,
 tested TypeScript in `src/engine/` (see [docs/engine.md](docs/engine.md)). The
-app is built: picker, hub, six games (Flash frame, Bond builder, Make-ten mover,
-Match maker, Steady scale and Many ways) and the rest card (see
+app is built: picker, hub, seven games (Flash frame, Bond builder, Make-ten mover,
+Match maker, Steady scale, Many ways and Story boxes) and the rest card (see
 [docs/app.md](docs/app.md)).
 
 `npm install`, then `npm test`, `npm run typecheck`, `npm run build`, `npm run dev`.

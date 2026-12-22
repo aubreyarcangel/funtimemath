@@ -68,6 +68,11 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'k-forms-to-5': { name: 'Match two parts to their bond up to 5', example: '2 and 3: the bond of 2 and 3, total ?' },
   'k-forms-to-10': { name: 'Match two parts to a bond or equation from 6 to 10', example: '5 and 3: 5 + ? = 8, not 5 + ? = 7' },
   'k-forms-teens': { name: 'Match a teen number to its bond of 10 and more', example: '10 and 4: total 14, not 1 and 4' },
+  'k-story-to-5': { name: 'Story problems up to 5', example: '3 ducks, 2 more come. How many now?' },
+  'k-story-to-10': { name: 'Story problems from 6 to 10', example: '9 birds, 4 fly away. How many are left?' },
+  'g1-story-to-20': { name: 'Story problems from 11 to 18', example: '8 ducks, 5 more come. How many now?' },
+  'g1-story-change': { name: 'Story problems: how many came or left', example: '9 ducks, some more come. Now 14. How many came?' },
+  'g1-story-start': { name: 'Story problems: how many at first', example: 'Some ducks, 4 more come. Now 12. How many at first?' },
 };
 
 const GRADE_WORDS: Readonly<Record<Grade, string>> = { K: 'kindergarten', '1': 'grade 1' };

@@ -83,7 +83,38 @@ export type Fact =
    * with its total blank; `equation`, `first + ☐ = total`; `bond-part`, a bond showing its total and first
    * part with the second part blank (the ones of a teen).
    */
-  | { readonly kind: 'forms'; readonly a: number; readonly b: number; readonly card: FormsCard; readonly cards: readonly FormsPair[] };
+  | { readonly kind: 'forms'; readonly a: number; readonly b: number; readonly card: FormsCard; readonly cards: readonly FormsPair[] }
+  /**
+   * A story about two parts, `a` and `b`, and their total (docs/teaching/story-boxes.md). `come`: a are there, b
+   * more come. `leave`: a + b are there, b leave, a are left. `together`: a of one colour and b of another.
+   * `unknown` is the number the story does not give: the `end` (how many now, or in all), the `change` (how many
+   * came or left) or the `start` (how many at first).
+   */
+  | { readonly kind: 'story'; readonly story: StoryKind; readonly a: number; readonly b: number; readonly unknown: StoryUnknown };
+
+export type StoryKind = 'come' | 'leave' | 'together';
+export type StoryUnknown = 'end' | 'change' | 'start';
+
+/** The box a story's number goes in. Each box sends its own one of these, whatever the question. */
+export const STORY_BOX = { part: 1, total: 2 } as const;
+export type StoryBox = (typeof STORY_BOX)[keyof typeof STORY_BOX];
+
+/** A number a story tells of, in the order it is told; `known` false for the one the child works out. */
+export interface StoryNumber {
+  readonly value: number;
+  readonly box: StoryBox;
+  readonly known: boolean;
+}
+
+/** The three numbers of a story, in the order the story tells them: start, change, end. */
+export function storyNumbers(f: Extract<Fact, { kind: 'story' }>): readonly [StoryNumber, StoryNumber, StoryNumber] {
+  const { part, total: whole } = STORY_BOX;
+  const sum = { value: f.a + f.b, box: whole };
+  const a = { value: f.a, box: part };
+  const b = { value: f.b, box: part };
+  const told = f.story === 'leave' ? [sum, b, a] : [a, b, sum];
+  return told.map((x, i) => ({ ...x, known: (['start', 'change', 'end'] as const)[i] !== f.unknown })) as unknown as readonly [StoryNumber, StoryNumber, StoryNumber];
+}
 
 /** How a Many ways card is written; see the `forms` fact. */
 export type FormsCard = 'bond' | 'equation' | 'bond-part';
@@ -441,6 +472,14 @@ function formsFacts(skill: 'k-forms-to-5' | 'k-forms-to-10' | 'k-forms-teens'): 
   }
 }
 
+/** Every story of these kinds over these parts, with one unknown (docs/teaching/story-boxes.md, "The stories"). */
+function storyFacts(kinds: readonly StoryKind[], parts: readonly (readonly [number, number])[], unknown: StoryUnknown): Fact[] {
+  return kinds.flatMap((story) => parts.map(([a, b]) => ({ kind: 'story', story, a, b, unknown }) as const));
+}
+
+/** Two single-digit parts whose total crosses 10: 11 to 18. */
+const partsAcrossTen = (): [number, number][] => pairs(11, 18).filter(([a, b]) => a <= 9 && b <= 9);
+
 function enumerateFacts(skill: SkillId): Fact[] {
   switch (skill) {
     case 'k-see-to-5':
@@ -543,6 +582,17 @@ function enumerateFacts(skill: SkillId): Fact[] {
     case 'k-forms-to-10':
     case 'k-forms-teens':
       return formsFacts(skill);
+    case 'k-story-to-5':
+      return storyFacts(['come', 'together', 'leave'], pairs(2, 5), 'end');
+    case 'k-story-to-10':
+      return storyFacts(['come', 'together', 'leave'], pairs(6, 10), 'end');
+    case 'g1-story-to-20':
+      return storyFacts(['come', 'together', 'leave'], partsAcrossTen(), 'end');
+    // Two groups put together have no change and no start to ask for.
+    case 'g1-story-change':
+      return storyFacts(['come', 'leave'], partsAcrossTen(), 'change');
+    case 'g1-story-start':
+      return storyFacts(['come', 'leave'], partsAcrossTen(), 'start');
   }
 }
 
@@ -595,6 +645,8 @@ export function factKey(f: Fact): string {
     }
     case 'forms':
       return `forms:${f.a}+${f.b}:${f.card}:${f.cards.map((c) => `${c[0]}+${c[1]}`).join('|')}`;
+    case 'story':
+      return `story:${f.story}:${f.a}+${f.b}:${f.unknown}`;
   }
 }
 
@@ -658,6 +710,11 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       // The right card's place, then its blank: a bond's total, or an equation's or a part-blank bond's second part.
       const place = f.cards.findIndex((c) => c[0] === f.a && c[1] === f.b);
       return [FORMS_PLACES[place]!, f.card === 'bond' ? f.a + f.b : f.b];
+    }
+    case 'story': {
+      // Which box each number goes in, the unknown one too, as the story tells them; then the unknown.
+      const told = storyNumbers(f);
+      return [...told.map((x) => x.box), told.find((x) => !x.known)!.value];
     }
   }
 }

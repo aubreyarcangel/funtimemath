@@ -3,7 +3,7 @@
  * builds spoken text. Words that come from a theme (names, flavour words) are
  * passed in as pieces made with `themed`.
  */
-import { COMPARE_MOST_APART, type CompareAsk, type Fact } from '../engine';
+import { COMPARE_MOST_APART, STORY_BOX, storyNumbers, type CompareAsk, type Fact, type StoryBox } from '../engine';
 import type { Line, Piece, Utterance } from './line';
 // Steady scale's samples are said over every statement its skills ask.
 import { factsForSkill } from '../engine';
@@ -50,6 +50,7 @@ const GAME_NAMES = {
   'match-maker': 'Match maker',
   'steady-scale': 'Steady scale',
   'many-ways': 'Many ways',
+  'story-boxes': 'Story boxes',
 } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
@@ -90,6 +91,69 @@ const tensAndOnes = (value: number): Piece[] => {
   const [tens, ones] = tensOnes(value);
   return [n(tens), w('and', 'and'), n(ones)];
 };
+
+type StoryFact = Extract<Fact, { kind: 'story' }>;
+
+/**
+ * Where a story happens, and its words (docs/teaching/story-boxes.md, "The stories"). Each word is a piece in the
+ * form a count needs: one duck swims, two ducks swim.
+ */
+interface StoryScene {
+  readonly key: string;
+  readonly one: string;
+  readonly many: string;
+  readonly place: string;
+  readonly leaves: string;
+  readonly leave: string;
+  readonly left: string;
+}
+const STORY_SCENES: readonly [StoryScene, StoryScene] = [
+  { key: 'duck', one: 'duck', many: 'ducks', place: 'on the pond', leaves: 'swims away', leave: 'swim away', left: 'swam away' },
+  { key: 'bird', one: 'bird', many: 'birds', place: 'in the tree', leaves: 'flies away', leave: 'fly away', left: 'flew away' },
+];
+/** Two groups of one thing, told apart by colour. */
+const STORY_GROUPS = [
+  { key: 'shell', one: 'shell', many: 'shells', first: 'red', second: 'blue' },
+  { key: 'flower', one: 'flower', many: 'flowers', first: 'yellow', second: 'pink' },
+] as const;
+
+/** Which of the two scenes a story has: read only from the numbers it gives, so the scene never hints at the unknown one. */
+const storyScene = (f: StoryFact): 0 | 1 => (storyNumbers(f).filter((x) => x.known).reduce((t, x) => t + x.value, 0) % 2 === 0 ? 0 : 1);
+
+/**
+ * A story's sentences, in order. The first three each tell one of its three numbers (storyNumbers); where the end
+ * is unknown the third is the question itself, otherwise the question is a fourth. "Some" stands for the number the
+ * story does not give. No line ties "more" to adding (R142): "more" is said only of who comes.
+ */
+export function storyLines(f: StoryFact): readonly Line[] {
+  if (f.story === 'together') {
+    const g = STORY_GROUPS[storyScene(f)];
+    const group = (count: number, colour: string) =>
+      line('.', count === 1 ? w('there-is', 'There is') : w('there-are', 'There are'), n(count), count === 1 ? w(`${colour}-${g.key}`, `${colour} ${g.one}`) : w(`${colour}-${g.key}s`, `${colour} ${g.many}`));
+    return [group(f.a, g.first), group(f.b, g.second), line('?', w(`how-many-${g.key}s-in-all`, `How many ${g.many} are there in all`))];
+  }
+  const s = STORY_SCENES[storyScene(f)];
+  const [start, change, end] = storyNumbers(f);
+  const k = s.key;
+  const first = !start.known
+    ? line('.', w(`some-${k}s-are-there`, `Some ${s.many} are ${s.place}`))
+    : line('.', n(start.value), start.value === 1 ? w(`${k}-is-there`, `${s.one} is ${s.place}`) : w(`${k}s-are-there`, `${s.many} are ${s.place}`));
+  const come = f.story === 'come';
+  const second = !change.known
+    ? line('.', come ? w(`some-more-${k}s-come`, `Some more ${s.many} come`) : w(`some-${k}s-leave`, `Some ${s.many} ${s.leave}`))
+    : line('.', n(change.value), change.value === 1
+        ? come ? w(`more-${k}-comes`, `more ${s.one} comes`) : w(`${k}-leaves`, `${s.one} ${s.leaves}`)
+        : come ? w(`more-${k}s-come`, `more ${s.many} come`) : w(`${k}s-leave`, `${s.many} ${s.leave}`));
+  const askEnd = come ? w(`how-many-${k}s-now`, `How many ${s.many} are ${s.place} now`) : w(`how-many-${k}s-left`, `How many ${s.many} are left`);
+  if (f.unknown === 'end') return [first, second, line('?', askEnd)];
+  const third = come
+    ? line('.', w('now-there-are', 'Now there are'), n(end.value), w(`${k}s`, s.many))
+    : line('.', w('now', 'Now'), n(end.value), end.value === 1 ? w(`${k}-is-left`, `${s.one} is left`) : w(`${k}s-are-left`, `${s.many} are left`));
+  const ask = f.unknown === 'start'
+    ? w(`how-many-${k}s-at-first`, `How many ${s.many} were there at first`)
+    : come ? w(`how-many-${k}s-came`, `How many ${s.many} came`) : w(`how-many-${k}s-went`, `How many ${s.many} ${s.left}`);
+  return [first, second, third, line('?', ask)];
+}
 
 export const LINES = {
   whoIsPlaying: () => line('?', w('whos-playing', "Who's playing")),
@@ -358,6 +422,15 @@ export const LINES = {
   /** The right card shown after a wrong fix of the match: "This one. 3 and 6." */
   thisOne: (a: number, b: number): Utterance => [line('.', w('this-one', 'This one')), line('.', n(a), w('and', 'and'), n(b))],
   // ---- Many ways' lines: end ----
+  // ---- Story boxes' lines (docs/teaching/story-boxes.md): start ----
+  /** "Is 3 a part, or the total?"; for the number the story does not give, "Is that a part, or the total?". */
+  partOrTotal: (value: number | null) =>
+    value === null ? line('?', w('is-that-a-part-or-the-total', 'Is that a part, or the total')) : line('?', w('is-start', 'Is'), n(value), w('a-part-or-the-total', 'a part, or the total')),
+  /** The help after a wrong box: what the number stands for in the story. */
+  storyHelp: (box: StoryBox) => (box === STORY_BOX.total ? line('.', w('that-is-all-of-them', 'That is all of them')) : line('.', w('that-is-only-some-of-them', 'That is only some of them'))),
+  /** The box shown after a second miss: "It's the total." or "It's a part." */
+  itsBox: (box: StoryBox) => (box === STORY_BOX.total ? line('.', w('its-the-total', "It's the total")) : line('.', w('its-a-part', "It's a part"))),
+  // ---- Story boxes' lines: end ----
 } as const;
 
 /** A sample of every line shape, for checks over the whole catalogue. */
@@ -540,6 +613,21 @@ export function allSampleUtterances(): Utterance[] {
     }
   }
   // ---- Many ways' samples: end ----
+  // ---- Story boxes' samples ----
+  out.push([LINES.gameName('story-boxes')]);
+  for (const box of [STORY_BOX.part, STORY_BOX.total]) out.push([LINES.itsBox(box)]);
+  for (const skill of ['k-story-to-5', 'k-story-to-10', 'g1-story-to-20', 'g1-story-change', 'g1-story-start'] as const) {
+    for (const f of factsForSkill(skill)) {
+      if (f.kind !== 'story') continue;
+      const lines = storyLines(f);
+      const question = lines.at(-1)!;
+      storyNumbers(f).forEach((x, i) => {
+        const ask = LINES.partOrTotal(x.known ? x.value : null);
+        out.push([lines[i]!, ask], [LINES.letsLookTogether(), lines[i]!, LINES.storyHelp(x.box), ask]);
+      });
+      out.push([question], [LINES.letsLookTogether(), question]);
+    }
+  }
   return out;
 }
 

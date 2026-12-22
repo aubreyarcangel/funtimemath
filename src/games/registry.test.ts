@@ -12,7 +12,7 @@ function questions(game: GameId) {
 
 describe('game registry', () => {
   it('a built game can present every question of every one of its skills, so a child only reaches games that are whole', () => {
-    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways']);
+    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes']);
     for (const id of BUILT_GAMES) {
       const mod = gameModule(id)!;
       const all = questions(id);
@@ -37,6 +37,12 @@ describe('game registry', () => {
     expect(SKILLS.filter((s) => s.game === 'many-ways').map((s) => [s.id, s.grade])).toEqual([['k-forms-to-5', 'K'], ['k-forms-to-10', 'K'], ['k-forms-teens', 'K']]);
     const mod = gameModule('many-ways')!;
     expect(questions('many-ways').every((q) => mod.canPresent(q))).toBe(true);
+  });
+
+  it('Story boxes presents all five of its skills; two are kindergarten, so it opens for Rex too', () => {
+    expect(SKILLS.filter((s) => s.game === 'story-boxes').map((s) => [s.id, s.grade])).toEqual([['k-story-to-5', 'K'], ['k-story-to-10', 'K'], ['g1-story-to-20', '1'], ['g1-story-change', '1'], ['g1-story-start', '1']]);
+    const mod = gameModule('story-boxes')!;
+    expect(questions('story-boxes').every((q) => mod.canPresent(q))).toBe(true);
   });
 
   it('Make-ten mover presents all its skills: adding across 10 all three ways, subtracting across 10 by each method in turn, the next ten, adding across it, shifting a ten and subtracting within 100', () => {
@@ -93,6 +99,8 @@ describe('each game’s own colour', () => {
     const [L, C] = lightnessAndChroma(hex);
     return L >= 85 && C <= 25;
   };
+  /** A dark tile: L* at most 25. */
+  const isDark = (hex: string) => lightnessAndChroma(hex)[0] <= 25;
   /** WCAG relative luminance and contrast ratio. */
   const luminance = (hex: string) => {
     const [r, g, b] = channels(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
@@ -111,10 +119,10 @@ describe('each game’s own colour', () => {
     const skies = GAME_MODULES.map((g) => g.colour.sky);
     expect(new Set(skies).size).toBe(skies.length);
     // Hues well apart (orange, pink, blue, green, lime), so colour alone already tells them apart; a pale tile
-    // (below) is the one exception.
+    // and a dark tile (below) are the two exceptions.
     for (const [i, a] of GAME_MODULES.entries()) {
       for (const b of GAME_MODULES.slice(i + 1)) {
-        if (isPale(a.colour.sky) || isPale(b.colour.sky)) continue;
+        if ([a, b].some((g) => isPale(g.colour.sky) || isDark(g.colour.sky))) continue;
         expect(hueGap(a.colour.sky, b.colour.sky), `${a.id} / ${b.id}`).toBeGreaterThanOrEqual(45);
       }
     }
@@ -133,6 +141,14 @@ describe('each game’s own colour', () => {
     const [L, C] = lightnessAndChroma(GAME_MODULES.find((g) => g.id === 'many-ways')!.colour.sky);
     expect(L).toBeGreaterThanOrEqual(85);
     expect(C).toBeLessThanOrEqual(25);
+  });
+
+  /**
+   * The second exception, for a seventh game: no hue is left, so one tile may be dark, lightness L* at most 25,
+   * told from the others by being night. Every other rule still holds it, the colour differences included.
+   */
+  it('one tile at most is dark, and only a dark tile shares the exception: Story boxes’ night sky', () => {
+    expect(GAME_MODULES.filter((g) => isDark(g.colour.sky)).map((g) => g.id)).toEqual(['story-boxes']);
   });
 
   it('the paleness measure: a pale tint is pale, and no full colour is, however light (Steady scale’s lime)', () => {

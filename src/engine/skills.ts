@@ -7,8 +7,8 @@
 
 export type Grade = 'K' | '1';
 
-export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker' | 'steady-scale' | 'many-ways';
-export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways'];
+export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker' | 'steady-scale' | 'many-ways' | 'story-boxes';
+export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes'];
 
 /**
  * Stages in order of fading support. `fast` is the speed stage and exists only
@@ -52,7 +52,12 @@ export type SkillId =
   | 'g1-balance-to-20'
   | 'k-forms-to-5'
   | 'k-forms-to-10'
-  | 'k-forms-teens';
+  | 'k-forms-teens'
+  | 'k-story-to-5'
+  | 'k-story-to-10'
+  | 'g1-story-to-20'
+  | 'g1-story-change'
+  | 'g1-story-start';
 
 export interface SkillDef {
   readonly id: SkillId;
@@ -258,6 +263,33 @@ export const SKILLS: readonly SkillDef[] = [
     flashCounters: false,
     onlyStages: ['counters', 'numerals', 'missing'],
   }),
+  // Story problems (Story boxes; docs/teaching/story-boxes.md): each number in the story is a part or the total,
+  // then the unknown is worked out. Kindergarten has the result unknown only, within 5 then within 10 (rules R96,
+  // R103). After splitting in the same range, which finds a missing part. Counters, then numerals: where the
+  // unknown sits is the skill (R106), so there is no missing stage, and no blank one. Listed before Many ways'
+  // skills, so those stay the last kindergarten ones.
+  skill({
+    id: 'k-story-to-5',
+    grade: 'K',
+    title: 'Solve a story within 5 with the end unknown: say whether each number is a part or the total, then find the answer',
+    game: 'story-boxes',
+    prerequisites: ['k-split-to-5'],
+    speed: false,
+    frame: 'five-frame',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
+  }),
+  skill({
+    id: 'k-story-to-10',
+    grade: 'K',
+    title: 'Solve a story within 10 with the end unknown: say whether each number is a part or the total, then find the answer',
+    game: 'story-boxes',
+    prerequisites: ['k-story-to-5', 'k-split-to-10'],
+    speed: false,
+    frame: 'ten-frame',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
+  }),
   // One quantity in two parts, matched to the bond or equation with those parts, then its blank filled
   // (Many ways; docs/teaching/many-ways.md). Counters only, as comparing: no other stage has support in his
   // material. Each after the frame and the bond of its range.
@@ -434,6 +466,42 @@ export const SKILLS: readonly SkillDef[] = [
     frame: 'two-ten-frames',
     flashCounters: false,
     onlyStages: ['counters', 'numerals', 'missing'],
+  }),
+  // Stories within 20, across 10 (Story boxes; rules R102, R103, R106): the end unknown, then the change, then the
+  // start, each made harder by where the unknown sits and not by its numbers. After adding and subtracting across
+  // 10. Listed before the other ways of adding across 10, so those stay the last two.
+  skill({
+    id: 'g1-story-to-20',
+    grade: '1',
+    title: 'Solve a story within 20 with the end unknown: say whether each number is a part or the total, then find the answer',
+    game: 'story-boxes',
+    prerequisites: ['k-story-to-10', 'g1-subtract-across-10'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
+  }),
+  skill({
+    id: 'g1-story-change',
+    grade: '1',
+    title: 'Solve a story within 20 with the change unknown: say whether each number is a part or the total, then find the answer',
+    game: 'story-boxes',
+    prerequisites: ['g1-story-to-20'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
+  }),
+  skill({
+    id: 'g1-story-start',
+    grade: '1',
+    title: 'Solve a story within 20 with the start unknown: say whether each number is a part or the total, then find the answer',
+    game: 'story-boxes',
+    prerequisites: ['g1-story-change'],
+    speed: false,
+    frame: 'two-ten-frames',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
   }),
   // The other make-ten way (docs/teaching/rules.md R72): the first number is broken and a part of it
   // fills the second number's ten (owner decision, 2026-11-11). It waits until the first way is secure,

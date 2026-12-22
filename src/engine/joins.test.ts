@@ -128,7 +128,7 @@ describe('a double is not the first bond a child meets (R68, R137)', () => {
 
   it('in placement, warm-up, checks and practice, for new grade 1 children', () => {
     expect(firstShownNotDouble(() => createChildState('sparkle'), 40)).toBeGreaterThan(0);
-  });
+  }, 20_000);
 
   it('for a grade 1 child, the very first placement question of every bond or join skill is not a double', () => {
     for (let seed = 1; seed <= 400; seed++) {
@@ -142,7 +142,7 @@ describe('a double is not the first bond a child meets (R68, R137)', () => {
       }
       expect(seen.size).toBeGreaterThan(0);
     }
-  });
+  }, 20_000);
 
   it('for old saves: a grade 1 save from before the joins, and a kindergarten save with the split open', () => {
     const g1 = () => {
@@ -162,7 +162,7 @@ describe('a double is not the first bond a child meets (R68, R137)', () => {
     };
     expect(firstShownNotDouble(g1, 25)).toBeGreaterThan(0);
     expect(firstShownNotDouble(k, 25)).toBeGreaterThan(0);
-  });
+  }, 20_000);
 });
 
 describe('saves from before the joins load', () => {

@@ -205,6 +205,10 @@ _Avoid_: Option, tile
 **Tint**:
 How the second part is told from the first in one frame of Many ways: the same round counter in a clearly lighter shade of the same colour, with a dark rim. A ten and some ones need no tint; the ten is in the **tens colour** and the ones in the **ones colour**.
 
+**Story box**:
+One of the three boxes in Story boxes: the total over its two parts, each labelled. A number from the story goes in one of them; "?" stands for the number the story does not give.
+_Avoid_: Bar, tape diagram
+
 ### Rewards, voice and theme
 
 **Collection**:

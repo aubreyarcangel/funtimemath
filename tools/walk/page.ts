@@ -11,6 +11,10 @@
 export class NotHere extends Error {}
 
 const SVG = 'http://www.w3.org/2000/svg';
+/** The elements that hold any markup as a <div> does. */
+const PLAIN = new Set(['div', 'span', 'button', 'section']);
+/** Elements whose text is written otherwise. */
+const RAW = new Set(['style', 'script', 'textarea', 'title', 'template', 'noscript', 'iframe', 'xmp', 'plaintext']);
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
 const missing = (key: PropertyKey): never => {
@@ -32,13 +36,19 @@ const escapeAttribute = (s: string) => (/[&"]/.test(s) ? s.replace(/&/g, '&amp;'
 class PageText extends Strict {
   readonly nodeType = 3;
   parentNode: PageElement | null = null;
-  textContent: string;
+  private text: string;
   constructor(text: string) {
     super();
-    this.textContent = text;
+    this.text = text;
+  }
+  get textContent(): string {
+    return this.text;
+  }
+  set textContent(text: unknown) {
+    this.text = typeof text === 'string' ? text : missing('textContent that is not a string');
   }
   get markup() {
-    return escapeText(this.textContent);
+    return escapeText(this.text);
   }
 }
 
@@ -63,7 +73,7 @@ class PageStyle extends Strict {
   /** Adds a property to the element's style; one that is there already is not here. */
   setProperty(name: string, value: string) {
     const was = this.of.getAttribute('style');
-    if (was !== null || !name.startsWith('--')) missing(`style.setProperty over a style, or of ${name}`);
+    if (was !== null || !name.startsWith('--') || typeof value !== 'string' || !/^[\w.%#-]+$/.test(value)) missing(`style.setProperty over a style, or of ${name}: ${value}`);
     this.of.setAttribute('style', `${name}: ${value};`);
   }
 }
@@ -80,7 +90,7 @@ function parse(selector: string): readonly Simple[] {
   const known = selectors.get(selector);
   if (known) return known;
   const steps = selector.trim().split(/\s+/).map((one): Simple => {
-    if (!/^(\*|[a-z][a-z0-9]*)?(\.[\w-]+|\[[\w-]+(="[^"\]]*")?\])*$/i.test(one) || one === '') return missing(`selector ${selector}`);
+    if (!/^(\*|[a-z][a-z0-9]*)?(\.[\w-]+|\[[a-z-]+(="[^"\]\s]*")?\])*$/.test(one) || one === '') return missing(`selector ${selector}`);
     return {
       tag: /^[a-z][a-z0-9]*/i.exec(one)?.[0] ?? null,
       classes: [...one.replace(/\[[^\]]*\]/g, '').matchAll(/\.([\w-]+)/g)].map((m) => m[1]!),
@@ -195,11 +205,14 @@ class PageElement extends Strict {
   get textContent(): string {
     return this.childNodes.map((c) => (c instanceof PageMarkup ? missing('textContent over innerHTML') : c.textContent)).join('');
   }
-  set textContent(text: string) {
+  set textContent(text: unknown) {
+    if (typeof text !== 'string') missing('textContent that is not a string');
     this.clear();
-    if (text !== '') this.append(String(text));
+    if (text !== '') this.append(text);
   }
   set innerHTML(markup: string) {
+    // Read as if in a <div>, which is right in these alone.
+    if (this.svg || !PLAIN.has(this.tag) || markup === '') missing(`innerHTML of ${this.tag}${markup === '' ? ' set empty' : ''}`);
     this.clear();
     this.childNodes.push(this.adopt(new PageMarkup(this.page.written(markup))));
   }
@@ -270,10 +283,12 @@ export class Page extends Strict {
     this.rewrite = rewrite;
   }
   createElement(tag: string) {
+    if (RAW.has(tag.toLowerCase())) missing(`createElement ${tag}`);
     return new PageElement(this, tag.toLowerCase(), false);
   }
   createElementNS(ns: string, tag: string) {
     if (ns !== SVG) missing(`createElementNS ${ns}`);
+    if (RAW.has(tag)) missing(`createElementNS ${tag}`);
     return new PageElement(this, tag, true);
   }
   createTextNode(text: string) {

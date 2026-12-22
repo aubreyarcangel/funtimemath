@@ -4,7 +4,7 @@ name: CI
 # minute, so everything runs in one job, once for each head that could reach main:
 # - A pull request, opened or pushed to: the quick check (typecheck, lint, tests, build) on its merge with main.
 #   When only docs change, the tests that read the docs alone.
-# - A pull request opened or marked ready: the long proofs too (the measure, the walk and the flight check:
+# - A pull request opened, reopened or marked ready: the long proofs too (the measure, the walk and the flight check:
 #   docs/agents/measuring.md and walking.md), unless only docs change. A later head has them when asked.
 # - main: the quick check.
 # - Asked for (workflow_dispatch): the long proofs, all of them or for the skills named.
@@ -40,6 +40,8 @@ env:
 
 jobs:
   check:
+    # A run asked for has no quick check, so its name does not say it passed.
+    name: ${{ github.event_name == 'workflow_dispatch' && 'long proofs' || 'check' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -72,8 +74,11 @@ jobs:
           quick=all
           if [ "$EVENT" = workflow_dispatch ]; then quick=none; fi
           if [ "$EVENT" = pull_request ]; then
-            if grep -q '^long=false$' "$answer"; then quick=docs; fi
-            if [ "$ACTION" = synchronize ] || [ "$DRAFT" = true ]; then
+            if grep -q '^long=false$' "$answer"; then
+              quick=docs
+              sed -i 's/^why=.*/& The quick check is the tests that read the docs./' "$answer"
+            fi
+            if [ "$quick" = all ] && { [ "$ACTION" = synchronize ] || [ "$DRAFT" = true ]; }; then
               printf '%s\n' long=false flight=false 'why=The long proofs run when a pull request is opened or marked ready, and when asked.' > "$answer"
             fi
           fi
@@ -81,7 +86,7 @@ jobs:
           if [ -n "$ASKED" ]; then
             asked="${ASKED// /}"
             [[ $asked =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { echo "Not a comma-separated list of skills: $ASKED"; exit 1; }
-            sed -i 's/^flight=.*/flight=false/' "$answer"
+            sed -i "s/^flight=.*/flight=false/; s/^why=.*/& Asked for $asked alone, without the flight check./" "$answer"
             echo "measured=--skills $asked" >> "$answer"
             echo "walked=--skills $asked" >> "$answer"
           else

@@ -7,7 +7,7 @@
  * and `npm run measure -- --help`.
  *
  * Needs Playwright and its Chromium (installed globally); they are not a
- * dependency of the app. CI installs them in its measure jobs (.github/workflows/ci.yml).
+ * dependency of the app. CI installs them for the long proofs (.github/workflows/ci.yml).
  */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';

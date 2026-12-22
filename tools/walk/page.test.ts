@@ -71,6 +71,13 @@ describe("the walk's page", () => {
     expect(() => (e.id = 'x')).toThrow(NotHere);
     expect(() => e.querySelector('a > b')).toThrow(NotHere);
     expect(() => page.body).toThrow(NotHere);
+    expect(() => (e.textContent = null)).toThrow(NotHere);
+    expect(() => (e.innerHTML = '')).toThrow(NotHere);
+    expect(() => (page.createElement('tr').innerHTML = '<td></td>')).toThrow(NotHere);
+    expect(() => (page.createElementNS('http://www.w3.org/2000/svg', 'g').innerHTML = '<g/>')).toThrow(NotHere);
+    expect(() => page.createElement('style')).toThrow(NotHere);
+    expect(() => e.style.setProperty('--i', '')).toThrow(NotHere);
+    expect(() => e.querySelector('DIV')).toThrow(NotHere);
     e.innerHTML = '<b></b>';
     expect(() => e.querySelector('b')).toThrow(NotHere);
   });

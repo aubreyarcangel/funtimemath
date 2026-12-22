@@ -45,12 +45,15 @@
         channel.port1.onmessage = () => waiting.shift()();
         const task = () => new Promise((resolve) => { waiting.push(resolve); channel.port2.postMessage(0); });
         /** Moves the clock on, timer by timer, until `p` settles; resolves or rejects as it does. */
-        let running = 0;
+        /** Whether the app is running: while it loads, and in `run`. */
+        let running = 1;
+        let loading = true;
         const run = async (p) => {
           let going = true;
           const over = () => void (going = false);
           p.then(over, over);
-          running++;
+          if (loading) loading = false;
+          else running++;
           for (;;) {
             await task();
             if (!going) {
@@ -94,6 +97,7 @@
         for (const name of ['getBoundingClientRect', 'getClientRects']) {
           watch(Element.prototype, name, ({ value }) => ({ value() { if (!this.classList.contains('num-btn')) read(); return value.call(this); } }));
         }
+        watch(window, 'getComputedStyle', ({ value }) => ({ value(...args) { read(); return value.apply(window, args); } }));
         const Observer = window.ResizeObserver;
         window.ResizeObserver = class extends Observer {
           constructor(fn) {

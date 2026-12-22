@@ -42,7 +42,6 @@ pill; after its sessions, Rex's hub again. Exit code 1 on any problem, 2 on a us
   --sizes WxH,...   only these sizes (default: the four iPad and the four phone sizes)
   --sessions N      sessions in a row at each screen (default 2)
   --from N          the first screen's profile has finished N sessions (default 0)
-  --speed N         the flight's clock runs N times as fast (default 4)
   --hub-only        only the hubs' tiles, as above, and no flight (no WebGL needed; seconds a screen)
   --shots DIR       a screenshot of each screen checked, in DIR (git-ignored: use shots/)
   --help            this text
@@ -51,7 +50,7 @@ pill; after its sessions, Rex's hub again. Exit code 1 on any problem, 2 on a us
 export class UsageError extends Error {}
 
 export function parseArgs(argv) {
-  const opts = { sizes: [...IPAD, ...PHONE], speed: 4, shots: null, help: false, sessions: 2, from: 0, hubOnly: false };
+  const opts = { sizes: [...IPAD, ...PHONE], shots: null, help: false, sessions: 2, from: 0, hubOnly: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -69,9 +68,6 @@ export function parseArgs(argv) {
           if (!m) throw new UsageError(`--sizes takes WxH,...: ${s}`);
           return { w: Number(m[1]), h: Number(m[2]) };
         });
-    } else if (a === '--speed') {
-      opts.speed = Number(value());
-      if (!(opts.speed > 0 && opts.speed <= 20)) throw new UsageError('--speed takes a number from above 0 to 20.');
     } else if (a === '--sessions' || a === '--from') {
       const n = Number(value());
       if (!Number.isInteger(n) || n < (a === '--from' ? 0 : 1) || n > 20) throw new UsageError(`${a} takes a whole number${a === '--from' ? ' from 0' : ' from 1'} to 20.`);

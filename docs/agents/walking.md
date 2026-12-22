@@ -7,9 +7,9 @@ Use `npm run measure` ([measuring.md](measuring.md)) for the other question: whe
 | | `walk` | `measure` |
 | --- | --- | --- |
 | Proves | the same markup, speech, maths shown and answer recorded | the same boxes, and no box over another or off the screen |
-| Runs in | Node, happy-dom: the game's own view, no stylesheet, no app around it | Chromium at the four iPad sizes: the real app |
+| Runs in | Node, on a small page of the walk's own (happy-dom where a view needs more): the game's own view, no stylesheet, no app around it | Chromium at the four iPad sizes: the real app |
 | Covers | every skill, stage and fact; practice and check; three answer paths | one fixed question per skill, at one stage |
-| Takes | about 9 minutes against a base on a busy 4-core machine (4 worker threads); one game or skill in seconds | 1 to 3 minutes per build |
+| Takes | about a minute against a base on two cores (9 minutes before 2026-12-22); one game or skill in seconds | 10 to 40 seconds per build |
 
 ## What is walked
 
@@ -32,11 +32,13 @@ Narrow a run while iterating: `--games make-ten-mover`, `--skills g1-add-across-
 
 ## In CI
 
-When a pull request is opened or marked ready, and when a run is dispatched for a later head, CI runs the whole walk as the job **walk (against main)**: `--base origin/main --pass-on-diff` (`.github/workflows/ci.yml`; a run dispatched with `skills` walks only those). It does not run on a push alone, nor when the branch changes only docs ([build-and-review.md](build-and-review.md#both)). It is red only on a walk that throws; its summary gives the counts and the differences, and a reader judges from it whether a difference is meant. A refactor's walk is proven when that job's summary says `Differences: none.` and `No walk throws.`. Read the branch's CI result for the whole walk ([build-and-review.md](build-and-review.md#both)), and run the walk locally only for the games or skills you are working on: the whole walk takes about 9 minutes against a base, and CI runs it once for a pull request (its merge with `main`).
+When a pull request is opened or marked ready, and when a run is dispatched for a later head, CI runs the whole walk as a step of its one job: `--base origin/main --pass-on-diff` (`.github/workflows/ci.yml`; a run dispatched with `skills` walks only those). It does not run at a later push, nor when the branch changes only docs ([build-and-review.md](build-and-review.md#both)). It is red only on a walk that throws; its summary gives the counts and the differences, and a reader judges from it whether a difference is meant. A refactor's walk is proven when the run's summary says `Differences: none.` and `No walk throws.`. Read the branch's CI result for the whole walk ([build-and-review.md](build-and-review.md#both)), and run the walk locally only for the games or skills you are working on: CI runs it once for a pull request (its merge with `main`).
 
 ## How it works
 
 `tools/walk/walker.ts` is loaded with Vite from the checkout being walked; for `--base` it is copied into a temporary worktree of that ref (`tools/measure/tree.js`, shared with `measure`), removed however the run ends, piped to `head` included. The walks are split across worker threads. The pure parts (the walks planned, the event for each state, the comparison and the report) are in `tools/walk/lib.js`, tested by `npm test`.
+
+Each state is drawn on the walk's own page (`tools/walk/page.ts`), the few parts of the DOM the views draw with, because happy-dom took nearly all of the walk's time. It never guesses: a view that uses anything else is refused, that walk is drawn by happy-dom from its start, and the report counts such walks and names the first thing missing. A few are only slow; add the missing part to `page.ts` when there are many. A walk that throws is always drawn again by happy-dom, so what it throws is what a whole DOM gives. After a change to `page.ts`, run `npm run walk -- --check-page` (about 4 minutes), which draws every walk both ways and fails where they differ; on 2026-12-22 all 147,357 states were the same. `page.test.ts` holds the first and last question of every skill and stage to it.
 
 Each walk's plan step is built by the test kit's `questionStep` ([testing.md](testing.md#the-test-kit)), the planner's own rule, taken from the tree being walked: a change to that rule shows as a difference. A base from before the kit (#84, merged as `e3bb997`) has no `src/test-support/`; its walks are built by this checkout's rule, and the report says so under the base's counts. Such a base cannot show a change to the step rule itself; `kit.test.ts` still holds the rule to the planner.
 

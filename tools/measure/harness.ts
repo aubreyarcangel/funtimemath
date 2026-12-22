@@ -13,7 +13,8 @@
  *
  * `window.__measure.next()` walks to the next state of the question and
  * resolves, once the screen has settled, with what was reached; it rejects when
- * no new state comes within STATE_MS, saying what the page shows.
+ * no new state comes within STATE_MS, saying what the page shows. Every time here is by the
+ * harness's own clock (harness.html), which runs only while a state is being reached.
  */
 import '../../src/app/styles.css';
 import '../../src/app/grown-up.css';
@@ -29,8 +30,8 @@ export type Reached =
   | { readonly kind: 'done' };
 
 export interface MeasureHarness {
-  ready: boolean;
-  error: string | null;
+  /** Settles once the question is on the page; rejects when it cannot be. */
+  started: Promise<void>;
   question: QuestionSpec | null;
   next(): Promise<Reached>;
 }
@@ -181,14 +182,16 @@ async function* walk(): AsyncGenerator<Reached> {
   }
 }
 
+/** The harness's own clock, set in harness.html before anything else loads. */
+const clock = (window as unknown as { __clock: { run<T>(p: Promise<T>): Promise<T> } }).__clock;
+
 let steps: AsyncGenerator<Reached> | null = null;
 const harness: MeasureHarness = {
-  ready: false,
-  error: null,
+  started: Promise.resolve(),
   question: null,
   async next() {
     steps ??= walk();
-    const r = await steps.next();
+    const r = await clock.run(steps.next());
     return r.done ? { kind: 'done' } : r.value;
   },
 };
@@ -201,7 +204,6 @@ const harness: MeasureHarness = {
 const PHONE_CSS = import.meta.glob('../../src/app/phone.css');
 
 async function start() {
-  await Promise.all(Object.values(PHONE_CSS).map((load) => load()));
   const now = Date.now();
   const storage = createMemoryStorage();
   storage.setItem(`funtimemath:profile:${world}`, serialize(tryOutState(world, skill, stage, now)));
@@ -225,9 +227,8 @@ async function start() {
   (await until('the picker', () => root.querySelector<HTMLElement>(`.card.${world}`))).click();
   (await until('the hub', () => root.querySelector<HTMLElement>(`.tile[data-game="${game}"]`))).click();
   await until('the question', () => root.querySelector('.screen.session'));
-  harness.ready = true;
 }
 
-start().catch((e: unknown) => {
-  harness.error = String(e);
-});
+// The stylesheet comes over the network, which the clock knows nothing of: it is waited for before the clock runs.
+harness.started = Promise.all(Object.values(PHONE_CSS).map((load) => load())).then(() => clock.run(start()));
+harness.started.catch(() => undefined); // reported by whoever awaits it

@@ -8,15 +8,14 @@ const full = { x: 0, y: 0, w: 1180, h: 820 };
 const ok = (box) => ({ box, hit: true });
 
 describe('the flight check', () => {
-  it('checks the four iPad and four phone sizes by default, at 4 times the speed', () => {
+  it('checks the four iPad and four phone sizes by default', () => {
     const o = parseArgs([]);
     expect(o.sizes).toEqual([...IPAD, ...PHONE]);
-    expect(o.speed).toBe(4);
     expect(o.hubOnly).toBe(false);
     expect(parseArgs(['--hub-only']).hubOnly).toBe(true);
-    expect(parseArgs(['--sizes', '390x844', '--speed', '1']).sizes).toEqual([{ w: 390, h: 844 }]);
+    expect(parseArgs(['--sizes', '390x844']).sizes).toEqual([{ w: 390, h: 844 }]);
     expect(() => parseArgs(['--sizes', 'big'])).toThrow(UsageError);
-    expect(() => parseArgs(['--speed', '0'])).toThrow(UsageError);
+    expect(() => parseArgs(['--speed', '4'])).toThrow(UsageError);
     expect(() => parseArgs(['--what'])).toThrow(UsageError);
   });
 

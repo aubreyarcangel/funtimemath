@@ -7,6 +7,105 @@
   </head>
   <body>
     <div id="app"></div>
+    <script>
+      /**
+       * The harness's own clock, set before the app loads: timers, frames, performance.now() and Date.now() keep to it,
+       * and it moves only while the harness asks (run), straight to the next timer, so a wait costs no real time and
+       * the order of events is the same on every machine. Nothing measured is animated (reduced motion).
+       */
+      (() => {
+        const from = Date.now();
+        let now = 0;
+        let ids = 0;
+        const timers = new Map();
+        const add = (fn, ms, args) => {
+          const id = ++ids;
+          timers.set(id, { at: now + Math.max(0, Number(ms) || 0), id, fn, args });
+          return id;
+        };
+        const drop = (id) => void timers.delete(id);
+        window.setTimeout = (fn, ms, ...args) => add(fn, ms, args);
+        window.clearTimeout = drop;
+        window.setInterval = (fn, ms, ...args) => {
+          const id = add(() => {
+            timers.set(id, { ...timer, at: now + Math.max(1, Number(ms) || 0) });
+            fn(...args);
+          }, Math.max(1, Number(ms) || 0), []);
+          const timer = timers.get(id);
+          return id;
+        };
+        window.clearInterval = drop;
+        window.requestAnimationFrame = (fn) => add(() => fn(now), 16 - (now % 16), []);
+        window.cancelAnimationFrame = drop;
+        performance.now = () => now;
+        Date.now = () => from + now;
+        // A task of its own between timers, so every promise and observer has had its turn.
+        const channel = new MessageChannel();
+        const waiting = [];
+        channel.port1.onmessage = () => waiting.shift()();
+        const task = () => new Promise((resolve) => { waiting.push(resolve); channel.port2.postMessage(0); });
+        /** Moves the clock on, timer by timer, until `p` settles; resolves or rejects as it does. */
+        let running = 0;
+        const run = async (p) => {
+          let going = true;
+          const over = () => void (going = false);
+          p.then(over, over);
+          running++;
+          for (;;) {
+            await task();
+            if (!going) {
+              running--;
+              return p;
+            }
+            let next = null;
+            for (const t of timers.values()) if (!next || t.at < next.at || (t.at === next.at && t.id < next.id)) next = t;
+            if (!next) continue;
+            timers.delete(next.id);
+            now = Math.max(now, next.at);
+            next.fn(...next.args);
+          }
+        };
+        // What the app has asked of the screen's size: a size that answers a query otherwise may be drawn otherwise.
+        const real = window.matchMedia.bind(window);
+        const asked = new Set();
+        let listens = false;
+        window.matchMedia = (q) => {
+          asked.add(q);
+          return real(q);
+        };
+        const on = window.addEventListener;
+        window.addEventListener = function (type, ...rest) {
+          if (type === 'resize' || type === 'orientationchange') listens = true;
+          return on.call(this ?? window, type, ...rest);
+        };
+        // A size read while the app runs (not while it is measured) may decide what it draws. The app reads the box of a
+        // pad key at each tap, for the pad guard alone (src/app/pad-guard.ts), so a key's box is let be.
+        const watch = (owner, name, wrap) => {
+          const own = Object.getOwnPropertyDescriptor(owner, name);
+          if (own) Object.defineProperty(owner, name, { ...own, ...wrap(own) });
+        };
+        const read = () => {
+          if (running > 0) listens = true;
+        };
+        const getter = ({ get }) => ({ get() { read(); return get.call(this); } });
+        for (const name of ['innerWidth', 'innerHeight', 'outerWidth', 'outerHeight', 'screen', 'visualViewport']) watch(window, name, getter);
+        for (const name of ['clientWidth', 'clientHeight', 'scrollWidth', 'scrollHeight']) watch(Element.prototype, name, getter);
+        for (const name of ['offsetWidth', 'offsetHeight', 'offsetTop', 'offsetLeft']) watch(HTMLElement.prototype, name, getter);
+        for (const name of ['getBoundingClientRect', 'getClientRects']) {
+          watch(Element.prototype, name, ({ value }) => ({ value() { if (!this.classList.contains('num-btn')) read(); return value.call(this); } }));
+        }
+        const Observer = window.ResizeObserver;
+        window.ResizeObserver = class extends Observer {
+          constructor(fn) {
+            super(fn);
+            listens = true;
+          }
+        };
+        /** The answers now to every query asked so far, as one text; or null when the app reads or watches the size itself. */
+        const answers = () => (listens ? null : [...asked].map((q) => `${q} ${real(q).matches}`).join('\n'));
+        window.__clock = { run, answers };
+      })();
+    </script>
     <script type="module" src="./harness.ts"></script>
   </body>
 </html>

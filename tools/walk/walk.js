@@ -2,12 +2,12 @@
 /**
  * The identical-pages walk: every question of the seven games (each skill, stage
  * and fact; practice and a check; right, wrong then right, wrong twice) walked
- * through the real session runner, every state drawn by the game's own view in
- * happy-dom, and its page markup, spoken prompt and maths shown recorded; with
+ * through the real session runner, every state drawn by the game's own view on
+ * the walk's own small page (page.ts; happy-dom where a view needs more), and its page markup, spoken prompt and maths shown recorded; with
  * --base, the same for another git ref, and every difference reported. See
  * docs/agents/walking.md and `npm run walk -- --help`.
  *
- * Runs in Node with happy-dom, which the tests already use: no browser, so it
+ * Runs in Node: no browser, so it
  * proves what a child sees and hears is the same, not where it sits on the
  * screen (that is `npm run measure`).
  */
@@ -21,6 +21,7 @@ import * as lib from './lib.js';
 import { USAGE, diffRecords, excerpt, exitCode, parseArgs, planWalks, report, stepRuleFor, thrownReport, thrownWalks, walkId } from './lib.js';
 
 const WALKER = 'tools/walk/walker.ts';
+const PAGE = 'tools/walk/page.ts';
 /** Walks between two ends of a task, so happy-dom can let go of the pages drawn (docs/agents/testing.md). */
 const PER_TASK = 10;
 
@@ -53,8 +54,20 @@ async function loadWalker(root, cacheDir, cleanups) {
 /** What `walker` walks by: the pure parts, and its tree's plan-step rule, or the branch walker's for a tree without a kit. */
 const rulesFor = (walker, branch) => ({ ...lib, questionStep: stepRuleFor(walker.questionStep, branch?.questionStep) });
 
+/**
+ * What differs between a walk on the walk's own page and the same walk in happy-dom, as one sentence, or null.
+ * A walk happy-dom drew already has nothing to compare.
+ */
+function pageDiffers({ inFull, ...drawn }, full) {
+  if (inFull !== undefined || JSON.stringify(drawn) === JSON.stringify(full)) return null;
+  const i = full.states.findIndex((s, n) => JSON.stringify(s) !== JSON.stringify(drawn.states[n]));
+  const [a, b] = [drawn, full].map((r) => r.states[i]);
+  const e = a && b ? excerpt(a.markup, b.markup) : null;
+  return `state ${i + 1}: ${e ? `page.ts ${e.base} | happy-dom ${e.branch}` : 'not the same states'}`;
+}
+
 /** The record of `walks` by `walker` with `rules`: each state hashed. Calls `progress(n)` every few walks. */
-async function walkAll(walker, rules, walks, progress) {
+async function walkAll(walker, rules, walks, checkPage, progress) {
   const record = [];
   for (let i = 0; i < walks.length; i++) {
     const w = walks[i];
@@ -69,6 +82,8 @@ async function walkAll(walker, rules, walks, progress) {
       path: w.path,
       states: r.states.map((s) => ({ name: s.name, markup: hash(s.markup), speech: hash(s.speech), said: s.said, maths: s.maths, answer: s.answer })),
       ...(r.error ? { error: r.error } : {}),
+      ...(r.inFull !== undefined ? { inFull: r.inFull } : {}),
+      ...(checkPage ? { pageDiffers: pageDiffers(r, walker.walkInFull(w, rules)) } : {}),
     });
     if (i % PER_TASK === PER_TASK - 1) {
       await nextTask();
@@ -100,7 +115,7 @@ async function workerMain() {
       };
       const walker = await load(m);
       const rules = rulesFor(walker, walker.questionStep ? null : await load(m.branch));
-      const record = await walkAll(walker, rules, m.walks, (n) => parentPort.postMessage({ progress: n }));
+      const record = await walkAll(walker, rules, m.walks, m.checkPage, (n) => parentPort.postMessage({ progress: n }));
       parentPort.postMessage({ record });
     } catch (e) {
       parentPort.postMessage({ error: String(e?.message ?? e) });
@@ -112,7 +127,7 @@ async function workerMain() {
  * Every tree's record, the walks split into chunks walked by `jobs` worker threads at once.
  * `progress(n)` is called as walks are done.
  */
-async function walkTrees(trees, jobs, cleanups, progress) {
+async function walkTrees(trees, jobs, checkPage, cleanups, progress) {
   const chunks = [];
   for (const t of trees) {
     t.record = [];
@@ -148,7 +163,7 @@ async function walkTrees(trees, jobs, cleanups, progress) {
               }
             });
             const branch = trees.at(-1);
-            worker.postMessage({ root: c.t.root, cacheDir: c.t.cacheDirs[n], branch: { root: branch.root, cacheDir: branch.cacheDirs[n] }, walks: c.walks });
+            worker.postMessage({ root: c.t.root, cacheDir: c.t.cacheDirs[n], branch: { root: branch.root, cacheDir: branch.cacheDirs[n] }, walks: c.walks, checkPage });
           };
           worker.on('error', reject);
           send();
@@ -191,7 +206,7 @@ async function main() {
   try {
     const trees = [{ label: 'branch', root: ROOT, ref: describeCheckout() }];
     if (opts.base) {
-      const base = baseTree(opts.base, cleanups, { prefix: 'walk-base-', copy: [WALKER] });
+      const base = baseTree(opts.base, cleanups, { prefix: 'walk-base-', copy: [WALKER, PAGE] });
       trees.unshift({ label: 'base', root: base.dir, ref: `${opts.base} (${base.sha.slice(0, 7)})` });
     }
     const walksById = {};
@@ -211,7 +226,7 @@ async function main() {
     for (const t of trees) t.rules = rulesFor(t.walker, trees.at(-1).walker);
     const total = trees.reduce((n, t) => n + t.walks.length, 0);
     let done = 0;
-    await walkTrees(trees, jobs, cleanups, (n) => {
+    await walkTrees(trees, jobs, opts.checkPage, cleanups, (n) => {
       done += n;
       if (process.stderr.isTTY) process.stderr.write(`\r${done}/${total} walks`);
     });
@@ -224,6 +239,8 @@ async function main() {
     for (const t of trees) {
       const refused = t.record.filter((r) => r.states[0]?.name === 'cannot present').length;
       console.log(`${t.label === 'base' ? 'Base' : 'Walked'} ${t.ref}: ${count(t.record.length, 'walk')}, ${count(t.states, 'state')}${refused ? `, ${count(refused, 'walk')} of questions the game cannot present` : ''}.`);
+      const inFull = t.record.filter((r) => r.inFull !== undefined);
+      if (inFull.length > 0) console.log(`  ${count(inFull.length, 'walk')} drawn by happy-dom, which is slow (the first: ${inFull[0].inFull}).`);
       if (!t.walker.questionStep) console.log('  It has no test kit (src/test-support/): its plan steps were built by the rule of the checkout walked.');
     }
     const branch = trees.at(-1);
@@ -240,12 +257,14 @@ async function main() {
       console.log('');
       console.log(report(diffs, { limit: opts.limit }));
     }
+    const wrong = opts.checkPage ? trees.flatMap((t) => t.record.filter((r) => r.pageDiffers).map((r) => `  ${t.label}: ${r.id} · ${r.pageDiffers}`)) : [];
+    if (opts.checkPage) console.log(`\n${wrong.length === 0 ? "The walk's own page draws every walk as happy-dom does." : `${count(wrong.length, 'walk')} drawn otherwise than by happy-dom:\n${wrong.slice(0, opts.limit).join('\n')}`}`);
     // A walk that throws fails the run on either side, even where both throw the same and nothing differs.
     const thrown = thrownWalks(trees);
     console.log('');
     console.log(thrownReport(thrown, opts.limit));
     console.log(`\n${((Date.now() - started) / 1000).toFixed(1)} s.`);
-    return exitCode({ diffs, thrown }, opts);
+    return wrong.length > 0 ? 1 : exitCode({ diffs, thrown }, opts);
   } finally {
     await cleanup();
   }

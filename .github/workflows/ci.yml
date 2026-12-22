@@ -1,266 +1,179 @@
 name: CI
 
-# The plan has 2,000 runner-minutes a month, and one full run of the long proofs (the measure, the walk and
-# the flight check: docs/agents/measuring.md and walking.md) costs about 80, so they no longer run on every push.
-# The quick check runs on every push, once for each commit: a pull request shows its branch's push run, and
-# this repository takes no pull requests from forks, so a pull_request run of it would only repeat it (what is
-# given up is that run's test of the branch merged with main; docs/agents/build-and-review.md has the remedy).
-# The long proofs run once when a pull request is opened or marked ready, and for a later head only when asked
-# (workflow_dispatch, the whole set or only the skills named), and never when the branch changes only docs.
+# A private repository's plan has 2,000 runner-minutes a month for the whole account, each job rounded up to a
+# minute, so everything runs in one job, once for each head that could reach main:
+# - A pull request, opened or pushed to: the quick check (typecheck, lint, tests, build) on its merge with main.
+#   When only docs change, the tests that read the docs alone.
+# - A pull request opened or marked ready: the long proofs too (the measure, the walk and the flight check:
+#   docs/agents/measuring.md and walking.md), unless only docs change. A later head has them when asked.
+# - main: the quick check.
+# - Asked for (workflow_dispatch): the long proofs, all of them or for the skills named.
+# A push to a branch with no pull request runs nothing: its builder runs `npm run check`, and the pre-push hook the
+# rule tests. This repository takes no pull requests from forks. Costs: docs/agents/build-and-review.md.
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
-    types: [opened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       skills:
-        description: 'Only these skills, comma-separated (the measure at the iPad and phone sizes, one job each, and the walk; no flight check). Empty runs every long proof.'
+        description: 'Only these skills, comma-separated (the measure at the iPad and phone sizes, and the walk; no flight check). Empty runs every long proof.'
         required: false
         default: ''
         type: string
 
-# Off main, a newer run cancels the older one still going in its group; main's runs all finish. A group is the
-# event and the ref: a newer push to a branch replaces its older push run, and a pull request's newer run its
-# older one. A dispatched run's group also holds its skills input as typed ('' for the whole set), so a repeat of
-# the same request on the same ref replaces the older one, and runs asked for different skills both finish.
+# Off main, a newer run cancels the older one still going in its group; main's runs all finish. A push to a pull
+# request has a group of its own, so it replaces the quick check of the push before it and never the long proofs,
+# which run once. A dispatched run's group holds its skills as typed ('' for all), so a repeat of the same request
+# replaces the older one, and runs asked for different skills both finish.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-skills:{0}', inputs.skills) || '' }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.action == 'synchronize' && 'push-' || '' }}${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-skills:{0}', inputs.skills) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+permissions:
+  contents: read
+
 env:
-  # Not a dependency of the app (package.json stays without it): each measure job installs it for itself.
+  # Not a dependency of the app (package.json stays without it): the job installs it for the long proofs.
   PLAYWRIGHT_VERSION: 1.63.0
 
 jobs:
   check:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-
-  # Which long proofs could show what the branch changes against main (.github/scripts/changes.sh, which says
-  # which paths count as docs): none for docs only, the flight check only for the flight, the app, the rewards,
-  # or the top-level package.json or package-lock.json, which hold three.js's version (beyond the four paths of
-  # issue #113's comment, by the owner's decision of 2026-11-20).
-  # The branch is compared with where it left origin/main, the base the measure and the walk use, with renames
-  # listed as a deletion and an addition, so a source file moved into docs/ still counts. When in doubt they run:
-  # an empty diff, a missing base or any error answers true, and the long jobs run unless this job answers false
-  # (with !cancelled() they run when it fails too, which would otherwise skip every job that needs it). A draft
-  # pull request waits until it is marked ready.
-  changes:
-    name: what the branch changes
-    if: >-
-      github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      long: ${{ steps.decide.outputs.long }}
-      flight: ${{ steps.decide.outputs.flight }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # origin/main is the base
-      - name: Decide which long proofs run
-        id: decide
-        run: |
-          list="$(mktemp)"
-          if base="$(git merge-base origin/main HEAD)" && git diff --no-renames --name-only -z "$base" HEAD > "$list"; then
-            tr '\0' '\n' < "$list"
-            .github/scripts/changes.sh -z < "$list" > "$RUNNER_TEMP/answer"
-          else
-            printf '%s\n' long=true flight=true 'why=The diff against origin/main could not be worked out, so every long job runs.' > "$RUNNER_TEMP/answer"
-          fi
-          tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/answer"
-          { echo '### Which long proofs run'; echo; sed -n 's/^why=//p' "$RUNNER_TEMP/answer"; } >> "$GITHUB_STEP_SUMMARY"
-
-  # A GitHub runner for this private repository has 2 CPUs. In one job each, all 25 skills took 11 minutes
-  # at the iPad sizes and would take about 50 at the phone sizes at every stage, so each measure is split
-  # into shards that run side by side (each skill in exactly one shard), about 10 minutes each at most. A
-  # dispatched run that names skills measures only those, in one job for each size.
-  measure-ipad:
-    name: measure (iPad, against main, ${{ matrix.shard }} of ${{ inputs.skills && 1 || 2 }})
-    needs: changes
-    if: >-
-      !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.long != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(inputs.skills && '[1]' || '[1, 2]') }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # origin/main is the base
+
+      # What could show what the branch changes against main (.github/scripts/changes.sh says which paths count as
+      # docs, and which as the flight's). The branch is compared with where it left origin/main, with renames listed
+      # as a deletion and an addition, so a source file moved into docs/ still counts. When in doubt everything runs:
+      # an empty diff, a missing base or any error answers true, and a step below is left out only on a plain 'false'.
+      - name: Decide what runs
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          ASKED: ${{ inputs.skills }}
+        run: |
+          answer="$RUNNER_TEMP/answer"
+          list="$(mktemp)"
+          if [ "$EVENT" = push ]; then
+            printf '%s\n' long=false flight=false 'why=main has the quick check.' > "$answer"
+          elif base="$(git merge-base origin/main HEAD)" && git diff --no-renames --name-only -z "$base" HEAD > "$list"; then
+            tr '\0' '\n' < "$list"
+            .github/scripts/changes.sh -z < "$list" > "$answer"
+          else
+            printf '%s\n' long=true flight=true 'why=The diff against origin/main could not be worked out, so everything runs.' > "$answer"
+          fi
+          quick=all
+          if [ "$EVENT" = workflow_dispatch ]; then quick=none; fi
+          if [ "$EVENT" = pull_request ]; then
+            if grep -q '^long=false$' "$answer"; then quick=docs; fi
+            if [ "$ACTION" = synchronize ] || [ "$DRAFT" = true ]; then
+              printf '%s\n' long=false flight=false 'why=The long proofs run when a pull request is opened or marked ready, and when asked.' > "$answer"
+            fi
+          fi
+          echo "quick=$quick" >> "$answer"
+          if [ -n "$ASKED" ]; then
+            asked="${ASKED// /}"
+            [[ $asked =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { echo "Not a comma-separated list of skills: $ASKED"; exit 1; }
+            sed -i 's/^flight=.*/flight=false/' "$answer"
+            echo "measured=--skills $asked" >> "$answer"
+            echo "walked=--skills $asked" >> "$answer"
+          else
+            echo 'measured=--all' >> "$answer"
+          fi
+          tee -a "$GITHUB_OUTPUT" < "$answer"
+          { echo '### What runs'; echo; sed -n 's/^why=//p' "$answer"; } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+
+      # Each step runs whatever the ones before it found, so one run says all that is wrong.
+      - run: npm run typecheck
+        if: ${{ !cancelled() && steps.decide.outputs.quick == 'all' }}
+      - run: npm run lint
+        if: ${{ !cancelled() && steps.decide.outputs.quick == 'all' }}
+      - run: npm test
+        if: ${{ !cancelled() && steps.decide.outputs.quick == 'all' }}
+      - run: npm run build
+        if: ${{ !cancelled() && steps.decide.outputs.quick == 'all' }}
+      - name: The tests that read the docs
+        if: ${{ !cancelled() && steps.decide.outputs.quick == 'docs' }}
+        run: npm test -- src/boundaries.test.ts src/rulebook.test.ts src/app-notes.test.ts
+
       # The cloud sessions agents measure in draw system-ui and sans-serif with Inter; the runner would draw
       # DejaVu Sans, which is wider, and report problems no local run shows. The same font, set the same way,
       # makes CI's numbers the local ones.
       - name: Install Playwright, its Chromium, and Inter as the sans-serif font
+        id: browser
+        if: ${{ !cancelled() && steps.decide.outputs.long != 'false' }}
         run: |
           npm install -g "playwright@$PLAYWRIGHT_VERSION"
           playwright install --with-deps chromium
           sudo apt-get install -y --no-install-recommends fonts-inter
           sudo cp .github/fonts/56-prefer-inter.conf /etc/fonts/conf.d/
           fc-match system-ui
-      - name: The skills of this shard
+
+      - name: Measure the skills at the iPad sizes against main; fail on a new problem
+        if: ${{ !cancelled() && steps.decide.outputs.long != 'false' }}
         env:
-          ASKED: ${{ inputs.skills }}
+          MEASURED: ${{ steps.decide.outputs.measured }}
         run: |
-          if [ -n "$ASKED" ]; then
-            asked="${ASKED// /}"
-            [[ $asked =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { echo "Not a comma-separated list of skills: $ASKED"; exit 1; }
-            echo "SKILLS=$asked" >> "$GITHUB_ENV"
-          else
-            .github/scripts/shard.sh ${{ matrix.shard }} 2 >> "$GITHUB_ENV"
-          fi
-      - name: Measure the shard's skills at the iPad sizes against main; fail on a new problem
-        run: |
-          echo "$(nproc) CPUs; skills: $SKILLS"
           set +e
-          npm run --silent measure -- --skills "$SKILLS" --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          npm run --silent measure -- $MEASURED --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
           code=${PIPESTATUS[0]}
-          .github/scripts/summary.sh 'Measure, iPad, against main, ${{ matrix.shard }} of ${{ inputs.skills && 1 || 2 }}' "$RUNNER_TEMP/report.txt" "$code" \
+          .github/scripts/summary.sh 'Measure, iPad, against main' "$RUNNER_TEMP/report.txt" "$code" \
             '^(Problems|New problems)' '^(Base |Differences: |Skipped|[0-9]+ screens)'
           exit "$code"
 
-  measure-phone:
-    name: measure (phone, every stage, ${{ matrix.shard }} of ${{ inputs.skills && 1 || 5 }})
-    needs: changes
-    if: >-
-      !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.long != 'false'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(inputs.skills && '[1]' || '[1, 2, 3, 4, 5]') }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # origin/main is the base
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      # The cloud sessions agents measure in draw system-ui and sans-serif with Inter; the runner would draw
-      # DejaVu Sans, which is wider, and report problems no local run shows. The same font, set the same way,
-      # makes CI's numbers the local ones.
-      - name: Install Playwright, its Chromium, and Inter as the sans-serif font
-        run: |
-          npm install -g "playwright@$PLAYWRIGHT_VERSION"
-          playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends fonts-inter
-          sudo cp .github/fonts/56-prefer-inter.conf /etc/fonts/conf.d/
-          fc-match system-ui
-      - name: The skills of this shard
-        env:
-          ASKED: ${{ inputs.skills }}
-        run: |
-          if [ -n "$ASKED" ]; then
-            asked="${ASKED// /}"
-            [[ $asked =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { echo "Not a comma-separated list of skills: $ASKED"; exit 1; }
-            echo "SKILLS=$asked" >> "$GITHUB_ENV"
-          else
-            .github/scripts/shard.sh ${{ matrix.shard }} 5 >> "$GITHUB_ENV"
-          fi
       # Against main, so the differences are listed; and, unlike the iPad, failing on any problem:
       # main is clean at the phone sizes, so a problem main has too fails here as well.
-      - name: Measure the shard's skills at the phone sizes at every stage; fail on any problem
+      - name: Measure the skills at the phone sizes at every stage; fail on any problem
+        if: ${{ !cancelled() && steps.decide.outputs.long != 'false' }}
+        env:
+          MEASURED: ${{ steps.decide.outputs.measured }}
         run: |
-          echo "$(nproc) CPUs; skills: $SKILLS"
           set +e
-          npm run --silent measure -- --skills "$SKILLS" --phone --stages all --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          npm run --silent measure -- $MEASURED --phone --stages all --base origin/main 2>&1 | tee "$RUNNER_TEMP/report.txt"
           code=${PIPESTATUS[0]}
           if [ "$code" = 0 ] && ! grep -q '^Problems already on base (they do not fail the run): none$' "$RUNNER_TEMP/report.txt"; then
             echo 'A problem at the phone sizes, though main has it too: the phone run fails on any problem.'
             code=1
           fi
-          .github/scripts/summary.sh 'Measure, phone, every stage, against main, ${{ matrix.shard }} of ${{ inputs.skills && 1 || 5 }}' "$RUNNER_TEMP/report.txt" "$code" \
+          .github/scripts/summary.sh 'Measure, phone, every stage, against main' "$RUNNER_TEMP/report.txt" "$code" \
             '^(Problems|New problems)' '^(Base |Differences: |Skipped|[0-9]+ screens)'
           exit "$code"
 
-  # The flight's own screens (Interpretation 64): the measure runs without the flight, so its runs stay comparable
-  # with main; this plays the run-up and the whole flight at the iPad and phone sizes, WebGL drawn in software.
-  # It runs only when the branch changes src/flight/, src/app/, src/rewards/ or tools/flight/, or the top-level
-  # package.json or package-lock.json, which hold the three.js the flight is drawn with (beyond the four paths of
-  # issue #113's comment, by the owner's decision of 2026-11-20), and not in a run narrowed to skills.
-  flight:
-    name: flight (iPad and phone)
-    needs: changes
-    if: >-
-      !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.long != 'false'
-      && needs.changes.outputs.flight != 'false' && !inputs.skills
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Install Playwright, its Chromium, and Inter as the sans-serif font
+      - name: Walk every question (or the skills asked) against main; fail only on a walk that throws
+        if: ${{ !cancelled() && steps.decide.outputs.long != 'false' }}
+        env:
+          WALKED: ${{ steps.decide.outputs.walked }}
         run: |
-          npm install -g "playwright@$PLAYWRIGHT_VERSION"
-          playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends fonts-inter
-          sudo cp .github/fonts/56-prefer-inter.conf /etc/fonts/conf.d/
+          set +e
+          npm run --silent walk -- --base origin/main --pass-on-diff $WALKED 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          code=${PIPESTATUS[0]}
+          .github/scripts/summary.sh 'Walk, against main' "$RUNNER_TEMP/report.txt" "$code" \
+            '^[0-9]+ walks? threw' '^(Base |Walked |Differences: none|[0-9]+ differences?[.]|No walk throws)'
+          exit "$code"
+
+      # The flight's own screens (Interpretation 64): the measure runs without the flight, so its runs stay comparable
+      # with main; this plays the run-up and the whole flight at the iPad and phone sizes, WebGL drawn in software.
+      # It runs only when the branch changes src/flight/, src/app/, src/rewards/ or tools/flight/, or the top-level
+      # package.json or package-lock.json, which hold the three.js the flight is drawn with (beyond the four paths of
+      # issue #113's comment, by the owner's decision of 2026-11-20), and not in a run narrowed to skills.
       - name: Play the run-up and the flight at every iPad and phone size; fail on any problem
+        if: ${{ !cancelled() && steps.decide.outputs.long != 'false' && steps.decide.outputs.flight != 'false' }}
         run: |
-          echo "$(nproc) CPUs"
           set +e
           npm run --silent flight-check 2>&1 | tee "$RUNNER_TEMP/report.txt"
           code=${PIPESTATUS[0]}
           .github/scripts/summary.sh 'Flight, iPad and phone' "$RUNNER_TEMP/report.txt" "$code" '^Problems' '^The flight'
-          exit "$code"
-
-  walk:
-    name: walk (against main)
-    needs: changes
-    if: >-
-      !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.long != 'false'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # origin/main is the base
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Walk every question (or the skills asked) against main; fail only on a walk that throws
-        env:
-          ASKED: ${{ inputs.skills }}
-        run: |
-          skills=()
-          if [ -n "$ASKED" ]; then
-            asked="${ASKED// /}"
-            [[ $asked =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { echo "Not a comma-separated list of skills: $ASKED"; exit 1; }
-            skills=(--skills "$asked")
-          fi
-          echo "$(nproc) CPUs; skills: ${skills[1]:-all}"
-          set +e
-          npm run --silent walk -- --base origin/main --pass-on-diff "${skills[@]}" 2>&1 | tee "$RUNNER_TEMP/report.txt"
-          code=${PIPESTATUS[0]}
-          .github/scripts/summary.sh 'Walk, against main' "$RUNNER_TEMP/report.txt" "$code" \
-            '^[0-9]+ walks? threw' '^(Base |Walked |Differences: none|[0-9]+ differences?[.]|No walk throws)'
           exit "$code"

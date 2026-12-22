@@ -118,7 +118,7 @@ export function tip(ctrl: readonly P[], t: number): string {
   return limb(s.slice(Math.round(t * (s.length - 1))).map((p): P => [p[0], p[1], p[2] - INSET]), 1);
 }
 
-/** A row of points standing along a limb's edge: each a triangle's three corners. */
+/** One spike standing on a limb's edge at `t`: a triangle, its base under the limb's line. */
 export function spike(ctrl: readonly P[], t: number, side: 1 | -1, high: number): string {
   const s = sample(ctrl, FINE);
   const i = Math.round(t * (s.length - 1));

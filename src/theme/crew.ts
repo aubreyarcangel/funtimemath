@@ -171,7 +171,7 @@ function dragonHead(m: Placed, p: CrewPalette, open: boolean): Piece[] {
     piece(
       limb(m([[8, -24, 10], [-10, -52, 9], [-12, -86, 1.5]]), 2),
       GOLD,
-      ([[-3, -34, 11, -41], [-14, -48, 1, -55], [-16, -64, -5, -67]] as const).map(([a, b, c, d]) => stroke(curve(m([[a, b, 0], [c, d, 0]])), 3.2)).join(''),
+      ([[-3, -35, 6, -39], [-13, -49, -3, -54], [-15, -64, -8, -67]] as const).map(([a, b, c, d]) => stroke(curve(m([[a, b, 0], [c, d, 0]])), 3.2)).join(''),
     ),
     ...shades(m, 30, -10),
   ];
@@ -206,8 +206,8 @@ function unicornHead(m: Placed, p: CrewPalette, open: boolean): Piece[] {
     inner(smooth(m([[-16, -20, 0], [-12, -58, 0], [8, -26, 0]])), p.body, fill(smooth(m([[-9, -26, 0], [-8, -46, 0], [1, -28, 0]])), p.light)),
     ...shades(m, 24, -4),
     // The forelock, swept back over the glasses' arm.
-    ...[2, 1, 0].map((i) =>
-      inner(limb(m([[14 - i * 7, -28, 6], [-8 - i * 7, -40 + i * 4, 9], [-34 - i * 4, -28 + i * 9, 7], [-50 - i * 2, -4 + i * 10, 1]]), 2), p.mane[(i * 2) % p.mane.length]!, '', 5),
+    ...[1, 0].map((i) =>
+      inner(limb(m([[14 - i * 6, -28, 6], [-8 - i * 9, -40 + i * 2, 9], [-34 - i * 13, -28 + i * 3, 7], [-50 - i * 15, -4 + i * 8, 1]]), 2), p.mane[i * 2]!, '', 4),
     ),
   ];
 }
@@ -255,7 +255,7 @@ function unicorn(h: Hold, p: CrewPalette, open: boolean): Piece[] {
       .map((d, i) => piece(d, colours[i]!, '', 3.6))
       .reverse();
   return [
-    ...hair(h.horseTail, p.mane.slice(0, 5), -11),
+    ...hair(h.horseTail, p.mane.slice(0, 5), -8.5),
     hoof(h.farFore, open ? -60 : 40, p.accent),
     hoof(h.farHind, open ? 60 : 0, p.accent),
     piece(limb(h.farFore), p.far),

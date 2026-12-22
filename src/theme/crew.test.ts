@@ -28,6 +28,15 @@ describe('the Sky crew’s shapes', () => {
     }
   });
 
+  it('keeps every mark off the ink line: 3 inside the limb’s edge', () => {
+    const straight: readonly P[] = [[0, 0, 20], [50, 0, 20], [100, 0, 20]];
+    for (const side of [1, -1] as const) {
+      for (const d of [band(straight, 0, 1, 0.2, side), stripe(straight, 0.5, side, 0.1, 0.8)]) {
+        expect(Math.max(...points(d).map(([, y]) => y * side))).toBeCloseTo(17, 5);
+      }
+    }
+  });
+
   it('closes a limb where it began, though it is written in steps', () => {
     const e = ends(limb(LEG));
     expect(e.at(-1)![0]).toBeCloseTo(e[0]![0], 0);
@@ -41,7 +50,10 @@ describe.each([['dragon', skyDragon], ['unicorn', skyUnicorn]] as const)('the Sk
     const markup = draw(pose, palette, 'url(#d)');
     const [, tx, ty, s] = /translate\((\S+) (\S+)\) scale\((\S+)\)/.exec(markup)!.map(Number) as [number, number, number, number];
     const edge = (17 / 2) * s;
-    const spots = [...markup.matchAll(/<path d="(M[^"]*c[^"]*)" fill="#fff" stroke="#fff"/g)].flatMap((m) => ends(m[1]!));
+    // Every white-edged shape: smooth ones in steps, straight ones (horn, spikes, fin) and the wing's sheet in full.
+    const shapes = [...markup.matchAll(/<path d="([^"]*)" fill="#fff" stroke="#fff"/g)].map((m) => m[1]!);
+    expect(shapes.some((d) => !d.includes('c'))).toBe(true);
+    const spots = shapes.flatMap((d) => (d.includes('c') ? ends(d) : points(d)));
     expect(spots.length).toBeGreaterThan(50);
     for (const [x, y] of spots) {
       expect(x * s + tx - edge).toBeGreaterThanOrEqual(x0);
@@ -51,7 +63,7 @@ describe.each([['dragon', skyDragon], ['unicorn', skyUnicorn]] as const)('the Sk
     }
   });
 
-  it('is short enough to draw a whole collection of: under 60 kB a drawing', () => {
+  it('is short enough to draw many at once, as the play break does: under 60 kB a drawing', () => {
     for (const pose of ['calm', 'happy'] as const) expect(draw(pose, palette, 'url(#d)').length).toBeLessThan(60_000);
   });
 });

@@ -27,7 +27,7 @@ export interface Colours {
   readonly body: string;
   /** Belly or muzzle. */
   readonly belly: string;
-  /** Back plates, or mane and tail. */
+  /** Wings, spikes and hooves, and a family's mane and tail. */
   readonly accent: string;
 }
 

@@ -7,8 +7,9 @@
  * under the other, the bottom row one stone longer; Steady scale is a garden
  * post with a golden arm and a dish of flowers hung evenly from each end; Many
  * ways is three picture cards pegged on a ribbon between two posts, each with
- * two little groups of hearts. Six silhouettes: a tall tower, a wide arch, a
- * round balloon, two rows, a T with two dishes and a line of cards.
+ * two little groups of hearts; Story boxes is a big open book under the moon.
+ * Seven silhouettes: a tall tower, a wide arch, a round balloon, two rows, a T
+ * with two dishes, a line of cards and an open book.
  * Original art in the world's bold-sticker style: flat fills, ink outlines.
  */
 import { placeSvg } from './places';
@@ -144,6 +145,25 @@ const cardLine: Place = (sky) =>
      ${card(84, 98, -6, 3, 2)}${card(150, 106, 0, 4, 1)}${card(216, 98, 6, 2, 3)}`,
   );
 
+/** Story boxes: a big open storybook on the hill at night, stars rising from its pages. */
+const storybook: Place = (sky) => {
+  const star = (x: number, y: number, s: number, fill: string) =>
+    `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -14L4 -4L14 -4L6 3L9 13L0 7L-9 13L-6 3L-14 -4L-4 -4Z" ${line(fill)}/>`;
+  return placeSvg(
+    'storybook',
+    `<rect width="300" height="250" fill="${sky}"/>
+     <path d="M246 20C226 24 216 46 226 64C236 80 258 82 270 70C250 70 236 44 246 20Z" ${line('#fff3c4')}/>
+     <circle cx="40" cy="40" r="4" fill="#ffffff"/><circle cx="96" cy="22" r="3" fill="#ffffff"/><circle cx="176" cy="30" r="3" fill="#ffffff"/><circle cx="270" cy="112" r="4" fill="#fff3c4"/><circle cx="24" cy="100" r="3" fill="#ffffff"/>
+     <path d="${HILL}" ${line('#6cc04a')}/>
+     <path d="M46 128C84 118 124 122 150 138C176 122 216 118 254 128V220C216 210 176 214 150 228C124 214 84 210 46 220Z" ${line('#ff7eb3')}/>
+     <path d="M58 122C92 112 126 116 150 132V216C126 202 92 200 58 208Z" ${line('#ffffff')}/>
+     <path d="M242 122C208 112 174 116 150 132V216C174 202 208 200 242 208Z" ${line('#ffffff')}/>
+     <path d="M74 142C96 137 116 139 134 147M74 160C96 155 116 157 134 165M74 178C96 173 116 175 134 183" fill="none" stroke="#ffb6d3" stroke-width="5" stroke-linecap="round"/>
+     <path d="M196 148C184 136 170 150 196 178C222 150 208 136 196 148Z" ${line('#ff6a8a')}/>
+     ${star(116, 86, 1.1, '#ffd23f')}${star(156, 64, 0.8, '#ff9ccb')}${star(188, 94, 1, '#ffd23f')}`,
+  );
+};
+
 export const unicornPlaces = {
   'flash-frame': tower,
   'bond-builder': rainbowBridge,
@@ -151,4 +171,5 @@ export const unicornPlaces = {
   'match-maker': steppingStones,
   'steady-scale': flowerScales,
   'many-ways': cardLine,
+  'story-boxes': storybook,
 } as const;

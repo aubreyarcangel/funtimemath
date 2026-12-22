@@ -461,7 +461,7 @@ describe('the hub and placement with Bond builder', () => {
     const { root } = mountApp({ storage });
     click(root.querySelector('.card.sparkle'));
     await vi.advanceTimersByTimeAsync(3000);
-    expect([...root.querySelectorAll<HTMLElement>('.tile')].map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways']);
+    expect([...root.querySelectorAll<HTMLElement>('.tile')].map((t) => t.dataset.game)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes']);
     click(root.querySelector('.tile[data-game="bond-builder"]'));
     let splits = 0;
     for (let i = 0; i < 800 && !root.querySelector('.rest'); i++) {

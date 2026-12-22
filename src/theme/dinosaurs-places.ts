@@ -6,8 +6,9 @@
  * footprints, one under the other, the bottom row one print longer; Steady
  * scale is a log balanced in a forked tree, a basket of berries on a vine
  * from each end; Many ways is three standing stone slabs, each pressed with
- * two little groups of shells. Six silhouettes: a dome, a long log, a bowl,
- * two rows, a forked tree and three slabs.
+ * two little groups of shells; Story boxes is a campfire at night, with logs to
+ * sit on. Seven silhouettes: a dome, a long log, a bowl, two rows, a forked
+ * tree, three slabs and a flame.
  * Original art in the world's bold-sticker style: flat fills, ink outlines.
  */
 import { placeSvg, tones } from './places';
@@ -162,6 +163,22 @@ const fossilSlabs: Place = (sky) => {
   );
 };
 
+/** Story boxes: a campfire under the moon, with a log on each side to sit on and hear a story. */
+const campfire: Place = (sky) =>
+  placeSvg(
+    'campfire',
+    `<rect width="300" height="250" fill="${sky}"/>
+     <path d="M66 22C46 26 36 48 46 66C56 82 78 84 90 72C70 72 56 46 66 22Z" ${line('#fff3c4')}/>
+     <circle cx="128" cy="34" r="4" fill="#ffffff"/><circle cx="196" cy="24" r="3" fill="#ffffff"/><circle cx="252" cy="48" r="5" fill="#fff3c4"/><circle cx="222" cy="86" r="3" fill="#ffffff"/><circle cx="26" cy="112" r="3" fill="#ffffff"/>
+     <path d="${HILL}" ${line('#3f8f4a')}/>
+     <ellipse cx="150" cy="208" rx="74" ry="16" fill="#ffd9a0" opacity=".55"/>
+     <path d="M150 88C158 116 192 130 188 168C186 192 170 202 150 202C130 202 114 192 112 168C110 146 128 140 130 118C140 124 148 108 150 88Z" ${line('#ff7a3c')}/>
+     <path d="M152 136C156 152 172 158 170 176C168 192 160 198 150 198C140 198 131 192 130 178C130 164 146 156 152 136Z" ${line('#ffd84a')}/>
+     <path d="M106 196L188 214L185 226L103 208Z" ${line(WOOD)}/><path d="M194 196L112 214L115 226L197 208Z" ${line(WOOD)}/>
+     <path d="M12 204H76C84 204 84 226 76 226H12C4 226 4 204 12 204Z" ${line(WOOD)}/><ellipse cx="76" cy="215" rx="7" ry="11" ${line('#ffd9a0')}/>
+     <path d="M224 204H288C296 204 296 226 288 226H224C216 226 216 204 224 204Z" ${line(WOOD)}/><ellipse cx="224" cy="215" rx="7" ry="11" ${line('#ffd9a0')}/>`,
+  );
+
 export const dinosaurPlaces = {
   'flash-frame': cave,
   'bond-builder': logBridge,
@@ -169,4 +186,5 @@ export const dinosaurPlaces = {
   'match-maker': footprints,
   'steady-scale': vineBaskets,
   'many-ways': fossilSlabs,
+  'story-boxes': campfire,
 } as const;

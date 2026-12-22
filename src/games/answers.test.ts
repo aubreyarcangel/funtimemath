@@ -13,7 +13,7 @@
  * - every sum, difference and bond said with the answer or in the celebration is true ("8 plus 6 is 14").
  *
  * What it does not check: the drawn maths (the equation, the work and the pictures; the markup is not
- * drawn here); Match maker's and Many ways' first parts, a row or a card chosen rather than a number said; and Flash frame's
+ * drawn here); Match maker's and Many ways' first parts and Story boxes' first three, a row, a card or a box chosen rather than a number said; and Flash frame's
  * "It's X." line, which reads `expected` itself, so only its restatement and celebration are independent.
  */
 import { describe, expect, it } from 'vitest';
@@ -76,9 +76,9 @@ function falseMaths(u: Utterance): string[] {
 
 /**
  * Answer parts that are a choice, not a number said: Match maker's first part (which row has more, or the same) and
- * Many ways' first part (which card has the counters' parts).
+ * Many ways' first part (which card has the counters' parts), and Story boxes' first three (a part, or the total).
  */
-const isChoice = (q: QuestionSpec, part: number) => (q.fact.kind === 'compare' || q.fact.kind === 'forms') && part === 0;
+const isChoice = (q: QuestionSpec, part: number) => ((q.fact.kind === 'compare' || q.fact.kind === 'forms') && part === 0) || (q.fact.kind === 'story' && part < 3);
 /** Steady scale's verdict, a key chosen rather than a number said: its last part at the counters and numerals stages. */
 const isVerdict = (q: QuestionSpec, part: number) => q.fact.kind === 'balance' && q.stage !== 'missing' && part === q.expected.length - 1;
 

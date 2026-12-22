@@ -4,7 +4,7 @@ Status: accepted. See also [ADR 0012](0012-the-rainbow-flight.md): the Sky Tiger
 
 ## Context
 
-Creatures are dinosaurs for Rex and unicorns for Sparkle for now, and later games may use different creatures. The ten frame and counters must look identical in every game.
+Creatures are dinosaurs (dragons since 2026-12-22, [Interpretation 73](../app/73-the-sky-crew.md)) for Rex and unicorns for Sparkle for now, and later games may use different creatures. The ten frame and counters must look identical in every game.
 
 ## Decision
 

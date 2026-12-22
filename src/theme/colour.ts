@@ -56,3 +56,9 @@ export function deep(base: string, reference: string, tone: string): string {
   const dh = rs < 1 || bs < 1 ? 0 : th - rh;
   return hslToHex([(bh + dh + 360) % 360, ts, tl]);
 }
+
+/** The same hue and saturation, lighter or darker by `dl` points of lightness. */
+export function shift(hex: string, dl: number): string {
+  const [h, s, l] = hexToHsl(hex);
+  return hslToHex([h, s, clamp(l + dl)]);
+}

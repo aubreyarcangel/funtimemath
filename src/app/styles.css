@@ -937,6 +937,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   radial-gradient(ellipse 52% 47% at 97% 98%, #502ca2 0%, transparent 95%),
   radial-gradient(ellipse 59% 32% at 55% -4%, #323495 0%, transparent 100%),
   linear-gradient(150deg, #180f4b, #060e30 34%, #282068 50%, #0c1242 62%, #13164a); }
+.my-sky .sky-later svg { transform: scaleX(-1); }
+.my-sky .sky-earlier:disabled, .my-sky .sky-later:disabled { opacity: .35; }
 .my-sky > .scene { display: none; }
 .my-sky > .sky-night { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; fill: #e0faff; opacity: .88; pointer-events: none; }
 .sky-body { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; gap: 2vmin; align-items: stretch; }

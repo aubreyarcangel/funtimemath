@@ -12,7 +12,7 @@
  * pixels for each CSS px, in place of the screen's own: few of them draw fast in software, and what is checked, the
  * boxes, the draw calls and the shaders, is the same),
  * finished (Rex has already finished this many sessions, which chooses the sky: sky-rule.ts), stars (Rex and Sparkle
- * already have this many constellations, in roster order and round again: for stills of My sky), flight=none (no flight,
+ * already have this many constellations, in earning order: for stills of My sky), flight=none (no flight,
  * as where it cannot be drawn: for stills of the rest card's constellation).
  * `__flight.busiest` is the most the flight drew in one frame since `__flight.resetBusiest()`.
  */
@@ -103,7 +103,7 @@ const root = document.querySelector<HTMLElement>('#app')!;
 const storage = createMemoryStorage();
 if (finished > 0) storage.setItem('funtimemath:profile:rex', serialize({ ...createChildState('rex', 'K'), sessionsFinished: finished }));
 for (const who of stars > 0 ? ['rex', 'sparkle'] : []) {
-  const constellations = Array.from({ length: stars }, (_, i) => CONSTELLATION_ORDER[i % CONSTELLATION_ORDER.length]!);
+  const constellations = Array.from({ length: stars }, (_, i) => CONSTELLATION_ORDER[i] ?? `sky1-${i - CONSTELLATION_ORDER.length + 1}`);
   storage.setItem(`funtimemath:collection:${who}`, JSON.stringify({ version: 2, profileId: who, hatchlings: [], mastery: [], constellations }));
 }
 let tigerBox: (() => { x: number; y: number; w: number; h: number }) | null = null;

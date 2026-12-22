@@ -1127,16 +1127,19 @@ export function createApp(deps: AppDeps): void {
     if (!cur || cur.tryOut) return showHub();
     const sky = skyOf(cur.collection.constellations);
     const field = h(doc, 'div', { class: 'sky-field', 'aria-hidden': 'true' });
-    for (const s of sky) {
-      const c = constellationById(s.id);
-      if (c) field.append(fromMarkup(doc, skyShapeMarkup(c, s)));
-    }
+    const pageSize = 24;
+    const lastPage = Math.max(0, Math.ceil(sky.length / pageSize) - 1);
+    const newest = sky.findIndex((s) => s.newest);
+    let page = newest < 0 ? lastPage : Math.floor(newest / pageSize);
+    const earlier = iconButton('icon-btn sky-earlier', 'Earlier constellations', ICONS.back, () => drawPage(page - 1));
+    const laterSky = iconButton('icon-btn sky-later', 'Later constellations', ICONS.back, () => drawPage(page + 1));
+    const arrows = lastPage ? [earlier, laterSky] : [];
     const line = LINES.mySky(sky.length === 0);
     const my = screen(
       'my-sky',
       cur.profile.theme,
       fromMarkup(doc, backgroundStarsMarkup()),
-      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()), nameTag(cur.profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
+      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()), nameTag(cur.profile), h(doc, 'span', { class: 'spacer' }), ...arrows, repeatButton(() => line)),
       h(doc, 'div', { class: 'sky-body', 'data-empty': sky.length === 0 ? '' : undefined }, field, h(doc, 'div', { class: 'sky-tiger', 'aria-hidden': 'true' }, fromMarkup(doc, SKY_TIGER))),
     );
     // The grid whose cells are largest for the field's size now; again whenever the screen changes size.
@@ -1145,12 +1148,23 @@ export function createApp(deps: AppDeps): void {
         win?.removeEventListener('resize', fit);
         return;
       }
-      const { cols, rows } = skyGrid(sky.length, field.clientWidth || 4, field.clientHeight || 3);
+      const { cols, rows } = skyGrid(field.childElementCount, field.clientWidth || 4, field.clientHeight || 3);
       field.style.setProperty('--cols', String(cols));
       field.style.setProperty('--rows', String(rows));
     };
     const win = doc.defaultView;
-    fit();
+    function drawPage(index: number) {
+      page = Math.max(0, Math.min(lastPage, index));
+      earlier.disabled = page === 0;
+      laterSky.disabled = page === lastPage;
+      field.replaceChildren();
+      for (const s of sky.slice(page * pageSize, (page + 1) * pageSize)) {
+        const c = constellationById(s.id);
+        if (c) field.append(fromMarkup(doc, skyShapeMarkup(c, s)));
+      }
+      fit();
+    }
+    drawPage(page);
     afterPaint(fit);
     win?.addEventListener('resize', fit);
     void sayScreen(line);

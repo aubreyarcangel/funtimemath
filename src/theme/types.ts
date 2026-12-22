@@ -126,7 +126,7 @@ export interface Theme {
   readonly avatar: string;
   /** The profile's colour on the picker and hub. Never used for counters. */
   readonly profileColour: string;
-  /** Spoken in the play break: "Tap the dinosaurs!" */
+  /** Spoken in the play break: "Tap the dragons!" */
   readonly creaturesWord: string;
   /** Short spoken words before a celebration line. */
   readonly flavourWords: readonly { readonly id: string; readonly text: string }[];

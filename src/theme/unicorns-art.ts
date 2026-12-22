@@ -1,45 +1,52 @@
 /**
  * Sparkle's world: a pink meadow with a rainbow and a little castle, and
- * Sparkle's own unicorn. Original art in the bold-sticker style the owner
+ * Sparkle's own unicorn, one of the Sky crew (crew.ts, Interpretation 73). Original art in the bold-sticker style the owner
  * chose (issue #19, direction B): thick ink outlines, flat bright fills with a
- * shine, white sticker edges. The drawings themselves are in unicorns-drawn.ts;
- * this file gives them their colours and builds the world's layers.
+ * shine, white sticker edges. The newcomers' drawings are in unicorns-drawn.ts;
+ * this file gives the unicorn her colours and builds the world's layers.
  */
-import { hexToHsl, hslToHex } from './colour';
+import { shift } from './colour';
+import { CREW_VIEWBOX, skyUnicorn, type CrewPalette } from './crew';
 import { unicornPlaces } from './unicorns-places';
-import { calm, happy, POSE_VIEWBOX, KIND_VIEWBOX, daisyfoal, meadowhorn, shellfin, skyhoof, type Palette } from './unicorns-drawn';
+import { KIND_VIEWBOX, daisyfoal, meadowhorn, shellfin, skyhoof } from './unicorns-drawn';
 import { svg } from './sky';
 import { INK, inked, stickerCloud, stickerDot, stickerDrop, stickerSvg } from './sticker';
 import type { Colours, Pose, World } from './types';
 
 const P = 'unicorns';
 
-/** Sparkle's unicorn: white, with a rainbow mane and pink hooves. Her accent is her forelock's purple. */
-const own: Colours = { body: '#ffffff', belly: '#ffffff', accent: '#b57bff' };
-const OWN: Palette = {
+/** Sparkle's unicorn: hot pink, a cream belly, a rainbow mane, and the Sky Tiger's gold on her wings and hooves. */
+const own: Colours = { body: '#ff5c9d', belly: '#fff2d7', accent: '#f5c542' };
+const OWN: CrewPalette = {
   body: own.body,
-  far: '#e8e4f5',
-  mane: ['#ff5fa2', '#ffc93c', '#4fd1ff', '#b57bff'],
-  hoof: '#ff9ec7',
-  farHoof: '#e57aa8',
+  far: '#dd3f80',
+  light: '#ffa3c8',
+  belly: own.belly,
+  trim: own.accent,
+  wing: [own.accent, '#ffe48a', '#fff3c0'],
+  accent: own.accent,
+  mane: ['#ff4b5c', '#ff9330', '#ffd23f', '#5fd068', '#38b6ff', '#ff74bd'],
 };
 
-const shift = (hex: string, dl: number) => {
-  const [h, s, l] = hexToHsl(hex);
-  return hslToHex([h, s, Math.min(100, Math.max(0, l + dl))]);
-};
-
-/** A family's unicorn: its body, and a mane striped in its accent and a lighter accent. */
-function palette(c: Colours): Palette {
+/** A family's unicorn: its body, and a mane, wings and hooves in its accent and lighter ones. */
+function palette(c: Colours): CrewPalette {
   if (c === own) return OWN;
   const light = shift(c.accent, 14);
-  return { body: c.body, far: shift(c.body, -9), mane: [c.accent, light, c.accent, light], hoof: light, farHoof: c.accent };
+  return {
+    body: c.body,
+    far: shift(c.body, -9),
+    light: shift(c.body, 8),
+    belly: c.belly,
+    trim: c.accent,
+    wing: [light, shift(c.accent, 22), shift(c.accent, 30)],
+    accent: c.accent,
+    mane: [c.accent, light, c.accent, light, c.accent, light],
+  };
 }
 
-/** The unicorn, facing right, standing on y = 297 of its box. Calm: eyes open, a closed smile. Happy: eyes shut in arcs, mouth open, a prance, twinkles. */
+/** The unicorn, facing right, standing on y = 297 of its box. Calm: reared up, a closed smile. Happy: a leap, mouth open, wings high, twinkles. */
 function unicorn(pose: Pose, c: Colours = own): string {
-  const draw = pose === 'happy' ? happy : calm;
-  return stickerSvg(P, POSE_VIEWBOX, 'xMidYMax meet', (url) => draw(palette(c), url));
+  return stickerSvg(P, CREW_VIEWBOX, 'xMidYMax meet', (url) => skyUnicorn(pose, palette(c), url));
 }
 
 /** A drawing of a new kind of its own (Daisyfoal, Skyhoof and the rest). */

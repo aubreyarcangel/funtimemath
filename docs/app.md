@@ -141,6 +141,7 @@ Each is in its own file in [app/](app/), named by its number, which never change
 | 70 | [The hub's tiles keep clear of the top bar and the character](app/70-the-hubs-tiles-keep-clear.md) | Hub |
 | 71 | [The faded world in its own colour](app/71-the-faded-world-in-its-own-colour.md) | Question screens, the world behind a question |
 | 72 | [The celebration card in stickers](app/72-the-celebration-card-in-stickers.md) | Celebration card, all games |
+| 73 | [The Sky crew: a dragon and a unicorn beside the Sky Tiger](app/73-the-sky-crew.md) | Theme, all screens with a character |
 
 ## Known limits
 

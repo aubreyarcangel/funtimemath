@@ -13,7 +13,7 @@ const asked = (runner: RunnerState) => runner.step?.type === 'question' && runne
 export const storyBoxes: GameModule = {
   id: 'story-boxes',
   name: [LINES.gameName('story-boxes')],
-  // Provisional: the owner has not chosen the tile's colour (docs/teaching/story-boxes.md, "Open decisions").
+  // Midnight blue, the owner's choice (docs/teaching/story-boxes.md).
   colour: { sky: '#1c2c5a', ink: '#1c2c5a' },
   canPresent,
   prompt: (runner: RunnerState) => (asked(runner) ? present(runner).prompt : null),

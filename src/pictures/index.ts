@@ -19,3 +19,5 @@ export { SHIFT_ARROW_COLOUR, layoutShiftTen, renderShiftBond, renderShiftTen, ty
 export { PARTS_GEOMETRY, PARTS_RING, PART_TINT, PART_TINT_RIM, layoutParts, partsBond, renderParts, ringOutline, type PartFill, type PartsBox, type PartsCounter, type PartsLayout, type PartsNumber, type PartsOptions, type PartsRing } from './parts';
 export { STORY_COUNTERS_GEOMETRY, renderStoryCounters } from './story-counters';
 export { BALANCE_GEOMETRY, STAND_FILL, TILT_DEGREES, balanceKeyBalanced, balanceKeyTipped, beamFor, fitBalance, layoutBalance, renderBalance, setBeam, type BalanceGeometry, type BalanceLayout, type BalanceOptions, type BeamState, type PanFrames, type PanInput, type PanLayout, type Side } from './balance';
+export { CUT_BOX, EQUAL_WITHIN, MOST_CUTS, cutAt, cutLine, cutParts, farFrom, guideDots, judgeCuts, onWhole, standardCuts, tidyCuts, wholeFrame, type Cut, type CutBoard, type CutPart, type CutVerdict, type CutWhole } from './cuts';
+export { CUT_BIGGER, CUT_SMALLER, drawCuts, renderCuts, renderNamePicture, type CutPicture } from './cuts-render';

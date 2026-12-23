@@ -213,6 +213,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   .tiles:has(> .tile:nth-child(6)) { --cols: 4; }
   .tiles .tile:nth-child(5):nth-last-child(2) { grid-column: 3; }
   .tiles .tile:nth-child(5):nth-last-child(3) { grid-column: 2; }
+  /* Eight: five over three, the corner still open. */
+  .tiles:has(> .tile:nth-child(8)) { --cols: 5; --col-gap: 4vmin; }
+  .tiles .tile:nth-child(6):nth-last-child(3) { grid-column: 3; }
 }
 @media (orientation: portrait) {
   .tiles:has(> .tile:nth-child(3)) { --cols: 2; }
@@ -221,6 +224,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   /* Six or seven: three to a row (Interpretation 74); a phone keeps two to a row (phone.css). */
   .tiles:has(> .tile:nth-child(6)) { --cols: 3; }
   .tiles .tile:nth-child(7):last-child { grid-column: 3; }
+  .tiles .tile:nth-child(7):nth-last-child(2) { grid-column: 2; }
 }
 /* Each tile is a place in the child's world (the theme's art) under the game's own sky (--game), with the
    game's name on a white pill in the game's ink (--game-ink); app.md, Interpretation 40. The white edge stays on
@@ -255,6 +259,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 .hub .tile.highlighted { animation: rise .55s cubic-bezier(.3, 1.5, .5, 1) both, nudge 2.6s ease-in-out 1s infinite; }
 .hub .character, .grown-up .character { left: calc(1.5vw + var(--pad-l)); bottom: calc(2vh + var(--pad-b)); height: min(32vh, 270px); }
+/* Eight games upright: the last row's first tile stands beside the character, so it is a little smaller. */
+@media (orientation: portrait) { .hub:has(.tile:nth-child(8)) .character { height: min(32vh, 250px); } }
 .hub .character .pose.calm, .grown-up .character .pose.calm { animation: bob 3s ease-in-out infinite; transform-origin: 50% 100%; }
 
 /* ---------- Session */
@@ -861,6 +867,41 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* Narrow screens: a row of 11 keys is about 57 px wide, so "10" gets a smaller face. */
 @media (max-width: 860px) { .pad[data-size="11"] .num-btn, .pad[data-size="21"] .num-btn { font-size: 36px; } }
 .num-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--sticker-ink); background: #f1f3f9; }
+
+/* ---- Equal cuts (docs/teaching/equal-cuts.md): start ---- */
+/* What is asked stands over the picture in a place as tall as the celebration card, which takes it at the end, and
+   the keys stand in the pad's place, so nothing moves between the states of a question. The stage is a size
+   container: the picture is as large as the room under the asking and over the character leaves. */
+.equal-cuts { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ec-stage {
+  --top-h: calc(clamp(64px, 10vmin, 104px) + 28px); --ec-gap: 14px; --ec-pb: 14px; --side: 340px;
+  --r: 1.5929; --fit-w: calc(100cqw - var(--side)); --fit-h: calc(100cqh - var(--top-h) - var(--ec-gap) - 28px); /* --r: 360 by 226 (CUT_BOX) */
+  flex: 1; min-height: 0; position: relative; container-type: size;
+  display: flex; flex-direction: column; align-items: center; gap: var(--ec-gap); padding-bottom: var(--ec-pb);
+}
+.ec-top { flex: none; height: var(--top-h); display: flex; align-items: center; justify-content: center; }
+.ec-top .ec-ask { font-size: clamp(34px, 6.4vmin, 58px); padding: 4px 28px 8px; background: #fff; border: 4px solid var(--sticker-ink); border-radius: 28px; box-shadow: var(--sticker-drop); white-space: nowrap; }
+.ec-top .celebrate { position: static; transform: none; animation: pop-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.tok.word { color: var(--ink); }
+.picture.ec-board { flex: none; padding: 10px; }
+.picture.ec-board svg.cuts {
+  display: block; max-height: none;
+  width: min(var(--fit-w), calc(var(--fit-h) * var(--r)), 900px);
+}
+/* A finger on the picture cuts: it never scrolls, zooms or selects. */
+.ec-board[data-mode="cut"] svg, .ec-board[data-mode="help"] svg { touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.cut-count { font-family: var(--font); font-weight: 900; font-size: 34px; }
+.ec-pad .num-btn, .ec-pad .ec-tool { flex: 1 1 0; min-width: 0; max-width: 250px; display: flex; align-items: center; justify-content: center; gap: 12px; font-family: var(--font); font-size: 32px; font-weight: 900; white-space: nowrap; word-spacing: .12em; }
+.ec-pad .ec-tool { height: var(--key-h); border-radius: 22px; padding: 0 0 4px; border: 3px solid var(--sticker-ink); background: #fff; color: var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink); touch-action: manipulation; }
+.ec-pad .ec-tool:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--sticker-ink); }
+.ec-pad .ec-tool:disabled, .ec-pad .num-btn:disabled { opacity: .4; }
+.ec-pad .ec-check:not(:disabled) { background: var(--look-here); }
+.ec-icon { width: 34px; height: 34px; flex: none; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.ec-tool[data-across] .ec-icon { transform: rotate(90deg); }
+.ec-pad .ec-name { flex-direction: column; gap: 5px; }
+.cut-name { width: 84px; height: auto; }
+@media (orientation: portrait) { .ec-stage { --side: 44px; --ec-pb: calc(var(--char-h) + 2vh); justify-content: center; } }
+/* ---- Equal cuts: end ---- */
 
 /* ---------- Play break: little ones of the theme's kind to tap */
 .play-break { position: absolute; inset: 0; }

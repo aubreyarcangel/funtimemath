@@ -7,8 +7,9 @@
  * scale is a log balanced in a forked tree, a basket of berries on a vine
  * from each end; Many ways is three standing stone slabs, each pressed with
  * two little groups of shells; Story boxes is a campfire at night, with logs to
- * sit on. Seven silhouettes: a dome, a long log, a bowl, two rows, a forked
- * tree, three slabs and a flame.
+ * sit on; Equal cuts is a great round pie cut in four on a flat stone. Eight
+ * silhouettes: a dome, a long log, a bowl, two rows, a forked tree, three slabs,
+ * a flame and a cut disc.
  * Original art in the world's bold-sticker style: flat fills, ink outlines.
  */
 import { placeSvg, tones } from './places';
@@ -179,6 +180,23 @@ const campfire: Place = (sky) =>
      <path d="M224 204H288C296 204 296 226 288 226H224C216 226 216 204 224 204Z" ${line(WOOD)}/><ellipse cx="224" cy="215" rx="7" ry="11" ${line('#ffd9a0')}/>`,
   );
 
+/** Equal cuts: a great round pie on a flat stone, cut into four, one piece pulled out. */
+const stonePie: Place = (sky) => {
+  const t = tones(sky);
+  const piece = (x: number, y: number, turn: number) =>
+    `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M0 0V-68A68 68 0 0 1 68 0Z" ${line('#f0a850')}/><path d="M7 -7V-53A53 53 0 0 1 53 -7Z" fill="#ffe08a"/><path d="M16 -34L24 -26M34 -20L44 -20M20 -14L28 -14" stroke="#c0392b" stroke-width="5" stroke-linecap="round"/></g>`;
+  return placeSvg(
+    'stone-pie',
+    `<rect width="300" height="250" fill="${sky}"/>
+     <circle cx="46" cy="44" r="24" ${line(t.pale)}/>
+     <path d="${HILL}" ${line(GRASS)}/>
+     <path d="M52 176C60 160 240 160 250 176L262 204C250 222 50 222 38 204Z" ${line('#c3bcc9')}/>
+     <path d="M70 200H112M196 204H232" stroke="#8f8799" stroke-width="4" stroke-linecap="round"/>
+     ${piece(134, 114, 0)}${piece(134, 114, 180)}${piece(134, 114, 270)}${piece(152, 128, 90)}
+     ${tuft(22, 212, 0.8)}${tuft(282, 212, 0.8, true)}`,
+  );
+};
+
 export const dinosaurPlaces = {
   'flash-frame': cave,
   'bond-builder': logBridge,
@@ -187,4 +205,5 @@ export const dinosaurPlaces = {
   'steady-scale': vineBaskets,
   'many-ways': fossilSlabs,
   'story-boxes': campfire,
+  'equal-cuts': stonePie,
 } as const;

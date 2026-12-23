@@ -223,7 +223,7 @@ the page markup, the spoken prompt, the maths shown and the answer recorded at e
 
 Options:
   --base <git ref>   also walk that ref (in a temporary git worktree) and report every difference
-  --games a,b        only these games (flash-frame, bond-builder, make-ten-mover, match-maker, steady-scale, many-ways, story-boxes)
+  --games a,b        only these games (flash-frame, bond-builder, make-ten-mover, match-maker, steady-scale, many-ways, story-boxes, equal-cuts)
   --skills a,b       only these skills
   --limit n|all      differences printed in full (default 40); the counts cover all of them
   --jobs n           worker threads walking at once (default: up to 4)

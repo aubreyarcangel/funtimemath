@@ -263,15 +263,15 @@ function turns(rule: Rule, game: GameId, child: { profile: ProfileId; p: number;
  */
 const LATE_SLACK = 2;
 /**
- * Days a child who answers everything right may finish after the rules before #25 and of #25. With seven games and
- * 36 skills it is 252 days against 251 (with six games it was 223 against 226, three days sooner): the day the
+ * Days a child who answers everything right may finish after the rules before #25 and of #25. With eight games and
+ * 39 skills it is 263 days against 261 (with seven games 252 against 251 and with six 223 against 226, three days sooner): the day the
  * last check lands on moves as games share the days. Measured with Story boxes' skills in nine places in the skill list: 252
  * against 251 in every one, so it is not the list's order.
  */
-const FINISH_SLACK = 1;
+const FINISH_SLACK = 2;
 
 describe('the suggested game, simulated against earlier rules', () => {
-  it('a child who answers everything right finishes at most a day later, and no check comes much later than under #25', () => {
+  it('a child who answers everything right finishes at most two days later, and no check comes much later than under #25', () => {
     const now = run(RULES[NOW]!, 1, 1, 1000);
     expect(now.complete).not.toBeNull();
     for (const earlier of [before25, rule25]) expect(now.complete!).toBeLessThanOrEqual(run(earlier, 1, 1, 1000).complete! + FINISH_SLACK);

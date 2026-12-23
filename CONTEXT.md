@@ -209,6 +209,14 @@ How the second part is told from the first in one frame of Many ways: the same r
 One of the three boxes in Story boxes: the total over its two parts, each labelled. A number from the story goes in one of them; "?" stands for the number the story does not give.
 _Avoid_: Bar, tape diagram
 
+**Cut**:
+A line a child makes across a shape in Equal cuts, to divide it into parts. It can be moved until the child checks.
+_Avoid_: Slice, split (a split is a number in two parts)
+
+**Equal parts**:
+The parts of a shape when every one is the same size. One of them is 1 half, 1 third or 1 fourth.
+_Avoid_: Pieces, shares, quarters
+
 ### Rewards, voice and theme
 
 **Collection**:

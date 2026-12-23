@@ -153,7 +153,7 @@ function measurePage(sel, win = window) {
     if (b) controls.push({ name: c.getAttribute('aria-label') || c.className.split(' ')[0] || c.tagName.toLowerCase(), ...b });
   }
   // Every counter drawn, in order (counterSizes in lib.js picks from them).
-  const cells = [...document.querySelectorAll(sel.counter)].map((c) => ({ width: r2(c.getBoundingClientRect().width), smallTen: Boolean(sel.smallTen && c.closest(sel.smallTen)) }));
+  const cells = (sel.counter ? [...document.querySelectorAll(sel.counter)] : []).map((c) => ({ width: r2(c.getBoundingClientRect().width), smallTen: Boolean(sel.smallTen && c.closest(sel.smallTen)) }));
   // A line that never wraps can run out of its box with every box in place, so its text is measured too.
   const cutText = sel.text ? [...document.querySelectorAll(sel.text)].filter((e) => e.scrollWidth > e.clientWidth).map((e) => ({ text: e.textContent, by: e.scrollWidth - e.clientWidth })) : [];
   return { viewport: { w: innerWidth, h: innerHeight }, boxes, keys, controls, cells, ...(cutText.length > 0 ? { cutText } : {}) };

@@ -90,7 +90,22 @@ export type Fact =
    * `unknown` is the number the story does not give: the `end` (how many now, or in all), the `change` (how many
    * came or left) or the `start` (how many at first).
    */
-  | { readonly kind: 'story'; readonly story: StoryKind; readonly a: number; readonly b: number; readonly unknown: StoryUnknown };
+  | { readonly kind: 'story'; readonly story: StoryKind; readonly a: number; readonly b: number; readonly unknown: StoryUnknown }
+  /**
+   * A shape to cut into `parts` equal parts, then name one of them (docs/teaching/equal-cuts.md). `size`, 1 to 3, is
+   * how big the shape is drawn, so a third is a third of this shape and never one fixed length.
+   */
+  | { readonly kind: 'cut'; readonly shape: CutShape; readonly parts: CutCount; readonly size: 1 | 2 | 3 };
+
+export type CutShape = 'bar' | 'square' | 'circle';
+export type CutCount = 2 | 3 | 4;
+
+/**
+ * An Equal cuts question's first answer part: what the child's cuts make. The game measures the cuts and sends one of
+ * these; only `equal`, the asked number of parts all the same size, is right.
+ */
+export const CUT_RESULT = { equal: 1, unequal: 2, otherCount: 3 } as const;
+export type CutResult = (typeof CUT_RESULT)[keyof typeof CUT_RESULT];
 
 export type StoryKind = 'come' | 'leave' | 'together';
 export type StoryUnknown = 'end' | 'change' | 'start';
@@ -477,6 +492,11 @@ function storyFacts(kinds: readonly StoryKind[], parts: readonly (readonly [numb
   return kinds.flatMap((story) => parts.map(([a, b]) => ({ kind: 'story', story, a, b, unknown }) as const));
 }
 
+/** A shape cut into 2, 4 and 3 parts (his order: thirds are the hardest to draw), at each size. */
+function cutFacts(shape: CutShape): Fact[] {
+  return ([2, 4, 3] as const).flatMap((parts) => ([1, 2, 3] as const).map((size) => ({ kind: 'cut', shape, parts, size }) as const));
+}
+
 /** Two single-digit parts whose total crosses 10: 11 to 18. */
 const partsAcrossTen = (): [number, number][] => pairs(11, 18).filter(([a, b]) => a <= 9 && b <= 9);
 
@@ -593,6 +613,12 @@ function enumerateFacts(skill: SkillId): Fact[] {
       return storyFacts(['come', 'leave'], partsAcrossTen(), 'change');
     case 'g1-story-start':
       return storyFacts(['come', 'leave'], partsAcrossTen(), 'start');
+    case 'k-cut-bars':
+      return cutFacts('bar');
+    case 'k-cut-squares':
+      return cutFacts('square');
+    case 'g1-cut-circles':
+      return cutFacts('circle');
   }
 }
 
@@ -647,6 +673,8 @@ export function factKey(f: Fact): string {
       return `forms:${f.a}+${f.b}:${f.card}:${f.cards.map((c) => `${c[0]}+${c[1]}`).join('|')}`;
     case 'story':
       return `story:${f.story}:${f.a}+${f.b}:${f.unknown}`;
+    case 'cut':
+      return `cut:${f.shape}/${f.parts}:${f.size}`;
   }
 }
 
@@ -716,6 +744,9 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       const told = storyNumbers(f);
       return [...told.map((x) => x.box), told.find((x) => !x.known)!.value];
     }
+    case 'cut':
+      // Equal parts, then what one is called: 1 half, 1 third or 1 fourth, sent as how many make the shape.
+      return [CUT_RESULT.equal, f.parts];
   }
 }
 

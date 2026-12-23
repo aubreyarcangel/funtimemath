@@ -92,7 +92,40 @@ const answerKeys = () =>
   );
 const tensOnesPad = () => root.querySelector<HTMLElement>(`${inMain} .tens-ones-pad:not(.off)`);
 
+/** Equal cuts' shape while the child is cutting it: its answer is the lines made, then Check. */
+const cutting = () => root.querySelector<HTMLElement>(`${inMain} .ec-board[data-mode="cut"], ${inMain} .ec-board[data-mode="help"]`);
+const CUT = { equal: 1, unequal: 2 };
+
+/**
+ * Cuts the shape as a finger would: equal parts for CUT.equal, else as many parts with the first too small. A bar or a
+ * square is cut down; a circle through its middle, or from its middle for thirds. The drawing is 360 by 226, the
+ * shape in its middle.
+ */
+function cut(board: HTMLElement, value: number): void {
+  const svg = board.querySelector('svg')!;
+  const parts = Number(board.dataset.parts);
+  const box = svg.getBoundingClientRect();
+  const undo = root.querySelector<HTMLButtonElement>(`${inMain} [data-tool="undo"]`)!;
+  while (!undo.disabled) undo.click();
+  const size = [0.76, 0.88, 1][Number(board.dataset.size) - 1]!;
+  const circle = board.dataset.whole === 'circle';
+  const width = (board.dataset.whole === 'bar' ? 300 : 178) * size;
+  const n = circle && parts !== 3 ? parts / 2 : circle ? parts : parts - 1;
+  for (let i = 0; i < n; i++) {
+    const right = circle ? i / parts : (i + 1) / parts;
+    const at = value === CUT.equal ? right : circle ? right * 0.6 : right * 0.5;
+    const turn = (at * 360 - 90) * (Math.PI / 180);
+    const [x, y] = circle ? [180 + width * 0.45 * Math.cos(turn), 113 + width * 0.45 * Math.sin(turn)] : [180 + (at - 0.5) * width, 113];
+    const where = { clientX: box.left + (x / 360) * box.width, clientY: box.top + (y / 226) * box.height, pointerId: 1, bubbles: true };
+    svg.dispatchEvent(new PointerEvent('pointerdown', where));
+    svg.dispatchEvent(new PointerEvent('pointerup', where));
+  }
+  root.querySelector<HTMLButtonElement>(`${inMain} .ec-check`)!.click();
+}
+
 function press(value: number): void {
+  const board = cutting();
+  if (board) return cut(board, value);
   const pad = tensOnesPad();
   if (pad) {
     const tens = Math.floor(value / 10) * 10;
@@ -108,6 +141,7 @@ function press(value: number): void {
 
 /** A wrong answer the screen offers: one more, else one fewer, else any other. */
 function wrongFor(right: number): number {
+  if (cutting()) return CUT.unequal;
   if (tensOnesPad()) return right % 10 === 9 ? right - 1 : right + 1;
   const offered = answerKeys().map((b) => Number(b.dataset.value));
   const pick = [right + 1, right - 1, ...offered].find((v) => v !== right && offered.includes(v));
@@ -147,11 +181,14 @@ async function* walk(): AsyncGenerator<Reached> {
       yield reached({ kind: 'celebration' });
       return;
     }
-    if (answerKeys().length > 0) {
+    if (answerKeys().length > 0 || cutting()) {
       yield reached({ kind: 'answer', part, helped });
       since = performance.now();
       const right = q.expected[part]!;
       const value = !helped && wrongFirst(part) ? wrongFor(right) : right;
+      // Check, the name keys and a second Check share one place, and a second tap there within 400 ms is taken as a
+      // repeat (src/app/pad-guard.ts): a child has moved a line by then, so the walk waits too.
+      if (root.querySelector(`${inMain} .ec-pad`)) await sleep(450);
       const before = changes;
       press(value);
       await until(`the answer ${value} to land`, () => changes > before);

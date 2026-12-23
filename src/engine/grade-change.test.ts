@@ -57,7 +57,7 @@ describe('what moving up to grade 1 would do', () => {
     const before = rexMidway();
     // Within 5 of Many ways is open, never tried, so it is placed with the rest; Many ways stays open for it,
     // and Steady scale joins for its placements.
-    const untried: SkillId[] = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'k-balance-to-5', 'k-balance-to-10', 'k-story-to-5', 'k-story-to-10', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens'];
+    const untried: SkillId[] = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'k-balance-to-5', 'k-balance-to-10', 'k-story-to-5', 'k-story-to-10', 'k-cut-bars', 'k-cut-squares', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens'];
     expect(gradeChangeSummary(before, '1', GAMES)).toEqual({
       to: '1',
       gamesJoining: ['steady-scale'],
@@ -86,7 +86,7 @@ describe('what moving up to grade 1 would do', () => {
     const before = createChildState('rex');
     expect(gradeChangeSummary(before, '1', GAMES)).toEqual({
       to: '1',
-      gamesJoining: ['bond-builder', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes'],
+      gamesJoining: ['bond-builder', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts'],
       gamesLeaving: [],
       gamesWaiting: ['make-ten-mover'],
       placementsWaiting: K_SKILLS,
@@ -100,7 +100,7 @@ describe('what moving up to grade 1 would do', () => {
     const after = setGrade(before, '1');
     expect(K_SKILLS.every((id) => after.skills[id]!.placement?.status === 'pending')).toBe(true);
     expect(unlockedGames(before)).toEqual(['flash-frame']);
-    expect(unlockedGames(after)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes']);
+    expect(unlockedGames(after)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts']);
   });
 
   it('back up again: grade 1 comes back where it was left, and quick questions part-answered are counted as such', () => {

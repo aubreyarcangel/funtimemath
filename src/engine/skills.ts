@@ -7,8 +7,8 @@
 
 export type Grade = 'K' | '1';
 
-export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker' | 'steady-scale' | 'many-ways' | 'story-boxes';
-export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes'];
+export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker' | 'steady-scale' | 'many-ways' | 'story-boxes' | 'equal-cuts';
+export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts'];
 
 /**
  * Stages in order of fading support. `fast` is the speed stage and exists only
@@ -57,7 +57,10 @@ export type SkillId =
   | 'k-story-to-10'
   | 'g1-story-to-20'
   | 'g1-story-change'
-  | 'g1-story-start';
+  | 'g1-story-start'
+  | 'k-cut-bars'
+  | 'k-cut-squares'
+  | 'g1-cut-circles';
 
 export interface SkillDef {
   readonly id: SkillId;
@@ -77,7 +80,8 @@ export interface SkillDef {
   readonly stages: readonly Stage[];
   /** Whether the speed stage applies (within 5 for K, within 10 for grade 1). */
   readonly speed: boolean;
-  readonly frame: FrameKind;
+  /** Null where the skill has no frame: the picture is a shape to cut (Equal cuts). */
+  readonly frame: FrameKind | null;
   /** Whether the counters stage flashes the picture (Flash frame skills). */
   readonly flashCounters: boolean;
   /**
@@ -289,6 +293,31 @@ export const SKILLS: readonly SkillDef[] = [
     frame: 'ten-frame',
     flashCounters: false,
     onlyStages: ['counters', 'numerals'],
+  }),
+  // Equal parts (Equal cuts; docs/teaching/equal-cuts.md): cut a shape into 2, 3 or 4 equal parts, then name one
+  // part. Bars first, then squares, as his kindergarten unit has them. The shape is always there to cut, so there
+  // is one stage. Listed before Many ways' skills, so those stay the last kindergarten ones.
+  skill({
+    id: 'k-cut-bars',
+    grade: 'K',
+    title: 'Cut a bar into 2, 3 or 4 equal parts, and name one part: 1 half, 1 third, 1 fourth',
+    game: 'equal-cuts',
+    prerequisites: ['k-split-to-5'],
+    speed: false,
+    frame: null,
+    flashCounters: false,
+    onlyStages: ['counters'],
+  }),
+  skill({
+    id: 'k-cut-squares',
+    grade: 'K',
+    title: 'Cut a square into 2, 3 or 4 equal parts, across or down, and name one part',
+    game: 'equal-cuts',
+    prerequisites: ['k-cut-bars'],
+    speed: false,
+    frame: null,
+    flashCounters: false,
+    onlyStages: ['counters'],
   }),
   // One quantity in two parts, matched to the bond or equation with those parts, then its blank filled
   // (Many ways; docs/teaching/many-ways.md). Counters only, as comparing: no other stage has support in his
@@ -502,6 +531,19 @@ export const SKILLS: readonly SkillDef[] = [
     frame: 'two-ten-frames',
     flashCounters: false,
     onlyStages: ['counters', 'numerals'],
+  }),
+  // Circles, the hardest shape to cut (thirds hardest of all). After squares, which a grade 1 child answers as a
+  // kindergarten skill, and before the other ways of adding across 10, so those stay the last two.
+  skill({
+    id: 'g1-cut-circles',
+    grade: '1',
+    title: 'Cut a circle into 2, 3 or 4 equal parts, and name one part',
+    game: 'equal-cuts',
+    prerequisites: ['k-cut-squares'],
+    speed: false,
+    frame: null,
+    flashCounters: false,
+    onlyStages: ['counters'],
   }),
   // The other make-ten way (docs/teaching/rules.md R72): the first number is broken and a part of it
   // fills the second number's ten (owner decision, 2026-11-11). It waits until the first way is secure,

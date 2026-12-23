@@ -35,7 +35,7 @@ describe('the documented skill count', () => {
       expect(Number(last)).toBe(SKILLS.length);
       expect(Number(perWorld)).toBe(creatures);
       expect(WORDS.indexOf(first!)).toBe(extra);
-    } else {
+    } else if (extra <= 2 * creatures) {
       // Past twice the roster the deal goes round a third time: the whole roster again, then the first ones once
       // more, as many as the skills past twice the roster ("the 25th the first one", "the 25th to 26th the first
       // two ones").
@@ -52,6 +52,20 @@ describe('the documented skill count', () => {
       // How many come a third time, as the deal gives it: one is "the first one", more are "the first <n> ones".
       expect(howMany === undefined ? 1 : WORDS.indexOf(howMany)).toBe(third);
       expect(to === undefined).toBe(third === 1);
+    } else {
+      // Past three times the roster a fourth round starts: all of them a third time, then the first ones a fourth.
+      const said = /there are (\d+) skills .*?each world has (\d+) mastery creatures, dealt in order, so the 13th to 24th skills mastered bring all twelve creatures again, the 25th to 36th all twelve a third time, and the (\d+)(?:st|nd|rd|th)(?: to (\d+)(?:st|nd|rd|th))? the first (?:(\w+) ones|one) a fourth time/.exec(app);
+      expect(said, 'the Rewards rule in docs/app.md').not.toBeNull();
+      const [, skills, perWorld, from, to, howMany] = said!;
+      const fourth = SKILLS.length - 3 * creatures;
+      expect(creatures).toBe(12);
+      expect(fourth).toBeLessThanOrEqual(creatures);
+      expect(Number(skills)).toBe(SKILLS.length);
+      expect(Number(perWorld)).toBe(creatures);
+      expect(Number(from)).toBe(3 * creatures + 1);
+      expect(Number(to ?? from)).toBe(SKILLS.length);
+      expect(howMany === undefined ? 1 : WORDS.indexOf(howMany)).toBe(fourth);
+      expect(to === undefined).toBe(fourth === 1);
     }
   });
 
@@ -91,7 +105,7 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
   it('has a roster of 12 mastery creatures, fewer than the skills: repeats are accepted (owner decision, 2026-11-11); the restyle left this roster as it was, and filling it is a separate owner decision', () => {
     expect(theme.masteryCreatures.length).toBeGreaterThanOrEqual(12);
     // Pinned, and the docs read below ("the documented skill count") must say the same number.
-    expect(SKILLS.length).toBe(36);
+    expect(SKILLS.length).toBe(39);
     expect(SKILLS.length).toBeGreaterThan(theme.masteryCreatures.length);
   });
 
@@ -111,8 +125,8 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
     }
     expect(collection.mastery).toHaveLength(SKILLS.length);
     expect(new Set(collection.mastery.map((m) => m.skill)).size).toBe(SKILLS.length);
-    // With 36 skills and 12 creatures, the deal goes round the roster: the 13th to 24th repeat all twelve, the
-    // 25th to 36th all twelve a third time, and every one is kept.
+    // With 39 skills and 12 creatures, the deal goes round the roster: the 13th to 24th repeat all twelve, the
+    // 25th to 36th all twelve a third time, the 37th to 39th the first three a fourth, and every one is kept.
     const repeats = collection.mastery.slice(roster.mastery.length).map((m) => m.creatureId);
     expect(repeats).toEqual(Array.from({ length: SKILLS.length - roster.mastery.length }, (_, i) => roster.mastery[i % roster.mastery.length]));
     // Mastering a skill again earns nothing more and takes nothing away.

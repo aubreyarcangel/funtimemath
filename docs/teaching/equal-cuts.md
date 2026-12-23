@@ -64,6 +64,7 @@ No buzzer, no "wrong" (R177).
 | Halves, then fourths, then thirds, the hardest | All three in each skill, drawn at random | the same; **differs** |
 | Dots first, then a line through each | The dots are help after a miss | the same; **differs**: ours asks the child to try by eye first |
 | "The name of the fraction is the unit": 1 third, 2 thirds, 3 thirds | "Each part is 1 third." Counting the parts by name is not said | the same; **differs** |
+| Parts named on ready-drawn shapes, then drawn | Cut first, then name what was cut | the same; **differs** |
 | Words before the written fraction | Words only | the same |
 | Any equal parts are right, diagonal cuts and triangles too | Straight cuts across and down only | the same; **differs** |
 | "Whole" for the shape | Never said: the shape is named. The app keeps to "total" elsewhere and mixes in no second word (R7) | rule book |

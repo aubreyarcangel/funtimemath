@@ -165,10 +165,26 @@ describe('cutting', () => {
     expect(made()).toHaveLength(1);
     expect(root.querySelectorAll('[data-cut]')).toHaveLength(1);
     expect(check().dataset.value).toBe(String(equal));
-    // Drawn again with the finger still down: the same.
+    // What is kept while the finger is still down, and what Check says: the same.
     point('pointerdown', ...on('bar', 0.8));
     point('pointermove', ...on('bar', 0.51));
     expect(made()).toHaveLength(1);
+    expect(check().dataset.value).toBe(String(equal));
+  });
+  it('Undo with a line held on top of another takes that line, not the last one made', () => {
+    show(q('bar', 4));
+    for (const at of [0.3, 0.5, 0.8]) tap(...on('bar', at));
+    point('pointerdown', ...on('bar', 0.3));
+    point('pointermove', ...on('bar', 0.51));
+    tool('undo').click();
+    point('pointerup', ...on('bar', 0.51));
+    expect(made().map((c) => Number(c.at.toFixed(2)))).toEqual([0.5, 0.8]);
+  });
+  it('after a miss, a tap by a line is not pulled onto a dot that line already covers', () => {
+    show(q('bar', 4), [unequal], { cuts: [{ on: 'x', at: 0.28 }], across: false } satisfies Cutting);
+    tap(...on('bar', 0.208));
+    expect(made()).toHaveLength(2);
+    expect(made()[1]!.at).toBeCloseTo(0.208);
   });
   it('the marks of a miss do not come back on lines that were moved since', () => {
     show(q('bar', 2));

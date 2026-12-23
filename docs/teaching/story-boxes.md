@@ -8,6 +8,7 @@ A story told a sentence at a time. Each number in it goes in the total box or a 
 
 - **2026-12-21**: asked for the next game to be proposed from his teaching, with prototypes first. Three playable prototypes of story problems were made outside the repository: Story boxes, Act it out and Picture pick. The owner picked **Story boxes**, by that name.
 - That puts story problems ahead of the grade 2 number work, which the order of 2026-11-21 ([grade-2-skill-map.md](grade-2-skill-map.md)) had first, and gives grade 1 three new skills, where that order placed them in grade 2.
+- **2026-12-22**: "grade 1 complete" waits for the three grade 1 story skills, as built.
 - **2026-12-21**, the tile's colour, from a picture of two options on the real tiles (A midnight blue, B dark berry): **midnight blue**, `#1c2c5a`.
 
 ## What changed from the prototype, and why
@@ -88,5 +89,4 @@ Which scene a story has comes only from the numbers it gives, so it never hints 
 ## Open decisions for the owner
 
 1. **Whether the whole story should be read first**, before the first number is placed.
-2. **Whether grade 1 complete should wait for these stories.** As built, "grade 1 complete" now includes the three new skills.
-3. **Comparing stories and bars**, as a later step here or as the grade 2 game.
+2. **Comparing stories and bars**, as a later step here or as the grade 2 game.

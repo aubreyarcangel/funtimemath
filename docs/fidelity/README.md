@@ -529,4 +529,22 @@ Checked by the builder against the notes of his teacher guide (TG K U5, U7, U8; 
 | Before stories | "Learning problems" first | None | Differs, for the owner (the teaching page) |
 | Kinds of story | Add-to, put-together, take-from, take-apart; comparing in grade 1 | The first three | Not built: take-apart with both parts unknown, comparing, three addends |
 
-Open, for the owner (the teaching page's "Open decisions"): reading the whole story first; whether grade 1 complete waits for these stories; comparing stories.
+Open, for the owner (the teaching page's "Open decisions"): reading the whole story first; comparing stories. (Grade 1 complete waits for these stories: owner, 2026-12-22.)
+
+## 22. Equal parts (Equal cuts, 2026-12-23)
+
+Checked by the builder against the notes of his teacher guide (TG K U12, G1 U7); rechecked against the same notes by an independent reviewer the same day, who found every row true and four things missing, added since. Its teaching page is [equal-cuts.md](../teaching/equal-cuts.md). No child has played it.
+
+| Item | What he says or shows | What we do | Verdict |
+| --- | --- | --- | --- |
+| The task | Draw lines on a blank shape to make 2, 3 or 4 equal parts | The same, by tapping and dragging | Matches |
+| Shapes | Bars, then squares, then circles, in both grades | The same order; circles in grade 1 only | Matches; the grade is judgement |
+| Order of the parts | Halves, fourths, thirds | All three from the start | Differs, for the owner |
+| Dots first | A dot where each line goes, then the line | Dots on the edge only after a miss; a circle's middle is always marked | Differs, for the owner |
+| Which cuts count | Any equal parts, diagonal cuts and triangles too | Straight cuts across and down, and through or from a circle's middle | Differs, for the owner |
+| Naming, then drawing | Parts are named on ready-drawn shapes before the child draws any | Cut first, then name what was cut | Differs, for the owner |
+| Triangles, turned shapes, the same fraction across shapes | Shown in the units | None | Not built |
+| Names | 1 half, 1 third, 1 fourth; the name is the unit | The same three | Matches |
+| Counting parts by name | "1 third, 2 thirds, 3 thirds" | Not said | Not built |
+| Equal or not equal | First, before drawing | Not asked | Not built |
+| Several parts, the rest, written fractions, comparing | Grade 1 and the end of kindergarten | None | Not built |

@@ -34,12 +34,13 @@ describe('every way to make a number (R66)', () => {
    * next smaller skill of the same kind and grade (or from 2, the first total with two parts).
    */
   const CAPACITY: Readonly<Record<string, number>> = { 'five-frame': 5, 'ten-frame': 10, 'two-ten-frames': 20 };
+  const holds = (s: { readonly frame: string | null }) => CAPACITY[s.frame ?? '']!;
   const statedTotals = (id: SkillId, kind: 'bond' | 'join'): number[] => {
     const me = getSkill(id);
     const same = SKILLS.filter((s) => s.grade === me.grade && s.game === me.game && factsForSkill(s.id).some((f) => f.kind === kind));
-    const smaller = same.filter((s) => CAPACITY[s.frame]! < CAPACITY[me.frame]!).map((s) => CAPACITY[s.frame]!);
+    const smaller = same.filter((s) => holds(s) < holds(me)).map((s) => holds(s));
     const lo = smaller.length ? Math.max(...smaller) + 1 : 2;
-    return Array.from({ length: CAPACITY[me.frame]! - lo + 1 }, (_, i) => lo + i);
+    return Array.from({ length: holds(me) - lo + 1 }, (_, i) => lo + i);
   };
 
   for (const s of splits) {

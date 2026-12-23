@@ -34,7 +34,7 @@ screen whose only problems are waits that ran out is played once more. Each scre
 on a profile that has already finished as many sessions as the screen's place in the list (round
 the five skies), so the screens between them fly every sky at the iPad and at the phone sizes;
 each session's sky must be the next in order, the run-up's the same as its flight's. Before it
-plays, each screen opens Sparkle's hub (six games, then all seven) and Rex's (one), and checks that every tile,
+plays, each screen opens Sparkle's hub (seven games, then all eight) and Rex's (one), and checks that every tile,
 with its drop, the suggestion's gold ring and star and its nudge at its largest, is on the screen
 and clear of the top bar's buttons and name tag and of the character's box, its name whole in its
 pill; after its sessions, Rex's hub again. Exit code 1 on any problem, 2 on a usage error.

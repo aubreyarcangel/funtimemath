@@ -7,9 +7,10 @@
  * under the other, the bottom row one stone longer; Steady scale is a garden
  * post with a golden arm and a dish of flowers hung evenly from each end; Many
  * ways is three picture cards pegged on a ribbon between two posts, each with
- * two little groups of hearts; Story boxes is a big open book under the moon.
- * Seven silhouettes: a tall tower, a wide arch, a round balloon, two rows, a T
- * with two dishes, a line of cards and an open book.
+ * two little groups of hearts; Story boxes is a big open book under the moon;
+ * Equal cuts is a long iced cake cut in three on a table. Eight silhouettes: a
+ * tall tower, a wide arch, a round balloon, two rows, a T with two dishes, a line
+ * of cards, an open book and a row of cake blocks.
  * Original art in the world's bold-sticker style: flat fills, ink outlines.
  */
 import { placeSvg } from './places';
@@ -164,6 +165,21 @@ const storybook: Place = (sky) => {
   );
 };
 
+/** Equal cuts: a long iced cake on a table in the meadow, cut into three, its pieces a little apart. */
+const cutCake: Place = (sky) => {
+  const piece = (x: number) =>
+    `<path d="M${x} 104H${x + 62}V172H${x}Z" ${line('#ffd98f')}/><path d="M${x} 134H${x + 62}V146H${x}Z" ${line('#ff7eb3')}/><path d="M${x - 3} 92H${x + 65}V112Q${x + 57} 126 ${x + 48} 112Q${x + 40} 124 ${x + 31} 112Q${x + 22} 126 ${x + 14} 112Q${x + 6} 122 ${x - 3} 112Z" ${line('#ffffff')}/><path d="M${x + 31} 92C${x + 18} 80 ${x + 20} 66 ${x + 31} 72C${x + 42} 66 ${x + 44} 80 ${x + 31} 92Z" ${line('#ff5c7a')}/>`;
+  return placeSvg(
+    'cut-cake',
+    `<rect width="300" height="250" fill="${sky}"/>
+     ${cloud(64, 52, 0.9)}${cloud(238, 44, 0.7)}
+     <path d="${HILL}" ${line(MEADOW)}/>
+     <path d="M66 184H88V226H66ZM212 184H234V226H212Z" ${line('#c9864f')}/>
+     <path d="M28 172H272V190H28Z" ${line('#fff3a6')}/>
+     ${piece(42)}${piece(119)}${piece(196)}`,
+  );
+};
+
 export const unicornPlaces = {
   'flash-frame': tower,
   'bond-builder': rainbowBridge,
@@ -172,4 +188,5 @@ export const unicornPlaces = {
   'steady-scale': flowerScales,
   'many-ways': cardLine,
   'story-boxes': storybook,
+  'equal-cuts': cutCake,
 } as const;

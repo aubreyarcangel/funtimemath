@@ -151,10 +151,13 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `g1-story-to-20` | 1 | story-boxes | k-story-to-10, g1-subtract-across-10 | no |
 | `g1-story-change` | 1 | story-boxes | g1-story-to-20 | no |
 | `g1-story-start` | 1 | story-boxes | g1-story-change | no |
+| `k-cut-bars` | K | equal-cuts | k-split-to-5 | no |
+| `k-cut-squares` | K | equal-cuts | k-cut-bars | no |
+| `g1-cut-circles` | 1 | equal-cuts | k-cut-squares | no |
 
 A kindergarten profile has the K skills. A grade 1 profile has all of them; the K skills are placed first.
 
-Every skill has the **stages** counters → blank → numerals → missing. A skill where the **speed stage** applies adds `fast` after `missing`. The comparing skills (Match maker) have the counters stage only (Interpretation 41), and so do Many ways' three (Interpretation 46). Steady scale's three have counters, numerals and missing (Interpretation 47). Story boxes' five have counters and numerals (Interpretation 48).
+Every skill has the **stages** counters → blank → numerals → missing. A skill where the **speed stage** applies adds `fast` after `missing`. The comparing skills (Match maker) have the counters stage only (Interpretation 41), and so do Many ways' three (Interpretation 46). Steady scale's three have counters, numerals and missing (Interpretation 47). Story boxes' five have counters and numerals (Interpretation 48). Equal cuts' three have the counters stage only (Interpretation 49).
 
 How each stage shows a fact:
 
@@ -563,6 +566,13 @@ Where docs/design.md was silent or ambiguous, these choices were made.
     - **Facts**: totals 2 to 5, 6 to 10, and 11 to 18 with both parts under ten.
     - **The always-right child finishes a day later** than under the rules before #25 and of #25 (252 days against 251), where with six games it finished three days sooner (223 against 226). Nine other places in the skill list gave the same, so `suggestion.sim.test.ts` now allows one day (`FINISH_SLACK`).
     - **Tested** in [story.test.ts](../src/engine/story.test.ts) and through the game in [src/games/story-boxes/](../src/games/story-boxes/).
+
+49. **Equal parts (Equal cuts).** Three skills, `k-cut-bars`, `k-cut-squares` and `g1-cut-circles`, each with the counters stage only and no speed stage. The fact is `{ kind: 'cut', shape, parts, size }`: 2, 3 or 4 parts of a bar, a square or a circle at three sizes, so nine facts a skill.
+    - **Answer parts**: two. The first is what the child's cuts make, `CUT_RESULT` (1 equal, 2 unequal, 3 another number of parts): the game measures the cuts, the engine only names the right result. The second is the part's name, sent as how many make the shape (2, 3 or 4).
+    - **No frame.** `SkillDef.frame` may be null for a skill whose picture is not a frame.
+    - **Place in the list.** The kindergarten two after the story skills and before Many ways', which stay last in kindergarten; the grade 1 one after the story skills and before the other ways of adding across 10.
+    - **The always-right child finishes two days later** than under the rules of #25 (263 days against 261), a day later than with seven games, so `suggestion.sim.test.ts` now allows two (`FINISH_SLACK`).
+    - **Tested** in [cut.test.ts](../src/engine/cut.test.ts) and through the game in [src/games/equal-cuts/](../src/games/equal-cuts/).
 
 ## Known limits
 

@@ -3,7 +3,7 @@
  * builds spoken text. Words that come from a theme (names, flavour words) are
  * passed in as pieces made with `themed`.
  */
-import { COMPARE_MOST_APART, STORY_BOX, storyNumbers, type CompareAsk, type Fact, type StoryBox } from '../engine';
+import { COMPARE_MOST_APART, STORY_BOX, storyNumbers, type CompareAsk, type CutCount, type CutShape, type Fact, type StoryBox } from '../engine';
 import type { Line, Piece, Utterance } from './line';
 // Steady scale's samples are said over every statement its skills ask.
 import { factsForSkill } from '../engine';
@@ -51,6 +51,7 @@ const GAME_NAMES = {
   'steady-scale': 'Steady scale',
   'many-ways': 'Many ways',
   'story-boxes': 'Story boxes',
+  'equal-cuts': 'Equal cuts',
 } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
@@ -91,6 +92,12 @@ const tensAndOnes = (value: number): Piece[] => {
   const [tens, ones] = tensOnes(value);
   return [n(tens), w('and', 'and'), n(ones)];
 };
+
+/** What an Equal cuts shape is, and what one of its equal parts is called. */
+const CUT_THINGS: Readonly<Record<CutShape, string>> = { bar: 'fruit bar', square: 'cake', circle: 'pizza' };
+export const PART_NAMES: Readonly<Record<CutCount, string>> = { 2: 'half', 3: 'third', 4: 'fourth' };
+/** "1 third": the part's name is the unit, counted as anything else is. */
+const onePart = (parts: CutCount): Piece[] => [n(1), w(PART_NAMES[parts], PART_NAMES[parts])];
 
 type StoryFact = Extract<Fact, { kind: 'story' }>;
 
@@ -431,6 +438,16 @@ export const LINES = {
   /** The box shown after a second miss: "It's the total." or "It's a part." */
   itsBox: (box: StoryBox) => (box === STORY_BOX.total ? line('.', w('its-the-total', "It's the total")) : line('.', w('its-a-part', "It's a part"))),
   // ---- Story boxes' lines: end ----
+  // ---- Equal cuts' lines (docs/teaching/equal-cuts.md): start ----
+  cutInto: (shape: CutShape, parts: CutCount) => line('?', w('can-you-cut-the', 'Can you cut the'), w(`cut-${shape}`, CUT_THINGS[shape]), w('into', 'into'), n(parts), w('equal-parts', 'equal parts')),
+  /** The help after a miss. The picture shows which: the parts numbered, or the bigger and smaller ones coloured. */
+  equalPartsAre: () => line('.', w('equal-parts-are-all-the-same-size', 'Equal parts are all the same size')),
+  equalParts: (parts: CutCount) => line('.', n(parts), w('equal-parts', 'equal parts')),
+  /** The three names are said in the order of their keys, for a child who does not read yet. */
+  whatIsEachPart: () => line('?', w('is-each-part', 'Is each part'), ...onePart(2), w('or', 'or'), ...onePart(3), w('or', 'or'), ...onePart(4)),
+  countTheParts: () => line('.', w('count-the-equal-parts', 'Count the equal parts')),
+  eachPartIs: (parts: CutCount) => line('.', w('each-part-is', 'Each part is'), ...onePart(parts)),
+  // ---- Equal cuts' lines: end ----
 } as const;
 
 /** A sample of every line shape, for checks over the whole catalogue. */
@@ -627,6 +644,13 @@ export function allSampleUtterances(): Utterance[] {
       });
       out.push([question], [LINES.letsLookTogether(), question]);
     }
+  }
+  // ---- Equal cuts' samples ----
+  out.push([LINES.gameName('equal-cuts')], [LINES.whatIsEachPart()]);
+  for (const parts of [2, 3, 4] as const) {
+    for (const shape of ['bar', 'square', 'circle'] as const) out.push([LINES.cutInto(shape, parts)], [LINES.letsLookTogether(), LINES.equalPartsAre(), LINES.cutInto(shape, parts)]);
+    out.push([LINES.equalParts(parts)], [LINES.eachPartIs(parts)], [LINES.equalParts(parts), LINES.eachPartIs(parts)]);
+    out.push([LINES.letsLookTogether(), LINES.countTheParts(), LINES.equalParts(parts), LINES.whatIsEachPart()]);
   }
   return out;
 }

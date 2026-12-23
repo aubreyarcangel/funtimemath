@@ -1,6 +1,6 @@
 # How the games teach
 
-Shared notes for every game. Each game gets its own page in this folder: [Flash frame](flash-frame.md), [Bond builder](bond-builder.md), [Make-ten mover](make-ten-mover.md), [Match maker](match-maker.md), [Steady scale](steady-scale.md), [Many ways](many-ways.md), [Story boxes](story-boxes.md).
+Shared notes for every game. Each game gets its own page in this folder: [Flash frame](flash-frame.md), [Bond builder](bond-builder.md), [Make-ten mover](make-ten-mover.md), [Match maker](match-maker.md), [Steady scale](steady-scale.md), [Many ways](many-ways.md), [Story boxes](story-boxes.md), [Equal cuts](equal-cuts.md).
 
 The [grade 2 skill map](grade-2-skill-map.md) (issue #124): its six decisions and its order of building were agreed by the owner on 2026-11-21; each skill row is a proposal until its own ticket. Nothing in it is built.
 

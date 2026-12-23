@@ -18,6 +18,8 @@ export type Token =
   | { readonly kind: 'op'; readonly text: '+' | '−' | '=' }
   /** `asking`: of two boxes, the one being asked now, edged in the pop colour (shifting a ten, issue #49). */
   | { readonly kind: 'box'; readonly label?: TokenLabel; readonly was?: number | null; readonly asking?: boolean }
+  /** A word that counts with a number before it: "1 third" (Equal cuts). */
+  | { readonly kind: 'word'; readonly text: string }
   /** "and how many more make": an arrow to the target. */
   | { readonly kind: 'to' };
 
@@ -27,6 +29,7 @@ export const plus: Token = { kind: 'op', text: '+' };
 export const minus: Token = { kind: 'op', text: '−' };
 export const eq: Token = { kind: 'op', text: '=' };
 export const box: Token = { kind: 'box' };
+export const word = (text: string): Token => ({ kind: 'word', text });
 
 /** The same number or box, labelled "part" or "total" under it (R55). */
 export function labelled(t: Token, label: TokenLabel): Token {
@@ -101,6 +104,8 @@ export function renderToken(doc: Document, t: Token): HTMLElement {
       return h(doc, 'span', { class: 'tok op' }, t.text);
     case 'box':
       return h(doc, 'span', { class: `tok box${t.was === undefined ? '' : ' has-was'}${t.asking ? ' asking' : ''}`, 'aria-label': t.asking ? 'missing number, asked now' : 'missing number', 'data-label': t.label }, wasOf(doc, t.was));
+    case 'word':
+      return h(doc, 'span', { class: 'tok word' }, t.text);
     case 'to':
       return h(doc, 'span', { class: 'tok to', 'aria-hidden': 'true' }, '→');
   }

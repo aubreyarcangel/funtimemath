@@ -73,6 +73,9 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'g1-story-to-20': { name: 'Story problems from 11 to 18', example: '8 ducks, 5 more come. How many now?' },
   'g1-story-change': { name: 'Story problems: how many came or left', example: '9 ducks, some more come. Now 14. How many came?' },
   'g1-story-start': { name: 'Story problems: how many at first', example: 'Some ducks, 4 more come. Now 12. How many at first?' },
+  'k-cut-bars': { name: 'Equal parts of a bar', example: 'Cut the fruit bar into 3 equal parts. Each part is 1 third.' },
+  'k-cut-squares': { name: 'Equal parts of a square', example: 'Cut the cake into 4 equal parts. Each part is 1 fourth.' },
+  'g1-cut-circles': { name: 'Equal parts of a circle', example: 'Cut the pizza into 2 equal parts. Each part is 1 half.' },
 };
 
 const GRADE_WORDS: Readonly<Record<Grade, string>> = { K: 'kindergarten', '1': 'grade 1' };

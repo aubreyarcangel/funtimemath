@@ -23,7 +23,7 @@ import {
   type SkillId,
   type Stage,
 } from '../engine';
-import { BUILT_GAMES, gameModule } from '../games/registry';
+import { BUILT_GAMES, gameModule, type GameControl } from '../games/registry';
 import { NO_PICK } from '../games/shared/tens-ones-pad';
 import { attachTensOnesPad, type TensOnesPadControl } from '../games/shared/tens-ones-pad-view';
 import {
@@ -708,6 +708,8 @@ export function createApp(deps: AppDeps): void {
     // the runner's state changes, so a half-made pick is carried over to the redrawn pad of the same
     // state, and a fix or the next question starts from nothing picked.
     let tensOnes: { readonly key: string; readonly control: TensOnesPadControl } | null = null;
+    // A game's own control (GameModule.attach): what the child has made is kept for all of one question.
+    let own: { readonly index: number; readonly control: GameControl } | null = null;
 
     /**
      * The arrangements a picture would be given on this screen now: one without a second place and one with
@@ -736,6 +738,11 @@ export function createApp(deps: AppDeps): void {
       const start = tensOnes?.key === key ? tensOnes.control.pick : NO_PICK;
       tensOnes?.control.detach();
       tensOnes = tensOnesPad ? { key, control: attachTensOnesPad(tensOnesPad, answerTap, start) } : null;
+      const { index } = play.runner;
+      const kept = own?.index === index ? own.control.kept() : undefined;
+      own?.control.detach();
+      const control = phase.kind === 'playBreak' ? null : (mod.attach?.(main, kept) ?? null);
+      own = control && { index, control };
       // The character cheers only with a celebration or a play break; a right
       // answer's burst plays behind the picture and is gone by the next question.
       setMood(stage, poseFor(phase.kind));

@@ -178,7 +178,9 @@ describe('the tables cover every game and skill', () => {
     for (const [id, g] of Object.entries(GAME_BOXES)) {
       expect(g.boxes.panel, id).toBeTruthy();
       expect(g.boxes.drawing, id).toBeTruthy();
-      expect(g.counter, id).toBeTruthy();
+      // Null, said outright, where a game draws no counters: only Equal cuts.
+      if (id === 'equal-cuts') expect(g.counter).toBeNull();
+      else expect(g.counter, id).toBeTruthy();
       const names = [...Object.keys(COMMON_BOXES), ...Object.keys(g.boxes), ...Object.keys(g.lanes ?? {})];
       for (const s of g.steady) expect(names, `${id} steady ${s}`).toContain(s);
     }
@@ -250,7 +252,7 @@ describe('options and screens', () => {
     expect(skippedStages(opts)).toEqual([{ skill: 'k-compare-to-10', stages: ['blank', 'numerals', 'missing'] }]);
     expect(skippedLine(skippedStages(opts))).toBe('Skipped, a stage the skill does not have: k-compare-to-10 (blank, numerals, missing).');
     expect(skippedLine(skippedStages(parseArgs(['--stages', 'counters,numerals'])))).toBe(
-      'Skipped, a stage the skill does not have: k-compare-to-10 (numerals); g1-compare-to-20 (numerals); k-forms-teens (numerals).',
+      'Skipped, a stage the skill does not have: k-compare-to-10 (numerals); g1-compare-to-20 (numerals); k-forms-teens (numerals); g1-cut-circles (numerals).',
     );
     expect(skippedLine([])).toBe(null);
     expect(parseArgs(['--stages', 'numerals,numerals']).stages).toEqual(['numerals']);

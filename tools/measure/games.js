@@ -122,6 +122,18 @@ export const GAME_BOXES = {
     steady: ['panel', 'drawing', 'written', 'partFirst', 'partSecond', 'pad'],
     parts: ['second-number', 'third-number', 'missing-number'],
   },
+  'equal-cuts': {
+    boxes: {
+      panel: '.ec-stage > .picture.ec-board',
+      drawing: '.ec-stage > .picture.ec-board > svg',
+      // What is asked, over the picture; the celebration card takes its place.
+      written: '.ec-stage .ec-ask',
+    },
+    // It draws no counters.
+    counter: null,
+    steady: ['panel', 'drawing', 'pad'],
+    parts: ['name'],
+  },
 };
 
 /**
@@ -208,6 +220,10 @@ export const SKILL_PLANS = {
   'g1-story-to-20': { stages: ['counters', 'numerals'], fact: { kind: 'story', story: 'come', a: 8, b: 5, unknown: 'end' } },
   'g1-story-change': { stages: ['counters', 'numerals'], fact: { kind: 'story', story: 'come', a: 9, b: 5, unknown: 'change' } },
   'g1-story-start': { stages: ['counters', 'numerals'], fact: { kind: 'story', story: 'leave', a: 9, b: 8, unknown: 'start' } },
+  // A square's cutting has one key more.
+  'k-cut-bars': { stages: ['counters'], fact: { kind: 'cut', shape: 'bar', parts: 4, size: 1 } },
+  'k-cut-squares': { stages: ['counters'], fact: { kind: 'cut', shape: 'square', parts: 3, size: 3 } },
+  'g1-cut-circles': { stages: ['counters'], fact: { kind: 'cut', shape: 'circle', parts: 3, size: 3 } },
 };
 
 /** The game each skill is played in (src/engine/skills.ts; measure.test.js checks it). */
@@ -248,6 +264,9 @@ export const SKILL_GAMES = {
   'g1-story-to-20': 'story-boxes',
   'g1-story-change': 'story-boxes',
   'g1-story-start': 'story-boxes',
+  'k-cut-bars': 'equal-cuts',
+  'k-cut-squares': 'equal-cuts',
+  'g1-cut-circles': 'equal-cuts',
 };
 
 /**
@@ -266,6 +285,7 @@ export const DEFAULT_SKILLS = [
   'g1-balance-to-20',
   'k-forms-teens',
   'g1-story-change',
+  'g1-cut-circles',
 ];
 
 /** The four iPad sizes, in CSS px. */

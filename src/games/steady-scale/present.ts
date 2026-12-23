@@ -80,7 +80,7 @@ function read(q: QuestionSpec): Reading | null {
   const f = q.fact;
   if (f.kind !== 'balance') return null;
   const def = getSkill(q.skill);
-  if (def.game !== 'steady-scale' || !isPictureKind(def.frame)) return null;
+  if (def.game !== 'steady-scale' || def.frame === null || !isPictureKind(def.frame)) return null;
   const kind = def.frame;
   if (q.stage === 'missing') {
     const side: Side = f.place < f.left.length ? 'first' : 'second';

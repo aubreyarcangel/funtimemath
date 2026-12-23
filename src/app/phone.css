@@ -122,6 +122,15 @@
   .many-ways .mw-cards .mw-card.matched { box-shadow: 0 0 0 5px var(--look-here), 0 4px 0 var(--sticker-ink); }
   .mw-eq .tok.box { border-width: 3px; border-radius: 7px; }
   /* ---- Many ways, both phones: end ---- */
+
+  /* ---- Equal cuts, both phones ---- */
+  .session .ec-stage { --ec-gap: 8px; --fit-h: calc(100cqh - var(--top-h) - var(--ec-gap) - 18px); }
+  .session .picture.ec-board { padding: 5px; }
+  .session .ec-top .ec-ask { font-size: 30px; padding: 2px 18px 5px; border-width: 3px; border-radius: 20px; }
+  .session .pad.ec-pad .num-btn, .session .pad.ec-pad .ec-tool { font-size: 20px; gap: 6px; border-radius: 16px; box-shadow: 0 4px 0 var(--sticker-ink); height: var(--key-h); }
+  .session .pad.ec-pad .ec-name { gap: 2px; }
+  .ec-icon { width: 22px; height: 22px; }
+  .cut-name { width: 58px; }
 }
 
 /* ======================================================================================= phone upright */
@@ -498,6 +507,10 @@
   }
   /* ---- Many ways, phone sideways: end ---- */
 
+  /* ---- Equal cuts, phone sideways: the asking and the card in the top band. ---- */
+  .session .ec-stage { --top-h: var(--top-band); --ec-gap: 0px; --ec-pb: 4px; --side: 180px; }
+  .session .ec-top .ec-ask { font-size: 24px; }
+
   /* ---- Story boxes, phone sideways: its rules go here. Start ---- */
   /* Two columns between the top bar's name tag and its speaker: the story over the slot, the boxes beside them. */
   .session .sb-stage {
@@ -607,7 +620,12 @@
   /* Six or seven: two to a row in the top of four rows, so the bottom left corner is the character's (Interpretation 74). */
   .hub .tiles:has(> .tile:nth-child(6)) { --cols: 2; --rows: 4; --row-gap: 16px; align-content: start; }
   .hub .tiles .tile:nth-child(7):last-child { grid-column: 2; }
+  /* Eight fill the top four of five rows: the last is the character's. */
+  .hub .tiles:has(> .tile:nth-child(8)) { --rows: 5; }
+  .hub .tiles .tile:nth-child(7):nth-last-child(2) { grid-column: 1; }
+  .hub .tiles:has(> .tile:nth-child(8)) .tile-name { font-size: min(17px, (100cqw - 20px) / 10.2); }
   .hub .character { height: min(20vh, 150px); }
+  .hub:has(.tile:nth-child(8)) .character { height: min(16vh, 150px); }
 
   /* Upright the play break's area is tall and narrow: two columns of three, the button under them. */
   .play-break .floater.pos-0 { left: 14%; top: 3%; }
@@ -645,6 +663,9 @@
   .hub .tiles:has(> .tile:nth-child(5)) { --cols: 5; }
   .hub .tiles:has(> .tile:nth-child(6)) { --cols: 6; }
   .hub .tiles:has(> .tile:nth-child(7)) { --cols: 7; }
+  /* Eight in one row would be too small to read: two rows of four, to the right of the character. */
+  .hub .tiles:has(> .tile:nth-child(8)) { --cols: 4; --rows: 2; --row-gap: 20px; display: grid; align-content: start; padding-left: calc(min(26vh, 92px) + var(--reach)); }
+  .hub .tiles .tile:nth-child(6):nth-last-child(3), .hub .tiles .tile:nth-child(5):nth-last-child(4) { grid-column: auto; }
   /* A narrow tile writes its game's name smaller, so the name stays whole in its pill (Interpretation 70). */
   .hub .tile-name { font-size: min(16px, (100cqw - 20px) / 10.2); }
   .hub .character { height: min(26vh, 92px); bottom: calc(6px + var(--pad-b)); left: calc(4px + var(--pad-l)); }

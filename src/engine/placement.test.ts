@@ -37,7 +37,7 @@ describe('grade 1 placement of the kindergarten skills', () => {
   });
 
   it('only games holding a kindergarten skill are open before placement', () => {
-    expect(unlockedGames(fresh)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes']);
+    expect(unlockedGames(fresh)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts']);
   });
 
   it('passing placement passes the support stages and runs one check track on the missing stage', () => {
@@ -63,7 +63,7 @@ describe('grade 1 placement of the kindergarten skills', () => {
     expect(due).toHaveLength(skillsForGrade('K').length);
     // On the missing stage; a skill without one (comparing and the forms of a number: counters only; stories: counters and numerals) on its last support stage.
     expect(due.every((d) => d.stage === placementTrackStage(getSkill(d.skill)))).toBe(true);
-    expect(due.filter((d) => d.stage !== 'missing').map((d) => d.skill)).toEqual(['k-compare-to-5', 'k-compare-to-10', 'k-story-to-5', 'k-story-to-10', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens']);
+    expect(due.filter((d) => d.stage !== 'missing').map((d) => d.skill)).toEqual(['k-compare-to-5', 'k-compare-to-10', 'k-story-to-5', 'k-story-to-10', 'k-cut-bars', 'k-cut-squares', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens']);
   });
 
   it('three passed track checks master every support stage of the placed skill', () => {

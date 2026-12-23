@@ -11,6 +11,7 @@ import type { GameId, QuestionSpec } from '../engine';
 import type { PartSteps, PresentSteps, RunnerState } from '../session';
 import type { Utterance } from '../voice';
 import { bondBuilder } from './bond-builder';
+import { equalCuts } from './equal-cuts';
 import { flashFrame } from './flash-frame';
 import { makeTenMover } from './make-ten-mover';
 import { manyWays } from './many-ways';
@@ -30,6 +31,13 @@ export interface GameColour {
   readonly sky: string;
   /** The game's written name, on the tile's white name pill. */
   readonly ink: string;
+}
+
+/** Something a child works with on the question (GameModule.attach). */
+export interface GameControl {
+  /** What to hand to the next one, when the same question is drawn again. */
+  kept(): unknown;
+  detach(): void;
 }
 
 export interface GameModule {
@@ -57,10 +65,16 @@ export interface GameModule {
    */
   mathsShown?(runner: RunnerState): number;
   render(doc: Document, runner: RunnerState, decor: Decor): HTMLElement;
+  /**
+   * What the child is making on the drawn question before answering (the lines they cut), when a game has such a thing.
+   * The app attaches it after each drawing and hands it what the last one kept, for as long as it is the same question,
+   * so a redraw loses nothing. It answers through a pad key: a `.num-btn` with the answer in its `data-value`.
+   */
+  readonly attach?: (root: HTMLElement, kept: unknown) => GameControl | null;
 }
 
 /** Every game with a module, built or still being built. */
-export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover, matchMaker, steadyScale, manyWays, storyBoxes];
+export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover, matchMaker, steadyScale, manyWays, storyBoxes, equalCuts];
 
 /**
  * Games still being built: they can present only some of their skills. A new

@@ -8,7 +8,7 @@ A fruit bar, a cake or a pizza to cut into 2, 3 or 4 equal parts. The child make
 
 - **2026-12-23**: asked whether the next game had anything to do with fractions, and said yes to playable prototypes. Three were made outside the repository: Equal cuts, Paint the part and Bigger piece. The owner picked **Equal cuts**, by that name: "the child cuts treats into equal parts, then names the parts".
 - That puts fractions ahead of the grade 2 number work of [grade-2-skill-map.md](grade-2-skill-map.md).
-- **The tile's colour is not chosen yet.** Cherry red `#9c0c26` is built; chocolate brown `#6b3a1e` and pale blue `#a8ccfc` were the other two shown.
+- **The tile is cherry red** `#9c0c26` (picked 2026-12-23); chocolate brown `#6b3a1e` and pale blue `#a8ccfc` were the other two shown.
 
 ## What changed from the prototype, and why
 

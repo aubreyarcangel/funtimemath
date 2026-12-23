@@ -156,4 +156,70 @@ describe('cutting', () => {
     show(q('square', 2), [unequal, unequal], { cuts: [{ on: 'y', at: 0.1 }], across: true } satisfies Cutting);
     expect(outlines()).toHaveLength(2);
   });
+  it('a line dragged onto another becomes one with it when let go, so the answer is what is seen', () => {
+    show(q('bar', 2));
+    tap(...on('bar', 0.5));
+    point('pointerdown', ...on('bar', 0.8));
+    point('pointermove', ...on('bar', 0.51));
+    point('pointerup', ...on('bar', 0.51));
+    expect(made()).toHaveLength(1);
+    expect(root.querySelectorAll('[data-cut]')).toHaveLength(1);
+    expect(check().dataset.value).toBe(String(equal));
+    // Drawn again with the finger still down: the same.
+    point('pointerdown', ...on('bar', 0.8));
+    point('pointermove', ...on('bar', 0.51));
+    expect(made()).toHaveLength(1);
+  });
+  it('the marks of a miss do not come back on lines that were moved since', () => {
+    show(q('bar', 2));
+    tap(...on('bar', 0.25));
+    show(q('bar', 2), [unequal], control!.kept());
+    const marked = () => root.querySelectorAll('[data-part] > path[fill="#4fb86a"], .cut-count').length;
+    expect(marked()).toBeGreaterThan(0);
+    show(q('bar', 2), [unequal], control!.kept());
+    expect(marked()).toBeGreaterThan(0);
+    point('pointerdown', ...on('bar', 0.25));
+    point('pointermove', ...on('bar', 0.5));
+    point('pointerup', ...on('bar', 0.5));
+    show(q('bar', 2), [unequal], control!.kept());
+    expect(marked()).toBe(0);
+  });
+  it('before a miss nothing marks the parts and no cut is pulled to its place', () => {
+    show(q('bar', 2));
+    tap(...on('bar', 0.47));
+    expect(made()[0]!.at).toBeCloseTo(0.47);
+    expect(root.querySelectorAll('[data-guide], .cut-count')).toHaveLength(0);
+    expect(new Set([...root.querySelectorAll('[data-part] > path:first-child')].map((p) => p.getAttribute('fill'))).size).toBe(1);
+  });
+  it('after a miss, Turn turns the dots of an uncut cake, and a cut lands only on a dot of its own way', () => {
+    show(q('square', 3), [unequal]);
+    const dots = () => [...root.querySelectorAll('[data-guide]')].map((d) => Number(d.getAttribute('cy')));
+    expect(new Set(dots()).size).toBe(1);
+    tool('turn').click();
+    expect(new Set(dots()).size).toBe(2);
+    tap(...on('square', 0.5, 0.3));
+    expect(made()[0]!.on).toBe('y');
+    expect(made()[0]!.at).toBeCloseTo(1 / 3);
+    show(q('square', 4), [unequal]);
+    tap(...on('square', 0.06));
+    expect(made()[0]!.at).toBeCloseTo(0.06);
+  });
+  it('after a miss, a cut right through a pizza lands on the dot by the finger, not on the one across', () => {
+    show(q('circle', 2), [unequal]);
+    tap(CUT_BOX.width / 2 + 3, CUT_BOX.height / 2 + 70);
+    expect(made()).toEqual([{ on: 'turn', at: 180 }]);
+  });
+  it('takes five cuts and no more', () => {
+    show(q('bar', 4));
+    for (const at of [0.1, 0.26, 0.42, 0.58, 0.74, 0.9]) tap(...on('bar', at));
+    expect(made()).toHaveLength(5);
+  });
+  it('stays still for a touch after an unhelped miss', () => {
+    root = document.createElement('div');
+    root.append(equalCuts.render(document, { ...at(q('bar', 2), []), phase: { kind: 'moveOn' } } as never, decor));
+    control = attachCutting(root, { cuts: [{ on: 'x', at: 0.2 }], across: false } satisfies Cutting);
+    tap(...on('bar', 0.6));
+    expect(made()).toEqual([{ on: 'x', at: 0.2 }]);
+    expect(root.querySelectorAll('[data-guide], .cut-count')).toHaveLength(0);
+  });
 });

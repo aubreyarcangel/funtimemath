@@ -24,6 +24,8 @@ export interface CutPicture {
   readonly cutting: boolean;
   /** The dots that show where equal parts end. */
   readonly guides?: boolean;
+  /** The next cut runs across: which way the dots go before any cut is made. */
+  readonly across?: boolean;
   /** What to pick out: the biggest and smallest parts, or each part's number. */
   readonly mark?: 'sizes' | 'count' | null;
 }
@@ -85,7 +87,7 @@ export function drawCuts(doc: Document, p: CutPicture): SVGElement[] {
     );
     out.push(g);
   }
-  if (p.guides) for (const [x, y] of guideDots(p.board, p.cuts)) out.push(el(doc, 'circle', { 'data-guide': '', cx: x.toFixed(1), cy: y.toFixed(1), r: 7, fill: GUIDE, stroke: '#ffffff', 'stroke-width': 3 }));
+  if (p.guides) for (const [x, y] of guideDots(p.board, p.cuts, p.across)) out.push(el(doc, 'circle', { 'data-guide': '', cx: x.toFixed(1), cy: y.toFixed(1), r: 7, fill: GUIDE, stroke: '#ffffff', 'stroke-width': 3 }));
   return out;
 }
 

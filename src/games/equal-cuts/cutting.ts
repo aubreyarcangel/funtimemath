@@ -7,7 +7,7 @@
  * stay through the prompt, the help and the naming.
  */
 import { CUT_RESULT, type CutResult } from '../../engine';
-import { CUT_BOX, MOST_CUTS, cutAt, drawCuts, farFrom, guideDots, judgeCuts, onWhole, standardCuts, tidyCuts, type Cut, type CutBoard, type CutVerdict } from '../../pictures';
+import { CUT_BOX, MOST_CUTS, angleAt, cutAt, drawCuts, farFrom, guideCuts, judgeCuts, onWhole, settleCut, standardCuts, tidyCuts, type Cut, type CutBoard, type CutVerdict } from '../../pictures';
 import type { GameControl } from '../registry';
 import type { Presentation } from './present';
 
@@ -17,6 +17,8 @@ export interface Cutting {
   readonly cuts: readonly Cut[];
   /** The next cut of a square runs across. */
   readonly across: boolean;
+  /** The cuts as they were checked and missed: what helps is drawn on these, and goes for good once a line moves. */
+  readonly missed?: readonly Cut[];
 }
 
 const NOTHING: Cutting = { cuts: [], across: false };
@@ -41,7 +43,10 @@ export function attachCutting(root: HTMLElement, before: unknown): GameControl |
   const board = { whole: place.dataset.whole, parts: Number(place.dataset.parts), size: Number(place.dataset.size) } as CutBoard;
   const mode = place.dataset.mode as Presentation['mode'];
   let made = (before as Cutting | undefined) ?? NOTHING;
-  const kept = () => made;
+  let held: { readonly pointer: number; readonly at: number } | null = null;
+  /** The cuts with the held line let go. */
+  const letGo = (): Cutting => (held ? { ...made, cuts: settleCut(board, made.cuts, held.at) } : made);
+  const kept = letGo;
 
   if (mode === 'shown') return { kept, detach: () => undefined };
   if (mode === 'parts') {
@@ -54,13 +59,12 @@ export function attachCutting(root: HTMLElement, before: unknown): GameControl |
   const undo = root.querySelector<HTMLButtonElement>('[data-tool="undo"]');
   const turn = root.querySelector<HTMLButtonElement>('[data-tool="turn"]');
   const check = root.querySelector<HTMLButtonElement>('.ec-check');
-  /** The cuts as they were checked and missed: what helps is drawn on these, and goes once a line moves. */
-  const missed = helped ? made.cuts : null;
+  if (helped && !made.missed) made = { ...made, missed: made.cuts };
   const paint = () => {
-    const { cuts, across } = made;
+    const { cuts, across, missed } = made;
     const verdict = judgeCuts(board, cuts);
-    const mark = cuts !== missed ? null : verdict === 'unequal' ? 'sizes' : 'count';
-    svg.replaceChildren(...drawCuts(doc, { board, cuts, cutting: true, guides: helped, mark }));
+    const mark = !helped || cuts !== missed ? null : verdict === 'unequal' ? 'sizes' : 'count';
+    svg.replaceChildren(...drawCuts(doc, { board, cuts, cutting: true, guides: helped, across, mark }));
     if (undo) undo.disabled = cuts.length === 0;
     turn?.setAttribute('aria-label', across ? 'Next cut goes across. Turn it.' : 'Next cut goes down. Turn it.');
     turn?.toggleAttribute('data-across', across);
@@ -72,14 +76,14 @@ export function attachCutting(root: HTMLElement, before: unknown): GameControl |
   paint();
   if (mode === 'still') return { kept, detach: () => undefined };
 
-  let held: { readonly pointer: number; readonly at: number } | null = null;
   const alongOf = (): 'x' | 'y' => (made.across ? 'y' : 'x');
   /** The cut meant by a point: on a guide dot, when one is near. */
   const meant = (on: 'x' | 'y', x: number, y: number): Cut => {
     const c = cutAt(board, on, x, y);
     if (!helped) return c;
-    const dot = guideDots(board, made.cuts).find(([dx, dy]) => (board.whole === 'circle' ? farFrom(board, cutAt(board, on, dx, dy), x, y) : Math.abs(on === 'x' ? dx - x : dy - y)) < TO_DOT);
-    return dot ? cutAt(board, on, ...dot) : c;
+    // On a circle, the dot on the finger's own side, so the handle stays under it.
+    const beside = (g: Cut) => g.on === c.on && (g.on !== 'turn' || Math.cos(((g.at - angleAt(x, y)) * Math.PI) / 180) > 0);
+    return guideCuts(board, made.cuts, made.across).find((g) => beside(g) && farFrom(board, g, x, y) < TO_DOT) ?? c;
   };
   const down = (e: PointerEvent) => {
     const p = held ? null : pointIn(svg, e);
@@ -108,7 +112,10 @@ export function attachCutting(root: HTMLElement, before: unknown): GameControl |
     paint();
   };
   const up = (e: PointerEvent) => {
-    if (e.pointerId === held?.pointer) held = null;
+    if (e.pointerId !== held?.pointer) return;
+    made = letGo();
+    held = null;
+    paint();
   };
   const onUndo = () => {
     held = null;

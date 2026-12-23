@@ -37,7 +37,9 @@ A fruit bar, a cake or a pizza to cut into 2, 3 or 4 equal parts. The child make
 | **1. Cut it** | "Can you cut the fruit bar into 3 equal parts?", with "3 equal parts" written over it. A tap cuts; a line can be dragged; Undo takes the last away; Turn makes a square's next cut go across. | Check | Making equal parts is what the unit is about. Nothing on the screen can be guessed between. |
 | **2. Name it** | The parts move apart, cut as the child cut them. "Is each part 1 half or 1 third or 1 fourth?" | One of three keys, always the same three in the same order | The name of the part is the unit: 1 third, as 1 dog. |
 
-- **How close is equal.** Each part must be within 16% of its equal share (`EQUAL_WITHIN`); the cuts are then made exact. The number is a guess at what a child's finger and eye can do.
+- **How close is equal.** Each part must be within 16% of its equal share (`EQUAL_WITHIN`); the cuts are then made exact. The number is a guess at what a child's finger and eye can do. A cross is held to the same size of part, so both its lines must be nearer the middle than a single halving line need be.
+- **A line dropped on top of another** goes when it is let go, so the parts counted are the parts seen.
+- **A pizza's halves cannot come out unequal**: every cut runs through the middle. For those questions the first part asks only for the right number of cuts; the name still has to be right for the answer to count.
 - **A square's fourths** may be a cross or four strips, either way. **A circle** is cut right through its middle for halves and fourths, and from its middle for thirds.
 - Up to five cuts can be made, so a child can make too many and see it.
 - The page holds no answer: Check carries what the child's own lines make, and the name keys are the same for every question (tested). Answers are untimed.
@@ -77,4 +79,5 @@ No buzzer, no "wrong" (R177).
 1. **Whether finishing grade 1 should wait for circles.** As built it does, following the owner's choice for Story boxes.
 2. **Whether equal or not equal should come first**, as he has it.
 3. **How close counts as equal**, once the children have tried it.
-4. **The mastery creatures come round a fourth time** for the 37th to 39th skill mastered ([app.md](../app.md), Rules, "Rewards").
+4. **Whether a pizza's halves need a cut that can miss**, such as a line that need not pass through the middle.
+5. **The mastery creatures come round a fourth time** for the 37th to 39th skill mastered ([app.md](../app.md), Rules, "Rewards").

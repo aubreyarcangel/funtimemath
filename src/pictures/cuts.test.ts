@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { CUT_BIGGER, CUT_SMALLER, ONES_COLOUR, TENS_COLOUR, cutParts, guideDots, judgeCuts, onWhole, renderCuts, standardCuts, tidyCuts, type Cut, type CutBoard } from './index';
+import { CUT_BIGGER, CUT_SMALLER, ONES_COLOUR, TENS_COLOUR, CUT_BOX, cutAt, cutLine, cutParts, farFrom, guideCuts, guideDots, judgeCuts, onWhole, renderCuts, settleCut, standardCuts, tidyCuts, type Cut, type CutBoard } from './index';
 
 const BOARDS: CutBoard[] = (['bar', 'square', 'circle'] as const).flatMap((whole) => ([2, 3, 4] as const).flatMap((parts) => ([1, 2, 3] as const).map((size) => ({ whole, parts, size }))));
 const board = (whole: CutBoard['whole'], parts: CutBoard['parts']): CutBoard => ({ whole, parts, size: 3 });
@@ -53,6 +53,52 @@ describe('judging the cuts', () => {
       const parts = cutParts(b, tidyCuts(b, cuts));
       for (const p of parts) expect(p.share).toBeCloseTo(1 / b.parts);
     }
+  });
+});
+
+describe('a line put on top of another', () => {
+  it('goes when let go, as the two look like one; a line further off stays', () => {
+    const b = board('bar', 2);
+    expect(settleCut(b, x(0.5, 0.51), 1)).toEqual(x(0.5));
+    expect(settleCut(b, x(0.51, 0.5), 0)).toEqual(x(0.5));
+    const apart = x(0.5, 0.56);
+    expect(settleCut(b, apart, 1)).toBe(apart);
+    const crossed = [...x(0.5), ...y(0.5)];
+    expect(settleCut(board('square', 4), crossed, 1)).toBe(crossed);
+  });
+  it('on a circle, also past the top and, cut right through, at the other end', () => {
+    expect(settleCut(board('circle', 3), turn(359, 2), 1)).toEqual(turn(359));
+    expect(settleCut(board('circle', 4), turn(10, 192), 1)).toEqual(turn(10));
+    expect(settleCut(board('circle', 3), turn(10, 192), 1)).toHaveLength(2);
+  });
+});
+
+describe('where the points are', () => {
+  it('a line is near its own points, round past the top of a circle too', () => {
+    expect(farFrom(board('circle', 3), turn(358)[0]!, CUT_BOX.width / 2 + 2, 40)).toBeLessThan(8);
+    expect(farFrom(board('circle', 3), turn(180)[0]!, CUT_BOX.width / 2, 40)).toBeGreaterThan(100);
+  });
+  it('a press in the very middle of a circle is no cut, and no cut lies on the edge of a bar', () => {
+    expect(onWhole(board('circle', 3), CUT_BOX.width / 2 + 5, CUT_BOX.height / 2)).toBe(false);
+    expect([cutAt(board('bar', 2), 'x', 0, 100).at, cutAt(board('bar', 2), 'x', 360, 100).at]).toEqual([0.04, 0.96]);
+  });
+  it('a line and its handle stay inside the drawing at every size', () => {
+    for (const b of BOARDS) for (const c of b.whole === 'circle' ? turn(0, 90, 180, 270) : [...x(0.5), ...y(0.5)]) {
+      const [hx, hy] = cutLine(b, c)[0];
+      // The handle is a square of 18 on its corner, with its outline.
+      const reach = 9 * Math.SQRT2 + 2;
+      expect(Math.min(hx, hy, CUT_BOX.width - hx, CUT_BOX.height - hy), JSON.stringify([b, c])).toBeGreaterThanOrEqual(reach - 1.3);
+    }
+  });
+});
+
+describe('the guides', () => {
+  it('run the way of the child’s cuts, or of the next one when there are none', () => {
+    const b = board('square', 3);
+    expect(guideCuts(b, [])).toEqual(x(1 / 3, 2 / 3));
+    expect(guideCuts(b, [], true)).toEqual(y(1 / 3, 2 / 3));
+    expect(guideCuts(b, y(0.4))).toEqual(y(1 / 3, 2 / 3));
+    expect(guideCuts(b, x(0.4), true)).toEqual(x(1 / 3, 2 / 3));
   });
 });
 

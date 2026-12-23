@@ -216,7 +216,7 @@ export function report(diffs, { limit }) {
   return lines.join('\n');
 }
 
-export const USAGE = `Walks every question of the seven games through the session runner, and compares two builds:
+export const USAGE = `Walks every question of the eight games through the session runner, and compares two builds:
 the page markup, the spoken prompt, the maths shown and the answer recorded at every runner state.
 
   npm run walk -- [options]

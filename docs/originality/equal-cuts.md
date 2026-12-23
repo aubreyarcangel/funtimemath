@@ -1,8 +1,8 @@
 # Originality check: Equal cuts
 
-Game: the child cuts a bar, a square or a circle into 2, 3 or 4 equal parts, checks, then names a part. How it teaches: [../teaching/equal-cuts.md](../teaching/equal-cuts.md). Checked 2026-12-23 by the builder against `reference/greg-tang/` (limits in [README.md](README.md)), under [ADR 0005](../adr/0005-original-games-no-greg-tang-recreation.md). Not yet checked by an independent reviewer.
+Game: the child cuts a bar, a square or a circle into 2, 3 or 4 equal parts, checks, then names a part. How it teaches: [../teaching/equal-cuts.md](../teaching/equal-cuts.md). Checked 2026-12-23 by the builder against `reference/greg-tang/` (limits in [README.md](README.md)), under [ADR 0005](../adr/0005-original-games-no-greg-tang-recreation.md). Checked again the same day by an independent reviewer, who opened every picture of both units and compared them with ours: nothing reproduced.
 
-**By the unit notes:** `teacher-guide/grade-k/unit-12/notes.md` and `teacher-guide/grade-1/unit-07/notes.md`, which describe every picture of both units. **Not opened for this check:** the pictures themselves, the worksheet PDFs, and any live fraction tool of his. Ours was looked at in screenshots at the iPad and phone sizes.
+**By the unit notes:** `teacher-guide/grade-k/unit-12/notes.md` and `teacher-guide/grade-1/unit-07/notes.md`, which describe every picture of both units. The reviewer also opened the units' pictures. **Not opened:** the worksheet PDFs, and any live fraction tool of his. Ours was looked at in screenshots at the iPad and phone sizes.
 
 ## (a) What ours follows
 
@@ -10,7 +10,7 @@ Game: the child cuts a bar, a square or a circle into 2, 3 or 4 equal parts, che
 | --- | --- | --- | --- |
 | Draw equal parts, on a blank shape | Lines drawn on a blank rectangle, square or circle, through dots | Lines tapped and dragged on a treat, by eye; dots only after a miss | **follows closely** (the task) |
 | The order bars, squares, circles | The same | The same | **follows closely** |
-| The name of a part, "Each part is: One third" | Matching bars to names by drawn lines | Three fixed keys | **follows** |
+| The name of a part, "Each part is: One third" | Matching bars to names by drawn lines; choosing "fourths" or "thirds" from printed choices (G1 U7 `image14.png`) | Three fixed keys, each with a picture | **follows** |
 | Raise The Bar, Square Away, Circle Challenge | Colouring and dividing by written clues, several shapes on a page | Not used | **different task** |
 
 ## (b) Not reproduced

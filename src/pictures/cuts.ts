@@ -156,7 +156,7 @@ export function angleAt(x: number, y: number): number {
 /** A cut's line: its handle end first, then its other end. Both reach a little past the shape (a third's ends in the middle). */
 export function cutLine(b: CutBoard, c: Cut): readonly [readonly [number, number], readonly [number, number]] {
   const f = wholeFrame(b);
-  const past = 14;
+  const past = 9;
   if (c.on === 'turn') {
     const r = f.w / 2 + past;
     return [onCircle(c.at, r), through(b) ? onCircle(c.at + 180, r) : MIDDLE];
@@ -194,11 +194,34 @@ export function farFrom(b: CutBoard, c: Cut, x: number, y: number): number {
   return (Math.min(d, all - d) * Math.PI * Math.hypot(x - MIDDLE[0], y - MIDDLE[1])) / 180;
 }
 
-/** The dots that mark where equal parts end: on the edge, one for each place a cut can go. */
-export function guideDots(b: CutBoard, cuts: readonly Cut[]): (readonly [number, number])[] {
+/**
+ * How near a line let go beside another is taken to be the same cut, in the drawing's units along the edge: closer, and
+ * the two are drawn as one line, so the child would see fewer parts than the cuts make.
+ */
+export const SAME_CUT = 12;
+
+/** The cuts once the one at `i` is let go: it goes if it was put on top of another. The same list when none does. */
+export function settleCut(b: CutBoard, cuts: readonly Cut[], i: number): readonly Cut[] {
+  const c = cuts[i];
+  if (!c) return cuts;
   const f = wholeFrame(b);
-  if (b.whole === 'circle') return Array.from({ length: b.parts }, (_, i) => onCircle((i * 360) / b.parts, f.w / 2));
-  const across = cuts.length > 0 && cuts.every((c) => c.on === 'y');
+  const [x, y] = c.on === 'turn' ? onCircle(c.at, f.w / 2) : [f.x + c.at * f.w, f.y + c.at * f.h];
+  return cuts.some((o, j) => j !== i && o.on === c.on && farFrom(b, o, x, y) < SAME_CUT) ? cuts.filter((_, j) => j !== i) : cuts;
+}
+
+/**
+ * The cuts that would make equal parts, for the dots that help. They run the way the child's own cuts do or, with none
+ * made, the way the next one will (`next`). A circle has one for each end of a cut.
+ */
+export function guideCuts(b: CutBoard, cuts: readonly Cut[], next = false): Cut[] {
+  if (b.whole === 'circle') return Array.from({ length: b.parts }, (_, i) => ({ on: 'turn', at: (i * 360) / b.parts }));
+  const across = cuts.length === 0 ? next : cuts.every((c) => c.on === 'y');
   const mixed = b.whole === 'square' && b.parts === 4 && (cuts.length < 2 || new Set(cuts.map((c) => c.on)).size > 1);
-  return standardCuts(b, across && !mixed).map((c) => (c.on === 'x' ? [f.x + c.at * f.w, f.y] : [f.x, f.y + c.at * f.h]));
+  return standardCuts(b, across && !mixed);
+}
+
+/** The dots that mark where equal parts end: on the edge, one for each of guideCuts. */
+export function guideDots(b: CutBoard, cuts: readonly Cut[], next = false): (readonly [number, number])[] {
+  const f = wholeFrame(b);
+  return guideCuts(b, cuts, next).map((c) => (c.on === 'turn' ? onCircle(c.at, f.w / 2) : c.on === 'x' ? [f.x + c.at * f.w, f.y] : [f.x, f.y + c.at * f.h]));
 }

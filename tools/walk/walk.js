@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The identical-pages walk: every question of the seven games (each skill, stage
+ * The identical-pages walk: every question of the eight games (each skill, stage
  * and fact; practice and a check; right, wrong then right, wrong twice) walked
  * through the real session runner, every state drawn by the game's own view on
  * the walk's own small page (page.ts; happy-dom where a view needs more), and its page markup, spoken prompt and maths shown recorded; with

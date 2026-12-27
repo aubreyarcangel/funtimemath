@@ -7,7 +7,7 @@ A gap in the ground, and planks as long as their numbers. The child picks planks
 ## The owner's choices
 
 - **2026-12-27**: picked **Bridge builder** from three playable prototypes made outside the repository. The others were a hiding game for two people and a choice of three puzzles.
-- **Not yet confirmed**: the name a child sees and hears, and the tile's pale blue `#a8ccfc`.
+- **2026-12-27**: kept the name **Bridge builder**, told that it sounds like Bond builder ("Plank paths" was the other), and put it live with the pale blue tile `#a8ccfc`.
 
 ## Why this game
 
@@ -71,7 +71,5 @@ No buzzer, no "wrong" (R177).
 
 ## Open decisions for the owner
 
-1. **The name.** "Bridge builder" sounds like "Bond builder", whose tile in both worlds is a bridge. The new tiles are a stack of planks (Rex) and a jetty (Sparkle) to keep them apart.
-2. **The tile's colour.**
-3. **Whether a turned-round pair should count** as another way, as he counts it.
-4. **Whether finishing kindergarten and grade 1 should wait for it.** As built it does, following the owner's choice for Story boxes.
+1. **Whether a turned-round pair should count** as another way, as he counts it.
+2. **Whether finishing kindergarten and grade 1 should wait for it.** As built it does, following the owner's choice for Story boxes.

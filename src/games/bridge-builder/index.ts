@@ -14,7 +14,6 @@ const asked = (runner: RunnerState) => runner.step?.type === 'question' && runne
 export const bridgeBuilder: GameModule = {
   id: 'bridge-builder',
   name: [LINES.gameName('bridge-builder')],
-  // For now: the owner has not confirmed it.
   colour: { sky: '#a8ccfc', ink: '#274b82' },
   canPresent,
   partSteps,

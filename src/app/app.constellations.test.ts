@@ -388,6 +388,28 @@ describe('My sky', () => {
     }
   });
 
+  const pointer = (type: string, pointerId: number, x = 0) => new PointerEvent(type, { bubbles: true, pointerId, clientX: x, clientY: 0 });
+
+  it('another finger taken away does not end a drag, and the tiger goes back to the foot of the sky after a tap', async () => {
+    const { root } = await openWith(['cat']);
+    layOut(root);
+    const cat = shapeIn(root, 'cat');
+    for (const e of [pointer('pointerdown', 1), pointer('pointermove', 1, 60), pointer('pointercancel', 2)]) cat.dispatchEvent(e);
+    const held = spot(cat);
+    cat.dispatchEvent(pointer('pointermove', 1, 90));
+    expect(spot(cat)).not.toEqual(held);
+    cat.dispatchEvent(pointer('pointercancel', 1));
+    await vi.advanceTimersByTimeAsync(3000);
+    // No layout here: widths make the tap send the tiger sideways.
+    const track = root.querySelector('.sky-places')!;
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 1024 });
+    const tiger = root.querySelector<HTMLElement>('.sky-tiger')!;
+    click(cat);
+    expect(tiger.style.getPropertyValue('--fly-x')).not.toBe('0px');
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(tiger.style.getPropertyValue('--fly-x')).toBe('0px');
+  });
+
   it('an unsteady tap still wakes; a quick sideways flick flies on, even when it ends on a neighbour; both leave the picture on its spot', async () => {
     const { root, speech, before } = await openWith(['crown', 'cat']);
     layOut(root);
@@ -406,18 +428,24 @@ describe('My sky', () => {
     expect(spot(cat)).toEqual(home);
   });
 
-  it('a picture awake while the screen is turned ends on its new spot', async () => {
+  it.each([
+    ['awake', (cat: HTMLElement) => click(cat)],
+    ['sliding home after it was let go', (cat: HTMLElement) => drag(cat, 40, 40, 900)],
+    ['sliding home after the system took the touch away', (cat: HTMLElement) => [pointer('pointerdown', 1), pointer('pointermove', 1, 60), pointer('pointercancel', 1)].forEach((e) => cat.dispatchEvent(e))],
+  ])('a picture %s while the screen is turned ends on its new spot, and the tiger at the foot of the sky', async (_what, start) => {
     const { root } = await openWith(['cat']);
     layOut(root);
     const cat = shapeIn(root, 'cat');
     const home = spot(cat);
-    click(cat);
+    start(cat);
     const track = root.querySelector('.sky-places')!;
     Object.defineProperties(track, { clientWidth: { configurable: true, value: 500 }, clientHeight: { configurable: true, value: 900 } });
     window.dispatchEvent(new Event('resize'));
     await vi.advanceTimersByTimeAsync(6000);
     const turned = spot(cat);
     expect(turned).not.toEqual(home);
+    const tiger = root.querySelector<HTMLElement>('.sky-tiger')!;
+    expect(tiger.style.getPropertyValue('--fly-x')).toBe('0px');
     window.dispatchEvent(new Event('resize'));
     expect(spot(cat)).toEqual(turned);
   });

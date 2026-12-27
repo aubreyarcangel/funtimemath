@@ -162,6 +162,8 @@ export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps)
   const putBack = async (shape: HTMLElement) => {
     busy.add(shape);
     await slideHome(shape);
+    // As after a wake: the screen may have been turned meanwhile.
+    goHome(shape);
     shape.classList.remove('lifted');
     busy.delete(shape);
   };
@@ -243,6 +245,8 @@ export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps)
       if (!held || e.pointerId !== held.id) return;
       if (held.moved) void putBack(shape);
       held = null;
+      // No click follows a cancelled touch.
+      dragged = false;
     });
     shape.addEventListener('click', () => {
       if (!dragged) void tap(shape);

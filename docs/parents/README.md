@@ -39,16 +39,22 @@ About 12 to 15 questions, spoken aloud, answered by tapping big number keys, wit
 
 ## The grown-up screens
 
-On the games screen, press and hold the child's name tag (top left) for 3 seconds. Nothing shows while you hold, and a short tap does nothing, so a child is unlikely to find it. It opens a small menu for grown-ups with three buttons. Nothing on these screens is said aloud.
+On the games screen, press and hold the child's name tag (top left) for 3 seconds. Nothing shows while you hold, and a short tap does nothing, so a child is unlikely to find it. It opens a small menu for grown-ups with four buttons. Nothing on these screens is said aloud.
 
-- **Progress** lists every skill of the child's grade, kindergarten skills first for grade 1. Each row has a short name and an example to try at the table, then:
-  - **Standing**: **Solid** (a filled circle with a tick: every step has passed its three later-day checks), **Shaky** (a half circle: started, not solid yet; practising, waiting for checks, or slipped back to practise), **Untouched** (a dashed circle: no answer yet). The word and the shape say it, not only the colour.
-  - **Working on**: the furthest step open: **With counters**, **Picture it** (an empty frame; the child pictures the counters), **Numbers only**, **Missing number**, or **By heart** (only some skills have it), then "practising" or "checking" (its later-day checks are waiting). Or **Quick questions waiting** (grade 1 will first ask 4 quick questions on a kindergarten skill never tried), **Comes later** (it can be played once the skills it builds on are going well), or **All steps done**.
-  - **Next check**: **Due now** (asked next time the child plays), the date of the next later-day check, or a dash.
+- **Progress** opens on a plain summary: how many skills the child knows, and how many skills are in each of these standings.
+  - **Not started**: practice has not begun. Skills open as the ones they build on go well.
+  - **Learning**: started, and still practising at least one step.
+  - **Checking it sticks**: all the practice is finished, and the app is asking again on later days.
+  - **Knows it**: every step is finished and every later check is passed.
 
-  When every skill is solid, a banner says the grade is complete. Looking at this screen changes nothing that is saved. It shows no times, scores or speeds.
+  Beside it, **Worth a look** shows when a missed check has sent a skill back to practice, and **Coming next** names the next skill to start. Tap a count to see those skills, or **See all skills** for the whole list. Tap a skill to see each of its steps: what is done, what is left, and when the next check is. **How this works** explains the rules: 9 of the last 10 right on the first try finishes a step, then checks come about 1, 3 and 7 days later.
+
+  When every skill is known, a banner says the grade is complete. Looking at these screens changes nothing that is saved. They show no times and no speeds.
 - **Grade** opens a panel that says, worked out from the child's own progress, what stays and what changes, with Cancel and a "Yes, move up" (or "Yes, move back") button. To confirm, press and hold that button for 2 seconds (on a keyboard, hold Enter or Space); letting go early stops it, and a quick tap does nothing. Today this cannot be done with VoiceOver or Switch Control, which cannot hold a button down; there is no other way to change the grade yet. Moving up keeps everything done so far and every egg and creature; it adds the grade 1 skills, which can be played one by one as the skills they build on are going well; kindergarten skills never tried get 4 quick questions first; Make-ten mover joins the games once its first skill can be played. Moving back deletes nothing: the grade 1 skills and Make-ten mover are put away, and moving up again brings them back where they were left. The change is saved at once and the games screen opens again.
 - **Try a game** lets you play any skill at any step yourself. Nothing is saved.
+- **Profile** changes the child's nickname, or deletes the profile. To delete, press and hold the red button for 2 seconds. It removes that child's progress and creatures from the device for good; other profiles stay as they are.
+
+To add a child, tap **Grown-ups: add a profile** on the "Who's playing?" screen. Give a nickname (not a real name), kindergarten or grade 1, and a world. Each profile has its own progress.
 
 ## Where "he says" comes from
 

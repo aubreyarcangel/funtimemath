@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuestion, createChildState, planSession, seededRng, type SessionPlan } from '../engine';
+import { createMemoryStorage, buildQuestion, createChildState, planSession, seededRng, type SessionPlan } from '../engine';
 import { dinosaurs, unicorns } from '../theme/themes';
 import { hatchlingOrder } from '../theme';
-import { APP_PROFILES, rosterFor } from './profiles';
+import { rosterFor, toAppProfile } from './profiles';
+import { ROSTER_KEY, createRoster } from './roster';
+import { KEEPS_BOTH } from './test-support';
 import { pickOffScreen } from './rest';
 import { questionStep } from '../test-support';
 
@@ -30,7 +32,9 @@ describe('rest card', () => {
 
 describe('app profiles', () => {
   it('Rex plays with dinosaurs and Sparkle with unicorns, by nickname only', () => {
-    expect(APP_PROFILES.map((p) => [p.id, p.nickname, p.theme.id])).toEqual([
+    const storage = createMemoryStorage();
+    storage.setItem(ROSTER_KEY, KEEPS_BOTH);
+    expect(createRoster(() => storage).list().map(toAppProfile).map((p) => [p.id, p.nickname, p.theme.id])).toEqual([
       ['rex', 'Rex', 'dinosaurs'],
       ['sparkle', 'Sparkle', 'unicorns'],
     ]);

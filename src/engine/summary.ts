@@ -11,7 +11,7 @@ import { dayNumber, dayToIsoDate } from './calendar';
 import { checkAnswersToday, isCheckDue, nextCheckDay } from './checks';
 import { flashDurationMs, stageFlashes } from './flash';
 import { skillsForGrade, type SkillId, type Stage } from './skills';
-import type { ChildState, PlacementRecord, StageStatus } from './state';
+import { isStageOffered, type ChildState, type PlacementRecord, type StageStatus } from './state';
 
 export type SkillRating = 'untouched' | 'shaky' | 'solid';
 
@@ -30,6 +30,8 @@ export interface StageSummary {
   readonly lastSlipDate: string | null;
   readonly flashMs: number | null;
   readonly scoredAnswers: number;
+  /** The planner can ask it now (`isStageOffered`). False for an open stage that waits for the counters stage, as after a placed skill slips. */
+  readonly offered: boolean;
 }
 
 export interface SkillSummary {
@@ -39,6 +41,8 @@ export interface SkillSummary {
   readonly placement: PlacementRecord['status'] | null;
   /** For a passed placement: the state of its single check track on the missing stage. */
   readonly placementTrack: PlacementRecord['track'];
+  /** Placement questions answered so far. */
+  readonly placementAnswered: number;
   readonly masteryAwarded: boolean;
   readonly stages: readonly StageSummary[];
 }
@@ -74,6 +78,7 @@ export function adultSummary(state: ChildState, now: number): AdultSummary {
           lastSlipDate: iso(s.lastSlipDay),
           flashMs: stageFlashes(def.id, stage) ? flashDurationMs(state, def.id, stage) : null,
           scoredAnswers: s.scoredAnswers,
+          offered: isStageOffered(state, def.id, stage),
         },
       ];
     });
@@ -88,6 +93,7 @@ export function adultSummary(state: ChildState, now: number): AdultSummary {
       rating: solid ? 'solid' : touched ? 'shaky' : 'untouched',
       placement: placement?.status ?? null,
       placementTrack: placement?.track ?? null,
+      placementAnswered: placement?.results.length ?? 0,
       masteryAwarded: rec?.masteryAwarded ?? false,
       stages,
     };

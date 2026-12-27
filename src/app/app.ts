@@ -18,7 +18,6 @@ import {
   type GameId,
   type Grade,
   type KeyValueStorage,
-  type ProfileId,
   type Rng,
   type SkillId,
   type Stage,
@@ -61,12 +60,16 @@ import { hubGames } from './hub';
 import { createPadGuard } from './pad-guard';
 import { createPresenting } from './presenting';
 import { advancePlay, beginPlay, type Play, type Planner } from './play';
-import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles';
+import { WORLDS, rosterFor, toAppProfile, type AppProfile } from './profiles';
+import { NOT_SAVED, renderNewProfile, renderProfileSettings } from './profile-view';
+import { createRoster } from './roster';
 import { CELEBRATION_HOLD_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, holdMs, pickOffScreen } from './rest';
 import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
-import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
-import { renderGradePanel, renderGrownUpMenu, renderProgress } from './grown-up-view';
+import { GRADE_CONFIRM_HOLD_MS, gradeChange } from './grown-up';
+import { renderDeletePanel, renderGradePanel, renderGrownUpMenu, type HoldPanel } from './grown-up-view';
+import { progressView, type SkillLine } from './progress';
+import { renderGuide, renderProgress, renderSkill, renderSkillList, type SkillFilter } from './progress-view';
 import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
 import { loadFlight, wayFor, type Flight, type FlightRun, type FlightWay, type LoadFlight } from '../flight/api';
 import { SKY_TIGER, backgroundStarsMarkup, constellationMarkup, createGlideShow, skyGrid, skyShapeMarkup } from './my-sky';
@@ -100,7 +103,8 @@ export interface AppDeps {
 }
 
 interface Current {
-  readonly profile: AppProfile;
+  /** Replaced only when a grown-up changes the nickname. */
+  profile: AppProfile;
   child: ChildState;
   readonly canSave: boolean;
   collection: Collection;
@@ -154,6 +158,7 @@ export function createApp(deps: AppDeps): void {
   };
   const adapter = createKeyValueAdapter(deps.storage);
   const collections = createCollectionStore(deps.storage);
+  const roster = createRoster(deps.storage);
   let token = 0; // bumped on every screen change, so async steps of the old screen stop
   let current: Current | null = null;
   let onVisible: (() => void) | null = null;
@@ -363,31 +368,38 @@ export function createApp(deps: AppDeps): void {
 
   // ---------- Who's playing?
 
+  /** The greeting said on the way in: by name only when the voice has the name. */
+  const helloTo = (p: AppProfile): Line => (p.spoken ? LINES.hello(nickname(p.id, p.nickname)) : LINES.helloThere());
+
+  /** A window into a world, with its character standing in it. */
+  const worldWindow = (theme: Theme) =>
+    h(
+      doc,
+      'span',
+      { class: 'window', 'data-stands': theme.world.stands, style: `--sky-top:${theme.world.sky[0]};--sky-low:${theme.world.sky[1]}` },
+      // A character lighter than its world also gets the far land in its window: something deep behind its head.
+      theme.world.stands === 'lighter' ? h(doc, 'span', { class: 'window-far' }, fromMarkup(doc, theme.world.far)) : null,
+      h(doc, 'span', { class: 'window-ground' }, fromMarkup(doc, theme.world.ground)),
+      renderCharacter(doc, theme.world),
+    );
+
   function showPicker() {
     current = null;
     speaker.stop();
+    const profiles = roster.list().map(toAppProfile);
+    // A new device, or every profile deleted: a grown-up makes one first.
+    if (profiles.length === 0) return showNewProfile();
     // Each card is a window into that child's world, with their character standing in it.
-    const cards = APP_PROFILES.map((p) => {
-      const world = p.theme.world;
-      const view = h(
-        doc,
-        'span',
-        { class: 'window', style: `--sky-top:${world.sky[0]};--sky-low:${world.sky[1]}` },
-        // A character lighter than its world also gets the far land in its window: something deep behind its head.
-        world.stands === 'lighter' ? h(doc, 'span', { class: 'window-far' }, fromMarkup(doc, world.far)) : null,
-        h(doc, 'span', { class: 'window-ground' }, fromMarkup(doc, world.ground)),
-        renderCharacter(doc, world),
-      );
-      const card = button(`card ${p.id}`, p.nickname, view, () => pickProfile(p.id));
-      card.append(h(doc, 'span', { class: 'nick' }, p.nickname));
+    const cards = profiles.map((p) => {
+      const card = button(`card ${p.id}`, p.nickname, worldWindow(p.theme), () => pickProfile(p));
+      card.append(h(doc, 'span', { class: `nick${p.nickname.length > 8 ? ' long' : ''}` }, p.nickname));
       card.style.setProperty('--profile', p.theme.profileColour);
-      card.dataset.stands = world.stands;
       return card;
     });
     screen(
       'picker',
       null,
-      h(doc, 'div', { class: 'topbar' }, h(doc, 'span', { class: 'spacer' }), repeatButton(() => [LINES.whoIsPlaying()])),
+      h(doc, 'div', { class: 'topbar' }, addProfileButton(), h(doc, 'span', { class: 'spacer' }), repeatButton(() => [LINES.whoIsPlaying()])),
       // The title in bubble letters, each its own colour (the accessible text is unchanged).
       h(
         doc,
@@ -397,13 +409,36 @@ export function createApp(deps: AppDeps): void {
         // oxlint-disable-next-line typescript/no-misused-spread -- plain ASCII: each code point is one letter
         h(doc, 'span', { class: 'title-big', 'aria-hidden': 'true' }, ...[...'playing?'].map((ch, i) => h(doc, 'span', { style: `--i:${i}` }, ch))),
       ),
-      h(doc, 'div', { class: 'cards' }, ...cards),
+      h(doc, 'div', { class: `cards${cards.length > 2 ? ' many' : ''}` }, ...cards),
     );
   }
 
-  function pickProfile(id: ProfileId) {
-    const profile = appProfile(id);
-    const hello = LINES.hello(nickname(profile.id, profile.nickname));
+  function addProfileButton() {
+    const b = h(doc, 'button', { class: 'add-profile', type: 'button' }, 'Grown-ups: add a profile');
+    b.addEventListener('click', showNewProfile);
+    return b;
+  }
+
+  /** Making a profile (Interpretation 77). The first one on a new device has nowhere to go back to. */
+  function showNewProfile() {
+    current = null;
+    speaker.stop();
+    const others = roster.list().map((p) => p.nickname);
+    const first = others.length === 0;
+    screen(
+      'grown-ups gu-new',
+      null,
+      h(doc, 'div', { class: 'topbar' }, first ? null : iconButton('icon-btn', 'Back to who’s playing', ICONS.back, showPicker), h(doc, 'span', { class: 'gu-mark' }, 'Grown-ups'), h(doc, 'span', { class: 'spacer' })),
+      renderNewProfile(doc, first, others, (w) => worldWindow(WORLDS[w].theme), (p) => {
+        if (roster.create(p) === 'not-saved') return NOT_SAVED;
+        showPicker();
+        return null;
+      }),
+    );
+  }
+
+  function pickProfile(profile: AppProfile) {
+    const hello = helloTo(profile);
     if (!openFromStorage(profile)) return showAskGrownUp(profile, hello);
     showHub(hello);
   }
@@ -413,7 +448,7 @@ export function createApp(deps: AppDeps): void {
    * False for a save from a newer app, which is not played.
    */
   function openFromStorage(profile: AppProfile): boolean {
-    const opened = openProfile(profile.id, adapter, now());
+    const opened = openProfile(profile.id, adapter, now(), profile.startGrade);
     if (opened.kind === 'newer-version') {
       current = null;
       return false;
@@ -452,7 +487,7 @@ export function createApp(deps: AppDeps): void {
     // The hub never shows a try-out's throwaway state: the profile is opened again from storage.
     if (current?.tryOut) {
       const profile = current.profile;
-      if (!openFromStorage(profile)) return showAskGrownUp(profile, LINES.hello(nickname(profile.id, profile.nickname)));
+      if (!openFromStorage(profile)) return showAskGrownUp(profile, helloTo(profile));
     }
     const cur = current;
     if (!cur) return showPicker();
@@ -1038,7 +1073,7 @@ export function createApp(deps: AppDeps): void {
   function leaveTryOut() {
     const profile = current?.profile;
     if (!profile) return showPicker();
-    if (!openFromStorage(profile)) return showAskGrownUp(profile, LINES.hello(nickname(profile.id, profile.nickname)));
+    if (!openFromStorage(profile)) return showAskGrownUp(profile, helloTo(profile));
     showTryOuts();
   }
 
@@ -1062,16 +1097,31 @@ export function createApp(deps: AppDeps): void {
     const cur = current;
     if (!cur || cur.tryOut) return showHub();
     speaker.stop();
-    const menu = renderGrownUpMenu(doc, cur.profile.nickname, cur.child.grade, { onProgress: showProgress, onGrade: openGradePanel, onTryOut: showTryOuts });
+    const menu = renderGrownUpMenu(doc, cur.profile.nickname, cur.child.grade, { onProgress: showProgress, onGrade: openGradePanel, onTryOut: showTryOuts, onProfile: showProfileSettings });
     screen('grown-ups gu-menu', cur.profile.theme, grownUpsBar(cur, 'Back to the games', () => showHub()), menu);
   }
 
-  /** Read only: the adult summary of the skill model in memory, which is what is saved. Nothing is written. */
+  /** A game's name as plain words, for a grown-up to read. */
+  const gameWords = (g: GameId) => gameModule(g)!.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
+
+  /**
+   * Read only: the adult summary of the skill model in memory, which is what is saved. Nothing is written.
+   * Four screens: the summary, the list of skills, one skill, and how this works.
+   */
   function showProgress() {
     const cur = current;
     if (!cur) return showPicker();
-    const view = progressView(adultSummary(cur.child, now()), cur.child.grade, cur.profile.nickname);
-    screen('grown-ups gu-progress', cur.profile.theme, grownUpsBar(cur, 'Back to the grown-up menu', showGrownUps, view.title), renderProgress(doc, view));
+    const view = progressView(adultSummary(cur.child, now()), cur.child.grade, cur.profile.nickname, gameWords);
+    const put = (backLabel: string, back: () => void, body: HTMLElement) => screen('grown-ups gu-progress', cur.profile.theme, grownUpsBar(cur, backLabel, back, view.title), body);
+    const summary = () =>
+      put('Back to the grown-up menu', showGrownUps, renderProgress(doc, view, { onList: (f) => list(f), onSkill: (r) => skill(r, summary), onGuide: () => put('Back to the summary', summary, renderGuide(doc)) }));
+    /** `at`: the skill just looked at, brought back into view. */
+    const list = (filter: SkillFilter, at?: SkillLine) => {
+      put('Back to the summary', summary, renderSkillList(doc, view, filter, (f) => list(f), (r) => skill(r, () => list(filter, r))));
+      if (at) section.querySelector<HTMLElement>(`.gu-row[data-skill="${at.skill}"]`)?.scrollIntoView({ block: 'center' });
+    };
+    const skill = (r: SkillLine, back: () => void) => put('Back', back, renderSkill(doc, r));
+    summary();
   }
 
   /**
@@ -1080,11 +1130,16 @@ export function createApp(deps: AppDeps): void {
    */
   function openGradePanel() {
     const cur = current;
-    if (!cur || section.querySelector('.gu-veil')) return;
+    if (!cur) return;
+    const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, gameWords);
+    openHoldPanel('[data-go="grade"]', (close, confirm) => renderGradePanel(doc, change, GRADE_CONFIRM_HOLD_MS, close, confirm), () => changeGrade(change.to));
+  }
+
+  /** `opener`: what gets the focus back. `onConfirmed` runs only after a completed hold on this screen, with the page in view. */
+  function openHoldPanel(openerSel: string, render: (close: () => void, confirm: () => void) => HoldPanel, onConfirmed: () => void) {
+    if (section.querySelector('.gu-veil')) return;
     const my = token;
-    const spoken = (g: GameId) => gameModule(g)!.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
-    const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, spoken);
-    const opener = section.querySelector<HTMLElement>('[data-go="grade"]');
+    const opener = section.querySelector<HTMLElement>(openerSel);
     const behind = [...section.children];
     const close = () => {
       panel.hold.cancel();
@@ -1095,13 +1150,41 @@ export function createApp(deps: AppDeps): void {
         opener?.focus();
       }
     };
-    const panel = renderGradePanel(doc, change, GRADE_CONFIRM_HOLD_MS, close, () => {
-      if (my === token && !doc.hidden) changeGrade(change.to);
+    const panel = render(close, () => {
+      if (my === token && !doc.hidden) onConfirmed();
     });
     for (const el of behind) el.setAttribute('inert', '');
     section.append(panel.el);
     panel.cancel.focus();
     onHidden = () => panel.hold.cancel();
+  }
+
+  /** The profile's nickname, and deleting it (Interpretation 77). */
+  function showProfileSettings() {
+    const cur = current;
+    if (!cur) return showPicker();
+    const { id, nickname: nick } = cur.profile;
+    const others = roster.list().filter((p) => p.id !== id).map((p) => p.nickname);
+    const body = renderProfileSettings(
+      doc,
+      nick,
+      others,
+      (to) => {
+        if (roster.rename(id, to) === 'not-saved') return NOT_SAVED;
+        const listed = roster.list().find((p) => p.id === id);
+        if (!listed) return NOT_SAVED;
+        cur.profile = toAppProfile(listed);
+        showGrownUps();
+        return null;
+      },
+      () =>
+        openHoldPanel('.gu-delete', (close, confirm) => renderDeletePanel(doc, nick, GRADE_CONFIRM_HOLD_MS, close, confirm), () => {
+          if (roster.remove(id) === 'saved') return showPicker();
+          showProfileSettings();
+          section.querySelector('.gu-problem')!.textContent = NOT_SAVED;
+        }),
+    );
+    screen('grown-ups gu-settings', cur.profile.theme, grownUpsBar(cur, 'Back to the grown-up menu', showGrownUps, `${nick}’s profile`), body);
   }
 
   /** setGrade, saved at once (it removes nothing; rewards are a separate save and are not touched), then the hub. */

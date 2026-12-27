@@ -19,22 +19,29 @@ import {
 
 export const CURRENT_VERSION = 1;
 
-export type ProfileId = 'rex' | 'sparkle';
+/** The two profiles the app came with. Their ids and saves never change (ADR 0013). */
+export type BuiltInId = 'rex' | 'sparkle';
+/** A profile a grown-up made on this device is `p1`, `p2` and so on; its nickname is kept by the app, not here. */
+export type ProfileId = BuiltInId | `p${number}`;
 
 export interface Profile {
-  readonly id: ProfileId;
+  readonly id: BuiltInId;
   /** Starting grade. After creation the grade lives in ChildState and changes only via setGrade. */
   readonly grade: Grade;
 }
 
 /** The two profiles. Nicknames only; no personal data. */
-export const PROFILES: Readonly<Record<ProfileId, Profile>> = {
+export const PROFILES: Readonly<Record<BuiltInId, Profile>> = {
   rex: { id: 'rex', grade: 'K' },
   sparkle: { id: 'sparkle', grade: '1' },
 };
 
-export function isProfileId(value: unknown): value is ProfileId {
+export function isBuiltInId(value: unknown): value is BuiltInId {
   return value === 'rex' || value === 'sparkle';
+}
+
+export function isProfileId(value: unknown): value is ProfileId {
+  return isBuiltInId(value) || (typeof value === 'string' && /^p[1-9]\d{0,8}$/.test(value));
 }
 
 /**
@@ -197,7 +204,7 @@ export function ensureSkills(state: ChildState): ChildState {
   return refreshUnlocks({ ...state, skills });
 }
 
-export function createChildState(profileId: ProfileId, grade: Grade = PROFILES[profileId].grade): ChildState {
+export function createChildState(profileId: ProfileId, grade: Grade = isBuiltInId(profileId) ? PROFILES[profileId].grade : 'K'): ChildState {
   return ensureSkills({
     version: CURRENT_VERSION,
     profileId,

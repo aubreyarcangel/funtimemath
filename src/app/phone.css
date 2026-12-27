@@ -582,6 +582,15 @@
   .grown-ups .gu-mark { font-size: 15px; padding: 2px 8px; }
   .grown-ups .gu-title { font-size: 18px; padding: 4px 10px; }
   .gu-menu-panel { padding: 12px 14px; gap: 10px; }
+  .gu-progress-panel { gap: 12px; padding: 0 2px 10px; font-size: 16px; }
+  .gu-progress-panel h1 { font-size: 25px; }
+  .gu-progress-panel h2 { font-size: 19px; }
+  .gu-card { padding: 16px; border-radius: 22px; }
+  .gu-row { flex-direction: column; align-items: flex-start; }
+  .gu-row-standing { flex-direction: row; align-items: center; gap: 8px; }
+  .gu-pick { min-height: 44px; padding: 0 14px; font-size: 15px; }
+  .gu-standing { font-size: 15px; }
+  .gu-eg, .gu-steps, .gu-tally-text .gu-muted { font-size: 15px; }
   .gu-menu-panel h1 { font-size: 24px; }
   .gu-menu-panel .gu-sub { font-size: 16px; margin-top: -6px; }
   .gu-item { min-height: 0; padding: 10px 12px; gap: 12px; border-radius: 18px; }
@@ -615,6 +624,12 @@
   .picker .title-top { font-size: 26px; }
   .picker .cards { gap: 4vw; }
   .picker .card { width: min(43vw, 300px); }
+  .picker .cards.many { gap: 16px 14px; padding: 10px 6px 18px; }
+  .picker .cards.many .card { width: 39vw; }
+  .picker .cards.many .nick { font-size: 21px; }
+  .picker .card .nick.long, .picker .cards.many .nick.long { font-size: 15px; }
+  .picker .add-profile { min-height: 44px; padding: 0 14px; font-size: 16px; }
+  .gu-pick.gu-world { flex: 1; width: auto; min-width: 0; }
 
   .hub .tiles { --row-gap: 22px; --col-gap: 5vw; --reach-top: 30px; --reach: 30px; --tile-max: 240px; }
   /* Six or seven: two to a row in the top of four rows, so the bottom left corner is the character's (Interpretation 74). */
@@ -652,6 +667,12 @@
   .picker .title-top { font-size: 20px; }
   .picker .cards { gap: 36px; padding-bottom: 0; }
   .picker .card { width: 172px; }
+  .picker .cards.many { gap: 14px 24px; padding: 8px 8px 14px; }
+  .picker .cards.many .card { width: 138px; }
+  .picker .cards.many .card .window { aspect-ratio: 1 / 0.5; }
+  .picker .cards.many .nick { font-size: 18px; }
+  .picker .card .nick.long, .picker .cards.many .nick.long { font-size: 14px; }
+  .picker .add-profile { min-height: 44px; padding: 0 14px; font-size: 16px; }
   .picker .card .window { aspect-ratio: 1 / 0.62; }
 
   /* Sideways the games stand in one row, high under the top bar, so they pass over the character (Interpretation 70).

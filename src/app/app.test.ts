@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, deserialize, seededRng, serialize, type KeyValueStorage } from '../engine';
 import { createSilentSpeaker } from '../voice';
 import { createApp, offScreenArt } from './app';
+import { ROSTER_KEY } from './roster';
+import { KEEPS_BOTH } from './test-support';
 
 function mount(storage: KeyValueStorage = createMemoryStorage()) {
+  if (storage.getItem(ROSTER_KEY) === null) storage.setItem(ROSTER_KEY, KEEPS_BOTH);
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.querySelector<HTMLElement>('#app')!;
   createApp({ doc: document, root, storage: () => storage, speaker: createSilentSpeaker(), now: () => Date.now(), rng: seededRng(7) });

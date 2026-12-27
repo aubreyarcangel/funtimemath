@@ -1,23 +1,15 @@
 /**
  * The grown-up screens' words, worked out from the engine (pure, no DOM):
- * the progress screen's rows from `adultSummary`, and the grade panel's
- * "stays" and "changes" lines from `gradeChangeSummary`.
- *
- * The progress screen shows only what `adultSummary` returns. "Working on" and
- * "Next check" are worked out here from its stages. Internal numbers (flash
- * duration, the accuracy window, scored answers, slips) are never shown.
+ * the parents' names for skills and stages, and the grade panel's "stays" and
+ * "changes" lines from `gradeChangeSummary`. The progress screen is progress.ts.
  */
 import {
   DEFAULTS,
-  SKILLS,
   gradeChangeSummary,
-  type AdultSummary,
   type ChildState,
   type GameId,
   type Grade,
   type SkillId,
-  type SkillRating,
-  type SkillSummary,
   type Stage,
 } from '../engine';
 
@@ -32,8 +24,6 @@ export const PARENT_STAGE_NAMES: Readonly<Record<Stage, string>> = {
   missing: 'Missing number',
   fast: 'By heart',
 };
-
-export const RATING_WORDS: Readonly<Record<SkillRating, string>> = { solid: 'Solid', shaky: 'Shaky', untouched: 'Untouched' };
 
 /** Short skill names for parents, with an example to try at the table (the owner's choice, 2026-11-11). */
 export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; readonly example: string }>> = {
@@ -91,91 +81,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export function formatCheckDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
   return `${DAYS[new Date(y, m - 1, d).getDay()]} ${d} ${MONTHS[m - 1]}`;
-}
-
-/** A kindergarten skill whose quick questions (grade 1 placement) are still to be asked. */
-export const QUICK_QUESTIONS_WAITING = 'Quick questions waiting';
-
-export interface WorkingOn {
-  /** The parent name of the furthest open stage, or null when the line is a state of its own. */
-  readonly stage: string | null;
-  readonly how: string;
-}
-
-/** The furthest open stage not yet mastered, and whether it is being practised or waiting for its checks. */
-export function workingOn(s: SkillSummary): WorkingOn {
-  if (s.rating === 'solid') return { stage: null, how: 'All steps done' };
-  if (s.placement === 'pending') return { stage: null, how: QUICK_QUESTIONS_WAITING };
-  const open = s.stages.filter((t) => t.status !== 'locked');
-  if (open.length === 0) return { stage: null, how: 'Comes later' };
-  const last = [...open].reverse().find((t) => t.status !== 'mastered') ?? open[open.length - 1]!;
-  const how = last.status === 'awaitingChecks' ? 'checking' : last.status === 'mastered' ? 'done' : 'practising';
-  return { stage: PARENT_STAGE_NAMES[last.stage], how };
-}
-
-export interface NextCheck {
-  /** "Due now", a date, or null when no check is waiting. */
-  readonly text: string | null;
-  readonly due: boolean;
-}
-
-/** "Due now" if any stage's check is due, otherwise the earliest next check date. */
-export function nextCheck(s: SkillSummary): NextCheck {
-  if (s.stages.some((t) => t.checkDueNow)) return { text: 'Due now', due: true };
-  const dates = s.stages.flatMap((t) => (t.nextCheckDate ? [t.nextCheckDate] : [])).sort();
-  return { text: dates[0] ? formatCheckDate(dates[0]) : null, due: false };
-}
-
-export interface ProgressRow {
-  readonly skill: SkillId;
-  readonly name: string;
-  readonly example: string;
-  readonly rating: SkillRating;
-  readonly ratingWord: string;
-  readonly workingOn: WorkingOn;
-  readonly nextCheck: NextCheck;
-}
-
-export interface ProgressView {
-  readonly title: string;
-  readonly banner: { readonly title: string; readonly sub: string } | null;
-  readonly note: string | null;
-  readonly groups: readonly { readonly heading: string | null; readonly rows: readonly ProgressRow[] }[];
-}
-
-/** The progress screen: a row per skill of the summary, under grade headings when it holds both grades. */
-export function progressView(summary: AdultSummary, grade: Grade, nick: string): ProgressView {
-  const row = (s: SkillSummary): ProgressRow => ({
-    skill: s.skill,
-    ...PARENT_SKILLS[s.skill],
-    rating: s.rating,
-    ratingWord: RATING_WORDS[s.rating],
-    workingOn: workingOn(s),
-    nextCheck: nextCheck(s),
-  });
-  const gradeOf = (id: SkillId) => SKILLS.find((d) => d.id === id)!.grade;
-  const k = summary.skills.filter((s) => gradeOf(s.skill) === 'K');
-  const g1 = summary.skills.filter((s) => gradeOf(s.skill) === '1');
-  const groups =
-    k.length > 0 && g1.length > 0
-      ? [
-          { heading: 'Kindergarten skills', rows: k.map(row) },
-          { heading: 'Grade 1 skills', rows: g1.map(row) },
-        ]
-      : [{ heading: null, rows: summary.skills.map(row) }];
-  const banner = summary.gradeComplete
-    ? {
-        title: `${gradeWord(grade, true)} complete: every skill is solid.`,
-        sub: grade === 'K' ? `You can move ${nick} up to grade 1 from the grown-up menu.` : 'Grade 1 is the top grade in the app.',
-      }
-    : null;
-  let note: string | null = null;
-  if (summary.skills.every((s) => s.rating === 'untouched')) {
-    const pending = k.filter((s) => s.placement === 'pending').length;
-    const which = pending === k.length ? 'each kindergarten skill' : `${pending} kindergarten skill${pending === 1 ? '' : 's'}`;
-    note = 'Nothing played yet.' + (pending > 0 ? ` Grade 1 starts with ${DEFAULTS.placementLength} quick questions on ${which}, to see what is known already.` : '');
-  }
-  return { title: `${nick}’s progress`, banner, note, groups };
 }
 
 export interface GradeChange {

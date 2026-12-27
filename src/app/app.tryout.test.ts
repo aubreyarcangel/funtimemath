@@ -97,7 +97,7 @@ describe('the grown-up’s way in: hold the name tag on the hub', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(root.querySelector('.hub')).toBeNull();
     expect(root.querySelector('.gu-menu')).not.toBeNull();
-    expect([...root.querySelectorAll('.gu-menu [data-go]')].map((b) => b.getAttribute('data-go'))).toEqual(['progress', 'grade', 'tryout']);
+    expect([...root.querySelectorAll('.gu-menu [data-go]')].map((b) => b.getAttribute('data-go'))).toEqual(['progress', 'grade', 'tryout', 'profile']);
     click(root.querySelector('.gu-menu [data-go="tryout"]'));
     expect(root.querySelector('.tryouts')).not.toBeNull();
     expect(GROWN_UP_HOLD_MS).toBe(3000);

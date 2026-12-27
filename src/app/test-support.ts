@@ -21,6 +21,7 @@ import {
 } from '../engine';
 import { createDeviceSpeaker, utteranceText, type SpeakResult, type Speaker, type SpeechLike, type UtteranceLike } from '../voice';
 import { SETTLED, masteryCreatureAwarded, placementPassed, questionStep, stagesAt } from '../test-support';
+import { ROSTER_KEY } from './roster';
 import { createApp } from './app';
 import type { Flight, FlightEnd, FlightHooks, FlightPart, FlightRun, LoadFlight, SkyName } from '../flight/api';
 
@@ -125,10 +126,15 @@ export type GamePlanner = (child: ChildState, game: GameId, now: number, rng: ()
  * Mounts the app. `flight`: how it loads the flight; by default none (null), so a test plays the play break and
  * rest card of a device that cannot draw it. A test of the flight passes `fakeFlight().load`.
  */
-export function mountApp(options: { storage?: KeyValueStorage; lineMs?: number; plan?: Planner; planner?: GamePlanner; speaker?: Speaker; reducedMotion?: boolean; games?: readonly GameId[]; flight?: LoadFlight | null | undefined } = {}) {
+/** The record of a device that has Rex and Sparkle and nothing else. */
+export const KEEPS_BOTH = JSON.stringify({ version: 1, next: 1, made: [], kept: true, deleted: [], names: {} });
+
+export function mountApp(options: { newDevice?: boolean; storage?: KeyValueStorage; lineMs?: number; plan?: Planner; planner?: GamePlanner; speaker?: Speaker; reducedMotion?: boolean; games?: readonly GameId[]; flight?: LoadFlight | null | undefined } = {}) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.querySelector<HTMLElement>('#app')!;
   const storage = options.storage ?? createMemoryStorage();
+  // A device that had Rex and Sparkle before, whether or not a test saves anything for them.
+  if (!options.newDevice && storage.getItem(ROSTER_KEY) === null) storage.setItem(ROSTER_KEY, KEEPS_BOTH);
   const speech = fakeSpeech(options.lineMs);
   createApp({
     doc: document,

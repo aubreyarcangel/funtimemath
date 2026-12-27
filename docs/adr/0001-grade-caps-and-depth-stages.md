@@ -32,6 +32,12 @@ Under the 2026-11-11 amendment, the grade 2 cap follows his placement: his grade
 
 What does not change, as standing rules rather than new decisions: kindergarten and grade 1 are unchanged, and no grade 2 range reaches a kindergarten or grade 1 profile; the four stages stand; answers stay untimed (ADR 0010); promotion, to grade 2 as to grade 1, stays an adult action, never automatic. Decided on 2026-11-21: the speed stage sentence of the Decision above stands unchanged: there is no speed stage within 20 for grade 2 for now (to be looked at again after his unit 3; any change amends that sentence first). Placement (owner, 2026-11-21, issue #129): a grade 2 child meets every grade 1 and kindergarten skill it has not played as placement, by today's mechanism unchanged, records kept, with today's number of questions. Nothing of grade 2 is built yet.
 
+### Amendment, 2026-12-27: starting at a grade, and when grade 2 opens
+
+Owner decision, recorded in [ADR 0013](0013-a-grown-up-sets-the-start-and-the-pace.md): a profile that starts at a grade has the earlier grades' skills marked known by the grown-up, in place of the placement decided on 2026-11-21; and grade 2 is offered once its first nine skills are built. Not built yet. The caps, the stages and promotion by an adult only are unchanged.
+
+On the same day the owner agreed to add recall of the addition and subtraction facts to 20 in grade 2, after those nine skills, with answers untimed. It changes the decision of 2026-11-21 that grade 2 has no speed stage within 20: his grade 2 guide wants those facts fluent by unit 8 (G2 U8 T10), and CCSS 2.OA.2 wants sums of two one-digit numbers known from memory by the end of grade 2. Its form is settled by its own ticket, which amends the Decision's speed stage sentence first. Kindergarten and grade 1 are unchanged.
+
 ## Consequences
 
 - No level numbers anywhere; "level", "rung", "ladder" are not used.

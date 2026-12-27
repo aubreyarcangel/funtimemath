@@ -7,6 +7,7 @@ import {
   createChildState,
   settleClock,
   type ChildState,
+  type Grade,
   type ProfileId,
   type StorageAdapter,
 } from '../engine';
@@ -18,7 +19,8 @@ export type OpenResult =
   /** A save from a newer app: leave it alone and do not play this profile. */
   | { readonly kind: 'newer-version' };
 
-export function openProfile(profileId: ProfileId, adapter: StorageAdapter, now: number): OpenResult {
+/** `startGrade`: the grade of a profile with nothing saved yet. */
+export function openProfile(profileId: ProfileId, adapter: StorageAdapter, now: number, startGrade?: Grade): OpenResult {
   let loaded: ChildState | null;
   try {
     loaded = adapter.load(profileId);
@@ -29,14 +31,14 @@ export function openProfile(profileId: ProfileId, adapter: StorageAdapter, now: 
       try {
         adapter.quarantine(profileId);
       } catch {
-        return { kind: 'ready', state: settleClock(createChildState(profileId), now), canSave: false };
+        return { kind: 'ready', state: settleClock(createChildState(profileId, startGrade), now), canSave: false };
       }
-      return { kind: 'ready', state: settleClock(createChildState(profileId), now), canSave: true };
+      return { kind: 'ready', state: settleClock(createChildState(profileId, startGrade), now), canSave: true };
     }
     // Storage cannot be reached at all.
-    return { kind: 'ready', state: settleClock(createChildState(profileId), now), canSave: false };
+    return { kind: 'ready', state: settleClock(createChildState(profileId, startGrade), now), canSave: false };
   }
-  return { kind: 'ready', state: settleClock(loaded ?? createChildState(profileId), now), canSave: true };
+  return { kind: 'ready', state: settleClock(loaded ?? createChildState(profileId, startGrade), now), canSave: true };
 }
 
 /** Run a save; a throw (quota, blocked storage) is swallowed so play carries on from memory. */

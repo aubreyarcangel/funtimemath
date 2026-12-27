@@ -1,11 +1,11 @@
 /**
- * The grown-up screens' DOM: the menu, the progress list and the grade panel.
+ * The grown-up screens' DOM: the menu, the grade panel and the delete panel (the progress screen is progress-view.ts).
  * The words come from grown-up.ts; app.ts puts these on a screen with its top bar.
  * Plain text and buttons; nothing is said and nothing moves but the hold bar.
  */
-import type { Grade, SkillRating } from '../engine';
+import type { Grade } from '../engine';
 import { h } from '../ui/dom';
-import { QUICK_QUESTIONS_WAITING, gradeWord, type GradeChange, type ProgressRow, type ProgressView } from './grown-up';
+import { gradeWord, type GradeChange } from './grown-up';
 import { holdToConfirm, type HoldControl } from './hold-confirm';
 import { fromMarkup } from './scene';
 
@@ -17,27 +17,20 @@ const ICON = {
   progress: svg('0 0 40 40', '<path d="M8 32V20M16 32V12M24 32V17M32 32V8"/>', `${line} stroke-width="3.5"`),
   grade: svg('0 0 40 40', '<path d="M6 30l14-20 14 20"/><path d="M13 30h14"/>', `${line} stroke-width="3.5"`),
   tryout: svg('0 0 40 40', '<path d="M13 9l18 11-18 11z"/>', `${line} stroke-width="3.5"`),
+  profile: svg('0 0 40 40', '<circle cx="20" cy="14" r="7"/><path d="M7 34c1-8 6-12 13-12s12 4 13 12"/>', `${line} stroke-width="3.5"`),
   chevron: svg('0 0 30 30', '<path d="M11 6l9 9-9 9"/>', `class="gu-chev" ${line} stroke-width="4"`),
   stays: svg('0 0 24 24', '<path d="M5 12.5l4.5 4.5L19 7.5"/>', `${line} stroke-width="3"`),
   changes: svg('0 0 24 24', '<path d="M5 12h13M13 6l6 6-6 6"/>', `${line} stroke-width="3"`),
 };
 
-/** A rating's icon: its shape carries the meaning as well as its colour (filled with a tick, half, dashed). */
-export function ratingIcon(r: SkillRating): string {
-  if (r === 'solid')
-    return svg('0 0 24 24', '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.5 12.5l3.8 3.8 7.2-8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>');
-  if (r === 'shaky')
-    return svg('0 0 24 24', '<circle cx="12" cy="12" r="10" fill="#fff" stroke="currentColor" stroke-width="2.4"/><path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor"/>');
-  return svg('0 0 24 24', '<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.2 3"/>');
-}
-
 export interface MenuActions {
   readonly onProgress: () => void;
   readonly onGrade: () => void;
   readonly onTryOut: () => void;
+  readonly onProfile: () => void;
 }
 
-/** The grown-up menu: Progress, Grade, Try a game. */
+/** The grown-up menu: Progress, Grade, Try a game, Profile. */
 export function renderGrownUpMenu(doc: Document, nick: string, grade: Grade, act: MenuActions): HTMLElement {
   const item = (go: string, icon: string, title: string, sub: string, onTap: () => void) => {
     const b = h(
@@ -60,56 +53,12 @@ export function renderGrownUpMenu(doc: Document, nick: string, grade: Grade, act
     item('progress', ICON.progress, 'Progress', `How ${nick} is doing in each skill`, act.onProgress),
     item('grade', ICON.grade, 'Grade', `${nick} is in ${gradeWord(grade)}. Change it here.`, act.onGrade),
     item('tryout', ICON.tryout, 'Try a game', 'Play any skill yourself. Nothing is saved.', act.onTryOut),
+    item('profile', ICON.profile, 'Profile', `Change ${nick}’s nickname, or delete the profile`, act.onProfile),
     h(doc, 'p', { class: 'gu-foot' }, `Opened by holding the name tag. Nothing here is shown to ${nick}.`),
   );
 }
 
-function progressRow(doc: Document, r: ProgressRow): HTMLElement {
-  const w = r.workingOn;
-  const working = w.stage
-    ? [h(doc, 'span', {}, w.stage), h(doc, 'span', { class: 'gu-muted' }, ` · ${w.how}`)]
-    : [h(doc, 'span', { class: w.how === QUICK_QUESTIONS_WAITING ? '' : 'gu-muted' }, w.how)];
-  const next = r.nextCheck.text
-    ? [h(doc, r.nextCheck.due ? 'strong' : 'span', { class: r.nextCheck.due ? 'gu-due' : '' }, r.nextCheck.text)]
-    : [h(doc, 'span', { class: 'gu-muted', 'aria-hidden': 'true' }, '—'), h(doc, 'span', { class: 'gu-sr' }, ' none waiting')];
-  const rating = h(doc, 'span', { class: 'gu-rating', 'data-rating': r.rating }, fromMarkup(doc, ratingIcon(r.rating)), r.ratingWord);
-  return h(
-    doc,
-    'tr',
-    { class: 'gu-row', 'data-skill': r.skill },
-    h(doc, 'td', { class: 'gu-skill' }, h(doc, 'span', { class: 'gu-name' }, r.name), ' ', h(doc, 'span', { class: 'gu-eg' }, r.example)),
-    h(doc, 'td', { class: 'gu-standing' }, rating),
-    h(doc, 'td', { class: 'gu-working' }, h(doc, 'span', { class: 'gu-lbl', 'aria-hidden': 'true' }, 'Working on: '), h(doc, 'span', { class: 'gu-val' }, ...working)),
-    h(doc, 'td', { class: 'gu-next' }, h(doc, 'span', { class: 'gu-lbl', 'aria-hidden': 'true' }, 'Next check: '), h(doc, 'span', { class: 'gu-val' }, ...next)),
-  );
-}
-
-/** The progress list: one row per skill, the grade-complete banner on top when it applies. */
-export function renderProgress(doc: Document, view: ProgressView): HTMLElement {
-  const head = h(
-    doc,
-    'thead',
-    {},
-    h(doc, 'tr', {}, ...['Skill', 'Standing', 'Working on', 'Next check'].map((t, i) => h(doc, 'th', { scope: 'col', class: `gu-col-${i}` }, t))),
-  );
-  const body = h(doc, 'tbody', {});
-  for (const g of view.groups) {
-    if (g.heading) body.append(h(doc, 'tr', { class: 'gu-group' }, h(doc, 'th', { colspan: 4, scope: 'colgroup' }, g.heading)));
-    for (const r of g.rows) body.append(progressRow(doc, r));
-  }
-  return h(
-    doc,
-    'div',
-    { class: 'gu-sheet gu-progress-panel' },
-    view.banner
-      ? h(doc, 'div', { class: 'gu-banner' }, fromMarkup(doc, ratingIcon('solid')), h(doc, 'p', {}, h(doc, 'b', {}, view.banner.title), ' ', h(doc, 'span', {}, view.banner.sub)))
-      : null,
-    view.note ? h(doc, 'p', { class: 'gu-note' }, view.note) : null,
-    h(doc, 'table', { class: 'gu-table' }, head, body),
-  );
-}
-
-export interface GradePanel {
+export interface HoldPanel {
   readonly el: HTMLElement;
   readonly hold: HoldControl;
   /** The safe choice, focused when the panel opens. */
@@ -120,9 +69,36 @@ export interface GradePanel {
 const HOLD_HELP_ID = 'gu-hold-help';
 
 /** The grade panel over the menu: what stays, what changes, Cancel (a tap) and the held "Yes". */
-export function renderGradePanel(doc: Document, c: GradeChange, holdMs: number, onCancel: () => void, onConfirm: () => void): GradePanel {
+export function renderGradePanel(doc: Document, c: GradeChange, holdMs: number, onCancel: () => void, onConfirm: () => void): HoldPanel {
   const list = (cls: string, icon: string, title: string, items: readonly string[]) =>
     h(doc, 'section', { class: `gu-col ${cls}` }, h(doc, 'h3', {}, fromMarkup(doc, icon), title), h(doc, 'ul', {}, ...items.map((t) => h(doc, 'li', {}, t))));
+  const body = [
+    h(doc, 'div', { class: 'gu-cols' }, list('gu-stays', ICON.stays, 'Stays', c.stays), list('gu-changes', ICON.changes, 'Changes', c.changes)),
+    c.after ? h(doc, 'p', { class: 'gu-after' }, c.after) : null,
+  ];
+  return holdPanel(doc, { ...c, body, danger: false }, holdMs, onCancel, onConfirm);
+}
+
+/** The warning before a profile is deleted. */
+export function renderDeletePanel(doc: Document, nick: string, holdMs: number, onCancel: () => void, onConfirm: () => void): HoldPanel {
+  const words = {
+    title: `Delete ${nick}’s profile?`,
+    lead: `${nick}’s progress, eggs, creatures and star pictures will be gone from this device for good. This cannot be undone. Other profiles stay as they are.`,
+    confirm: `Yes, delete ${nick}`,
+  };
+  return holdPanel(doc, { ...words, body: [], danger: true }, holdMs, onCancel, onConfirm);
+}
+
+interface HoldPanelWords {
+  readonly title: string;
+  readonly lead: string;
+  readonly confirm: string;
+  readonly body: readonly (HTMLElement | null)[];
+  readonly danger: boolean;
+}
+
+/** A modal dialog with Cancel (a tap) and a "Yes" that must be held. */
+function holdPanel(doc: Document, c: HoldPanelWords, holdMs: number, onCancel: () => void, onConfirm: () => void): HoldPanel {
   const cancel = h(doc, 'button', { class: 'gu-btn gu-cancel', type: 'button' }, 'Cancel');
   cancel.addEventListener('click', onCancel);
   // The button's name stays "Yes, move up" while held; the changing words and the bar are for the eye only.
@@ -130,7 +106,7 @@ export function renderGradePanel(doc: Document, c: GradeChange, holdMs: number, 
   const button = h(
     doc,
     'button',
-    { class: 'gu-hold', type: 'button', 'data-state': 'idle', style: '--p:0', 'aria-label': c.confirm, 'aria-describedby': HOLD_HELP_ID },
+    { class: `gu-hold${c.danger ? ' gu-danger' : ''}`, type: 'button', 'data-state': 'idle', style: '--p:0', 'aria-label': c.confirm, 'aria-describedby': HOLD_HELP_ID },
     h(doc, 'span', { class: 'gu-hold-bar', 'aria-hidden': 'true' }, h(doc, 'span', { class: 'gu-hold-fill' })),
     label,
   );
@@ -157,8 +133,7 @@ export function renderGradePanel(doc: Document, c: GradeChange, holdMs: number, 
       { class: 'gu-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': c.title },
       h(doc, 'h2', {}, c.title),
       h(doc, 'p', { class: 'gu-lead' }, c.lead),
-      h(doc, 'div', { class: 'gu-cols' }, list('gu-stays', ICON.stays, 'Stays', c.stays), list('gu-changes', ICON.changes, 'Changes', c.changes)),
-      c.after ? h(doc, 'p', { class: 'gu-after' }, c.after) : null,
+      ...c.body,
       h(doc, 'div', { class: 'gu-actions' }, cancel, h(doc, 'div', { class: 'gu-hold-wrap' }, button, cap, help)),
     ),
   );

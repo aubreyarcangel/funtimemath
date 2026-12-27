@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adultSummary, createChildState, dayNumber, deserialize, serialize, skillsForGrade, type ChildState, type KeyValueStorage, type ProfileId } from '../engine';
 import { BUILT_GAMES, gameModule } from '../games/registry';
-import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
+import { GRADE_CONFIRM_HOLD_MS, gradeChange } from './grown-up';
+import { PROGRESS_GUIDE, STANDING_WORDS, progressView } from './progress';
 import { hubGames } from './hub';
 import { click, mountApp, passCounters, rexMidway, setHidden, sparkleReadyForMakeTen } from './test-support';
 import { stagesAt } from '../test-support';
@@ -67,7 +68,7 @@ describe('the grown-up menu', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('the 3-second hold on the name tag opens it (the only way in); it has Progress, Grade and Try a game', async () => {
+  it('the 3-second hold on the name tag opens it (the only way in); it has Progress, Grade, Try a game and Profile', async () => {
     const { root } = open('sparkle', null);
     pointer(root.querySelector('.hub .topbar .who')!, 'pointerdown');
     await vi.advanceTimersByTimeAsync(GROWN_UP_HOLD_MS - 1);
@@ -78,8 +79,8 @@ describe('the grown-up menu', () => {
     expect(GROWN_UP_HOLD_MS).toBe(3000);
     expect(text(menu.querySelector('h1'))).toBe('For grown-ups');
     expect(text(menu.querySelector('.gu-sub'))).toBe('Sparkle · Grade 1');
-    expect([...menu.querySelectorAll('[data-go]')].map((b) => b.getAttribute('data-go'))).toEqual(['progress', 'grade', 'tryout']);
-    expect([...menu.querySelectorAll('[data-go] b')].map(text)).toEqual(['Progress', 'Grade', 'Try a game']);
+    expect([...menu.querySelectorAll('[data-go]')].map((b) => b.getAttribute('data-go'))).toEqual(['progress', 'grade', 'tryout', 'profile']);
+    expect([...menu.querySelectorAll('[data-go] b')].map(text)).toEqual(['Progress', 'Grade', 'Try a game', 'Profile']);
     expect(text(menu.querySelector('[data-go="grade"]'))).toContain('Sparkle is in grade 1. Change it here.');
     expect(text(menu.querySelector('.topbar .gu-mark'))).toBe('Grown-ups');
     // The name tag on a grown-up screen is only a label.
@@ -141,37 +142,96 @@ describe('the progress screen is read only', () => {
     expect(snapshot()).toBe(before);
   });
 
-  it('shows every skill of the grade with its standing (icon and word), working on and next check, and nothing else', async () => {
+  const heading = (root: HTMLElement) => text(root.querySelector('.gu-progress-panel h1'));
+  const tapText = (root: HTMLElement, sel: string) => click(root.querySelector(`.gu-progress ${sel}`));
+
+  it('opens on the summary: the headline, a count for each standing, what is next, and the ways on', async () => {
     const state = passCounters(deserialize(sparkleReadyForMakeTen(NOW)), 'g1-add-across-10', NOW);
     const { root } = open('sparkle', serialize(state));
     await openMenu(root);
     go(root, 'progress');
-    const screen = root.querySelector('.gu-progress')!;
-    expect(text(screen.querySelector('.topbar .gu-title'))).toBe('Sparkle’s progress');
-    const view = progressView(adultSummary(state, NOW), '1', 'Sparkle');
-    const rows = [...screen.querySelectorAll('tbody tr.gu-row')];
-    expect(rows).toHaveLength(skillsForGrade('1').length); // every skill of the grade, however many there are
-    expect([...screen.querySelectorAll('tbody tr.gu-group')].map(text)).toEqual(['Kindergarten skills', 'Grade 1 skills']);
-    const want = view.groups.flatMap((g) => g.rows);
-    rows.forEach((r, i) => {
-      const w = want[i]!;
-      expect(r.getAttribute('data-skill')).toBe(w.skill);
-      expect(text(r.querySelector('.gu-name'))).toBe(w.name);
-      expect(text(r.querySelector('.gu-eg'))).toBe(w.example);
-      const rating = r.querySelector('.gu-rating')!;
-      expect(rating.getAttribute('data-rating')).toBe(w.rating);
-      expect(rating.querySelector('svg')).not.toBeNull(); // the icon
-      expect(text(rating)).toBe(w.ratingWord); // and the word
-      expect(text(r.querySelector('.gu-working .gu-val'))).toBe(w.workingOn.stage ? `${w.workingOn.stage} · ${w.workingOn.how}` : w.workingOn.how);
-      expect(text(r.querySelector('.gu-next .gu-val'))).toBe(w.nextCheck.text ?? '— none waiting');
-    });
-    expect(text(screen.querySelector('tbody tr.gu-row[data-skill="g1-add-across-10"] .gu-working .gu-val'))).toBe('Picture it · practising');
-    // No internal numbers, timings or speed.
-    const all = text(screen);
-    expect(all).not.toMatch(/\bms\b|%|\bflash|speed|\bfast\b|slip|window|score|seconds/i);
-    // Nor the earlier project's words (built from parts, as in boundaries.test.ts).
-    expect(all).not.toMatch(new RegExp(`\\b(${['lev' + 'el', 'stre' + 'ak'].join('|')})s?\\b`, 'i'));
-    expect(screen.querySelector('.gu-banner')).toBeNull();
+    const view = progressView(adultSummary(state, NOW), '1', 'Sparkle', gameName);
+    expect(text(root.querySelector('.gu-progress .topbar .gu-title'))).toBe('Sparkle’s progress');
+    expect(heading(root)).toBe(view.headline);
+    const tallies = [...root.querySelectorAll('.gu-tally')];
+    expect(tallies.map((t) => [t.getAttribute('data-standing'), Number(text(t.querySelector('.gu-count')))])).toEqual(view.tallies.map((t) => [t.standing, t.count]));
+    for (const t of tallies) {
+      expect(t.querySelector('svg')).not.toBeNull(); // never the colour alone: an icon
+      expect(text(t.querySelector('b'))).toBe(STANDING_WORDS[t.getAttribute('data-standing') as 'knows'].name); // and the word
+    }
+    expect(view.tallies.reduce((n, t) => n + t.count, 0)).toBe(skillsForGrade('1').length);
+    expect(text(root.querySelector('.gu-coming'))).toContain(view.next!.name);
+    expect(text(root.querySelector('.gu-all'))).toBe(`See all ${skillsForGrade('1').length} skills`);
+    expect(root.querySelector('.gu-banner')).toBeNull();
+  });
+
+  it('lists every skill, or one standing; a skill opens its steps, and back returns to where the grown-up was', async () => {
+    const state = passCounters(deserialize(sparkleReadyForMakeTen(NOW)), 'g1-add-across-10', NOW);
+    const { root } = open('sparkle', serialize(state));
+    await openMenu(root);
+    go(root, 'progress');
+    const view = progressView(adultSummary(state, NOW), '1', 'Sparkle', gameName);
+    const all = view.groups.flatMap((g) => g.rows);
+    const listed = () => [...root.querySelectorAll('.gu-row')].map((r) => r.getAttribute('data-skill'));
+    tapText(root, '.gu-all');
+    expect([...root.querySelectorAll('.gu-group h2')].map(text)).toEqual(['Grade 1 skills', 'Kindergarten skills']);
+    expect(listed()).toEqual(all.map((r) => r.skill));
+    for (const r of all) expect(text(root.querySelector(`.gu-row[data-skill="${r.skill}"] .gu-standing`)), r.skill).toBe(STANDING_WORDS[r.standing].name);
+    // One standing only, chosen in the list or from the summary.
+    tapText(root, '.gu-pick[data-filter="learning"]');
+    const learning = all.filter((r) => r.standing === 'learning').map((r) => r.skill);
+    expect(learning).toContain('g1-add-across-10');
+    expect(listed()).toEqual(learning);
+    expect([...root.querySelectorAll('.gu-pick[aria-pressed="true"]')].map(text)).toEqual(['Learning']);
+    // A skill, its steps, and back to the same list.
+    tapText(root, '.gu-row[data-skill="g1-add-across-10"]');
+    const line = all.find((r) => r.skill === 'g1-add-across-10')!;
+    expect(heading(root)).toBe(line.name);
+    expect(text(root.querySelector('.gu-left'))).toBe(line.left);
+    expect([...root.querySelectorAll('.gu-stages li')].map((li) => [text(li.querySelector('b')), text(li.querySelector('.gu-stage-state'))])).toEqual(line.stages.map((t) => [t.name, t.state]));
+    back(root);
+    expect(listed()).toEqual(learning);
+    back(root);
+    expect(heading(root)).toBe(view.headline);
+    tapText(root, '.gu-tally[data-standing="learning"]');
+    expect(listed()).toEqual(learning);
+    back(root);
+    // How this works: every standing explained, and back.
+    tapText(root, '.gu-how');
+    expect(heading(root)).toBe('How this works');
+    const guide = text(root.querySelector('.gu-guide'));
+    for (const w of Object.values(STANDING_WORDS)) expect(guide).toContain(`${w.name}${w.long}`);
+    for (const g of PROGRESS_GUIDE) expect(guide).toContain(g.text);
+    back(root);
+    back(root);
+    expect(root.querySelector('.gu-menu')).not.toBeNull();
+  });
+
+  it('no screen of it says the old words, a speed or a number of milliseconds, and looking at all of them writes nothing', async () => {
+    const state = passCounters(deserialize(sparkleReadyForMakeTen(NOW)), 'g1-add-across-10', NOW);
+    const { root, snapshot, writes } = open('sparkle', serialize(state), COLLECTION('sparkle'));
+    const before = snapshot();
+    const n = writes.length;
+    await openMenu(root);
+    go(root, 'progress');
+    const seen = [text(root.querySelector('.gu-progress'))];
+    tapText(root, '.gu-how');
+    seen.push(text(root.querySelector('.gu-progress')));
+    back(root);
+    tapText(root, '.gu-all');
+    seen.push(text(root.querySelector('.gu-progress')));
+    for (const def of skillsForGrade('1')) {
+      tapText(root, `.gu-row[data-skill="${def.id}"]`);
+      seen.push(text(root.querySelector('.gu-progress')));
+      back(root);
+    }
+    for (const t of seen) {
+      expect(t).not.toMatch(/shaky|solid|untouched|\bms\b|%|\bflash(?! frame)|speed|\bfast\b|slip|window|score|seconds/i);
+      // Nor the earlier project's words (built from parts, as in boundaries.test.ts).
+      expect(t).not.toMatch(new RegExp(`\\b(${['lev' + 'el', 'stre' + 'ak'].join('|')})s?\\b`, 'i'));
+    }
+    expect(writes.length).toBe(n);
+    expect(snapshot()).toBe(before);
   });
 
   it('shows plainly when the grade is complete, and a note for a child who has not played', async () => {
@@ -179,12 +239,14 @@ describe('the progress screen is read only', () => {
     const { root } = open('rex', serialize(rex));
     await openMenu(root);
     go(root, 'progress');
-    expect(text(root.querySelector('.gu-banner'))).toBe('Kindergarten complete: every skill is solid. You can move Rex up to grade 1 from the grown-up menu.');
+    expect(text(root.querySelector('.gu-banner'))).toBe('Kindergarten complete: Rex knows every skill. You can move Rex up to grade 1 from the grown-up menu.');
+    expect(root.querySelector('.gu-coming')).toBeNull();
     const fresh = open('sparkle', null);
     await openMenu(fresh.root);
     go(fresh.root, 'progress');
     expect(fresh.root.querySelector('.gu-banner')).toBeNull();
-    expect(text(fresh.root.querySelector('.gu-note'))).toBe('Nothing played yet. Grade 1 starts with 4 quick questions on each kindergarten skill, to see what is known already.');
+    expect(heading(fresh.root)).toBe('Sparkle is ready to start');
+    expect(text(fresh.root.querySelector('.gu-note'))).toBe(`Nothing played yet. Grade 1 starts with 4 quick questions on ${skillsForGrade('K').length} kindergarten skills, to see what is known already.`);
   });
 });
 
@@ -283,8 +345,9 @@ describe('the grade setting', () => {
     await openMenu(root);
     expect(text(root.querySelector('.gu-sub'))).toBe('Rex · Grade 1');
     go(root, 'progress');
-    expect([...root.querySelectorAll('tbody tr.gu-row')].map((r) => r.getAttribute('data-skill'))).toEqual(adultSummary(up, NOW).skills.map((s) => s.skill));
-    expect(root.querySelectorAll('tbody tr.gu-row')).toHaveLength(skillsForGrade('1').length);
+    click(root.querySelector('.gu-all'));
+    expect([...root.querySelectorAll('.gu-row')].map((r) => r.getAttribute('data-skill')).sort()).toEqual(adultSummary(up, NOW).skills.map((s) => s.skill).sort());
+    back(root);
     back(root);
 
     // Back again: nothing deleted, grade 1 put away.
@@ -502,9 +565,11 @@ describe('the grown-up stylesheet', () => {
     const pairs: [string, string][] = [
       ['--ink', '--gu-paper'],
       ['--gu-soft', '--gu-paper'],
-      ['--gu-solid', '--gu-paper'],
-      ['--gu-shaky', '--gu-paper'],
-      ['--gu-untouched', '--gu-paper'],
+      ...(['knows', 'checking', 'learning', 'not-started'] as const).flatMap((st): [string, string][] => [
+        [`--gu-${st}`, '--gu-paper'],
+        [`--gu-${st}`, `--gu-${st}-bg`],
+      ]),
+      ['--ink', '--gu-look-bg'],
       ['--ink', '--gu-stays-bg'],
       ['--ink', '--gu-changes-bg'],
       ['--gu-soft', '--gu-stays-bg'],
@@ -520,21 +585,20 @@ describe('the grown-up stylesheet', () => {
     expect(rules).not.toMatch(/animation|transition|@keyframes/);
   });
 
-  it('defines the secondary grey once: the untouched rating reuses it', () => {
+  it('defines the secondary grey once: a skill not started reuses it', () => {
     expect(css.match(/#46536f/gi)).toHaveLength(1);
-    expect(colour('--gu-untouched')).toBe(colour('--gu-soft'));
+    expect(colour('--gu-not-started')).toBe(colour('--gu-soft'));
   });
 
   it('says clearly when a colour it checks is missing or not a plain hex', () => {
     expect(() => colour('--gu-nothing-here')).toThrow(/not defined/);
   });
 
-  it('the progress list scrolls inside its panel, with its headings kept at the top, however many skills there are', () => {
+  it('the progress screen scrolls inside its panel, however many skills there are', () => {
     const rule = (sel: string) => new RegExp(`(?:^|})\\s*${sel.replace(/[.]/g, '\\.')}\\s*{([^}]*)}`, 'm').exec(css)?.[1] ?? '';
     const panel = rule('.gu-progress-panel');
     expect(panel).toMatch(/overflow-y:\s*auto/);
     expect(panel).toMatch(/min-height:\s*0/); // a flex child that may shrink, so it scrolls instead of growing
-    expect(rule('.gu-table thead th')).toMatch(/position:\s*sticky/);
   });
 
   it('relies on no hover', () => {

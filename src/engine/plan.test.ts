@@ -319,10 +319,45 @@ describe('games', () => {
     let s = passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
     s = passGate(s, 'k-join-to-5', 'counters', DAY0);
     // Flash frame was played on day 0, Bond builder never, so waiting longest would pick Bond builder.
-    s = playedOn(s, 'flash-frame', DAY0);
+    // Two sessions done, so the next is the checks' turn (new work has every other one).
+    s = playedOn(playedOn(s, 'flash-frame', DAY0), 'flash-frame', DAY0);
     const day1 = at(2026, 11, 3);
     expect(dueChecks(s, day1).map((d) => `${d.skill}/${d.dueDay - dayNumber(day1)}`)).toEqual(['k-see-to-5/0', 'k-join-to-5/0']);
     expect(suggestedGame(s, day1)).toBe('flash-frame');
+  });
+
+  describe('new work gets every other session (issue #147)', () => {
+    // Flash frame: a check long overdue and nothing else due. Bond builder: a stage in practice, never played.
+    const checkAndNewWork = () => passGate(createChildState('rex'), 'k-see-to-5', 'counters', DAY0);
+    const day9 = at(2026, 11, 11);
+
+    it('after an odd number of finished sessions a stage in practice comes before an overdue check; after an even number the check does', () => {
+      const s = checkAndNewWork();
+      expect(dueChecks(s, day9).map((d) => getSkill(d.skill).game)).toEqual(['flash-frame']);
+      const played = lastPlayed(s, { 'flash-frame': DAY0 });
+      expect([0, 1, 2, 3].map((n) => suggestedGame({ ...played, sessionsFinished: n }, day9) === 'flash-frame')).toEqual([true, false, true, false]);
+    });
+
+    it('new work is a stage in practice the caller can show: a game with only checks waiting takes no such turn', () => {
+      const s = { ...lastPlayed(checkAndNewWork(), { 'flash-frame': DAY0 }), sessionsFinished: 1 };
+      expect(suggestedGame(s, day9, ['flash-frame'])).toBe('flash-frame');
+      // Every stage of k-join-to-5 waits for checks and everything else in Bond builder is locked or finished: no new work there.
+      const all = passAllGates(s, 'k-join-to-5', getSkill('k-join-to-5').stages, DAY0);
+      const none = passAllGates(all, 'k-split-to-5', getSkill('k-split-to-5').stages, DAY0);
+      expect(suggestedGame(none, day9, ['flash-frame', 'bond-builder'])).toBe('flash-frame');
+    });
+
+    it('with no stage in practice in any game, the checks keep the turn', () => {
+      let s = createChildState('rex');
+      for (const def of skillsForGrade('K')) s = passAllGates(s, def.id, def.stages, DAY0);
+      const due = suggestedGame({ ...s, sessionsFinished: 0 }, day9);
+      expect(due).not.toBeNull();
+      expect(suggestedGame({ ...s, sessionsFinished: 1 }, day9)).toBe(due);
+    });
+
+    it('a waiting placement still comes first', () => {
+      expect(suggestedGame({ ...createChildState('sparkle'), sessionsFinished: 1 }, DAY0)).toBe('flash-frame');
+    });
   });
 
   it('ignores a due check on a stage that is not offered', () => {

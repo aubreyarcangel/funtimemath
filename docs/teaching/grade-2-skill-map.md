@@ -2,6 +2,14 @@
 
 Status: **The six decisions (section 6) and the order of building (section 3) were agreed by the owner on 2026-11-21, who accepted our recommendations ("I'll go with all your recommendations"). Nothing is built.** [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md) has the amendment for a third grade, of the same date. Each skill row stays a proposal until its own ticket builds it: its id, range and stages are settled there, and a range marked judgement is ours, not the owner's. The points this page lists as open stay open. How a grade 2 child meets the earlier skills, and the other points of slice 0, were decided on 2026-11-21 on issue #129 (section 5). Written for issue #124 on 2026-11-21.
 
+**Changed on 2026-12-27** (owner; [ADR 0013](../adr/0013-a-grown-up-sets-the-start-and-the-pace.md) and the [ADR 0001 amendment](../adr/0001-grade-caps-and-depth-stages.md) of that date). Where this page says otherwise, these hold:
+
+- A child who starts in grade 2 has the earlier skills marked known, with no placement questions (section 5, point 1).
+- Grade 2 is offered once the nine skills of slices 1 to 4 and 6 to 8 are built, not at slice 1 (section 5, point 4).
+- Recall of facts to 20, untimed, comes after those nine skills (decision 4 said not for now).
+- Story problems to 100 follow. Story boxes, built since this page was written, already has story problems to 20 in grade 1. We suggest it for them in place of the new bar-model game of slices 9 to 11; their tickets settle that.
+- Numbers to 1,000 and the "later" row wait until the owner chooses them.
+
 This page changes no code. Where it says what else must change (section 5), each change is made by the ticket that needs it.
 
 ## How to read this page
@@ -235,7 +243,7 @@ This order leaves out unit 2, which his order puts before unit 3. His unit 2 is 
 ### What it is today
 
 - **The code.** The adult summary's `gradeComplete` is true when every skill of the profile's grade is solid, and a skill is solid when every one of its stages is mastered (`src/engine/summary.ts` lines 81 and 95; [engine.md](../engine.md), "Adult summary"). For a grade 1 profile the grade's skills are all 31, the 17 kindergarten skills placed included (`skillsForGrade`, SK 483 to 486).
-- **What it does.** The grown-up progress screen shows a banner, "Grade 1 complete: every skill is solid", with the line that grade 1 is the top grade in the app (`src/app/grown-up.ts` lines 158 to 161).
+- **What it does.** The grown-up progress screen shows a banner, "Grade 1 complete: Sparkle knows every skill.", with the line that grade 1 is the top grade in the app (`progressView` in `src/app/progress.ts`).
 - **What it does not do.** The Grade button does not read it. The grade panel moves a grade 1 child back to kindergarten and a kindergarten child up to grade 1, whatever the summary says (`src/app/grown-up.ts` lines 191 and 192). Promotion is an adult action (ADR 0001).
 
 ### The gap
@@ -298,7 +306,7 @@ Done on 2026-11-21: the ADR 0001 amendment; design.md's "Later" now points to th
 - `src/engine/skills.ts`: `Grade = 'K' | '1'` (line 8) gains `'2'`; `skillsForGrade` (line 484) gives a grade 2 profile every skill; the comment on line 2 ("The two skill maps").
 - The placement rule, for a grade 2 child (decided 2026-11-21, point 1 above: every unplayed grade 1 and kindergarten skill, today's mechanism and number of questions); to build in slice 0 ([engine.md](../engine.md), "Grade 1 placement"; `src/engine/state.ts` line 181, `wantsPlacement`).
 - The Grade button and grade panel: three grades, not a switch between two (`src/app/grown-up.ts` lines 73, 161, 191 to 245; [app note 49](../app/49-the-grown-up-menu-progress-screen-and-grade.md)); the banner's line that grade 1 is the top grade.
-- The progress screen's grade headings (`src/app/grown-up.ts` lines 148 to 155).
+- The progress screen's grade headings (`progressView` in `src/app/progress.ts`).
 - `gradeChangeSummary` in the engine, which today knows only up to grade 1 and back to kindergarten ([engine.md](../engine.md), "Grade change").
 - The tests and docs that pin grade lists: find them with `grep -rl "'1'" src --include=*.test.ts` at the time (adding-a-game.md, "Counts and lists that pin").
 

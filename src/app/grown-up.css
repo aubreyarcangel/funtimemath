@@ -1,5 +1,5 @@
 /*
- * The grown-up screens (#17 progress, #20 grade): the menu, the progress list
+ * The grown-up screens (#17 progress, #20 grade): the menu, the progress screen
  * and the grade panel. Kept in its own file so the app's main stylesheet can be
  * restyled without touching it. Reuses the app's --ink, --btn-edge, --panel-edge,
  * --glow, --lift and --font.
@@ -11,19 +11,27 @@
 .grown-ups {
   --gu-paper: #ffffff;
   --gu-soft: #46536f;
-  --gu-solid: #1b5c3a;
-  --gu-shaky: #7d4a05;
-  --gu-untouched: var(--gu-soft);
+  --gu-knows: #1b5c3a;
+  --gu-knows-bg: #e8f5ec;
+  --gu-checking: #173f7a;
+  --gu-checking-bg: #e4eefc;
+  --gu-learning: #6b3f00;
+  --gu-learning-bg: #ffefcf;
+  --gu-not-started: var(--gu-soft);
+  --gu-not-started-bg: #f7f9fd;
+  --gu-rest: #c3cddf;
+  --gu-look-bg: #ffe9a8;
+  --gu-danger: #8f1220;
   --gu-rule: #e1e7f2;
   --gu-tile: #eef2fa;
   --gu-stays-bg: #f3f9f5;
   --gu-stays-edge: #a9d3b8;
   --gu-changes-bg: #fbf7ef;
   --gu-changes-edge: #e3c99a;
-  --gu-banner-bg: #e8f5ec;
+  --gu-banner-bg: var(--gu-knows-bg);
   --gu-banner-ink: #174d30;
 }
-.grown-ups .gu-menu-panel, .grown-ups .gu-sheet { position: relative; z-index: 2; }
+.grown-ups .gu-menu-panel { position: relative; z-index: 2; }
 .grown-ups .topbar { flex-wrap: wrap; row-gap: 8px; }
 .gu-mark {
   padding: 4px 12px; border-radius: 10px; border: 2px solid var(--gu-soft);
@@ -54,57 +62,102 @@
 .gu-item .gu-chev { margin-left: auto; width: 30px; height: 30px; flex: none; color: var(--gu-soft); }
 .gu-menu-panel .gu-foot { margin: 0; color: var(--gu-soft); font-size: 16px; font-weight: 700; }
 
-/* ---------- The progress list: one row per skill. It scrolls inside its panel when it does not fit. */
+/* ---------- The progress screen: white cards on the world, scrolling inside its panel when they do not fit. */
 .gu-progress-panel {
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; container-type: inline-size;
-  margin-top: 10px; padding: 10px 24px 12px; border-radius: 24px; background: var(--gu-paper); color: var(--ink);
-  box-shadow: var(--panel-edge), 0 10px 24px var(--glow); font-weight: 700;
+  position: relative; z-index: 2; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  align-self: center; width: 100%; max-width: 1000px; margin-top: 10px; padding: 0 6px 12px;
+  display: flex; flex-direction: column; gap: 14px; color: var(--ink); font-size: 18px; line-height: 1.35; font-weight: 700;
 }
-.gu-note { margin: 2px 0 8px; color: var(--gu-soft); font-size: 17px; font-weight: 700; }
+.gu-progress-panel > * { flex: none; }
+.gu-progress-panel h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 900; }
+.gu-progress-panel h2 { margin: 0; font-size: 22px; font-weight: 900; }
+.gu-progress-panel p { margin: 0; }
+.gu-progress-panel b { font-weight: 900; }
+.gu-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 18px 22px; border: 0; border-radius: 24px; text-align: left;
+  background: var(--gu-paper); color: var(--ink); box-shadow: var(--panel-edge), 0 6px 16px var(--glow);
+}
+.gu-side { display: flex; flex-direction: column; gap: 14px; }
+.gu-kicker { font-size: 16px; font-weight: 800; }
+.gu-card.gu-look, .gu-card.gu-coming { width: 100%; gap: 4px; font: inherit; }
+.gu-card.gu-look { background: var(--gu-look-bg); }
+.gu-look b, .gu-coming b { font-size: 21px; line-height: 1.2; }
+.gu-wide { width: 100%; min-height: 60px; padding: 8px 20px; border-radius: 30px; font-size: 21px; font-weight: 900; text-align: center; }
+.gu-wide.gu-all { border: 0; background: var(--ink); color: var(--gu-paper); }
+.gu-wide.gu-how { border: 3px solid var(--ink); background: var(--gu-paper); color: var(--ink); }
+.gu-note { color: var(--gu-soft); }
 .gu-banner {
-  display: flex; align-items: center; gap: 12px; margin: 2px 0 8px; padding: 6px 14px; border-radius: 14px;
-  background: var(--gu-banner-bg); border: 3px solid var(--gu-solid); color: var(--gu-banner-ink);
+  display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 14px;
+  background: var(--gu-banner-bg); border: 3px solid var(--gu-knows); color: var(--gu-banner-ink);
 }
-.gu-banner svg { width: 30px; height: 30px; flex: none; color: var(--gu-solid); }
-.gu-banner p { margin: 0; font-size: 20px; font-weight: 800; }
-.gu-banner p span { font-size: 17px; font-weight: 700; }
-.gu-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.gu-table thead th {
-  position: sticky; top: -10px; z-index: 1; background: var(--gu-paper);
-  padding: 0 8px 4px 0; text-align: left; font-size: 15px; font-weight: 800; color: var(--gu-soft); border-bottom: 2px solid var(--btn-edge);
+.gu-standing-icon { flex: none; width: 26px; height: 26px; }
+.gu-standing-icon svg { display: block; width: 100%; height: 100%; }
+[data-standing="knows"] { --gu-s: var(--gu-knows); --gu-s-bg: var(--gu-knows-bg); }
+[data-standing="checking"] { --gu-s: var(--gu-checking); --gu-s-bg: var(--gu-checking-bg); }
+[data-standing="learning"] { --gu-s: var(--gu-learning); --gu-s-bg: var(--gu-learning-bg); }
+[data-standing="not-started"] { --gu-s: var(--gu-not-started); --gu-s-bg: var(--gu-not-started-bg); }
+.gu-standing-icon, .gu-standing { color: var(--gu-s); }
+.gu-bar { display: flex; gap: 3px; height: 26px; border-radius: 13px; overflow: hidden; }
+.gu-bar span { flex: 1 1 0; min-width: 6px; background: var(--gu-s); }
+/* The bar's fills are brighter than the words' colours; the rows under it say the same in words. */
+.gu-bar span[data-standing="checking"] { background: #3f7fd6; }
+.gu-bar span[data-standing="learning"] { background: #f2a93b; }
+.gu-bar span[data-standing="not-started"] { background: var(--gu-rest); }
+.gu-tally {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 6px 0; border: 0; border-top: 1px solid var(--gu-rule);
+  background: none; color: var(--ink); font: inherit; text-align: left;
 }
-.gu-table .gu-col-1 { width: 158px; }
-.gu-table .gu-col-2 { width: 262px; }
-.gu-table .gu-col-3 { width: 132px; }
-.gu-table .gu-group th { padding: 8px 0 2px; text-align: left; font-size: 16px; font-weight: 900; color: var(--gu-soft); letter-spacing: .02em; }
-.gu-table td { padding: 3px 8px 3px 0; border-top: 1px solid var(--gu-rule); font-size: 19px; vertical-align: middle; }
-.gu-table .gu-group + .gu-row td, .gu-table tbody > .gu-row:first-child td { border-top: 0; }
-.gu-name { font-weight: 800; }
-.gu-eg { margin-left: 6px; color: var(--gu-soft); font-size: 16px; font-weight: 700; white-space: nowrap; }
-.gu-lbl { display: none; }
-.gu-due { font-weight: 900; }
-.gu-rating { display: inline-flex; align-items: center; gap: 8px; font-size: 19px; line-height: 1.3; font-weight: 800; white-space: nowrap; vertical-align: middle; }
-.gu-rating svg { width: 24px; height: 24px; flex: none; }
-.gu-rating[data-rating="solid"] { color: var(--gu-solid); }
-.gu-rating[data-rating="shaky"] { color: var(--gu-shaky); }
-.gu-rating[data-rating="untouched"] { color: var(--gu-untouched); }
+.gu-tally + .gu-tally { margin-top: -10px; }
+.gu-tally-text { flex: 1; min-width: 0; }
+.gu-tally-text b { display: block; }
+.gu-tally-text .gu-muted { font-size: 16px; }
+.gu-count { font-size: 26px; font-weight: 900; }
 
-/* Portrait and other narrow panels: each row on two lines, labelled; the example is left out. */
-@container (max-width: 900px) {
-  .gu-table, .gu-table tbody, .gu-table .gu-group, .gu-table .gu-group th { display: block; }
-  .gu-table thead { display: none; }
-  .gu-table .gu-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 7px 0; border-top: 1px solid var(--gu-rule); }
-  .gu-table .gu-group + .gu-row, .gu-table tbody > .gu-row:first-child { border-top: 0; }
-  .gu-table td { display: block; padding: 0; border: 0; }
-  .gu-table .gu-skill { grid-column: 1; font-size: 20px; }
-  .gu-table .gu-standing { grid-column: 2; justify-self: end; }
-  .gu-table .gu-working { grid-column: 1; font-size: 17px; }
-  .gu-table .gu-next { grid-column: 2; justify-self: end; font-size: 17px; white-space: nowrap; }
-  .gu-eg { display: none; }
-  .gu-lbl { display: inline; color: var(--gu-soft); font-weight: 700; }
+.gu-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.gu-pick { min-height: 48px; padding: 0 18px; border-radius: 24px; border: 3px solid var(--ink); background: var(--gu-paper); color: var(--ink); font-size: 18px; font-weight: 900; }
+.gu-pick[aria-pressed="true"] { background: var(--ink); color: var(--gu-paper); }
+.gu-card.gu-group { gap: 0; padding-bottom: 8px; }
+.gu-group h2 { margin-bottom: 8px; }
+.gu-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px 18px; width: 100%; min-height: 60px; padding: 10px 0; border: 0;
+  border-top: 1px solid var(--gu-rule); background: none; color: var(--ink); font: inherit; text-align: left;
+}
+.gu-row-text { min-width: 0; }
+.gu-row-text b, .gu-row-text .gu-eg { display: block; }
+.gu-eg, .gu-steps { font-size: 16px; }
+.gu-row-standing { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.gu-standing { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 3px 6px; border-radius: 16px; background: var(--gu-s-bg); font-size: 17px; font-weight: 900; white-space: nowrap; }
+.gu-standing svg { width: 22px; height: 22px; flex: none; }
+
+.gu-stages { list-style: none; margin: 0; padding: 0; }
+.gu-stages li { display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid var(--gu-rule); }
+.gu-guide .gu-stages li { border-top: 0; padding: 6px 0; }
+.gu-guide h2 { margin-top: 8px; }
+.gu-left, .gu-stage-state { font-weight: 800; }
+
+/* A wide panel (the iPad): what needs reading beside the counts. */
+@media (min-width: 901px) {
+  .gu-progress-panel.gu-summary { flex-direction: row; align-items: flex-start; }
+  .gu-summary > .gu-counts { flex: 1 1 0; min-width: 0; }
+  .gu-summary > .gu-side { flex: 1 1 0; min-width: 0; }
 }
 
-/* ---------- The grade panel, over the menu */
+/* ---------- Making a profile, and its settings */
+.gu-form { max-width: 720px; }
+.gu-field { display: flex; flex-direction: column; gap: 8px; }
+.gu-field label, .gu-label { font-size: 21px; font-weight: 900; }
+.gu-input {
+  width: 100%; min-height: 56px; padding: 0 16px; border: 3px solid var(--ink); border-radius: 16px; background: var(--gu-paper);
+  color: var(--ink); font: inherit; font-size: 22px; font-weight: 800; -webkit-user-select: text; user-select: text;
+}
+.gu-pick.gu-world { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 180px; padding: 8px 8px 6px; border-radius: 26px; }
+.gu-world .window { border-radius: 18px; }
+.gu-problem { color: var(--gu-danger); font-weight: 900; }
+.gu-problem:empty { display: none; }
+.gu-wide.gu-delete { border: 3px solid var(--gu-danger); background: var(--gu-paper); color: var(--gu-danger); }
+.grown-ups .who { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- The grade panel and the delete panel, over the menu */
 .gu-veil {
   position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
   padding: calc(16px + var(--pad-t)) calc(16px + var(--pad-r)) calc(16px + var(--pad-b)) calc(16px + var(--pad-l));
@@ -132,6 +185,7 @@
   background: var(--gu-paper); color: var(--ink); font-size: 24px; font-weight: 900; box-shadow: 0 5px 0 var(--btn-edge);
 }
 .gu-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--btn-edge); }
+.gu-hold.gu-danger { background: var(--gu-danger); }
 .gu-hold-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .gu-hold {
   position: relative; overflow: hidden; min-height: 72px; min-width: 300px; padding: 0 34px 8px; border-radius: 36px;

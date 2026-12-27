@@ -86,7 +86,10 @@ const families: Record<string, keyof typeof colours> = {
 };
 
 function paints(c: Constellation, id: string): string {
-  const [light, mid, deep] = colours[families[c.id] ?? 'tide'];
+  const palette = ['tide', 'rose', 'solar', 'mint', 'violet'] as const;
+  const serial = c.serial ?? 0;
+  const colour = families[c.id] ?? palette[(serial + Math.floor(serial / 10)) % palette.length] ?? 'tide';
+  const [light, mid, deep] = colours[colour];
   return `<defs>` +
     `<linearGradient id="${id}-glass" x1="25%" y1="0%" x2="75%" y2="100%">` +
       `<stop stop-color="${light}"/><stop offset=".47" stop-color="${mid}"/><stop offset="1" stop-color="${deep}"/>` +

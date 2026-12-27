@@ -3,7 +3,7 @@
 // flight: happy-dom draws no 3D, and the app reaches the flight only through AppDeps.flight.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryStorage, type KeyValueStorage, type PlanStep } from '../engine';
-import { CONSTELLATION_ORDER } from '../rewards';
+import { CONSTELLATION_ORDER, constellationById, nextConstellation } from '../rewards';
 import { click, fakeFlight, mountApp, padButton, planOf, questionStep, seeQuestion } from './test-support';
 
 const NOW = new Date(2026, 10, 16, 10).getTime();
@@ -232,6 +232,29 @@ describe('My sky', () => {
       click(root.querySelector('.my-sky .topbar .icon-btn'));
       expect(root.querySelector('.hub')).not.toBeNull();
     }
+  });
+
+  it('earns a new picture after a full sky, saves it, and pages back to the originals', async () => {
+    const all = [...CONSTELLATION_ORDER, 'crown'];
+    const storage = stored(all);
+    const { root, speech } = mountApp({ plan, flight: null, storage });
+    await pick(root);
+    click(root.querySelector('.tile'));
+    await playSession(root, null);
+    const id = nextConstellation(CONSTELLATION_ORDER, all);
+    expect(saved(storage)?.constellations).toEqual([...all, id]);
+    expect(root.querySelector('.rest-star')?.getAttribute('data-constellation')).toBe(id);
+    expect(speech.texts()).toContain(`Your stars made a ${constellationById(id)!.name}!`);
+    const reopened = mountApp({ plan, flight: null, storage });
+    await pick(reopened.root);
+    openMySky(reopened.root);
+    expect(inSky(reopened.root)).toEqual([id]);
+    click(reopened.root.querySelector('.sky-earlier'));
+    expect(inSky(reopened.root)).toEqual(CONSTELLATION_ORDER);
+    expect(reopened.root.querySelectorAll('.sky-again')).toHaveLength(1);
+    click(reopened.root.querySelector('.sky-later'));
+    expect(inSky(reopened.root)).toEqual([id]);
+    expect(reopened.root.querySelector('.sky-shape.newest')).not.toBeNull();
   });
 
   it('empty: the Sky Tiger alone, and what fills it is said', async () => {

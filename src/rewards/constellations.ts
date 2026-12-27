@@ -8,12 +8,16 @@
  * the thing, never as the figure of a real constellation (docs/originality/constellations.md).
  */
 
+import { drawSkyPicture, skySerial } from './generated-sky';
+
 export type Point = readonly [number, number];
 
 export interface Constellation {
   readonly id: string;
   /** What it is called when it is said: "Your stars made a <name>!". */
   readonly name: string;
+  /** Stable variation for generated pictures. */
+  readonly serial?: number;
   readonly strokes: readonly (readonly Point[])[];
 }
 
@@ -564,7 +568,8 @@ export const CONSTELLATIONS: readonly Constellation[] = [
 export const CONSTELLATION_ORDER: readonly string[] = CONSTELLATIONS.map((c) => c.id);
 
 export function constellationById(id: string): Constellation | undefined {
-  return CONSTELLATIONS.find((c) => c.id === id);
+  const serial = skySerial(id);
+  return serial === undefined ? CONSTELLATIONS.find((c) => c.id === id) : drawSkyPicture(id, serial);
 }
 
 /** Every star of a shape once, in the order its strokes first reach it. */
@@ -579,14 +584,18 @@ export function linesOf(c: Constellation): readonly (readonly [Point, Point])[] 
   return c.strokes.flatMap((s) => s.slice(1).map((p, i): readonly [Point, Point] => [s[i]!, p]));
 }
 
-/**
- * The next constellation: the first in the roster not yet had, so shapes added to the end of a roster come
- * next; once every one is had, the roster goes round by how many have been earned. It takes nothing but what
- * has been earned: never the score, the speed or what was caught in a flight (ADR 0008, ADR 0012).
- */
+// Custom rosters supplied by callers retain their own repeating order. The
+// app's original roster continues with generated pictures after its last ID.
 export function nextConstellation(ids: readonly string[], had: readonly string[]): string {
   const have = new Set(had);
-  return ids.find((id) => !have.has(id)) ?? ids[had.length % ids.length] ?? 'unknown';
+  const missing = ids.find((id) => !have.has(id));
+  if (missing) return missing;
+  if (ids.length !== CONSTELLATION_ORDER.length || !ids.every((id, i) => id === CONSTELLATION_ORDER[i])) {
+    return ids[had.length % ids.length] ?? 'unknown';
+  }
+  let serial = 1;
+  while (have.has(`sky1-${serial}`)) serial++;
+  return `sky1-${serial}`;
 }
 
 /** One shape in a child's sky: whether it was earned more than once (never how many times), and whether it is the newest. */
@@ -604,7 +613,7 @@ export interface InSky {
  */
 export function skyOf(had: readonly string[]): readonly InSky[] {
   const again = new Map<string, boolean>();
-  for (const id of had) if (constellationById(id)) again.set(id, again.has(id));
+  for (const id of had) if (skySerial(id) !== undefined || CONSTELLATION_ORDER.includes(id)) again.set(id, again.has(id));
   const last = had.at(-1);
   return [...again].map(([id, twice]) => ({ id, again: twice, newest: id === last }));
 }

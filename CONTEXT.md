@@ -245,8 +245,12 @@ A picture made of stars and lines, one for every finished session whatever the s
 _Avoid_: Badge, trophy, prize, achievement, unlock
 
 **My sky**:
-A child's own night sky, opened from the moon button on the hub: every constellation the profile has earned, the newest twinkling, with the Sky Tiger sitting in it. It shows no number: a constellation earned more than once has one small gold star under it, however many times it was earned. It cannot start or replay a flight.
+A child's own night sky, opened from the moon button on the hub: every constellation the profile has earned, the newest twinkling, spread over six sky places the Sky Tiger flies through. A tapped constellation wakes: it moves and says its name. Two put together play, then go home. It shows no number: a constellation earned more than once has one small gold star under it, however many times it was earned. It cannot start or replay a flight.
 _Avoid_: Gallery, trophy room, collection screen
+
+**Sky place**:
+One of the six parts of My sky, in this order: the star sea, the star garden, Star town, the star party, the star snow, and far, far space. Every constellation has its home in one, in the same spot for good. A place nothing lives in yet is dim, and nothing says what will come.
+_Avoid_: Level, world (a theme's), album page
 
 **Mastery creature**:
 A rarer creature earned when a skill passes its delayed checks. It is the only reward tied to mastery.

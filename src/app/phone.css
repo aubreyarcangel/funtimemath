@@ -550,8 +550,8 @@
 @media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
   /* Compact top bars on the picker, the hub, ask-a-grown-up and the grown-up screens (the session's are above). */
   .picker .topbar, .hub .topbar, .grown-up .topbar, .grown-ups .topbar, .my-sky .topbar { min-height: 0; gap: 10px; }
-  .picker .topbar .icon-btn, .hub .topbar .icon-btn, .grown-up .topbar .icon-btn, .grown-ups .topbar .icon-btn, .my-sky .topbar .icon-btn { width: 52px; height: 52px; border-radius: 17px; border-width: 4px; box-shadow: 0 4px 0 var(--sticker-ink); }
-  .picker .topbar .icon-btn svg, .hub .topbar .icon-btn svg, .grown-up .topbar .icon-btn svg, .grown-ups .topbar .icon-btn svg, .my-sky .topbar .icon-btn svg { width: 32px; height: 32px; }
+  .picker .topbar .icon-btn, .hub .topbar .icon-btn, .grown-up .topbar .icon-btn, .grown-ups .topbar .icon-btn, .my-sky .topbar .icon-btn, .my-sky .sky-arrow { width: 52px; height: 52px; border-radius: 17px; border-width: 4px; box-shadow: 0 4px 0 var(--sticker-ink); }
+  .picker .topbar .icon-btn svg, .hub .topbar .icon-btn svg, .grown-up .topbar .icon-btn svg, .grown-ups .topbar .icon-btn svg, .my-sky .topbar .icon-btn svg, .my-sky .sky-arrow svg { width: 32px; height: 32px; }
   .hub .topbar .who, .grown-up .topbar .who, .grown-ups .topbar .who, .my-sky .topbar .who { font-size: 20px; padding: 2px 14px; border-width: 3px; box-shadow: 0 4px 0 var(--sticker-ink); }
   /* A grown-up screen's top bar keeps its height, so the panel under it never rides up over its buttons. */
   .grown-ups .topbar { flex: none; }

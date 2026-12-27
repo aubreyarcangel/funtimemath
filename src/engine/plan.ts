@@ -272,12 +272,15 @@ export function unlockedGames(state: ChildState): GameId[] {
 }
 
 /**
- * Today's suggestion, in three steps (issue #25):
+ * Today's suggestion (issues #25, #31 and #147):
  * 1. the first unlocked game, in game order, with pending placement;
- * 2. otherwise the game of the most overdue askable check (earliest due day;
+ * 2. on every other session (an odd count of finished sessions), new work's turn: of the
+ *    unlocked games with a stage in practice, the one that has gone longest without a session;
+ *    ties to game order. With no stage in practice anywhere, the steps below decide;
+ * 3. otherwise the game of the most overdue askable check (earliest due day;
  *    ties to game order), so a game with an older check comes first whatever
  *    its place in game order;
- * 3. otherwise, of the unlocked games with a stage not mastered (the grade's
+ * 4. otherwise, of the unlocked games with a stage not mastered (the grade's
  *    skills in that game, locked stages included), the one that has gone
  *    longest without a session (`lastPlayedDay`; a game never played has
  *    waited longest); ties to game order (issue #31). So every game with work
@@ -295,16 +298,31 @@ export function suggestedGame(state: ChildState, now: number, playable: readonly
   if (games.length === 0) return null;
   const placing = games.find((g) => gameSkills(state, g).some((def) => placementPending(state, def.id)));
   if (placing) return placing;
+  if (state.sessionsFinished % 2 === 1) {
+    const newWork = games.filter((g) => hasPracticeStage(state, g));
+    if (newWork.length > 0) return longestWithoutSession(state, newWork);
+  }
   const due = askableChecks(state, now).filter((d) => games.includes(getSkill(d.skill).game));
   if (due.length > 0) {
     const oldest = Math.min(...due.map((d) => d.dueDay));
     return games.find((g) => due.some((d) => d.dueDay === oldest && getSkill(d.skill).game === g)) as GameId;
   }
   const unfinished = games.filter((g) => hasStageNotMastered(state, g));
-  const turns = unfinished.length > 0 ? unfinished : games;
+  return longestWithoutSession(state, unfinished.length > 0 ? unfinished : games);
+}
+
+/** Of these games (at least one, in game order), the one not played for longest; never played comes first. */
+function longestWithoutSession(state: ChildState, games: readonly GameId[]): GameId {
   const played = (g: GameId) => state.lastPlayedDay[g] ?? -Infinity;
-  const longest = Math.min(...turns.map(played));
-  return turns.find((g) => played(g) === longest) as GameId;
+  const longest = Math.min(...games.map(played));
+  return games.find((g) => played(g) === longest) as GameId;
+}
+
+/** New work: a stage of the game the child can play now that is still in practice. */
+function hasPracticeStage(state: ChildState, game: GameId): boolean {
+  return gameSkills(state, game).some((def) =>
+    def.stages.some((st) => isStageOffered(state, def.id, st) && stageRecord(state, def.id, st)?.status === 'practice'),
+  );
 }
 
 /** Any stage of the grade's skills in the game, locked ones included, that is not mastered. */

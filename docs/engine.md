@@ -286,10 +286,11 @@ Every plan for every unlocked game has 12 to 15 questions. This is tested for bo
 ### Games
 
 - `unlockedGames`: a game is open when any of its skills, in the profile's grade, has an offered stage or a pending placement. Make-ten mover has no kindergarten skills, so it never opens for kindergarten. Match maker opens with Bond builder (`k-compare-to-5` needs `k-see-to-5` at counters), and for a new grade 1 profile at once (its two kindergarten skills are placed).
-- `suggestedGame`, in three steps (issues [#25](https://github.com/aubreyarcangel/funtimemath/issues/25) and [#31](https://github.com/aubreyarcangel/funtimemath/issues/31); measured under [Simulated children: the suggested game](#simulated-children-the-suggested-game)):
+- `suggestedGame`, in four steps (issues [#25](https://github.com/aubreyarcangel/funtimemath/issues/25), [#31](https://github.com/aubreyarcangel/funtimemath/issues/31) and [#147](https://github.com/aubreyarcangel/funtimemath/issues/147); measured under [Simulated children: the suggested game](#simulated-children-the-suggested-game)):
   1. the first open game, in game order, with a pending placement;
-  2. otherwise the game with the most overdue due check (the earliest due day), counting only checks on offered stages. Ties go to game order, so a check in Make-ten mover that has waited longer comes before a newer one in Flash frame;
-  3. otherwise, of the open games that still have a stage not mastered, the one that has gone longest without a session (`lastPlayedDay`; a game never played has waited longest). Ties go to game order. When every open game is finished, all of them take turns the same way, so there is always a suggestion while a game is open. So every game with work left gets a turn, and a finished game takes none from it.
+  2. on every other session, new work's turn: when the count of finished sessions is odd, of the open games with **new work**, the one that has gone longest without a session. Ties go to game order. New work is a stage in practice that can be played now (a stage back in practice after a slip included); a game with only checks waiting has none. When no game has any, the next steps decide;
+  3. otherwise the game with the most overdue due check (the earliest due day), counting only checks on offered stages. Ties go to game order, so a check in Make-ten mover that has waited longer comes before a newer one in Flash frame;
+  4. otherwise, of the open games that still have a stage not mastered, the one that has gone longest without a session (`lastPlayedDay`; a game never played has waited longest). Ties go to game order. When every open game is finished, all of them take turns the same way, so there is always a suggestion while a game is open. So every game with work left gets a turn, and a finished game takes none from it.
      - "A stage not mastered" counts every stage of the grade's skills in that game, locked ones included, so a game waiting on another game's skill keeps its turn for review and its checks. Counting only open stages was measured too (17 and 19 skills): every number in the tables below was the same.
 - It only chooses which tile the hub highlights. The child can pick any open game on the hub, whatever is highlighted.
 - `playable` is the games the caller can show; every step chooses only among them. The hub passes its built games ([hub.ts](../src/app/hub.ts)), so a game open but still being built, which is never played and so would always have waited longest, cannot pin the highlight to a tile the child cannot see. The engine knows nothing of which games are built: the app tells it.
@@ -428,7 +429,7 @@ The children issue #31 was about. Kindergarten: a new kindergarten profile for 2
 
 - Under #25 a new kindergarten child's Flash frame (25 stages with the skills of #13) always had more unfinished stages than Bond builder (17), so Bond builder, open from day 2, was first suggested on day 78. Now it is suggested the day after it opens, and waits at most 9 days. Issue #31 also asked for this without the skills of #13: that was measured with 17 skills before #13 merged (Bond builder opened on day 2, first suggested on day 3, longest wait 8; under #25, day 54) and cannot be re-run on `main` now, so it is not re-tested; the normal suite tests the 3-day bound on whatever skills `main` has.
 - A grade 1 child who fails every placement had Bond builder in 2 of 90 sessions under #25; now 43.
-- Step 2 still comes first: a child right 85% of the time often has a Flash frame check due every day, so Bond builder can still wait (115 days at worst for a kindergarten child; 9 sessions in 90 at worst for a grade 1 child failing every placement). See Known limits.
+- Step 2 (the most overdue check, step 3 since #147) still comes first: a child right 85% of the time often has a Flash frame check due every day, so Bond builder can still wait (115 days at worst for a kindergarten child; 9 sessions in 90 at worst for a grade 1 child failing every placement). See Known limits.
 
 ### With a fourth game (Match maker, issue #14)
 
@@ -442,15 +443,29 @@ Measured on `feat/14-comparing` (Match maker, three skills, counters only, every
 
 The normal suite's comparisons all pass with the fourth game: the rule now finishes the always-right child on the same day as the earlier rules, and no check is later than under #25's latest (the bound of 2 days is not used).
 
+### New work gets every other session (issue #147)
+
+Measured on 2026-12-27 with eight games and 39 skills. "The rule of #31" is the rule before this change. Days late is n / median / 90th percentile / max.
+
+| Rule | Always right: grade complete on day | 85%: complete by day 600; mean day | 85%: days late, all games | Always right: days late, all games | Kindergarten always right: Bond builder opens / first suggested / longest wait | Kindergarten 85%: worst longest wait | Grade 1 failing every placement, always right: Bond builder sessions in 90 days |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| #31 | 263 | 12 of 40; 572.2 | 20042 / 2 / 12 / 23 | 249 / 12 / 25 / 27 | 2 / 3 / 9 | 135 | 38 |
+| **The rule now (#147)** | 258 | 14 of 40; 559.9 | 19996 / 7 / 17 / 35 | 249 / 17 / 39 / 45 | 2 / 2 / 8 | 9 | 24 |
+
+- Under #31 a check was due on most days, so new work waited: for the always-right grade 1 child Make-ten mover opened on day 19 and was first suggested on day 110. Now it is suggested on day 20. For four other grade 1 children (92% and 85%) it is suggested at most one day after it opens; under #31, 17 to 74 days after.
+- Checks wait longer: at worst 45 days late for the always-right child (27 before) and 35 at 85% (23 before). The owner agreed to checks coming later ([ADR 0013](adr/0013-a-grown-up-sets-the-start-and-the-pace.md), point 7). The mastery rule is unchanged, and grade 1 is finished no later on average.
+- The turn is read from `sessionsFinished`, which every save has, so nothing new is stored.
+
 ### What the normal suite asserts
 
 The normal suite runs `suggestedGame` beside the rule before #25 and the rule of #25 (kept as policies in the simulation) on the same simulated children and compares them. It asserts no fixed days and names no game list, so it holds when a skill or a game is added (checked with a fourth game merged in):
 
-- the always-right child (seed 1): grade complete no later than under either earlier rule (measured: the same day, with three games and with four), and no check more than 2 days (`LATE_SLACK`, issue #31's bound) later than under #25's latest (measured: no later);
-- three 85% children (seeds 7919 × 1 to 3), each run for at most four times the always-right child's days: each reaches grade complete, where the rule before #25 leaves at least one unfinished; Make-ten mover gets a larger share of sessions than under the rule before #25; and no check is more than 2 days later than under #25's latest;
+- the always-right child (seed 1): grade complete at most 2 days (`FINISH_SLACK`) later than under either earlier rule, and no check more than twice as late (`LATE_TIMES`) as the latest under the rule of #31;
+- three 85% children (seeds 7919 × 1 to 3), each run for at most four times the always-right child's days: each reaches grade complete, where the rule before #25 leaves at least one unfinished; Make-ten mover gets a larger share of sessions than under the rule before #25; and no check is more than twice as late as the latest under the rule of #31;
 - lateness is not compared with the rule before #25. Each game adds checks and a session asks one, so lateness grows with the number of games under any rule: with a fourth game, #25 is itself 5 days past the rule before #25 for the always-right child (18 against 13). And the rule before #25 leaves the 85% children unfinished, so they never meet the later checks;
 - a new kindergarten profile (always right, and 85% for three seeds) is suggested Bond builder within 3 days of it opening;
-- a grade 1 child who fails every placement, then answers everything right, gets Bond builder at least 30 sessions in its first 90 days.
+- a grade 1 child who fails every placement, then answers everything right, gets Bond builder at least 20 sessions in its first 90 days;
+- while anything is in practice, no two suggested sessions in a row lack it, and a game with new work is suggested within 8 sessions (the number of games), for both profiles.
 
 The full tables take about a minute and are opt-in:
 
@@ -504,7 +519,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 20. **Check weaving.** Check questions alternate with other questions from the start, with the first slot chosen at random. A check is no longer kept before the play break; it may run past it.
 21. **Warm-ups.** When a game has nothing open to practise yet, warm-ups fill the session. They are helped, unscored counters questions on the skills being placed.
 22. **Focus and review.** The focus is the furthest skill's lowest practice stage. Review is every 3rd practice question, drawn uniformly from the game's other open stages.
-23. **`suggestedGame`** prefers pending placement, then the game with the most overdue check (issue #25), then, of the open games with a stage not mastered (all open games when none has), the one that has gone longest without a session (issue #31); ties go to game order. It only sets the hub's highlight: the child can pick any open game.
+23. **`suggestedGame`** prefers pending placement, then, on every other session, the game with a stage in practice that has gone longest without a session (issue #147), then the game with the most overdue check (issue #25), then, of the open games with a stage not mastered (all open games when none has), the one that has gone longest without a session (issue #31); ties go to game order. It only sets the hub's highlight: the child can pick any open game.
 24. **When `skillMastered` fires.** It needs every stage mastered, and fires once per skill per profile.
 25. **Adult summary** definitions are as above. A grade is complete when every skill the profile's grade shows is solid; for grade 1 that includes the placed kindergarten skills.
 26. **`finishSession` always emits `sessionFinished`,** even for a session with no answers.

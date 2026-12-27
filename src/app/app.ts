@@ -65,8 +65,10 @@ import { APP_PROFILES, appProfile, rosterFor, type AppProfile } from './profiles
 import { CELEBRATION_HOLD_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, holdMs, pickOffScreen } from './rest';
 import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
-import { GRADE_CONFIRM_HOLD_MS, gradeChange, progressView } from './grown-up';
-import { renderGradePanel, renderGrownUpMenu, renderProgress } from './grown-up-view';
+import { GRADE_CONFIRM_HOLD_MS, gradeChange } from './grown-up';
+import { renderGradePanel, renderGrownUpMenu } from './grown-up-view';
+import { progressView, type SkillLine } from './progress';
+import { renderGuide, renderProgress, renderSkill, renderSkillList, type SkillFilter } from './progress-view';
 import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
 import { loadFlight, wayFor, type Flight, type FlightRun, type FlightWay, type LoadFlight } from '../flight/api';
 import { SKY_TIGER, backgroundStarsMarkup, constellationMarkup, createGlideShow, skyGrid, skyShapeMarkup } from './my-sky';
@@ -1066,12 +1068,27 @@ export function createApp(deps: AppDeps): void {
     screen('grown-ups gu-menu', cur.profile.theme, grownUpsBar(cur, 'Back to the games', () => showHub()), menu);
   }
 
-  /** Read only: the adult summary of the skill model in memory, which is what is saved. Nothing is written. */
+  /** A game's name as plain words, for a grown-up to read. */
+  const gameWords = (g: GameId) => gameModule(g)!.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
+
+  /**
+   * Read only: the adult summary of the skill model in memory, which is what is saved. Nothing is written.
+   * Four screens: the summary, the list of skills, one skill, and how this works.
+   */
   function showProgress() {
     const cur = current;
     if (!cur) return showPicker();
-    const view = progressView(adultSummary(cur.child, now()), cur.child.grade, cur.profile.nickname);
-    screen('grown-ups gu-progress', cur.profile.theme, grownUpsBar(cur, 'Back to the grown-up menu', showGrownUps, view.title), renderProgress(doc, view));
+    const view = progressView(adultSummary(cur.child, now()), cur.child.grade, cur.profile.nickname, gameWords);
+    const put = (backLabel: string, back: () => void, body: HTMLElement) => screen('grown-ups gu-progress', cur.profile.theme, grownUpsBar(cur, backLabel, back, view.title), body);
+    const summary = () =>
+      put('Back to the grown-up menu', showGrownUps, renderProgress(doc, view, { onList: (f) => list(f), onSkill: (r) => skill(r, summary), onGuide: () => put('Back to the summary', summary, renderGuide(doc)) }));
+    /** `at`: the skill just looked at, brought back into view. */
+    const list = (filter: SkillFilter, at?: SkillLine) => {
+      put('Back to the summary', summary, renderSkillList(doc, view, filter, (f) => list(f), (r) => skill(r, () => list(filter, r))));
+      if (at) section.querySelector<HTMLElement>(`.gu-row[data-skill="${at.skill}"]`)?.scrollIntoView({ block: 'center' });
+    };
+    const skill = (r: SkillLine, back: () => void) => put('Back', back, renderSkill(doc, r));
+    summary();
   }
 
   /**
@@ -1082,8 +1099,7 @@ export function createApp(deps: AppDeps): void {
     const cur = current;
     if (!cur || section.querySelector('.gu-veil')) return;
     const my = token;
-    const spoken = (g: GameId) => gameModule(g)!.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
-    const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, spoken);
+    const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, gameWords);
     const opener = section.querySelector<HTMLElement>('[data-go="grade"]');
     const behind = [...section.children];
     const close = () => {

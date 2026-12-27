@@ -19,10 +19,8 @@ import {
   GRADE_CONFIRM_HOLD_MS,
   PARENT_SKILLS,
   PARENT_STAGE_NAMES,
-  RATING_WORDS,
   formatCheckDate,
   gradeChange,
-  progressView,
 } from './grown-up';
 import { passCounters, rexMidway as rexMidwayAt, sparkleReadyForMakeTen } from './test-support';
 import { SETTLED, placementPassed, stagesAt } from '../test-support';
@@ -35,16 +33,6 @@ const built = BUILT_GAMES;
 const rexMidway = () => rexMidwayAt(NOW);
 /** How many grade 1 skills there are, from the skill model (it grows as skills are added). */
 const G1_COUNT = SKILLS.filter((d) => d.grade === '1').length;
-
-/** Every stage of every skill of the profile's grade mastered (and placements passed). */
-function allMastered(state: ChildState, now = NOW): ChildState {
-  let s = state;
-  for (const def of skillsForGrade(state.grade)) {
-    if (state.grade === '1' && def.grade === 'K') s = placementPassed(s, def.id, now);
-    s = stagesAt(s, def.id, SETTLED, now);
-  }
-  return deserialize(serialize(s));
-}
 
 describe('the words for parents', () => {
   it('has a short name and an example for every skill, and the chosen stage and rating words', () => {
@@ -67,76 +55,12 @@ describe('the words for parents', () => {
     // Shifting a ten: its "Numbers only" step shows the numbers as a number bond, and the example says so.
     expect(PARENT_SKILLS['g1-shift-a-ten']).toEqual({ name: 'Shift a ten, within 50', example: '43 is 40 and 3, and 30 and 13 ("Numbers only" shows a number bond)' });
     expect(PARENT_STAGE_NAMES).toEqual({ counters: 'With counters', blank: 'Picture it', numerals: 'Numbers only', missing: 'Missing number', fast: 'By heart' });
-    expect(RATING_WORDS).toEqual({ solid: 'Solid', shaky: 'Shaky', untouched: 'Untouched' });
     expect(GRADE_CONFIRM_HOLD_MS).toBe(2000);
   });
 
   it('writes a check date as weekday, day and month', () => {
     expect(formatCheckDate('2026-11-12')).toBe('Thu 12 Nov');
     expect(formatCheckDate('2027-01-01')).toBe('Fri 1 Jan');
-  });
-});
-
-describe('the progress screen’s rows: only what adultSummary returns', () => {
-  it('a new grade 1 child: a kindergarten group and a grade 1 group, kindergarten skills waiting for their quick questions, grade 1 skills not open', () => {
-    const v = progressView(adultSummary(createChildState('sparkle'), NOW), '1', 'Sparkle');
-    expect(v.title).toBe('Sparkle’s progress');
-    expect(v.banner).toBeNull();
-    expect(v.groups.map((g) => g.heading)).toEqual(['Kindergarten skills', 'Grade 1 skills']);
-    expect(v.groups.map((g) => g.rows.map((r) => r.skill))).toEqual([
-      skillsForGrade('K').map((d) => d.id),
-      SKILLS.filter((d) => d.grade === '1').map((d) => d.id),
-    ]);
-    for (const r of v.groups[0]!.rows) {
-      expect(r.rating).toBe('untouched');
-      expect(r.workingOn).toEqual({ stage: null, how: 'Quick questions waiting' });
-      expect(r.nextCheck).toEqual({ text: null, due: false });
-    }
-    for (const r of v.groups[1]!.rows) expect(r.workingOn).toEqual({ stage: null, how: 'Comes later' });
-    expect(v.note).toBe(`Nothing played yet. Grade 1 starts with ${DEFAULTS.placementLength} quick questions on each kindergarten skill, to see what is known already.`);
-  });
-
-  it('a new kindergarten child: one list of every kindergarten skill, the first skill open at its first stage', () => {
-    const v = progressView(adultSummary(createChildState('rex'), NOW), 'K', 'Rex');
-    expect(v.groups).toHaveLength(1);
-    expect(v.groups[0]!.heading).toBeNull();
-    expect(v.groups[0]!.rows.map((r) => r.skill)).toEqual(skillsForGrade('K').map((d) => d.id));
-    expect(v.groups[0]!.rows[0]!.workingOn).toEqual({ stage: 'With counters', how: 'practising' });
-    expect(v.groups[0]!.rows[1]!.workingOn).toEqual({ stage: null, how: 'Comes later' });
-    expect(v.note).toBe('Nothing played yet.');
-  });
-
-  it('working on: the furthest open stage not yet mastered; next check: the earliest date, or due now', () => {
-    const s = passCounters(createChildState('rex'), 'k-see-to-5', NOW);
-    const row = (now: number) => progressView(adultSummary(s, now), 'K', 'Rex').groups[0]!.rows[0]!;
-    // Counters passed its gate today: its first check is tomorrow, and the next stage is open for practice.
-    const sum = adultSummary(s, NOW).skills[0]!;
-    expect(sum.stages.find((t) => t.stage === 'counters')!.nextCheckDate).toBe('2026-11-12');
-    expect(row(NOW).rating).toBe('shaky');
-    expect(row(NOW).workingOn).toEqual({ stage: 'Picture it', how: 'practising' });
-    expect(row(NOW).nextCheck).toEqual({ text: 'Thu 12 Nov', due: false });
-    expect(row(NOW + DAY).nextCheck).toEqual({ text: 'Due now', due: true });
-    expect(progressView(adultSummary(s, NOW), 'K', 'Rex').note).toBeNull();
-  });
-
-  it('a stage waiting for its checks is "checking"; a solid skill has all steps done', () => {
-    const mastered = stagesAt(createChildState('rex'), 'k-see-to-5', { kind: 'mastered', daysAgo: 1 }, NOW, ['counters', 'blank', 'numerals']);
-    const checking = stagesAt(mastered, 'k-see-to-5', { kind: 'checking', gateDaysAgo: 2, checksPassed: 1, lastCheckDaysAgo: 1 }, NOW, ['missing']);
-    const r = progressView(adultSummary(deserialize(serialize(checking)), NOW), 'K', 'Rex').groups[0]!.rows[0]!;
-    expect(r.workingOn).toEqual({ stage: 'Missing number', how: 'checking' });
-    const done = progressView(adultSummary(allMastered(createChildState('rex')), NOW), 'K', 'Rex');
-    for (const x of done.groups[0]!.rows) {
-      expect(x.rating).toBe('solid');
-      expect(x.workingOn).toEqual({ stage: null, how: 'All steps done' });
-    }
-  });
-
-  it('says plainly when the grade is complete', () => {
-    const rex = progressView(adultSummary(allMastered(createChildState('rex')), NOW), 'K', 'Rex');
-    expect(rex.banner).toEqual({ title: 'Kindergarten complete: every skill is solid.', sub: 'You can move Rex up to grade 1 from the grown-up menu.' });
-    const sparkle = progressView(adultSummary(allMastered(createChildState('sparkle')), NOW), '1', 'Sparkle');
-    expect(sparkle.banner).toEqual({ title: 'Grade 1 complete: every skill is solid.', sub: 'Grade 1 is the top grade in the app.' });
-    expect(progressView(adultSummary(rexMidway(), NOW), 'K', 'Rex').banner).toBeNull();
   });
 });
 

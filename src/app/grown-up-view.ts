@@ -1,11 +1,11 @@
 /**
- * The grown-up screens' DOM: the menu, the progress list and the grade panel.
+ * The grown-up screens' DOM: the menu and the grade panel (the progress screen is progress-view.ts).
  * The words come from grown-up.ts; app.ts puts these on a screen with its top bar.
  * Plain text and buttons; nothing is said and nothing moves but the hold bar.
  */
-import type { Grade, SkillRating } from '../engine';
+import type { Grade } from '../engine';
 import { h } from '../ui/dom';
-import { QUICK_QUESTIONS_WAITING, gradeWord, type GradeChange, type ProgressRow, type ProgressView } from './grown-up';
+import { gradeWord, type GradeChange } from './grown-up';
 import { holdToConfirm, type HoldControl } from './hold-confirm';
 import { fromMarkup } from './scene';
 
@@ -21,15 +21,6 @@ const ICON = {
   stays: svg('0 0 24 24', '<path d="M5 12.5l4.5 4.5L19 7.5"/>', `${line} stroke-width="3"`),
   changes: svg('0 0 24 24', '<path d="M5 12h13M13 6l6 6-6 6"/>', `${line} stroke-width="3"`),
 };
-
-/** A rating's icon: its shape carries the meaning as well as its colour (filled with a tick, half, dashed). */
-export function ratingIcon(r: SkillRating): string {
-  if (r === 'solid')
-    return svg('0 0 24 24', '<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.5 12.5l3.8 3.8 7.2-8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>');
-  if (r === 'shaky')
-    return svg('0 0 24 24', '<circle cx="12" cy="12" r="10" fill="#fff" stroke="currentColor" stroke-width="2.4"/><path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor"/>');
-  return svg('0 0 24 24', '<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.2 3"/>');
-}
 
 export interface MenuActions {
   readonly onProgress: () => void;
@@ -61,51 +52,6 @@ export function renderGrownUpMenu(doc: Document, nick: string, grade: Grade, act
     item('grade', ICON.grade, 'Grade', `${nick} is in ${gradeWord(grade)}. Change it here.`, act.onGrade),
     item('tryout', ICON.tryout, 'Try a game', 'Play any skill yourself. Nothing is saved.', act.onTryOut),
     h(doc, 'p', { class: 'gu-foot' }, `Opened by holding the name tag. Nothing here is shown to ${nick}.`),
-  );
-}
-
-function progressRow(doc: Document, r: ProgressRow): HTMLElement {
-  const w = r.workingOn;
-  const working = w.stage
-    ? [h(doc, 'span', {}, w.stage), h(doc, 'span', { class: 'gu-muted' }, ` · ${w.how}`)]
-    : [h(doc, 'span', { class: w.how === QUICK_QUESTIONS_WAITING ? '' : 'gu-muted' }, w.how)];
-  const next = r.nextCheck.text
-    ? [h(doc, r.nextCheck.due ? 'strong' : 'span', { class: r.nextCheck.due ? 'gu-due' : '' }, r.nextCheck.text)]
-    : [h(doc, 'span', { class: 'gu-muted', 'aria-hidden': 'true' }, '—'), h(doc, 'span', { class: 'gu-sr' }, ' none waiting')];
-  const rating = h(doc, 'span', { class: 'gu-rating', 'data-rating': r.rating }, fromMarkup(doc, ratingIcon(r.rating)), r.ratingWord);
-  return h(
-    doc,
-    'tr',
-    { class: 'gu-row', 'data-skill': r.skill },
-    h(doc, 'td', { class: 'gu-skill' }, h(doc, 'span', { class: 'gu-name' }, r.name), ' ', h(doc, 'span', { class: 'gu-eg' }, r.example)),
-    h(doc, 'td', { class: 'gu-standing' }, rating),
-    h(doc, 'td', { class: 'gu-working' }, h(doc, 'span', { class: 'gu-lbl', 'aria-hidden': 'true' }, 'Working on: '), h(doc, 'span', { class: 'gu-val' }, ...working)),
-    h(doc, 'td', { class: 'gu-next' }, h(doc, 'span', { class: 'gu-lbl', 'aria-hidden': 'true' }, 'Next check: '), h(doc, 'span', { class: 'gu-val' }, ...next)),
-  );
-}
-
-/** The progress list: one row per skill, the grade-complete banner on top when it applies. */
-export function renderProgress(doc: Document, view: ProgressView): HTMLElement {
-  const head = h(
-    doc,
-    'thead',
-    {},
-    h(doc, 'tr', {}, ...['Skill', 'Standing', 'Working on', 'Next check'].map((t, i) => h(doc, 'th', { scope: 'col', class: `gu-col-${i}` }, t))),
-  );
-  const body = h(doc, 'tbody', {});
-  for (const g of view.groups) {
-    if (g.heading) body.append(h(doc, 'tr', { class: 'gu-group' }, h(doc, 'th', { colspan: 4, scope: 'colgroup' }, g.heading)));
-    for (const r of g.rows) body.append(progressRow(doc, r));
-  }
-  return h(
-    doc,
-    'div',
-    { class: 'gu-sheet gu-progress-panel' },
-    view.banner
-      ? h(doc, 'div', { class: 'gu-banner' }, fromMarkup(doc, ratingIcon('solid')), h(doc, 'p', {}, h(doc, 'b', {}, view.banner.title), ' ', h(doc, 'span', {}, view.banner.sub)))
-      : null,
-    view.note ? h(doc, 'p', { class: 'gu-note' }, view.note) : null,
-    h(doc, 'table', { class: 'gu-table' }, head, body),
   );
 }
 

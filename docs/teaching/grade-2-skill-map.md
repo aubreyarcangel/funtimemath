@@ -243,7 +243,7 @@ This order leaves out unit 2, which his order puts before unit 3. His unit 2 is 
 ### What it is today
 
 - **The code.** The adult summary's `gradeComplete` is true when every skill of the profile's grade is solid, and a skill is solid when every one of its stages is mastered (`src/engine/summary.ts` lines 81 and 95; [engine.md](../engine.md), "Adult summary"). For a grade 1 profile the grade's skills are all 31, the 17 kindergarten skills placed included (`skillsForGrade`, SK 483 to 486).
-- **What it does.** The grown-up progress screen shows a banner, "Grade 1 complete: every skill is solid", with the line that grade 1 is the top grade in the app (`src/app/grown-up.ts` lines 158 to 161).
+- **What it does.** The grown-up progress screen shows a banner, "Grade 1 complete: Sparkle knows every skill.", with the line that grade 1 is the top grade in the app (`progressView` in `src/app/progress.ts`).
 - **What it does not do.** The Grade button does not read it. The grade panel moves a grade 1 child back to kindergarten and a kindergarten child up to grade 1, whatever the summary says (`src/app/grown-up.ts` lines 191 and 192). Promotion is an adult action (ADR 0001).
 
 ### The gap
@@ -306,7 +306,7 @@ Done on 2026-11-21: the ADR 0001 amendment; design.md's "Later" now points to th
 - `src/engine/skills.ts`: `Grade = 'K' | '1'` (line 8) gains `'2'`; `skillsForGrade` (line 484) gives a grade 2 profile every skill; the comment on line 2 ("The two skill maps").
 - The placement rule, for a grade 2 child (decided 2026-11-21, point 1 above: every unplayed grade 1 and kindergarten skill, today's mechanism and number of questions); to build in slice 0 ([engine.md](../engine.md), "Grade 1 placement"; `src/engine/state.ts` line 181, `wantsPlacement`).
 - The Grade button and grade panel: three grades, not a switch between two (`src/app/grown-up.ts` lines 73, 161, 191 to 245; [app note 49](../app/49-the-grown-up-menu-progress-screen-and-grade.md)); the banner's line that grade 1 is the top grade.
-- The progress screen's grade headings (`src/app/grown-up.ts` lines 148 to 155).
+- The progress screen's grade headings (`progressView` in `src/app/progress.ts`).
 - `gradeChangeSummary` in the engine, which today knows only up to grade 1 and back to kindergarten ([engine.md](../engine.md), "Grade change").
 - The tests and docs that pin grade lists: find them with `grep -rl "'1'" src --include=*.test.ts` at the time (adding-a-game.md, "Counts and lists that pin").
 

@@ -16,7 +16,7 @@ The hard limit on number range for a profile's grade, set by an adult. Kindergar
 _Avoid_: Level limit, difficulty setting
 
 **Adult view**:
-The grown-up screens behind a hold-to-open gate: holding the child's name tag on the hub for 3 seconds opens the grown-up menu (Progress, Grade, Try a game). The progress screen shows each skill as solid, shaky or untouched; the grade setting changes the child's grade after a 2-second held confirm. The transfer probes are not built yet.
+The grown-up screens behind a hold-to-open gate: holding the child's name tag on the hub for 3 seconds opens the grown-up menu (Progress, Grade, Try a game). The progress screen shows each skill's **standing**; the grade setting changes the child's grade after a 2-second held confirm. The transfer probes are not built yet.
 _Avoid_: Parent mode, dashboard
 
 ### Skills and mastery
@@ -57,7 +57,7 @@ A short, silent, unhelped question on a later calendar day, at roughly 1, 3 and 
 _Avoid_: Review, quiz, test
 
 **Standing**:
-Where a skill is, in the words a grown-up reads: **Not started** (no answer yet), **Learning** (a stage is still in practice), **Checking it sticks** (every stage through the accuracy gate, checks still to pass) or **Knows it** (mastered). A skill marked known has its own standing. Decided 2026-12-27, not built yet: the progress screen still says untouched, shaky and solid.
+Where a skill is, in the words a grown-up reads: **Not started** (practice has not begun), **Learning** (a stage is still in practice), **Checking it sticks** (every stage through the accuracy gate, checks still to pass) or **Knows it** (mastered). A skill marked known has its own standing (not built yet).
 _Avoid_: Grade (that is the school year), score, shaky
 
 **Mastered**:

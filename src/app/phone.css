@@ -582,6 +582,15 @@
   .grown-ups .gu-mark { font-size: 15px; padding: 2px 8px; }
   .grown-ups .gu-title { font-size: 18px; padding: 4px 10px; }
   .gu-menu-panel { padding: 12px 14px; gap: 10px; }
+  .gu-progress-panel { gap: 12px; padding: 0 2px 10px; font-size: 16px; }
+  .gu-progress-panel h1 { font-size: 25px; }
+  .gu-progress-panel h2 { font-size: 19px; }
+  .gu-card { padding: 16px; border-radius: 22px; }
+  .gu-row { flex-direction: column; align-items: flex-start; }
+  .gu-row-standing { flex-direction: row; align-items: center; gap: 8px; }
+  .gu-pick { min-height: 44px; padding: 0 14px; font-size: 15px; }
+  .gu-standing { font-size: 15px; }
+  .gu-eg, .gu-steps, .gu-tally-text .gu-muted { font-size: 15px; }
   .gu-menu-panel h1 { font-size: 24px; }
   .gu-menu-panel .gu-sub { font-size: 16px; margin-top: -6px; }
   .gu-item { min-height: 0; padding: 10px 12px; gap: 12px; border-radius: 18px; }

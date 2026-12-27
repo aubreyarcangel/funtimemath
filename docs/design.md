@@ -158,7 +158,7 @@ Games are views onto shared skills, so a game asks the model what to present rat
 ## 5. Adult side
 
 - The **adult view** sits behind a hold-to-open gate (about 3 seconds).
-- It shows skills as solid, shaky or untouched, which is the true mastery state. Decided 2026-12-27, not built yet: a plain summary first, then not started, learning, checking it sticks, knows it, and marked known (CONTEXT.md, **Standing**).
+- It shows a plain summary first, then each skill as not started, learning, checking it sticks or knows it, worked out from the true mastery state ([app.md](app/76-the-progress-screen-in-a-parents-words.md), Interpretation 76). Marked known joins them when it is built (CONTEXT.md, **Standing**).
 - It holds three quick weekly **transfer probes** with tap-to-record (pass or not yet).
 - Written routine: sit alongside the first time a new skill appears; spend two minutes a week on the transfer probes.
 - Setting the grade and promoting to the next grade happen here: the grown-up menu's Grade button ([app.md](app/49-the-grown-up-menu-progress-screen-and-grade.md), Interpretation 49). The transfer probes are not built yet.

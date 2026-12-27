@@ -25,6 +25,9 @@ const SELECTORS = [...new Set(['styles.css', 'phone.css'].flatMap((f) => cssRule
   .map((s) => s.replace(/::?(?:before|after)\b/g, '').replace(/:(?:active|hover|focus-visible|focus)\b/g, '').trim())
   .filter((s) => s !== '');
 
+/** What `landing` found for a panel drawn before, by its markup: the page round it is always the same. */
+const seen = new Map<string, Map<string, string>>();
+
 /** Each element of the panel, by its place in it, with every selector that lands on it. */
 function landing(s: RunnerState): Map<string, string> {
   document.body.innerHTML = '';
@@ -37,7 +40,10 @@ function landing(s: RunnerState): Map<string, string> {
   document.body.appendChild(shell);
   main.appendChild(renderSteadyScale(document, present(s), { cheer: (d) => d.createElement('span') }));
   const panel = main.querySelector('.ss-panel')!;
+  const known = seen.get(panel.outerHTML);
+  if (known) return known;
   const out = new Map<string, string>();
+  seen.set(panel.outerHTML, out);
   const visit = (el: Element, path: string) => {
     if (el.matches('[data-counters] *')) return;
     const hits = SELECTORS.filter((sel) => {

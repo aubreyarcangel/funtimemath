@@ -11,8 +11,8 @@ export const GRADES: readonly Grade[] = ['K', '1', '2'];
 /** Whether `a` comes before `b`. */
 export const isEarlierGrade = (a: Grade, b: Grade): boolean => GRADES.indexOf(a) < GRADES.indexOf(b);
 
-export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker' | 'steady-scale' | 'many-ways' | 'story-boxes' | 'equal-cuts';
-export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts'];
+export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker' | 'steady-scale' | 'many-ways' | 'story-boxes' | 'equal-cuts' | 'bridge-builder';
+export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts', 'bridge-builder'];
 
 /**
  * Stages in order of fading support. `fast` is the speed stage and exists only
@@ -65,6 +65,8 @@ export type SkillId =
   | 'k-cut-bars'
   | 'k-cut-squares'
   | 'g1-cut-circles'
+  | 'k-bridge-to-10'
+  | 'g1-bridge-to-20'
   | 'g2-forms-two-digit'
   | 'g2-shift-a-ten-to-100'
   | 'g2-three-addends'
@@ -332,6 +334,20 @@ export const SKILLS: readonly SkillDef[] = [
     flashCounters: false,
     onlyStages: ['counters'],
   }),
+  // Many right answers to one total (Bridge builder; docs/teaching/bridge-builder.md): lay planks that add up to a gap,
+  // then find another way. Counters, where the planks lie over the gap, then numerals, where only their numbers show
+  // until Check. After splitting within 10; before Many ways' skills, so those stay the last kindergarten ones.
+  skill({
+    id: 'k-bridge-to-10',
+    grade: 'K',
+    title: 'Find two different pairs of numbers that make the same total, 5 to 10',
+    game: 'bridge-builder',
+    prerequisites: ['k-split-to-10'],
+    speed: false,
+    frame: null,
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
+  }),
   // One quantity in two parts, matched to the bond or equation with those parts, then its blank filled
   // (Many ways; docs/teaching/many-ways.md). Counters only, as comparing: no other stage has support in his
   // material. Each after the frame and the bond of its range.
@@ -557,6 +573,18 @@ export const SKILLS: readonly SkillDef[] = [
     frame: null,
     flashCounters: false,
     onlyStages: ['counters'],
+  }),
+  // Totals across ten, with 2 or 3 numbers. After adding across 10, and before its other ways, which stay the last two.
+  skill({
+    id: 'g1-bridge-to-20',
+    grade: '1',
+    title: 'Find two different sets of 2 or 3 numbers that make the same total, 11 to 20',
+    game: 'bridge-builder',
+    prerequisites: ['k-bridge-to-10', 'g1-add-across-10'],
+    speed: false,
+    frame: null,
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
   }),
   // The other make-ten way (docs/teaching/rules.md R72): the first number is broken and a part of it
   // fills the second number's ten (owner decision, 2026-11-11). It waits until the first way is secure,

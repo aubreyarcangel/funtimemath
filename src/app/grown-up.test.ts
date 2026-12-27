@@ -23,7 +23,7 @@ import {
 import { passCounters, rexMidway as rexMidwayAt, sparkleReadyForMakeTen } from './test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime(); // Wednesday 11 November 2026
-const NAMES: Record<GameId, string> = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover', 'match-maker': 'Match maker', 'steady-scale': 'Steady scale', 'many-ways': 'Many ways', 'story-boxes': 'Story boxes', 'equal-cuts': 'Equal cuts' };
+const NAMES: Record<GameId, string> = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover', 'match-maker': 'Match maker', 'steady-scale': 'Steady scale', 'many-ways': 'Many ways', 'story-boxes': 'Story boxes', 'equal-cuts': 'Equal cuts', 'bridge-builder': 'Bridge builder' };
 const gameName = (g: GameId) => NAMES[g];
 const built = BUILT_GAMES;
 const rexMidway = () => rexMidwayAt(NOW);
@@ -81,17 +81,18 @@ describe('the grade panel’s lines', () => {
       `${G1_COUNT} grade 1 skills are added. 3 can be played now (All pairs that make each number to 10, See numbers to 20 on two frames, Equal parts of a circle); the others follow one by one, as the skills they build on are going well.`,
       // Part-way Rex has not tried Split 6 to 10, nor the two quantities-to-100 skills after the teens (issue #13),
       // nor the two comparing skills (issue #14), nor the scale's two and the forms' three (issue #122), nor the two kinds of story.
-      `14 kindergarten skills Rex has not started count as known, and are not asked (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10, True or false equations up to 5, True or false equations up to 10, Story problems up to 5, Story problems from 6 to 10, Equal parts of a bar, Equal parts of a square, Match two parts to their bond up to 5, Match two parts to a bond or equation from 6 to 10, Match a teen number to its bond of 10 and more).`,
+      `15 kindergarten skills Rex has not started count as known, and are not asked (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10, True or false equations up to 5, True or false equations up to 10, Story problems up to 5, Story problems from 6 to 10, Equal parts of a bar, Equal parts of a square, Two ways to make each number from 5 to 10, Match two parts to their bond up to 5, Match two parts to a bond or equation from 6 to 10, Match a teen number to its bond of 10 and more).`,
       'Make-ten mover joins the games once its first skill can be played.',
       'Match maker is put away until its first grade 1 skill can be played.',
       'Steady scale joins the games once its first skill can be played.',
       'Story boxes is put away until its first grade 1 skill can be played.',
+      'Bridge builder joins the games once its first skill can be played.',
       'Many ways is put away: it has no grade 1 skills.',
       'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);
     expect(c.after).toBe('Moving back to kindergarten brings the skills that count as known back to practise.');
     const back = gradeChange(setGrade(before, '1'), 'Rex', built, gameName, 'K');
-    expect(back.changes[0]).toBe('14 kindergarten skills no longer count as known, so Rex can practise them, one by one as they open.');
+    expect(back.changes[0]).toBe('15 kindergarten skills no longer count as known, so Rex can practise them, one by one as they open.');
     expect(back.stays[1]).toBe('Kindergarten skills Rex has started carry on as they are.');
   });
 
@@ -107,6 +108,7 @@ describe('the grade panel’s lines', () => {
       'Match maker joins the games once its first skill can be played.',
       'Steady scale joins the games once its first skill can be played.',
       'Story boxes joins the games once its first skill can be played.',
+      'Bridge builder joins the games once its first skill can be played.',
       'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);
   });

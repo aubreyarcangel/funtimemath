@@ -180,6 +180,20 @@ const cutCake: Place = (sky) => {
   );
 };
 
+/** Bridge builder: a jetty of painted planks running out over a lake, a flag at its end. Not a bridge: Bond builder's place is one. */
+const jetty: Place = (sky) => {
+  const plank = (y: number, half: number, fill: string) => `<path d="M${150 - half} ${y}H${150 + half}V${y + 24}H${150 - half}Z" ${line(fill)}/>`;
+  return placeSvg(
+    'jetty',
+    `<rect width="300" height="250" fill="${sky}"/>
+     ${cloud(60, 54, 0.8)}${cloud(244, 62, 0.7)}
+     <path d="M-10 112H310V260H-10Z" ${line('#9fe2ff')}/>
+     <path d="M18 150q15 -8 30 0M250 142q15 -8 30 0M30 206q15 -8 30 0M246 200q15 -8 30 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+     <path d="M150 104V26" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M153 26L206 44L153 62Z" ${line('#ff7eb3')}/>
+     ${plank(100, 40, '#fff3a6')}${plank(124, 50, '#ffc2d8')}${plank(148, 60, '#fff3a6')}${plank(172, 70, '#ffc2d8')}${plank(196, 80, '#fff3a6')}${plank(220, 90, '#ffc2d8')}`,
+  );
+};
+
 export const unicornPlaces = {
   'flash-frame': tower,
   'bond-builder': rainbowBridge,
@@ -189,4 +203,5 @@ export const unicornPlaces = {
   'many-ways': cardLine,
   'story-boxes': storybook,
   'equal-cuts': cutCake,
+  'bridge-builder': jetty,
 } as const;

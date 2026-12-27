@@ -104,6 +104,8 @@ export function padValues(p: Pad): number[] {
 export interface Decor {
   /** The theme's character, cheering, drawn small on the celebration (the app supplies it). */
   readonly cheer: (doc: Document) => Element;
+  /** The same character, calm: who waits to cross in Bridge builder. */
+  readonly wait?: (doc: Document) => Element;
 }
 
 /** A number written over: small and crossed out above the token, for the eye only. */

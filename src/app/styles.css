@@ -227,6 +227,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   /* Eight: five over three, the corner still open. */
   .tiles:has(> .tile:nth-child(8)) { --cols: 5; --col-gap: 4vmin; }
   .tiles .tile:nth-child(6):nth-last-child(3) { grid-column: 3; }
+  /* Nine: five over four. */
+  .tiles .tile:nth-child(6):nth-last-child(4) { grid-column: 2; }
 }
 @media (orientation: portrait) {
   .tiles:has(> .tile:nth-child(3)) { --cols: 2; }
@@ -236,6 +238,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   .tiles:has(> .tile:nth-child(6)) { --cols: 3; }
   .tiles .tile:nth-child(7):last-child { grid-column: 3; }
   .tiles .tile:nth-child(7):nth-last-child(2) { grid-column: 2; }
+  /* Nine: three rows of three over a row left to the character. */
+  .tiles:has(> .tile:nth-child(9)) { --rows: 4; --row-gap: 3vmin; align-content: start; }
+  .tiles .tile:nth-child(9):last-child { grid-column: 3; }
 }
 /* Each tile is a place in the child's world (the theme's art) under the game's own sky (--game), with the
    game's name on a white pill in the game's ink (--game-ink); app.md, Interpretation 40. The white edge stays on
@@ -270,6 +275,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 }
 .hub .tile.highlighted { animation: rise .55s cubic-bezier(.3, 1.5, .5, 1) both, nudge 2.6s ease-in-out 1s infinite; }
 .hub .character, .grown-up .character { left: calc(1.5vw + var(--pad-l)); bottom: calc(2vh + var(--pad-b)); height: min(32vh, 270px); }
+/* Nine sideways: the second row's first tile stands beside the character. */
+@media (orientation: landscape) { .hub:has(.tile:nth-child(9)) .character { height: min(27vh, 222px); } }
 /* Eight games upright: the last row's first tile stands beside the character, so it is a little smaller. */
 @media (orientation: portrait) { .hub:has(.tile:nth-child(8)) .character { height: min(32vh, 250px); } }
 .hub .character .pose.calm, .grown-up .character .pose.calm { animation: bob 3s ease-in-out infinite; transform-origin: 50% 100%; }
@@ -281,7 +288,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    safe-area inset (--pad-b), so the character rises with the pad by the inset and never meets its keys (issue #45). */
 .session { --char-bottom: 114px; --char-h: min(23vh, 200px); }
 .session:has(.pad[data-size="6"]) { --char-bottom: 128px; }
-.session:has(.pad[data-size="21"]) { --char-bottom: 186px; --char-h: min(19vh, 170px); }
+.session:has(.pad[data-size="21"]), .session:has(.pad.br-pad) { --char-bottom: 186px; --char-h: min(19vh, 170px); }
 .session .character { left: calc(2px + var(--pad-l)); bottom: calc(var(--char-bottom) + var(--pad-b)); height: var(--char-h); }
 /* Small and calm in its corner: drawn smaller inside its place, which keeps the layout's size. */
 .session .character .pose svg { transform: scale(.8); transform-origin: 0 100%; }
@@ -299,7 +306,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* Portrait has room under the picture: no lift, and a bigger character. */
 @media (orientation: portrait) {
   /* As specific as the pad rules above, so the portrait size wins in portrait. */
-  .session, .session:has(.pad[data-size="6"]), .session:has(.pad[data-size="21"]) { --char-h: min(19vh, 220px); }
+  .session, .session:has(.pad[data-size="6"]), .session:has(.pad[data-size="21"]), .session:has(.pad.br-pad) { --char-h: min(19vh, 220px); }
   .bb-stage { padding-bottom: calc(var(--char-h) + 8vh); }
   .ff-stage:not(.written):has(.picture.two-ten-frames) { justify-content: center; padding-bottom: 0; }
 }
@@ -928,6 +935,31 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .cut-name { width: 84px; height: auto; }
 @media (orientation: portrait) { .ec-stage { --side: 44px; --ec-pb: calc(var(--char-h) + 2vh); justify-content: center; } }
 /* ---- Equal cuts: end ---- */
+
+/* ---- Bridge builder (docs/teaching/bridge-builder.md): start. Its stage, asking and icons are Equal cuts'. ---- */
+.bridge-builder { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.br-stage { --r: 1.8947; } /* 360 by 190 (BRIDGE_BOX) */
+.picture.br-board { flex: none; padding: 10px; }
+.br-scene { position: relative; width: min(var(--fit-w), calc(var(--fit-h) * var(--r)), 900px); }
+.br-scene svg.bridge { display: block; width: 100%; max-height: none; border-radius: 12px; }
+.br-number { font-family: var(--font); font-weight: 900; }
+.br-plank { cursor: pointer; }
+/* The character stands on the near bank, its feet on the grass, until a bridge fits. */
+.br-walker { position: absolute; left: .5%; bottom: 40%; width: 12%; pointer-events: none; }
+.br-walker > svg { display: block; width: 100%; height: auto; }
+.br-board[data-mode="done"] .br-walker, .br-board[data-mode="cross"] .br-walker { left: var(--far); }
+.br-board[data-mode="cross"] .br-walker { animation: br-cross 1.5s ease-in-out both; }
+@keyframes br-cross { from { left: .5%; bottom: 40%; } 15%, 85% { bottom: 54.5%; } to { left: var(--far); bottom: 40%; } }
+.pad.br-pad { --rows: 2; --key-h: 76px; }
+.br-pad .pad-row { display: grid; grid-template-columns: repeat(6, minmax(0, 118px)); }
+.br-pad .br-key, .br-pad .br-check { width: 100%; max-width: none; height: var(--key-h); border-radius: 22px; padding: 0 0 4px; border: 3px solid var(--sticker-ink); color: var(--sticker-ink); box-shadow: 0 5px 0 var(--sticker-ink); display: flex; align-items: center; justify-content: center; font-family: var(--font); font-size: 40px; font-weight: 900; touch-action: manipulation; }
+.br-pad .br-key { background: #ffd9a0; }
+.br-pad .br-key:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--sticker-ink); }
+.br-pad .br-undo { background: #fff; }
+.br-pad .br-key:disabled, .br-pad .br-check:disabled { opacity: .4; }
+.br-pad .br-check:not(:disabled) { background: var(--look-here); }
+.br-pad .br-key.none { visibility: hidden; }
+/* ---- Bridge builder: end ---- */
 
 /* ---------- Play break: little ones of the theme's kind to tap */
 .play-break { position: absolute; inset: 0; }

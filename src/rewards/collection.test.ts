@@ -299,8 +299,8 @@ describe('a new skill, wherever it sits in the skill list, changes no creature a
     // Added since: the other way (issue #10), kindergarten quantities to 100 after the teens (issue #13),
     // comparing two quantities (issue #14), five and five (issue #18), subtracting within 100 (issue #12)
     // and shifting a ten (issue #11); the scale and the forms of a number (issue #122); story problems;
-    // equal parts; grade 2's first nine.
-    const added: readonly string[] = ['g1-add-across-10-other-way', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'g1-compare-to-20', 'g1-add-across-10-five-and-five', 'g1-subtract-within-100', 'g1-shift-a-ten', 'k-balance-to-5', 'k-balance-to-10', 'g1-balance-to-20', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens', 'k-story-to-5', 'k-story-to-10', 'g1-story-to-20', 'g1-story-change', 'g1-story-start', 'k-cut-bars', 'k-cut-squares', 'g1-cut-circles', 'g2-forms-two-digit', 'g2-shift-a-ten-to-100', 'g2-three-addends', 'g2-add-tens', 'g2-subtract-tens', 'g2-add-two-digit', 'g2-add-two-digit-regroup', 'g2-add-three-two-digit', 'g2-subtract-two-digit'];
+    // equal parts; two ways to a total; grade 2's first nine.
+    const added: readonly string[] = ['g1-add-across-10-other-way', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'g1-compare-to-20', 'g1-add-across-10-five-and-five', 'g1-subtract-within-100', 'g1-shift-a-ten', 'k-balance-to-5', 'k-balance-to-10', 'g1-balance-to-20', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens', 'k-story-to-5', 'k-story-to-10', 'g1-story-to-20', 'g1-story-change', 'g1-story-start', 'k-cut-bars', 'k-cut-squares', 'g1-cut-circles', 'k-bridge-to-10', 'g1-bridge-to-20', 'g2-forms-two-digit', 'g2-shift-a-ten-to-100', 'g2-three-addends', 'g2-add-tens', 'g2-subtract-tens', 'g2-add-two-digit', 'g2-add-two-digit-regroup', 'g2-add-three-two-digit', 'g2-subtract-two-digit'];
     expect(SKILLS.map((d) => d.id).filter((id) => !added.includes(id))).toEqual(BEFORE);
   });
 

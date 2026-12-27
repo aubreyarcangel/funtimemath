@@ -229,6 +229,18 @@ _Avoid_: Slice, split (a split is a number in two parts)
 The parts of a shape when every one is the same size. One of them is 1 half, 1 third or 1 fourth.
 _Avoid_: Pieces, shares, quarters
 
+**Plank**:
+A length with a number on it that a child lays over a gap in Bridge builder. It is as long as its number.
+_Avoid_: Rod, bar, log
+
+**Gap**:
+The total in Bridge builder: how long a bridge of planks must be.
+_Avoid_: River, hole, space
+
+**Way**:
+A set of planks that fits a gap. The same planks in another order are the same way.
+_Avoid_: Solution, combination
+
 ### Rewards, voice and theme
 
 **Collection**:

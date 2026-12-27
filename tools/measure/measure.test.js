@@ -178,8 +178,8 @@ describe('the tables cover every game and skill', () => {
     for (const [id, g] of Object.entries(GAME_BOXES)) {
       expect(g.boxes.panel, id).toBeTruthy();
       expect(g.boxes.drawing, id).toBeTruthy();
-      // Null, said outright, where a game draws no counters: only Equal cuts.
-      if (id === 'equal-cuts') expect(g.counter).toBeNull();
+      // Null, said outright, where a game draws no counters: only Equal cuts and Bridge builder.
+      if (id === 'equal-cuts' || id === 'bridge-builder') expect(g.counter).toBeNull();
       else expect(g.counter, id).toBeTruthy();
       const names = [...Object.keys(COMMON_BOXES), ...Object.keys(g.boxes), ...Object.keys(g.lanes ?? {})];
       for (const s of g.steady) expect(names, `${id} steady ${s}`).toContain(s);

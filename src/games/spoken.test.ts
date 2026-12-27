@@ -99,7 +99,8 @@ describe('every spoken line keeps to the rule book', () => {
   it('the catalogue’s sample of every line shape avoids them too', () => {
     for (const u of allSampleUtterances()) {
       const t = utteranceText(u);
-      for (const [rule, pattern] of AVOID) expect(t, rule).not.toMatch(pattern);
+      // Matched first: an `expect` for each of so many lines and rules took most of a test's 5 s on CI.
+      for (const [rule, pattern] of AVOID) if (t.search(pattern) >= 0) expect(t, rule).not.toMatch(pattern);
     }
   });
 });

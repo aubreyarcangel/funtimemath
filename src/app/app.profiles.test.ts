@@ -109,8 +109,16 @@ describe('Rex’s and Sparkle’s saved data (ADR 0013)', () => {
     const storage = oldDevice();
     for (const id of ['rex', 'sparkle'] as const) {
       const state = createKeyValueAdapter(() => storage).load(id)!;
-      expect(JSON.parse(JSON.stringify(state))).toEqual(JSON.parse(SAVES[id].profile));
-      expect(serialize(state)).toBe(SAVES[id].profile);
+      // The skills listed since those saves were written come with nothing done; everything else is as it was.
+      const loaded = JSON.parse(serialize(state));
+      const added = Object.keys(loaded.skills).filter((s) => !(s in JSON.parse(SAVES[id].profile).skills));
+      expect(added).toEqual(id === 'rex' ? ['k-bridge-to-10'] : ['k-bridge-to-10', 'g1-bridge-to-20']);
+      for (const s of added) {
+        expect(loaded.skills[s].masteryAwarded).toBe(false);
+        for (const stage of Object.values<{ scoredAnswers: number; gatePassedEver: boolean }>(loaded.skills[s].stages)) expect([stage.scoredAnswers, stage.gatePassedEver]).toEqual([0, false]);
+        delete loaded.skills[s];
+      }
+      expect(JSON.stringify(loaded)).toBe(SAVES[id].profile);
       expect(createCollectionStore(() => storage).load(id)).toEqual(JSON.parse(SAVES[id].collection));
       expect(JSON.parse(SAVES[id].collection).hatchlings.length).toBeGreaterThan(5);
     }

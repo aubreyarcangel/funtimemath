@@ -96,6 +96,8 @@ export type Fact =
    * how big the shape is drawn, so a third is a third of this shape and never one fixed length.
    */
   | { readonly kind: 'cut'; readonly shape: CutShape; readonly parts: CutCount; readonly size: 1 | 2 | 3 }
+  /** A gap to cross with planks that add up to it, twice, in two different ways: exactly 2 planks, or 2 or 3 (`most`). */
+  | { readonly kind: 'bridge'; readonly gap: number; readonly most: 2 | 3 }
   /** Two tens parts put together, 30 and 40: tens counted as units (3 tens and 4 tens). */
   | { readonly kind: 'join-tens'; readonly a: number; readonly b: number }
   /** Tens taken from tens: 80 − 50. */
@@ -106,6 +108,13 @@ export type Fact =
   | { readonly kind: 'add-places'; readonly numbers: readonly number[] }
   /** a − b, both two-digit, by tens and ones; a ten is shifted first when a has fewer ones than b (53 − 27: 40 and 13). */
   | { readonly kind: 'take-places'; readonly a: number; readonly b: number };
+
+/**
+ * What the child's planks make, both of a Bridge builder question's answer parts. The game adds them up and sends one
+ * of these; only `fits` is right. `same`: they fit, but they are the planks of the first bridge, in any order.
+ */
+export const BRIDGE_RESULT = { fits: 1, short: 2, long: 3, same: 4 } as const;
+export type BridgeResult = (typeof BRIDGE_RESULT)[keyof typeof BRIDGE_RESULT];
 
 /** The three pairs of three numbers, in reading order. A key for a pair sends its own place, whatever the numbers. */
 export const PAIRS_OF_THREE = [[0, 1], [0, 2], [1, 2]] as const;
@@ -590,6 +599,8 @@ function cutFacts(shape: CutShape): Fact[] {
   return ([2, 4, 3] as const).flatMap((parts) => ([1, 2, 3] as const).map((size) => ({ kind: 'cut', shape, parts, size }) as const));
 }
 
+const bridgeFacts = (from: number, to: number, most: 2 | 3): Fact[] => Array.from({ length: to - from + 1 }, (_, i) => ({ kind: 'bridge', gap: from + i, most }) as const);
+
 /** Two single-digit parts whose total crosses 10: 11 to 18. */
 const partsAcrossTen = (): [number, number][] => pairs(11, 18).filter(([a, b]) => a <= 9 && b <= 9);
 
@@ -712,6 +723,10 @@ function enumerateFacts(skill: SkillId): Fact[] {
       return cutFacts('square');
     case 'g1-cut-circles':
       return cutFacts('circle');
+    case 'k-bridge-to-10':
+      return bridgeFacts(5, 10, 2);
+    case 'g1-bridge-to-20':
+      return bridgeFacts(11, 20, 3);
     case 'g2-forms-two-digit':
       return twoDigitFormsFacts();
     case 'g2-shift-a-ten-to-100':
@@ -789,6 +804,8 @@ export function factKey(f: Fact): string {
       return `story:${f.story}:${f.a}+${f.b}:${f.unknown}`;
     case 'cut':
       return `cut:${f.shape}/${f.parts}:${f.size}`;
+    case 'bridge':
+      return `bridge:${f.gap}:${f.most}`;
     case 'join-tens':
       return `join-tens:${f.a}+${f.b}`;
     case 'take-tens':
@@ -871,6 +888,8 @@ function expectedFor(f: Fact, stage: Stage): number[] {
     case 'cut':
       // Equal parts, then what one is called: 1 half, 1 third or 1 fourth, sent as how many make the shape.
       return [CUT_RESULT.equal, f.parts];
+    case 'bridge':
+      return [BRIDGE_RESULT.fits, BRIDGE_RESULT.fits];
     case 'join-tens':
       return [f.a + f.b];
     case 'take-tens':

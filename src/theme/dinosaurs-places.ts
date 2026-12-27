@@ -197,6 +197,21 @@ const stonePie: Place = (sky) => {
   );
 };
 
+/** Bridge builder: sawn planks of three lengths stacked on the grass, the longest at the foot. Not a bridge: Bond builder's place is one. */
+const plankStack: Place = (sky) => {
+  const t = tones(sky);
+  const plank = (x: number, y: number, width: number, fill: string) =>
+    `<path d="M${x} ${y}H${x + width}V${y + 34}H${x}Z" ${line(fill)}/><path d="M${x + 14} ${y + 12}H${x + width * 0.55}M${x + width * 0.4} ${y + 23}H${x + width - 14}" stroke="${INK}" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>`;
+  return placeSvg(
+    'plank-stack',
+    `<rect width="300" height="250" fill="${sky}"/>
+     <circle cx="248" cy="46" r="26" ${line(t.pale)}/>
+     <path d="${HILL}" ${line(GRASS)}/>
+     ${plank(34, 170, 232, '#ffd9a0')}${plank(34, 136, 174, '#f7b267')}${plank(34, 102, 116, '#ffd9a0')}${plank(34, 68, 58, '#f7b267')}
+     ${tuft(26, 216, 0.8)}${tuft(278, 214, 0.8, true)}`,
+  );
+};
+
 export const dinosaurPlaces = {
   'flash-frame': cave,
   'bond-builder': logBridge,
@@ -206,4 +221,5 @@ export const dinosaurPlaces = {
   'many-ways': fossilSlabs,
   'story-boxes': campfire,
   'equal-cuts': stonePie,
+  'bridge-builder': plankStack,
 } as const;

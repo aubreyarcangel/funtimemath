@@ -287,7 +287,20 @@ async function checkScreen(browser, url, s, opts) {
     await check('my sky', { view: '.screen.my-sky', controls: { home: '.my-sky .topbar .icon-btn', repeat: '.my-sky .topbar .repeat' } });
     const shapes = await page.$$eval('.my-sky .sky-shape', (els) => els.length);
     if (shapes !== opts.sessions) problems.push(`${name} my sky: ${shapes} constellations after ${opts.sessions} sessions`);
-    await checkBoxes('my sky pieces', { pieces: { constellation: '.my-sky .sky-shape .constellation *each', tiger: '.my-sky .sky-tiger' }, controls: { home: '.my-sky .topbar .icon-btn', 'name tag': '.my-sky .topbar .who', repeat: '.my-sky .topbar .repeat' } });
+    // Each place in turn, brought to the screen: its pictures stand clear of the top bar and the arrows, and the tiger clear of the arrows (Interpretation 80).
+    for (const place of await page.$$eval('.my-sky .sky-place', (els) => els.map((e) => ({ id: e.dataset.place, lit: e.classList.contains('lit') })))) {
+      await page.$eval(`.my-sky .sky-place[data-place="${place.id}"]`, (e) => e.parentElement.scrollTo({ left: e.offsetLeft, behavior: 'instant' }));
+      await page.waitForTimeout(1100);
+      const here = `.my-sky .sky-place[data-place="${place.id}"]`;
+      await checkBoxes(`my sky, ${place.id}`, {
+        pieces: { land: `${here} .sky-land`, ...(place.lit ? { constellation: `${here} .constellation *each` } : {}) },
+        controls: { home: '.my-sky .topbar .icon-btn', 'name tag': '.my-sky .topbar .who', repeat: '.my-sky .topbar .repeat' },
+      });
+      await checkBoxes(`my sky, ${place.id}, in its field`, {
+        pieces: { tiger: '.my-sky .sky-tiger', ...(place.lit ? { constellation: `${here} .constellation *each` } : {}) },
+        controls: { 'left arrow': '.my-sky .sky-arrow.left:not([hidden])', 'right arrow': '.my-sky .sky-arrow.right:not([hidden])' },
+      });
+    }
   } catch (e) {
     if (!(e instanceof HubOnly)) {
       problems.push(`${name}: ${String(e.message ?? e).split('\n')[0]}`);

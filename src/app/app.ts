@@ -72,7 +72,9 @@ import { progressView, type SkillLine } from './progress';
 import { renderGuide, renderProgress, renderSkill, renderSkillList, type SkillFilter } from './progress-view';
 import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
 import { loadFlight, wayFor, type Flight, type FlightRun, type FlightWay, type LoadFlight } from '../flight/api';
-import { SKY_TIGER, backgroundStarsMarkup, constellationMarkup, createGlideShow, skyGrid, skyShapeMarkup } from './my-sky';
+import { SKY_TIGER, backgroundStarsMarkup, constellationMarkup, createGlideShow } from './my-sky';
+import { createSkySound } from './sky-sound';
+import { createSkyView } from './sky-view';
 
 export interface AppDeps {
   readonly doc: Document;
@@ -203,6 +205,7 @@ export function createApp(deps: AppDeps): void {
   };
 
   const say = (u: Utterance) => speaker.say(u);
+  const skySound = createSkySound(doc);
   const button = (cls: string, label: string, content: string | Element, onTap: () => void) => {
     const b = h(doc, 'button', { class: cls, type: 'button', 'aria-label': label }, content);
     b.addEventListener('click', onTap);
@@ -271,6 +274,7 @@ export function createApp(deps: AppDeps): void {
     onTurn = null;
     cancelEffects();
     stopFlight();
+    skySound.hush();
     section = h(
       doc,
       'section',
@@ -1219,40 +1223,49 @@ export function createApp(deps: AppDeps): void {
   }
 
   /**
-   * Every constellation the profile has earned, each kind once, the newest twinkling, with the Sky Tiger sitting in it.
-   * Nothing on it starts or replays a flight, and it shows no number. Drawn in SVG and CSS: no 3D.
+   * Every constellation the profile has earned, each kind once, at home in one of six places the child flies the Sky
+   * Tiger through (Interpretation 80), the newest twinkling. Tapped, a picture wakes; put together, two of them play.
+   * Nothing on it starts or replays a flight, nothing on it can change what was earned, and it shows no number. Drawn
+   * in SVG and CSS: no 3D. A sky with nothing in it yet is the tiger alone.
    */
   function showMySky() {
     const cur = current;
     if (!cur || cur.tryOut) return showHub();
     const sky = skyOf(cur.collection.constellations);
-    const field = h(doc, 'div', { class: 'sky-field', 'aria-hidden': 'true' });
-    for (const s of sky) {
-      const c = constellationById(s.id);
-      if (c) field.append(fromMarkup(doc, skyShapeMarkup(c, s)));
-    }
-    const line = LINES.mySky(sky.length === 0);
+    const bar = h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()), nameTag(cur.profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line));
+    let line: Utterance = LINES.mySky(sky.length === 0);
+    const view =
+      sky.length === 0
+        ? null
+        : createSkyView({
+            doc,
+            top: () => bar.offsetTop + bar.offsetHeight,
+            sky,
+            still: reducedMotion(),
+            sound: skySound,
+            say: (u) => {
+              line = u;
+              void say(u);
+            },
+          });
     const my = screen(
       'my-sky',
       cur.profile.theme,
       fromMarkup(doc, backgroundStarsMarkup()),
-      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()), nameTag(cur.profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
-      h(doc, 'div', { class: 'sky-body', 'data-empty': sky.length === 0 ? '' : undefined }, field, h(doc, 'div', { class: 'sky-tiger', 'aria-hidden': 'true' }, fromMarkup(doc, SKY_TIGER))),
+      bar,
+      view?.el ?? h(doc, 'div', { class: 'sky-body', 'data-empty': '' }, h(doc, 'div', { class: 'sky-tiger', 'aria-hidden': 'true' }, fromMarkup(doc, SKY_TIGER))),
     );
-    // The grid whose cells are largest for the field's size now; again whenever the screen changes size.
-    const fit = () => {
-      if (my !== token) {
-        win?.removeEventListener('resize', fit);
-        return;
-      }
-      const { cols, rows } = skyGrid(sky.length, field.clientWidth || 4, field.clientHeight || 3);
-      field.style.setProperty('--cols', String(cols));
-      field.style.setProperty('--rows', String(rows));
-    };
-    const win = doc.defaultView;
-    fit();
-    afterPaint(fit);
-    win?.addEventListener('resize', fit);
+    if (view) {
+      // Laid out for the screen's size now; again whenever the screen changes size.
+      const win = doc.defaultView;
+      const fit = () => {
+        if (my !== token) win?.removeEventListener('resize', fit);
+        else view.fit();
+      };
+      fit();
+      afterPaint(fit);
+      win?.addEventListener('resize', fit);
+    }
     void sayScreen(line);
   }
 

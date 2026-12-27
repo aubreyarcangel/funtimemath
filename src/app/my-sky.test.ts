@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { CONSTELLATIONS, linesOf, starsOf } from '../rewards';
-import { LINES_S, SNAP_S, constellationMarkup, createGlideShow, flash, glideBox, linesProgress, skyGrid, skyShapeMarkup, starProgress } from './my-sky';
+import { LINES_S, SNAP_S, constellationMarkup, createGlideShow, flash, glideBox, linesProgress, skyShapeMarkup, starProgress } from './my-sky';
 
 describe('the glide: the stars fly out of the tiger and snap into the picture', () => {
   it('every star starts at the tiger, leaves after the one before, and is in its place before the lines draw in', () => {
@@ -57,19 +57,7 @@ describe('the glide: the stars fly out of the tiger and snap into the picture', 
   });
 });
 
-describe("My sky's grid", () => {
-  it('always fits: as many cells as shapes, and the largest square cell the field allows', () => {
-    for (const [w, h] of [[1100, 640], [780, 900], [360, 600], [700, 230]] as const) {
-      for (let n = 1; n <= 30; n++) {
-        const { cols, rows } = skyGrid(n, w, h);
-        expect(cols * rows).toBeGreaterThanOrEqual(n);
-        const cell = Math.min(w / cols, h / rows);
-        for (let c = 1; c <= n; c++) expect(Math.min(w / c, h / Math.ceil(n / c))).toBeLessThanOrEqual(cell + 0.01);
-      }
-    }
-    expect(skyGrid(0, 100, 100)).toEqual({ cols: 1, rows: 1 });
-  });
-
+describe("My sky's pictures", () => {
   it('keeps every star and connecting line, with unambiguous paint references across a full sky', () => {
     const field = document.createElement('div');
     field.innerHTML = CONSTELLATIONS.map(constellationMarkup).join('');

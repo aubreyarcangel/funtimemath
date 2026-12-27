@@ -56,6 +56,40 @@ const GAME_NAMES = {
 } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
+/** My sky's places, said as the child flies into one (docs/app/80-the-sky-places.md). */
+const SKY_PLACE_NAMES = {
+  sea: 'The star sea',
+  garden: 'The star garden',
+  town: 'Star town',
+  party: 'The star party',
+  snow: 'The star snow',
+  space: 'Far, far space',
+} as const;
+
+/** What is said when two constellations that belong together meet; the pairs are SKY_PAIRS (src/app/sky-places.ts). */
+const SKY_PAIR_LINES = {
+  'fish+sailing-boat': ['Jump, fish'],
+  'duck+turtle': ['Hop on, duck'],
+  'octopus+whale': ['Whoosh', 'Up goes the octopus'],
+  'bunny+mushroom': ['Boing, boing'],
+  'butterfly+flower': ['Mmm, sweet'],
+  'kite+tree': ['Uh-oh, it is stuck', 'Now it can fly again'],
+  'acorn+hedgehog': ['Roll, roll, roll'],
+  'crown+cat': ['The cat is the king'],
+  'key+house': ['Somebody is home'],
+  'dog+bicycle': ['Look at the dog ride'],
+  'car+train': ['Ready, steady, go'],
+  'balloon+gift': ['Up, up and away'],
+  'party-hat+cupcake': ['Happy birthday'],
+  'drum+bell': ['What a band'],
+  'sun+snowman': ['Too warm, he melted', 'All better'],
+  'penguin+sled': ['Wheee'],
+  'bear+mug': ['Yum, cocoa'],
+  'rocket+planet': ['Round the planet we go'],
+  'robot+flying-saucer': ['Beam me up'],
+  'astronaut+moon': ['Big moon jumps'],
+} as const;
+
 /** "counter" for one, "counters" otherwise. */
 const counterWord = (count: number): Piece => (count === 1 ? w('counter', 'counter') : w('counters', 'counters'));
 
@@ -353,12 +387,19 @@ export const LINES = {
   /** The flying begins: how to steer. */
   dragToFly: () => line('!', w('drag-to-fly', 'Drag your finger to fly')),
   /** The session's constellation has snapped together, at the end of the flight or on the rest card (docs/app/65-a-constellation-from-each-flight.md). */
-  starsMade: (name: Piece) => line('!', w('your-stars-made-a', 'Your stars made a'), name),
+  starsMade: (name: Piece) => line('!', /^[aeiou]/.test(name.text) ? w('your-stars-made-an', 'Your stars made an') : w('your-stars-made-a', 'Your stars made a'), name),
   /** My sky opens; an empty one says what fills it. */
   mySky: (empty: boolean): Utterance => [
     line('!', w('your-night-sky', 'Your night sky')),
     ...(empty ? [line('!', w('finish-a-game-stars-shine-here', 'Finish a game, and your stars will shine here'))] : []),
   ],
+
+  /** A constellation tapped in My sky says its name (docs/app/80-the-sky-places.md). */
+  thisIs: (name: Piece) => line('!', name),
+  skyPlace: (place: keyof typeof SKY_PLACE_NAMES) => line('!', w(`sky-${place}`, SKY_PLACE_NAMES[place])),
+  /** Two constellations put together: what the pair says, or a hello from any other two. */
+  skyPair: (pair: keyof typeof SKY_PAIR_LINES | null): Utterance =>
+    pair === null ? [line('!', w('hello-there', 'Hello there'))] : SKY_PAIR_LINES[pair].map((text) => line('!', w(text.toLowerCase().replace(/[^a-z]+/g, '-'), text))),
 
   eggHatching: (): Utterance => [line('!', w('you-finished', 'You finished')), line('!', w('egg-hatching', 'Your egg is hatching'))],
   meet: (name: Piece) => line('!', w('meet', 'Meet'), name),
@@ -511,6 +552,11 @@ export function allSampleUtterances(): Utterance[] {
     [LINES.starsMade(constellationName('paw-print', 'paw print'))],
     LINES.mySky(false),
     LINES.mySky(true),
+    [LINES.starsMade(constellationName('owl', 'owl'))],
+    [LINES.thisIs(constellationName('paw-print', 'paw print'))],
+    ...(Object.keys(SKY_PLACE_NAMES) as (keyof typeof SKY_PLACE_NAMES)[]).map((p) => [LINES.skyPlace(p)]),
+    ...(Object.keys(SKY_PAIR_LINES) as (keyof typeof SKY_PAIR_LINES)[]).map((p) => LINES.skyPair(p)),
+    LINES.skyPair(null),
     LINES.eggHatching(),
     [LINES.meet(name)],
     [LINES.specialFriend(name)],

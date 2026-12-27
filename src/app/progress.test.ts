@@ -26,7 +26,7 @@ describe('a skill’s standing', () => {
   it('learning: one answer is enough, and it stays so with other steps waiting for checks', () => {
     expect(line(answers(createChildState('rex'), FIRST, 'practice', [true]), FIRST)).toMatchObject({ standing: 'learning', steps: '0 of 5 steps done', left: 'Rex is practising “With counters”.' });
     const s = passCounters(createChildState('rex'), FIRST, NOW);
-    expect(line(s, FIRST)).toMatchObject({ standing: 'learning', left: 'Rex is practising “Picture it”.' });
+    expect(line(s, FIRST)).toMatchObject({ standing: 'learning', left: 'The next step, “Picture it”, is ready to start.' });
   });
 
   it('checking it sticks: every step through practice, checks still to pass; never while a step is in practice', () => {
@@ -59,10 +59,30 @@ describe('a skill’s standing', () => {
     expect(p).toMatchObject({ standing: 'checking', steps: '3 checks to go' });
     expect(p.stages.map((t) => t.state)).toEqual([
       ...Array.from({ length: 3 }, () => 'Rex showed this in the opening quick questions. It is checked with the other steps.'),
-      'Practice done. 0 of 3 later checks passed. Next check from Thu 12 Nov.',
+      'Rex showed this in the opening quick questions. 0 of 3 later checks passed. Next check from Thu 12 Nov.',
     ]);
+    const some = answers(s, 'k-more-to-10', 'placement', [true, true, true]);
+    expect(line(some, 'k-more-to-10').left).toMatch(/^1 quick question left in /);
     const failed = answers(s, 'k-see-6-to-10', 'placement', [false, false, false, false]);
     expect(line(failed, 'k-see-6-to-10')).toMatchObject({ standing: 'not-started', left: 'Opens when this is going well: See 1 to 5 at a glance.' });
+  });
+
+  it('a skill passed by quick questions, then missed: a step the app will not ask yet never says it is ready', () => {
+    let s = answers(createChildState('sparkle'), FIRST, 'placement', [true, true, true, true], NOW - 3 * DAY);
+    const fast = () => line(s, FIRST).stages.find((t) => t.stage === 'fast')!;
+    expect(line(s, FIRST).left).toBe('The next step, “By heart”, is ready to start.');
+    s = answers(s, FIRST, 'check', Array.from({ length: DEFAULTS.checkLength }, () => false), NOW - DAY, 'missing');
+    expect(fast()).toMatchObject({ mark: 'locked', state: 'Waits until “With counters” is finished again.' });
+    expect(line(s, FIRST).left).toBe('Rex is practising “With counters”.');
+  });
+
+  it('the latest of two misses is the one worth a look', () => {
+    const missed = (skill: SkillId, daysAgo: number) => (s: ChildState) =>
+      answers(s, skill, 'check', Array.from({ length: DEFAULTS.checkLength }, () => false), NOW - daysAgo * DAY);
+    const open = stagesAt(createChildState('rex'), 'k-more-to-10', { kind: 'open' }, NOW - 9 * DAY, ['counters']);
+    const start = passCounters(passCounters(open, FIRST, NOW - 9 * DAY), 'k-more-to-10', NOW - 9 * DAY);
+    expect(view(missed('k-more-to-10', 2)(missed(FIRST, 5)(start))).look!.skill).toBe('k-more-to-10');
+    expect(view(missed(FIRST, 2)(missed('k-more-to-10', 5)(start))).look!.skill).toBe(FIRST);
   });
 
   it('every skill of real part-way children has exactly one standing, true of its stages', () => {

@@ -624,10 +624,10 @@
   .picker .title-top { font-size: 26px; }
   .picker .cards { gap: 4vw; }
   .picker .card { width: min(43vw, 300px); }
-  .picker .card .nick.long { font-size: 15px; }
   .picker .cards.many { gap: 16px 14px; padding: 10px 6px 18px; }
   .picker .cards.many .card { width: 39vw; }
   .picker .cards.many .nick { font-size: 21px; }
+  .picker .card .nick.long, .picker .cards.many .nick.long { font-size: 15px; }
   .picker .add-profile { min-height: 44px; padding: 0 14px; font-size: 16px; }
   .gu-pick.gu-world { flex: 1; width: auto; min-width: 0; }
 
@@ -671,6 +671,7 @@
   .picker .cards.many .card { width: 138px; }
   .picker .cards.many .card .window { aspect-ratio: 1 / 0.5; }
   .picker .cards.many .nick { font-size: 18px; }
+  .picker .card .nick.long, .picker .cards.many .nick.long { font-size: 14px; }
   .picker .add-profile { min-height: 44px; padding: 0 14px; font-size: 16px; }
   .picker .card .window { aspect-ratio: 1 / 0.62; }
 

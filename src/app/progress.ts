@@ -93,6 +93,9 @@ export interface ProgressView {
   readonly groups: readonly { readonly heading: string; readonly rows: readonly SkillLine[] }[];
 }
 
+/** An open step the app will not ask yet: it needs the first step finished. */
+const AFTER_COUNTERS = (what: string) => `${what} until “${PARENT_STAGE_NAMES.counters}” is finished again.`;
+
 function stepLine(s: SkillSummary, t: StageSummary, nick: string, game: string): StepLine {
   const base = { stage: t.stage, name: PARENT_STAGE_NAMES[t.stage], what: STEP_WHAT[t.stage] };
   const placed = s.placementTrack === 'checks' || s.placementTrack === 'mastered';
@@ -102,10 +105,12 @@ function stepLine(s: SkillSummary, t: StageSummary, nick: string, game: string):
   }
   if (t.status === 'awaitingChecks') {
     if (followsPlacement(s, t)) return { ...base, mark: 'checking', state: `${nick} showed this in the opening quick questions. It is checked with the other steps.` };
-    const next = t.checkDueNow ? `The next check is ready when ${nick} plays ${game}.` : t.nextCheckDate ? `Next check from ${formatCheckDate(t.nextCheckDate)}.` : '';
-    return { ...base, mark: 'checking', state: `Practice done. ${t.checksPassed} of ${CHECKS} later checks passed. ${next}`.trim() };
+    const shown = placed && t.stage !== 'fast' ? `${nick} showed this in the opening quick questions.` : 'Practice done.';
+    const next = !t.offered ? AFTER_COUNTERS('The checks wait') : t.checkDueNow ? `The next check is ready when ${nick} plays ${game}.` : t.nextCheckDate ? `Next check from ${formatCheckDate(t.nextCheckDate)}.` : '';
+    return { ...base, mark: 'checking', state: `${shown} ${t.checksPassed} of ${CHECKS} later checks passed. ${next}`.trim() };
   }
   if (t.status === 'locked') return { ...base, mark: 'locked', state: 'Not open yet.' };
+  if (!t.offered) return { ...base, mark: 'locked', state: AFTER_COUNTERS('Waits') };
   const right = `Needs ${GATE} right first time.`;
   if (t.lastSlipDate) return { ...base, mark: 'practice', state: `Missed a later check on ${formatCheckDate(t.lastSlipDate)}. Practising again: ${t.windowLength > 0 ? `${t.windowCorrect} of the last ${t.windowLength} right first time. ` : ''}${right}` };
   if (t.windowLength > 0) return { ...base, mark: 'practice', state: `${t.windowCorrect} of the last ${t.windowLength} right first time. ${right}` };
@@ -119,7 +124,9 @@ function skillLine(s: SkillSummary, nick: string, gameName: (g: GameId) => strin
   const game = gameName(def.game);
   const standing = standingOf(s);
   const done = s.stages.filter((t) => t.status === 'mastered').length;
-  const practising = s.stages.find((t) => t.status === 'practice');
+  const open = s.stages.filter((t) => t.status === 'practice' && t.offered);
+  // The step being practised, else the one that is ready to start.
+  const practising = open.find((t) => t.scoredAnswers > 0) ?? open[0];
   const toGo = checksToGo(s);
   let steps = '';
   let left: string;
@@ -131,9 +138,14 @@ function skillLine(s: SkillSummary, nick: string, gameName: (g: GameId) => strin
     left = `Practice is finished. ${toGo === 1 ? '1 later check is' : `${toGo} later checks are`} left before this counts as known.`;
   } else if (standing === 'learning') {
     steps = `${done} of ${plural(s.stages.length, 'step')} done`;
-    left = practising ? `${nick} is practising “${PARENT_STAGE_NAMES[practising.stage]}”.` : 'Practice carries on when the next step opens.';
+    left = !practising
+      ? 'Practice carries on when the next step opens.'
+      : practising.scoredAnswers > 0
+        ? `${nick} is practising “${PARENT_STAGE_NAMES[practising.stage]}”.`
+        : `The next step, “${PARENT_STAGE_NAMES[practising.stage]}”, is ready to start.`;
   } else if (s.placement === 'pending') {
-    left = `Starts with ${DEFAULTS.placementLength} quick questions in ${game}, to see if ${nick} knows it already.`;
+    const more = DEFAULTS.placementLength - s.placementAnswered;
+    left = s.placementAnswered > 0 ? `${plural(more, 'quick question')} left in ${game}, to see if ${nick} knows it already.` : `Starts with ${more} quick questions in ${game}, to see if ${nick} knows it already.`;
   } else if (practising) {
     left = `Ready to start the next time ${nick} plays ${game}.`;
   } else {
@@ -183,7 +195,7 @@ export function progressView(summary: AdultSummary, grade: Grade, nick: string, 
         }
       : null,
     note: nothing
-      ? 'Nothing played yet.' + (pending > 0 ? ` Grade 1 starts with ${DEFAULTS.placementLength} quick questions on ${plural(pending, 'kindergarten skill')}, to see what is known already.` : '')
+      ? 'Nothing played yet.' + (pending > 0 ? ` ${grade === '1' ? 'Grade 1' : nick} starts with ${DEFAULTS.placementLength} quick questions on ${plural(pending, 'kindergarten skill')}, to see what is known already.` : '')
       : null,
     tallies: STANDINGS.map((standing) => ({ standing, count: count(standing) })).filter((t) => t.count > 0),
     look,

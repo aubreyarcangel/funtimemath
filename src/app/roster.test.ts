@@ -101,6 +101,33 @@ describe('deleting', () => {
 });
 
 describe('the record itself', () => {
+  it('a new profile never takes a number that has saves left under it', () => {
+    const s = withKeys(['funtimemath:profile:p1', serialize(createChildState('p1'))]);
+    createRoster(() => s).create(BLUE);
+    expect(createRoster(() => s).list().map((p) => p.id)).toEqual(['p2']);
+  });
+
+  it('is found again however often it is damaged', () => {
+    const s = createMemoryStorage();
+    for (const n of [1, 2, 3]) {
+      s.setItem(ROSTER_KEY, '{broken');
+      createRoster(() => s).create({ ...BLUE, nickname: `Blue ${n}` });
+      s.setItem(`funtimemath:profile:p${n}`, serialize(createChildState(`p${n}`)));
+    }
+    s.setItem(ROSTER_KEY, '{broken');
+    expect(createRoster(() => s).list().map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it('a newer app’s record in a shape this one cannot read is left alone', () => {
+    const s = withKeys([ROSTER_KEY, '{"version":2,"profiles":{}}']);
+    expect(createRoster(() => s).create(BLUE)).toBe('not-saved');
+    expect(s.getItem(ROSTER_KEY)).toBe('{"version":2,"profiles":{}}');
+  });
+
+  it('an entry with no nickname is still shown', () => {
+    expect(listed(withKeys([ROSTER_KEY, JSON.stringify({ version: 1, made: [{ id: 'p4' }] })]))).toEqual(['Player 4']);
+  });
+
   it('a record that cannot be read is kept aside, and made profiles are found again by their saves, in their own world', () => {
     const s = withKeys(
       [ROSTER_KEY, '{broken'],

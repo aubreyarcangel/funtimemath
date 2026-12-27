@@ -69,7 +69,8 @@ describe('a new device', () => {
     click(root.querySelector('.card.p1'));
     await vi.advanceTimersByTimeAsync(3000);
     expect(root.querySelector('.hub')!.getAttribute('data-theme')).toBe('unicorns');
-    const said = JSON.stringify(speech);
+    const said = speech.texts().join(' | ');
+    expect(said).toMatch(/Hi!/);
     expect(said).not.toContain('Blue');
     press(root.querySelector('.hub .topbar .who')!, 'pointerdown');
     await vi.advanceTimersByTimeAsync(GROWN_UP_HOLD_MS);
@@ -142,6 +143,34 @@ describe('Rex’s and Sparkle’s saved data (ADR 0013)', () => {
     expect(nicks(root)).toEqual(['Rexy', 'Sparkle']);
     unchanged(storage, 'rex');
     unchanged(storage, 'sparkle');
+  });
+
+  it('a delete the device refuses changes nothing and says so', async () => {
+    const storage = oldDevice();
+    const refusing: KeyValueStorage = { getItem: (k) => storage.getItem(k), removeItem: (k) => storage.removeItem(k), setItem: () => { throw new Error('QuotaExceededError'); } };
+    const { root } = mountApp({ storage: refusing, newDevice: true });
+    await settings(root, 'rex');
+    click(root.querySelector('.gu-delete'));
+    press(root.querySelector('.gu-hold')!, 'pointerdown');
+    await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS);
+    expect(text(root.querySelector('.gu-problem'))).toMatch(/^This device did not let the app save that/);
+    unchanged(storage, 'rex');
+  });
+
+  it('Rex is greeted by name until he is renamed', async () => {
+    const { root, speech } = mountApp({ storage: oldDevice(), newDevice: true });
+    const heard = () => speech.texts().join(' | ');
+    await settings(root, 'rex');
+    expect(heard()).toContain('Rex');
+    submit(root, 'Rusty');
+    back(root);
+    back(root);
+    const before = speech.texts().length;
+    click(root.querySelector('.card.rex'));
+    await vi.advanceTimersByTimeAsync(3000);
+    const after = speech.texts().slice(before).join(' | ');
+    expect(after).toMatch(/Hi!/);
+    expect(after).not.toMatch(/Rex|Rusty/);
   });
 
   it('deleting takes a completed hold: a tap, letting go early or Cancel changes nothing; then only that profile goes, for good', async () => {

@@ -17,7 +17,7 @@ export const NICKNAME_MAX = 12;
 const BUILT_IN: readonly BuiltInId[] = ['rex', 'sparkle'];
 const BUILT_IN_NAMES: Readonly<Record<BuiltInId, string>> = { rex: 'Rex', sparkle: 'Sparkle' };
 /** How far to look for made profiles' saves when their record is lost. */
-const RECOVER_UP_TO = 50;
+const RECOVER_UP_TO = 200;
 
 export type WorldId = 'dinosaurs' | 'unicorns';
 export const WORLD_IDS: readonly WorldId[] = ['dinosaurs', 'unicorns'];
@@ -95,6 +95,16 @@ function parse(text: string): Stored | null {
   };
 }
 
+/** Written by a newer app, whatever else it holds. */
+function isNewer(text: string): boolean {
+  try {
+    const raw: unknown = JSON.parse(text);
+    return isObject(raw) && typeof raw.version === 'number' && raw.version > ROSTER_VERSION;
+  } catch {
+    return false;
+  }
+}
+
 /** Every key a profile's saves can be under, copies set aside included. */
 function keysOf(storage: KeyValueStorage, id: ProfileId): string[] {
   return [profileKey(id), collectionKey(id)].flatMap((key) => {
@@ -119,7 +129,7 @@ function recover(storage: KeyValueStorage): Stored {
     const id = madeId(n);
     if (hasSave(storage, id)) made.push({ id, nickname: `Player ${n}`, world: worldOf(storage, id), grade: 'K' });
   }
-  return { ...EMPTY, made, next: RECOVER_UP_TO + 1 };
+  return { ...EMPTY, made, next: Math.max(0, ...made.map((p) => madeNumber(p.id))) + 1 };
 }
 
 export type SaveProfile = 'saved' | 'not-saved';
@@ -145,10 +155,10 @@ export function createRoster(getStorage: () => KeyValueStorage): RosterStore {
   const change = (f: (s: Stored, storage: KeyValueStorage) => Stored): SaveProfile => {
     try {
       const storage = getStorage();
-      const now = read(storage);
-      // A newer app's record is shown but never written over.
-      if (now.version > ROSTER_VERSION) return 'not-saved';
       const text = storage.getItem(ROSTER_KEY);
+      // A newer app's record is shown but never written over.
+      if (text !== null && isNewer(text)) return 'not-saved';
+      const now = read(storage);
       if (text !== null && parse(text) === null) {
         let n = 1;
         while (storage.getItem(`${ROSTER_KEY}.corrupt.${n}`) !== null) n++;

@@ -13,7 +13,7 @@
  * - every sum, difference and bond said with the answer or in the celebration is true ("8 plus 6 is 14").
  *
  * What it does not check: the drawn maths (the equation, the work and the pictures; the markup is not
- * drawn here); Match maker's and Many ways' first parts and Story boxes' first three, a row, a card or a box chosen rather than a number said, and Equal cuts' two (held in its own tests); and Flash frame's
+ * drawn here); Match maker's and Many ways' first parts and Story boxes' first three, a row, a card or a box chosen rather than a number said, and Equal cuts' and Bridge builder's two (held in their own tests); and Flash frame's
  * "It's X." line, which reads `expected` itself, so only its restatement and celebration are independent.
  */
 import { describe, expect, it } from 'vitest';
@@ -80,9 +80,9 @@ function falseMaths(u: Utterance): string[] {
 /**
  * Answer parts that are a choice, not a number said: Match maker's first part (which row has more, or the same) and
  * Many ways' first part (which card has the counters' parts), and Story boxes' first three (a part, or the total), and
- * both of Equal cuts' (the cuts made, and the name of a part).
+ * both of Equal cuts' (the cuts made, and the name of a part) and of Bridge builder's (the planks laid).
  */
-const isChoice = (q: QuestionSpec, part: number) => ((q.fact.kind === 'compare' || q.fact.kind === 'forms') && part === 0) || (q.fact.kind === 'add-three' && q.stage === 'counters' && part === 0) || (q.fact.kind === 'story' && part < 3) || q.fact.kind === 'cut';
+const isChoice = (q: QuestionSpec, part: number) => ((q.fact.kind === 'compare' || q.fact.kind === 'forms') && part === 0) || (q.fact.kind === 'add-three' && q.stage === 'counters' && part === 0) || (q.fact.kind === 'story' && part < 3) || q.fact.kind === 'cut' || q.fact.kind === 'bridge';
 /** Steady scale's verdict, a key chosen rather than a number said: its last part at the counters and numerals stages. */
 const isVerdict = (q: QuestionSpec, part: number) => q.fact.kind === 'balance' && q.stage !== 'missing' && part === q.expected.length - 1;
 

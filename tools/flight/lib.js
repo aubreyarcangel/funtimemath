@@ -43,7 +43,7 @@ screen whose only problems are waits that ran out is played once more. Each scre
 on a profile that has already finished some sessions (lib.js, STARTS), so the screens between them
 play all four acts at the iPad and at the phone sizes, and the flight in all five skies; each
 session's act and sky must be the next in order, the run-up's sky the same as its act's. Before it
-plays, each screen opens Sparkle's hub (seven games, then all eight) and Rex's (one), and checks that every tile,
+plays, each screen opens Sparkle's hub (eight games, then all nine) and Rex's (one), and checks that every tile,
 with its drop, the suggestion's gold ring and star and its nudge at its largest, is on the screen
 and clear of the top bar's buttons and name tag and of the character's box, its name whole in its
 pill; after its sessions, Rex's hub again. Exit code 1 on any problem, 2 on a usage error.

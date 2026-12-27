@@ -56,7 +56,7 @@ describe('what moving up to grade 1 would do', () => {
   it('Rex part-way through kindergarten: the untried kindergarten skills are marked known, the tried ones carry on, three grade 1 skills open', () => {
     const before = rexMidway();
     // Within 5 of Many ways is open, never tried, so it is marked known with the rest.
-    const untried: SkillId[] = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'k-balance-to-5', 'k-balance-to-10', 'k-story-to-5', 'k-story-to-10', 'k-cut-bars', 'k-cut-squares', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens'];
+    const untried: SkillId[] = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'k-balance-to-5', 'k-balance-to-10', 'k-story-to-5', 'k-story-to-10', 'k-cut-bars', 'k-cut-squares', 'k-bridge-to-10', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens'];
     expect(gradeChangeSummary(before, '1', GAMES)).toEqual({
       direction: 'up',
       from: 'K',
@@ -64,7 +64,7 @@ describe('what moving up to grade 1 would do', () => {
       gamesJoining: [],
       // Their open skills were never tried, so they are marked known; Many ways has no grade 1 skill.
       gamesLeaving: ['match-maker', 'many-ways', 'story-boxes'],
-      gamesWaiting: ['make-ten-mover', 'match-maker', 'steady-scale', 'story-boxes'],
+      gamesWaiting: ['make-ten-mover', 'match-maker', 'steady-scale', 'story-boxes', 'bridge-builder'],
       placementsWaiting: [],
       markedKnown: untried,
       everySkillMarked: false,
@@ -93,7 +93,7 @@ describe('what moving up to grade 1 would do', () => {
       to: '1',
       gamesJoining: ['bond-builder', 'equal-cuts'],
       gamesLeaving: [],
-      gamesWaiting: ['make-ten-mover', 'match-maker', 'steady-scale', 'story-boxes'],
+      gamesWaiting: ['make-ten-mover', 'match-maker', 'steady-scale', 'story-boxes', 'bridge-builder'],
       placementsWaiting: [],
       everyPlacementWaiting: false,
       placementsPartlyAnswered: false,

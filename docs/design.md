@@ -34,7 +34,11 @@ Added on 2026-12-23, picked by the owner from three playable prototypes:
 
 - **Equal cuts**: a bar, a square or a circle to cut into 2, 3 or 4 equal parts. The child makes and moves the cuts, checks, then names a part: 1 half, 1 third or 1 fourth. Kindergarten bars, then squares; grade 1 circles; counters stage only ([teaching/equal-cuts.md](teaching/equal-cuts.md)). No child has played it.
 
-Kindergarten gets the first two, plus teen numbers as "10 and n", and Match maker, and, late in the order, Steady scale, Many ways, Story boxes and Equal cuts.
+Added on 2026-12-27, picked by the owner from three playable prototypes:
+
+- **Bridge builder**: number planks that add up to a gap, then another way with different planks. Kindergarten gaps of 5 to 10 with 2 planks; grade 1 gaps of 11 to 20 with 2 or 3; counters and numerals stages ([teaching/bridge-builder.md](teaching/bridge-builder.md)). No child has played it.
+
+Kindergarten gets the first two, plus teen numbers as "10 and n", and Match maker, and, late in the order, Steady scale, Many ways, Story boxes, Equal cuts and Bridge builder.
 
 ### Later
 
@@ -90,6 +94,7 @@ There is one **skill model** per child across all games; games are views onto th
 9. Match counters in two parts to the number bond or equation with the same parts, within 5, within 10 and for teens, and fill in its blank (Many ways).
 10. Say whether each number in a story is a part or the total, and find how many at the end, within 5 then within 10 (Story boxes).
 11. Cut a bar, then a square, into 2, 3 or 4 equal parts, and name one part (Equal cuts).
+12. Find two different pairs of numbers that make the same total, 5 to 10 (Bridge builder).
 
 ### Skill map: grade 1 (Sparkle)
 
@@ -103,9 +108,10 @@ There is one **skill model** per child across all games; games are views onto th
 8. Shift a ten within 50: 43 is 40 and 3, and also 30 and 13 (issue #11 part A).
 8. Compare two numbers within 20, each as one strip of 20 boxes, one over the other: are they the same, which has more or fewer, and how many (Match maker).
 9. Subtract a single digit across a ten within 100 by taking to the ten first (25 − 6: take 5, then 1). The other two subtracting methods within 100 are not built.
-10. Say whether a statement is true or false, and find the missing number that keeps the scale balanced, within 20 (Steady scale). A grade 1 child also meets the kindergarten skills of Steady scale, Many ways, Story boxes and Equal cuts as the short check of item 1.
+10. Say whether a statement is true or false, and find the missing number that keeps the scale balanced, within 20 (Steady scale). A grade 1 child also meets the kindergarten skills of Steady scale, Many ways, Story boxes, Equal cuts and Bridge builder as the short check of item 1.
 11. Story problems within 20: how many at the end, then how many came or left, then how many at first (Story boxes).
 12. Cut a circle into 2, 3 or 4 equal parts, and name one part (Equal cuts).
+13. Find two different sets of 2 or 3 numbers that make the same total, 11 to 20 (Bridge builder).
 
 ## 3. What the child experiences
 
@@ -154,7 +160,7 @@ Modelled on what the children love in the earlier Rainbow Dragon game: a creatur
 
 ## 4. Games and the skill model
 
-Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md), [Bond builder](teaching/bond-builder.md), [Make-ten mover](teaching/make-ten-mover.md), [Match maker](teaching/match-maker.md), [Steady scale](teaching/steady-scale.md), [Many ways](teaching/many-ways.md), [Story boxes](teaching/story-boxes.md), [Equal cuts](teaching/equal-cuts.md).
+Games are views onto shared skills, so a game asks the model what to present rather than holding its own progress. How each game teaches is recorded on its own page in [teaching/](teaching/README.md). Game pages: [Flash frame](teaching/flash-frame.md), [Bond builder](teaching/bond-builder.md), [Make-ten mover](teaching/make-ten-mover.md), [Match maker](teaching/match-maker.md), [Steady scale](teaching/steady-scale.md), [Many ways](teaching/many-ways.md), [Story boxes](teaching/story-boxes.md), [Equal cuts](teaching/equal-cuts.md), [Bridge builder](teaching/bridge-builder.md).
 
 ## 5. Adult side
 

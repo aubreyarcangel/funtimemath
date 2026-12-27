@@ -136,6 +136,17 @@ export const GAME_BOXES = {
     steady: ['panel', 'drawing', 'pad'],
     parts: ['name'],
   },
+  'bridge-builder': {
+    boxes: {
+      panel: '.ec-stage > .picture.br-board',
+      drawing: '.ec-stage > .picture.br-board svg.bridge',
+      written: '.ec-stage .ec-ask',
+    },
+    // It draws no counters.
+    counter: null,
+    steady: ['panel', 'drawing', 'pad'],
+    parts: ['another-way'],
+  },
 };
 
 /**
@@ -226,6 +237,8 @@ export const SKILL_PLANS = {
   'k-cut-bars': { stages: ['counters'], fact: { kind: 'cut', shape: 'bar', parts: 4, size: 1 } },
   'k-cut-squares': { stages: ['counters'], fact: { kind: 'cut', shape: 'square', parts: 3, size: 3 } },
   'g1-cut-circles': { stages: ['counters'], fact: { kind: 'cut', shape: 'circle', parts: 3, size: 3 } },
+  'k-bridge-to-10': { stages: ['counters', 'numerals'], fact: { kind: 'bridge', gap: 10, most: 2 } },
+  'g1-bridge-to-20': { stages: ['counters', 'numerals'], fact: { kind: 'bridge', gap: 20, most: 3 } },
   // Grade 2: the fullest pictures and the longest written lines.
   'g2-forms-two-digit': {
     stages: ['counters'],
@@ -287,6 +300,8 @@ export const SKILL_GAMES = {
   'k-cut-bars': 'equal-cuts',
   'k-cut-squares': 'equal-cuts',
   'g1-cut-circles': 'equal-cuts',
+  'k-bridge-to-10': 'bridge-builder',
+  'g1-bridge-to-20': 'bridge-builder',
   'g2-forms-two-digit': 'many-ways',
   'g2-shift-a-ten-to-100': 'make-ten-mover',
   'g2-three-addends': 'make-ten-mover',
@@ -315,6 +330,7 @@ export const DEFAULT_SKILLS = [
   'k-forms-teens',
   'g1-story-change',
   'g1-cut-circles',
+  'g1-bridge-to-20',
   'g2-three-addends',
   'g2-add-three-two-digit',
   'g2-subtract-two-digit',

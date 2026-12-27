@@ -5,7 +5,7 @@ Everything a new game touches, in the order that works. Each item names the file
 ## Decide with the owner first
 
 - **The game's name.** The `GameId` carries it and, like the skill ids and the facts' item keys, it is stored in saves; it cannot be renamed once a child has played.
-- **The hub tile's colour.** `src/games/registry.test.ts` and `src/app/hub-tiles.test.ts` have no free hue left. The sixth game needed a recorded exception, one pale tile, Many ways' ([docs/app/67-many-ways.md](../app/67-many-ways.md)), and the test allows exactly one pale tile and one dark one. The seventh is a second exception, one dark tile, Story boxes' ([its app note](../app/74-story-boxes.md)). The eighth is a third exception, one deep tile, Equal cuts' ([its app note](../app/75-equal-cuts.md)). A ninth needs a new owner decision, and a new look at the hub's layout, which eight tiles fill on a phone.
+- **The hub tile's colour.** `src/games/registry.test.ts` and `src/app/hub-tiles.test.ts` have no free hue left. The sixth game needed a recorded exception, one pale tile, Many ways' ([docs/app/67-many-ways.md](../app/67-many-ways.md)), and the test allows exactly one pale tile and one dark one. The seventh is a second exception, one dark tile, Story boxes' ([its app note](../app/74-story-boxes.md)). The eighth is a third exception, one deep tile, Equal cuts' ([its app note](../app/75-equal-cuts.md)). The ninth is a fourth exception, one soft tile, Bridge builder's ([its app note](../app/81-bridge-builder.md)); a search of every colour in steps of 15 found only light blues and lavenders that pass the three visions' test. A tenth needs a new owner decision, and a new look at the hub's layout, which nine tiles fill.
 
 ## The checklist
 
@@ -29,8 +29,8 @@ Everything a new game touches, in the order that works. Each item names the file
 Find them at HEAD, since they move with every game: `grep -rl "'match-maker'" src tools --include=*.test.ts --include=*.test.js` lists the test files that hold a list of games (the hub's tiles, the games a grade unlocks, the grown-up names). Update each list in the order the code gives it.
 
 - **The skill count.** `src/theme/themes.test.ts` pins `SKILLS.length` (line 94) and reads the sentence in `docs/app.md` ("there are N skills ... each world has 12 mastery creatures ...") and the phrase "**N skills share 12 mastery creatures**" in `docs/teaching/flash-frame.md`, `bond-builder.md` and `make-ten-mover.md` (the page list is at line 60, and `expect(pages).toBe(3)`). Edit all four places and the pinned number together.
-- **How far that sentence goes.** Each skill mastered earns one of 12 mastery creatures, dealt in order, round after round. The test has a branch for each round up to the fourth, which holds to 48 skills, the number there are since grade 2 (2026-12-27). **The next skill needs a fifth branch in the test and a new sentence first.** The owner has not yet decided on a larger roster.
-- **Other docs that say "48 skills".** `docs/agents/measuring.md` and `docs/agents/build-and-review.md` (the measure's "all 48 skills"); no test pins them, so grep for the number.
+- **How far that sentence goes.** Each skill mastered earns one of 12 mastery creatures, dealt in order, round after round. The test has a branch for each round up to the fifth, which holds to 60 skills; there are 50 since Bridge builder (2026-12-27). The owner has not yet decided on a larger roster.
+- **Other docs that say "50 skills".** `docs/agents/measuring.md` and `docs/agents/build-and-review.md` (the measure's "all 50 skills"); no test pins them, so grep for the number.
 
 ## Run the words test before every commit that touches `src/`
 

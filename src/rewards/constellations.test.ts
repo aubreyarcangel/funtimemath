@@ -2,18 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { CONSTELLATIONS, CONSTELLATION_ORDER, constellationById, nextConstellation, skyOf, starsOf } from './constellations';
 
 describe('the roster of constellations', () => {
-  it('has at least 20 shapes, each with its own id and name, in a fixed order', () => {
-    expect(CONSTELLATIONS.length).toBeGreaterThanOrEqual(20);
+  it('has 60 shapes, the first 24 as they were before the sky places, each with its own id and name, in a fixed order', () => {
+    expect(CONSTELLATIONS).toHaveLength(60);
     expect(new Set(CONSTELLATION_ORDER).size).toBe(CONSTELLATIONS.length);
     expect(new Set(CONSTELLATIONS.map((c) => c.name)).size).toBe(CONSTELLATIONS.length);
-    expect(CONSTELLATION_ORDER.slice(0, 5)).toEqual(['crown', 'rocket', 'kite', 'paw-print', 'sailing-boat']);
+    // Children's saves hold these ids, earned in this order: neither may ever change.
+    expect(CONSTELLATION_ORDER.slice(0, 24)).toEqual([
+      'crown', 'rocket', 'kite', 'paw-print', 'sailing-boat', 'fish', 'house', 'flower', 'cat', 'butterfly', 'balloon', 'snail',
+      'tree', 'cupcake', 'duck', 'key', 'bell', 'mushroom', 'car', 'heart', 'sun', 'turtle', 'bunny', 'snowman',
+    ]);
   });
 
   it('each is stars joined by lines, inside its square, with no star twice and no line of one star', () => {
     for (const c of CONSTELLATIONS) {
       const stars = starsOf(c);
       expect(stars.length, c.id).toBeGreaterThanOrEqual(5);
-      expect(stars.length, c.id).toBeLessThanOrEqual(18);
+      expect(stars.length, c.id).toBeLessThanOrEqual(28);
       for (const [x, y] of stars) {
         expect(x >= 4 && x <= 96 && y >= 4 && y <= 96, `${c.id} ${x},${y}`).toBe(true);
       }
@@ -21,9 +25,9 @@ describe('the roster of constellations', () => {
     }
   });
 
-  it('every name is said after "a" (no name starts with a vowel sound) and has no digit', () => {
+  it('every name is plain lower-case words that take "a" or, before a, e, i or o, "an" (none starts like "unicorn"), with no digit', () => {
     for (const c of CONSTELLATIONS) {
-      expect(c.name, c.id).toMatch(/^[bcdfghjklmnpqrstvwxyz][a-z ]*$/);
+      expect(c.name, c.id).toMatch(/^(?!uni|use|one|eu|hour)[a-z][a-z ]*$/);
     }
   });
 
@@ -44,6 +48,14 @@ describe('which constellation comes next', () => {
 
   it('shapes added to the end of the roster come next, even after the roster went round', () => {
     expect(nextConstellation(['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'a'])).toBe('d');
+  });
+
+  it('a child who has had all 24 of the first roster, once or round again, gets the new ones next, in order', () => {
+    const old = CONSTELLATION_ORDER.slice(0, 24);
+    for (const had of [[...old], [...old, ...old.slice(0, 10)]]) {
+      for (let i = 24; i < 60; i++) had.push(nextConstellation(CONSTELLATION_ORDER, had));
+      expect(had.slice(-36)).toEqual(CONSTELLATION_ORDER.slice(24));
+    }
   });
 
   it('an id from elsewhere (a later roster) changes nothing about which comes next but its count', () => {

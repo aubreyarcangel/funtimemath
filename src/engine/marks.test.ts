@@ -15,6 +15,7 @@ import {
   setGrade,
   skillsForGrade,
   suggestedGame,
+  tryOutState,
   unlockedGames,
   type ChildState,
   type SkillId,
@@ -112,6 +113,25 @@ describe('moving up part-way', () => {
   });
 });
 
+describe('a marked skill that was already open', () => {
+  it('is not asked or scored: open and never tried, then marked by moving up', () => {
+    const rex = passGate(createChildState('rex'), 'k-see-to-5', 'counters', NOW);
+    expect(rex.skills['k-join-to-5']!.stages.counters!.status).toBe('practice');
+    const up = setGrade(rex, '1');
+    expect(up.marks!['k-join-to-5']).toBe('grade');
+    const r = recordAnswer(up, answer('k-join-to-5', 'counters', true), NOW);
+    expect(r.scored).toBe(false);
+    expect(r.state.skills['k-join-to-5']).toEqual(rex.skills['k-join-to-5']);
+    for (const game of unlockedGames(up)) for (const q of asked(up, game, 3)) expect(q.question.skill).not.toBe('k-join-to-5');
+  });
+
+  it('does not make a finished game look unfinished to the suggestion', () => {
+    const done = stagesAt(createChildState('p1', '1'), 'g1-cut-circles', SETTLED, NOW);
+    const s = { ...done, lastPlayedDay: { 'flash-frame': 1, 'bond-builder': 1 } };
+    expect(suggestedGame(s, NOW)).toBe('flash-frame');
+  });
+});
+
 describe('Rex and Sparkle get no mark they were not given', () => {
   it('neither when new, nor when a save is loaded, nor for a skill added since the save', () => {
     for (const s of [createChildState('rex'), createChildState('sparkle')]) {
@@ -130,6 +150,10 @@ describe('Rex and Sparkle get no mark they were not given', () => {
     const { 'k-cut-bars': _mark, ...marks } = start.marks!;
     expect(reload({ ...start, skills: older, marks }).marks).toEqual(start.marks);
   });
+});
+
+it('a try-out for a made profile has no marks, so it reviews earlier skills as for Rex and Sparkle', () => {
+  expect(tryOutState('p1', 'g1-see-to-20', 'counters', NOW).marks).toBeUndefined();
 });
 
 describe('what a grown-up is told', () => {

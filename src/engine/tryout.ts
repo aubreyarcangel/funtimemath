@@ -43,7 +43,7 @@ export function tryOutState(profileId: ProfileId, skill: SkillId, stage: Stage, 
   if (at < 0) throw new Error(`${skill} has no ${stage} stage`);
   const today = dayNumber(now);
   const passed = ancestors(skill);
-  // No marks: they would leave out the very skill being tried.
+  // No marks: a try-out mixes in review of the mastered skills before the one being tried, and marked skills are never asked.
   const base = withMarks(createChildState(profileId, def.grade), {});
   const skills: Partial<Record<SkillId, SkillRecord>> = {};
   for (const d of skillsForGrade(def.grade)) {

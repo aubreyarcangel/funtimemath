@@ -91,7 +91,8 @@ describe('the grade panel’s lines', () => {
     ]);
     expect(c.after).toBe('Moving back to kindergarten brings the skills that count as known back to practise.');
     const back = gradeChange(setGrade(before, '1'), 'Rex', built, gameName);
-    expect(back.changes[0]).toBe('14 kindergarten skills no longer count as known, so Rex can practise them.');
+    expect(back.changes[0]).toBe('14 kindergarten skills no longer count as known, so Rex can practise them, one by one as they open.');
+    expect(back.stays[1]).toBe('Kindergarten skills Rex has started carry on as they are.');
   });
 
   it('moving a brand-new Rex up: every kindergarten skill counts as known', () => {

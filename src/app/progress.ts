@@ -122,7 +122,8 @@ function stepLine(s: SkillSummary, t: StageSummary, nick: string, game: string):
 
 const listNames = (ids: readonly SkillId[]) => ids.map((id) => PARENT_SKILLS[id].name).join('; ');
 
-function skillLine(s: SkillSummary, nick: string, gameName: (g: GameId) => string): SkillLine {
+/** `marked`: the skills marked known, which open what builds on them and are never waited for. */
+function skillLine(s: SkillSummary, marked: ReadonlySet<SkillId>, nick: string, gameName: (g: GameId) => string): SkillLine {
   const def = getSkill(s.skill);
   const game = gameName(def.game);
   const standing = standingOf(s);
@@ -154,14 +155,15 @@ function skillLine(s: SkillSummary, nick: string, gameName: (g: GameId) => strin
   } else if (practising) {
     left = `Ready to start the next time ${nick} plays ${game}.`;
   } else {
-    left = `Opens when this is going well: ${listNames(def.prerequisites)}.`;
+    left = `Opens when this is going well: ${listNames(def.prerequisites.filter((p) => !marked.has(p)))}.`;
   }
   return { skill: s.skill, ...PARENT_SKILLS[s.skill], game, standing, steps, left, stages: s.stages.map((t) => stepLine(s, t, nick, game)) };
 }
 
 /** Everything the progress screen shows, for a profile's summary. */
 export function progressView(summary: AdultSummary, grade: Grade, nick: string, gameName: (g: GameId) => string): ProgressView {
-  const rows = summary.skills.map((s) => skillLine(s, nick, gameName));
+  const markedSkills = new Set(summary.skills.filter((s) => s.marked).map((s) => s.skill));
+  const rows = summary.skills.map((s) => skillLine(s, markedSkills, nick, gameName));
   const count = (st: Standing) => rows.filter((r) => r.standing === st).length;
   const nothing = summary.skills.every((s) => s.rating === 'untouched');
 

@@ -157,9 +157,9 @@ export function gradeChange(state: ChildState, nick: string, built: readonly Gam
     to: f.to,
     title: `Move ${nick} back to kindergarten?`,
     lead: `You can move ${nick} up again at any time.`,
-    stays: [`Everything ${nick} has done, in both grades. Nothing is deleted.`, `Kindergarten skills carry on as they are${waiting}.`, eggs],
+    stays: [`Everything ${nick} has done, in both grades. Nothing is deleted.`, `Kindergarten skills${f.marksLifted.length > 0 ? ` ${nick} has started` : ''} carry on as they are${waiting}.`, eggs],
     changes: [
-      ...(f.marksLifted.length > 0 ? [f.marksLifted.length === 1 ? `1 kindergarten skill no longer counts as known, so ${nick} can practise it (${names(f.marksLifted)}).` : `${f.marksLifted.length} kindergarten skills no longer count as known, so ${nick} can practise them.`] : []),
+      ...(f.marksLifted.length > 0 ? [f.marksLifted.length === 1 ? `1 kindergarten skill no longer counts as known, so ${nick} can practise it (${names(f.marksLifted)}).` : `${f.marksLifted.length} kindergarten skills no longer count as known, so ${nick} can practise them, one by one as they open.`] : []),
       'Grade 1 skills are put away: not asked, and not shown on the progress screen.',
       ...leaving,
       ...joining,

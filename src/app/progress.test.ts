@@ -112,6 +112,17 @@ describe('skills marked known by a starting grade', () => {
     expect(new Set(row.stages.map((t) => t.state))).toEqual(new Set(['Not asked.']));
   });
 
+  it('are never named as something a later skill waits for', () => {
+    const v = view(start, NOW, 'Comet');
+    const kNames = v.groups[1]!.rows.map((r) => r.name);
+    const waiting = v.groups[0]!.rows.filter((r) => r.left.startsWith('Opens when'));
+    expect(waiting.length).toBeGreaterThan(5);
+    for (const r of waiting) {
+      expect(r.left, r.name).not.toMatch(/: \.$/);
+      for (const k of kNames) expect(r.left.split(': ').slice(1).join(': ').replace(/\.$/, '').split('; '), r.name).not.toContain(k);
+    }
+  });
+
   it('do not hold back the grade’s banner, which says how many there are', () => {
     const g1 = SKILLS.filter((d) => d.grade === '1');
     const done = g1.reduce((s, d) => stagesAt(s, d.id, SETTLED, NOW), start);

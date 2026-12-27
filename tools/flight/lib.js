@@ -18,22 +18,31 @@ export const PHONE = [
 /** The five skies in their order (src/flight/sky-rule.ts, SKIES; lib.test.js holds them equal). */
 export const SKIES = ['cloudCanyon', 'aurora', 'cometShower', 'ringedPlanet', 'starWhale'];
 
+/** What the tiger does, in its turns, and the sky of each act that is not the flight (sky-rule.ts, ACTS and ACT_SKY). */
+export const ACTS = ['flight', 'starTracks', 'cloudPounce', 'moonDance'];
+export const ACT_SKY = { starTracks: 'aurora', cloudPounce: 'cloudCanyon', moonDance: 'ringedPlanet' };
+/**
+ * How many sessions each screen's profile has finished, by size and inset, so that two sessions a screen play every act
+ * at the iPad and at the phone sizes, the stones of Moon dance at the lowest screens, and the flight in all five skies.
+ */
+export const STARTS = { '1180x820': 0, '1024x768': 5, '820x1180': 7, '744x1133': 12, '393x659': 6, '393x659 i34': 15, '393x852': 4, '852x393': 13, '852x283': 8, '852x283 i21': 6 };
+
 /** The bottom safe-area insets checked at each size besides 0: as the measure does at the phone sizes. */
 export const INSETS = { '393x659': [34], '852x283': [21] };
 
 export const USAGE = `Usage: npm run flight-check -- [options]
 
 Plays sessions of two questions in Chromium (WebGL drawn in software) through the play break's
-run-up and the whole flight to the rest card, at the four iPad and four phone sizes, and checks
+run-up and the whole flight, or the act that is next in turn, to the rest card, at the four iPad and four phone sizes, and checks
 each of the flight's screens: the 3D view fills the screen, the buttons are on the screen and
 nothing covers them, the rainbow bar is on the screen, the rest card comes after the flight, and
 the page logs no error; the tiger at the play break's stop is inside the screen with 8 px to spare,
 and the constellation over the glide is on the screen and clear of the top bar. After its sessions,
 each screen opens the hub and My sky and checks their buttons, constellations and Sky Tiger. A
 screen whose only problems are waits that ran out is played once more. Each screen plays its sessions in a row ("keep going" on the rest card),
-on a profile that has already finished as many sessions as the screen's place in the list (round
-the five skies), so the screens between them fly every sky at the iPad and at the phone sizes;
-each session's sky must be the next in order, the run-up's the same as its flight's. Before it
+on a profile that has already finished some sessions (lib.js, STARTS), so the screens between them
+play all four acts at the iPad and at the phone sizes, and the flight in all five skies; each
+session's act and sky must be the next in order, the run-up's sky the same as its act's. Before it
 plays, each screen opens Sparkle's hub (eight games, then all nine) and Rex's (one), and checks that every tile,
 with its drop, the suggestion's gold ring and star and its nudge at its largest, is on the screen
 and clear of the top bar's buttons and name tag and of the character's box, its name whole in its
@@ -41,7 +50,7 @@ pill; after its sessions, Rex's hub again. Exit code 1 on any problem, 2 on a us
 
   --sizes WxH,...   only these sizes (default: the four iPad and the four phone sizes)
   --sessions N      sessions in a row at each screen (default 2)
-  --from N          the first screen's profile has finished N sessions (default 0)
+  --from N          the first screen's profile has finished N sessions, the next N+1, and so on
   --hub-only        only the hubs' tiles, as above, and no flight (no WebGL needed; seconds a screen)
   --shots DIR       a screenshot of each screen checked, in DIR (git-ignored: use shots/)
   --help            this text
@@ -50,7 +59,7 @@ pill; after its sessions, Rex's hub again. Exit code 1 on any problem, 2 on a us
 export class UsageError extends Error {}
 
 export function parseArgs(argv) {
-  const opts = { sizes: [...IPAD, ...PHONE], shots: null, help: false, sessions: 2, from: 0, hubOnly: false };
+  const opts = { sizes: [...IPAD, ...PHONE], shots: null, help: false, sessions: 2, from: null, hubOnly: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -80,19 +89,24 @@ export function parseArgs(argv) {
 
 /**
  * Each screen to check: every size at inset 0, and the insets named for it; each with how many sessions its profile
- * has already finished (`finished`): `from` for the first screen, then one more for each screen after it, so with
- * two sessions a screen the iPad's four screens fly all five skies between them, and so do the phone's.
+ * has already finished (`finished`): from STARTS (a size not in it, its place in the list), or with `from` given, that
+ * for the first screen and one more for each after it.
+ * @param {{ w: number, h: number }[]} sizes
+ * @param {number | null} [from]
  */
-export function screens(sizes, from = 0) {
-  return sizes.flatMap((s) => [0, ...(INSETS[`${s.w}x${s.h}`] ?? [])].map((inset) => ({ ...s, inset }))).map((s, i) => ({ ...s, finished: from + i }));
+export function screens(sizes, from = null) {
+  return sizes
+    .flatMap((s) => [0, ...(INSETS[`${s.w}x${s.h}`] ?? [])].map((inset) => ({ ...s, inset })))
+    .map((s, i) => ({ ...s, finished: from !== null ? from + i : (STARTS[`${s.w}x${s.h}${s.inset ? ` i${s.inset}` : ''}`] ?? i) }));
 }
 
-/** The sky the session after `finished` finished sessions flies through (as src/flight/sky-rule.ts, skyFor). */
-export const skyAfter = (finished) => SKIES[finished % SKIES.length];
+/** What the tiger does in the session after `finished` finished sessions, and in which sky (sky-rule.ts, actFor and skyFor). */
+export const actAfter = (finished) => ACTS[finished % ACTS.length];
+export const skyAfter = (finished) => ACT_SKY[actAfter(finished)] ?? SKIES[Math.floor(finished / ACTS.length) % SKIES.length];
 
 /**
  * The problems with the skies one screen's sessions flew: `seen` is, per session in order, the sky of its run-up and
- * of its flight (from the page's data-sky). Each session's must be the next sky after the one before, from the
+ * of its act (from the page's data-sky), and which act it was (data-act). Each session's must be the next sky after the one before, from the
  * screen's `finished`, and its run-up's the same as its flight's.
  */
 export function skyProblems(name, seen, finished) {
@@ -100,6 +114,7 @@ export function skyProblems(name, seen, finished) {
   seen.forEach((s, i) => {
     const want = skyAfter(finished + i);
     if (s.flight !== want) out.push(`${name} session ${i + 1}: flew ${s.flight ?? 'no sky'}, not ${want}`);
+    if (s.act !== actAfter(finished + i)) out.push(`${name} session ${i + 1}: played ${s.act ?? 'no act'}, not ${actAfter(finished + i)}`);
     if (s.runUp !== s.flight) out.push(`${name} session ${i + 1}: the run-up showed ${s.runUp ?? 'no sky'}, the flight ${s.flight ?? 'no sky'}`);
   });
   return out;

@@ -5,11 +5,11 @@
  * rule for which sky and course a flight goes through (sky-rule.ts), a few lines of plain logic.
  */
 import type { FlightPart } from './rules';
-import type { FlightWay, SkyName } from './sky-rule';
+import type { ActName, FlightWay, SkyName } from './sky-rule';
 
-export type { FlightPart, FlightWay, SkyName };
+export type { ActName, FlightPart, FlightWay, SkyName };
 /** Which sky and course a session's flight goes through, from how many sessions the profile had finished before it. */
-export { skyFor, wayFor } from './sky-rule';
+export { actFor, skyFor, wayFor } from './sky-rule';
 
 /** How a part ended: by itself ('ended'), or because it could no longer be drawn ('failed': the drawing context was lost). */
 export type FlightEnd = 'ended' | 'failed';
@@ -32,9 +32,38 @@ export interface ViewPoint {
   readonly y: number;
 }
 
+/** Where an act wants the session's picture: in the open sky at the top left or right, or in a box of its own (px of the view), asked for again when the view changes size. */
+export type PicturePlace = 'left' | 'right' | (() => { readonly x: number; readonly y: number; readonly size: number });
+
+/** The session's constellation as the app draws it over an act (src/app/star-picture.ts), built up star by star. */
+export interface StarPicture {
+  /** How many stars it has. */
+  readonly stars: number;
+  /** Every star sent has reached its place, and none is left to send. */
+  readonly whole: boolean;
+  /** Sends the next `n` stars up from a point of the view. More than are left sends those left. */
+  send(from: ViewPoint, n: number): void;
+  /** Draws its lines and colours, and says its name. Once only. */
+  snap(): void;
+  /** Moves it on, by the act's own clock. */
+  step(dt: number): void;
+}
+
+/** What an act needs of the session's constellation. The flight's chunk knows nothing else of it: not its name, not the roster. */
+export interface ActStars {
+  /** Its strokes in a square of 100, x across and y down: what Star tracks draws. */
+  readonly strokes: readonly (readonly (readonly [number, number])[])[];
+  /** Draws it over the view, with no star in it yet. */
+  picture(place: PicturePlace): StarPicture;
+}
+
 export interface FlightHooks {
-  /** The flying begins (the whole flight only): the moment to say how to steer. */
+  /** The child's part begins (the whole flight and the acts): the moment to say what to do. */
   readonly flying?: () => void;
+  /** Moon dance only: the child's dance is about to be danced back. */
+  readonly watching?: () => void;
+  /** The session's constellation, for the acts that are not the flight. Without it the flight is played instead. */
+  readonly stars?: ActStars;
   /**
    * The glide down to the moon begins (the whole flight only), the tiger at `tiger` on the view. What it returns, if
    * anything, is called every frame from then on with the seconds into the landing, by the flight's own clock (it stops
@@ -46,7 +75,7 @@ export interface FlightHooks {
 }
 
 export interface Flight {
-  /** Plays a part through `way` (its sky and its course), drawn to fill `host`. Throws when it cannot be drawn. */
+  /** Plays a part the `way` given (its act, sky and course), drawn to fill `host`. Throws when it cannot be drawn. */
   play(host: HTMLElement, part: FlightPart, way: FlightWay, hooks?: FlightHooks): FlightRun;
 }
 

@@ -384,6 +384,13 @@ export const LINES = {
   backToGame: () => line('!', w('back-to-game', 'Back to the game')),
   /** The play break's run-up has stopped short of the end of the rainbow (docs/app/64-the-rainbow-flight.md). */
   takeOff: () => line('!', w('finish-to-take-off', 'Finish the questions to take off')),
+  /** The same, where the session does not end with the flight: what comes is a surprise (docs/app/82-the-tigers-acts.md). */
+  tigerNext: () => line('!', w('finish-to-see-the-tiger', 'Finish the questions to see what the tiger does next')),
+  /** The tiger's acts: what to do in each, and the dance about to be danced back. */
+  slideToStar: () => line('!', w('slide-to-the-glowing-star', 'Slide your finger to the glowing star')),
+  tapACloud: (): Utterance => [line('!', w('stars-are-hiding', 'Stars are hiding')), line('!', w('tap-a-cloud-to-pounce', 'Tap a cloud to pounce'))],
+  tapTheStones: () => line('!', w('tap-the-stones-to-dance', 'Tap the stones to make a dance')),
+  watchYourDance: () => line('!', w('now-watch-your-dance', 'Now watch your dance')),
   /** The flying begins: how to steer. */
   dragToFly: () => line('!', w('drag-to-fly', 'Drag your finger to fly')),
   /** The session's constellation has snapped together, at the end of the flight or on the rest card (docs/app/65-a-constellation-from-each-flight.md). */
@@ -549,6 +556,11 @@ export function allSampleUtterances(): Utterance[] {
     [LINES.backToGame()],
     [LINES.takeOff()],
     [LINES.dragToFly()],
+    [LINES.tigerNext()],
+    [LINES.slideToStar()],
+    LINES.tapACloud(),
+    [LINES.tapTheStones()],
+    [LINES.watchYourDance()],
     [LINES.starsMade(constellationName('paw-print', 'paw print'))],
     LINES.mySky(false),
     LINES.mySky(true),

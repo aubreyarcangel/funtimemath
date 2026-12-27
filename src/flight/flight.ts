@@ -6,7 +6,12 @@
  * (docs/app/64-the-rainbow-flight.md)
  */
 import * as THREE from 'three';
+import { ActRun, type ActStage } from './acts/stage';
+import { cloudPounce } from './acts/cloud-pounce';
+import { moonDance } from './acts/moon-dance';
+import { starTracks } from './acts/star-tracks';
 import type { Flight, FlightEnd, FlightHooks, FlightPart, FlightRun, FlightWay } from './api';
+import { HAND } from './hand';
 import { createKit } from './materials';
 import { clamp, ease, lerp, painter, smooth } from './paint';
 import {
@@ -41,7 +46,7 @@ import {
   type Vec,
 } from './rules';
 import { SKY, type SkyContext, type SkyScene } from './sky';
-import type { SkyName } from './sky-rule';
+import type { ActName, SkyName } from './sky-rule';
 import { createSound } from './sound';
 import { POSE_GLIDE, POSE_READY, POSE_REAR, POSE_STAND, applyPose, blendPose, buildTiger, poseFly, poseGallop, type Pose } from './tiger';
 import { buildWorld } from './world';
@@ -112,10 +117,13 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   /** A frame threw: nothing more is drawn in this visit. */
   let broken = false;
   let player: Player | null = null;
+  /** An act that is not the flight, while one is played. */
+  let act: ActRun | null = null;
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     lost = true;
     player?.fail();
+    act?.fail();
   });
 
   /** The courses laid out so far, by seed: a session's run-up and its flight fly the same one. */
@@ -210,6 +218,11 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       }
     });
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  function report() {
+    const r = renderer.info.render;
+    options.drew?.({ calls: r.calls, triangles: r.triangles, points: r.points, tiger: tigerOnView });
   }
 
   // ---------------------------------------------------------------- placing things
@@ -395,8 +408,7 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
       }
       world.skyGroup.position.copy(camera.position);
       renderer.render(world.scene, camera);
-      const r = renderer.info.render;
-      if (options.drew) options.drew({ calls: r.calls, triangles: r.triangles, points: r.points, tiger: tigerOnView });
+      report();
     }
 
     private resize() {
@@ -755,18 +767,45 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
     }
   }
 
+  /** What the acts share with the flight: its renderer, world, tiger and sounds. */
+  const stage: ActStage = {
+    doc,
+    win,
+    renderer,
+    canvas,
+    kit,
+    world,
+    tiger,
+    camera,
+    sound,
+    clock,
+    flyY,
+    fromZ,
+    updateSky: (dt, time, eye) => sky!.update({ time, dt, tiger: tiger.group.position, camera: eye, flying: false, aspect: camera.aspect }),
+    drew: report,
+    lost: () => lost,
+    broke: () => (broken = true),
+    left: (run) => {
+      if (act === run) act = null;
+    },
+  };
+
   return {
     play(host, part, way: FlightWay, hooks = {}) {
       if (lost || broken) throw new Error('the drawing context is lost, or a frame could not be drawn');
       player?.stop();
+      act?.stop();
       useSky(way.sky);
+      if (part === 'whole' && way.act !== 'flight' && hooks.stars) {
+        setRoad(0, false);
+        act = new ActRun(stage, host, ACT[way.act], hooks.stars, hooks);
+        return act;
+      }
       player = new Player(host, part, courseOf(way.course), hooks, way.course);
       return player;
     },
   };
 }
 
-/** The drag hint: a finger with a ring under its tip. */
-const HAND =
-  '<svg viewBox="0 0 120 120" width="100%" height="100%"><circle cx="46" cy="30" r="22" fill="none" stroke="#fff6e2" stroke-width="5" opacity=".85"/>' +
-  '<path d="M40 30 q0-9 8-9 q8 0 8 9 v28 q2-7 9-6 q7 1 7 8 q3-6 10-4 q6 2 6 9 q4-4 9-1 q5 3 5 9 v18 q0 26-26 26 h-12 q-14 0-22-12 l-18-26 q-4-7 2-11 q6-3 11 3 l3 4 z" fill="#fff6e2" stroke="#17110f" stroke-width="5" stroke-linejoin="round"/></svg>';
+/** The acts that are not the flight (Interpretation 82). */
+const ACT = { starTracks, cloudPounce, moonDance } satisfies Record<Exclude<ActName, 'flight'>, unknown>;

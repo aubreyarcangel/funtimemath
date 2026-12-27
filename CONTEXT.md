@@ -74,7 +74,7 @@ _Avoid_: Demotion, drop, lose a level
 ### Playing
 
 **Session**:
-One sitting of about 12 to 15 questions with a play break at the midpoint, then the flight and the rest card. It has no time limit and no daily cap.
+One sitting of about 12 to 15 questions with a play break at the midpoint, then the flight or another of the tiger's acts and the rest card. It has no time limit and no daily cap.
 _Avoid_: Round, level
 
 **Try-out**:
@@ -85,8 +85,12 @@ _Avoid_: Demo mode, test mode
 The unscored break at the midpoint of a session: the run-up, where a tap makes the Sky Tiger hop for stars over the rainbow, then a "Keep playing" button. Where the flight cannot be drawn, or motion is reduced, it is creatures to tap instead.
 
 **Flight**:
-The Sky Tiger's 3D flight after a session's last question, before the rest card, through one of five skies and along the session's own course: the run-up, the leap off the end of the rainbow, flying by dragging a finger, and a glide down to the egg's nest on the moon, as the session's constellation snaps together ahead of it. Its length is fixed; nothing in it can be failed or lost, no number is shown, and it cannot be replayed.
+The first of the acts: the Sky Tiger's 3D flight after a session's last question, before the rest card, through one of five skies and along the session's own course: the run-up, the leap off the end of the rainbow, flying by dragging a finger, and a glide down to the egg's nest on the moon, as the session's constellation snaps together ahead of it. Its length is fixed; nothing in it can be failed or lost, no number is shown, and it cannot be replayed.
 _Avoid_: Level, round, bonus game, mini-game
+
+**Act**:
+What the Sky Tiger does at the end of a session, before the rest card, one of four in turn: the flight, **Star tracks** (a dot to dot of the session's constellation, the tiger galloping the lines), **Cloud pounce** (tap a cloud and the tiger pounces for the stars in it) and **Moon dance** (make up a dance from five stones, then watch it). Which one comes from how many sessions the profile had finished, never from the score, first tries or speed. Nothing in an act can be failed or lost, no number is shown, and each ends with the session's constellation whole.
+_Avoid_: Mini-game, level, bonus, prize
 
 **Run-up**:
 The first part of the flight: the Sky Tiger gallops up a glowing rainbow. At the play break it is all there is: a tap makes the tiger hop for the stars over the rainbow, and it stops before the rainbow's end.
@@ -96,7 +100,7 @@ The flight's hero, the same for both profiles and outside the theme: a tiger wit
 _Avoid_: Creature, character (those are the theme's)
 
 **Sky**:
-What is around the Sky Tiger in one flight, one of five in this order: cloud canyon, aurora, comet shower, ringed planet, star whale. A session's sky comes from how many sessions the profile had finished before it, round and round, never from the score, first tries or speed; the run-up at its play break shows the same sky. A try-out starts at the first. Each sky has a big moment of its own in the middle of the flying. The run-up, the length and the landing on the moon are the same in every sky.
+What is around the Sky Tiger in one flight, one of five in this order: cloud canyon, aurora, comet shower, ringed planet, star whale. The flight takes the next each time it comes round, and each other act has its own; so a session's sky comes from how many sessions the profile had finished before it, never from the score, first tries or speed; the run-up at its play break shows the same sky. A try-out starts at the first. Each sky has a big moment of its own in the middle of the flying. The run-up, the length and the landing on the moon are the same in every sky.
 _Avoid_: Level, world (the theme's), unlock, prize
 
 **Course**:
@@ -253,7 +257,7 @@ Earned for every finished session whatever the score; hatches on the rest card i
 A creature that hatches from an egg: one of a named family, or one of the four newcomers per world, each a kind of its own, that hatch after every family member.
 
 **Constellation**:
-A picture made of stars and lines, one for every finished session whatever the score: at the end of the flight the stars fly out ahead of the gliding Sky Tiger and snap into it (on the rest card instead where no flight was seen to its end). One of a roster of original shapes a child can name (a crown, a rocket, a kite...), in a fixed order, round again after the last. Kept in the collection for good and shown in My sky.
+A picture made of stars and lines, one for every finished session whatever the score: at the end of the flight the stars fly out ahead of the gliding Sky Tiger and snap into it, and in the other acts the child draws it or finds its stars (on the rest card instead where none was seen to its end). One of a roster of original shapes a child can name (a crown, a rocket, a kite...), in a fixed order, round again after the last. Kept in the collection for good and shown in My sky.
 _Avoid_: Badge, trophy, prize, achievement, unlock
 
 **My sky**:

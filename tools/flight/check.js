@@ -258,16 +258,26 @@ async function checkScreen(browser, url, s, opts) {
       for (const v of [1, 4]) await page.click(`.num-btn[data-value="${v}"]`, { timeout: STEP_MS });
       await page.waitForSelector('.screen.flight canvas', { timeout: STEP_MS });
       const flight = await skyOf('.screen.flight .flight-view');
-      flown.push({ runUp, flight });
+      const act = await page.evaluate(() => document.querySelector('.screen.flight .flight-view')?.getAttribute('data-act') ?? null);
+      flown.push({ act, runUp, flight });
       sky = flight ?? 'no-sky';
       await page.evaluate(() => window.__flight.resetBusiest());
-      // Into the flying: the run-up and the leap take 10.4 s of the flight's clock.
-      await runTo(2400, '.screen.flight .flight-power.on');
-      await check('flying', { view: '.screen.flight .flight-view', controls: { home: '.screen.flight .topbar .icon-btn', repeat: '.screen.flight .topbar .repeat', 'rainbow bar': '.screen.flight .flight-power' } });
-      // The glide: the session's constellation snaps together over the view, under the top bar (issue #117).
-      await runTo(3000, '.screen.flight .flight-constellation');
-      if (await page.$('.screen.flight .flight-constellation')) {
-        await checkBoxes('constellation', { pieces: { constellation: '.screen.flight .flight-constellation .sky-star' }, controls: { home: '.screen.flight .topbar .icon-btn', 'name tag': '.screen.flight .topbar .who', repeat: '.screen.flight .topbar .repeat' } });
+      const topbar = { home: '.screen.flight .topbar .icon-btn', repeat: '.screen.flight .topbar .repeat' };
+      const bar = { ...topbar, 'name tag': '.screen.flight .topbar .who' };
+      if (act === 'flight') {
+        // Into the flying: the run-up and the leap take 10.4 s of the flight's clock.
+        await runTo(2400, '.screen.flight .flight-power.on');
+        await check('flying', { view: '.screen.flight .flight-view', controls: { ...topbar, 'rainbow bar': '.screen.flight .flight-power' } });
+        // The glide: the session's constellation snaps together over the view, under the top bar (issue #117).
+        await runTo(3000, '.screen.flight .flight-constellation');
+        await checkBoxes('constellation', { pieces: { constellation: '.screen.flight .flight-constellation .sky-star' }, controls: bar });
+      } else {
+        // One of the tiger's other acts (Interpretation 82), left to play itself: what the child touches, then the picture it makes.
+        await runTo(2000, '.screen.flight canvas');
+        const stones = act === 'moonDance' ? Object.fromEntries([1, 2, 3, 4, 5].map((i) => [`stone ${i}`, `.act-pads button:nth-child(${i})`])) : {};
+        await check(act, { view: '.screen.flight .flight-view', controls: { ...topbar, ...stones } });
+        await runTo(1600, '.screen.flight .act-picture.whole');
+        await checkBoxes(`${act} constellation`, { pieces: { constellation: '.screen.flight .act-picture .sky-star' }, controls: bar });
       }
       await run();
       await page.waitForSelector('.rest', { timeout: STEP_MS * 3 });

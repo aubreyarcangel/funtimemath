@@ -1,7 +1,7 @@
 /**
  * The flight's sound, made in code with Web Audio: gallop taps, the leap's whoosh, wing beats,
  * a rising scale of chimes for the stars, a chord for a ring, a run for a boost hoop, a puff for
- * a cloud, a chord for the landing, a springy rise for a hop at the play break and a soft shimmer for each
+ * a cloud, a chord for the landing, a springy rise for a hop at the play break, the notes and beat of Moon dance, the bounce and peeps of Cloud pounce, and a soft shimmer for each
  * sky's big moment. It is unlocked by the child's own taps (iOS starts audio
  * only after one) and stops with the page.
  */
@@ -19,6 +19,14 @@ export interface Sound {
   hop(): void;
   /** A sky's big moment begins: a soft shimmer. */
   wonder(): void;
+  /** Moon dance: a stone's note, fuller when the dance is danced back. */
+  note(hz: number, full: boolean): void;
+  /** Moon dance: the beat, a low thump then a high tick. */
+  beat(low: boolean): void;
+  /** Cloud pounce: a high bounce. */
+  boing(): void;
+  /** Cloud pounce: a star peeks out. */
+  peep(): void;
   /** The page was hidden or the part stopped: silence at once. */
   pause(): void;
   resume(): void;
@@ -145,6 +153,23 @@ export function createSound(doc: Document): Sound {
         noise(a, t, 2.4, 'bandpass', 2400, 5200, 3, 0.05, 0.8);
         run(a, t, 523.25, [0, 7, 12, 16, 19, 24], 0.22, 1.6, 'sine', 0.06);
       }),
+    note: (hz, full) =>
+      play((a, t) => {
+        tone(a, hz, t, 0.7, 'triangle', 0.27);
+        tone(a, hz * 2, t, 0.4, 'sine', 0.09);
+        if (full) {
+          tone(a, hz * 1.25, t + 0.04, 0.8, 'triangle', 0.12);
+          tone(a, hz * 1.5, t + 0.08, 0.9, 'triangle', 0.12);
+          tone(a, hz / 2, t, 0.6, 'sine', 0.2);
+        }
+      }),
+    beat: (low) => play((a, t) => (low ? tone(a, 130, t, 0.16, 'sine', 0.28, 55) : tone(a, 900, t, 0.05, 'triangle', 0.05, 500))),
+    boing: () =>
+      play((a, t) => {
+        tone(a, 170, t, 0.45, 'sine', 0.36, 620);
+        tone(a, 340, t, 0.3, 'triangle', 0.07, 900);
+      }),
+    peep: () => play((a, t) => tone(a, 1350, t, 0.12, 'sine', 0.045, 1900)),
     pause() {
       paused = true;
       if (ac && ac.state === 'running') void ac.suspend().catch(() => undefined);

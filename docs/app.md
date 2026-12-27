@@ -145,6 +145,7 @@ Each is in its own file in [app/](app/), named by its number, which never change
 | 74 | [Story boxes](app/74-story-boxes.md) | Story boxes, hub tile |
 | 75 | [Equal cuts](app/75-equal-cuts.md) | Equal cuts, hub tile |
 | 76 | [The progress screen in a parent's words](app/76-the-progress-screen-in-a-parents-words.md) | Grown-up |
+| 77 | [Creating, renaming and deleting profiles](app/77-creating-renaming-and-deleting-profiles.md) | Picker, grown-up |
 
 ## Known limits
 

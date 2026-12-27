@@ -10,7 +10,7 @@ Import from `src/engine` (the `index.ts` barrel).
 
 | Function | What it does |
 | --- | --- |
-| `createChildState(profileId, grade?)` | A new **skill model** for `rex` (grade K) or `sparkle` (grade 1). |
+| `createChildState(profileId, grade?)` | A new **skill model** for `rex` (grade K), `sparkle` (grade 1), or a made profile `p1`, `p2` and so on (grade K unless given). |
 | `setGrade(state, grade)` | The only way a grade changes. Adds the new grade's skills; removes nothing. |
 | `recordAnswer(state, answer, now)` | Scores one answered item. Returns `{ state, events, scored }`. |
 | `finishSession(state, game, now)` | Ends a **session** and records today as the day `game` was last played. Returns `{ state, events }` with `sessionFinished`. |

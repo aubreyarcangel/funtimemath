@@ -21,6 +21,7 @@
   --gu-not-started-bg: #f7f9fd;
   --gu-rest: #c3cddf;
   --gu-look-bg: #ffe9a8;
+  --gu-danger: #8f1220;
   --gu-rule: #e1e7f2;
   --gu-tile: #eef2fa;
   --gu-stays-bg: #f3f9f5;
@@ -141,7 +142,22 @@
   .gu-summary > .gu-side { flex: 1 1 0; min-width: 0; }
 }
 
-/* ---------- The grade panel, over the menu */
+/* ---------- Making a profile, and its settings */
+.gu-form { max-width: 720px; }
+.gu-field { display: flex; flex-direction: column; gap: 8px; }
+.gu-field label, .gu-label { font-size: 21px; font-weight: 900; }
+.gu-input {
+  width: 100%; min-height: 56px; padding: 0 16px; border: 3px solid var(--ink); border-radius: 16px; background: var(--gu-paper);
+  color: var(--ink); font: inherit; font-size: 22px; font-weight: 800; -webkit-user-select: text; user-select: text;
+}
+.gu-pick.gu-world { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 180px; padding: 8px 8px 6px; border-radius: 26px; }
+.gu-world .window { border-radius: 18px; }
+.gu-problem { color: var(--gu-danger); font-weight: 900; }
+.gu-problem:empty { display: none; }
+.gu-wide.gu-delete { border: 3px solid var(--gu-danger); background: var(--gu-paper); color: var(--gu-danger); }
+.grown-ups .who { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- The grade panel and the delete panel, over the menu */
 .gu-veil {
   position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
   padding: calc(16px + var(--pad-t)) calc(16px + var(--pad-r)) calc(16px + var(--pad-b)) calc(16px + var(--pad-l));
@@ -169,6 +185,7 @@
   background: var(--gu-paper); color: var(--ink); font-size: 24px; font-weight: 900; box-shadow: 0 5px 0 var(--btn-edge);
 }
 .gu-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--btn-edge); }
+.gu-hold.gu-danger { background: var(--gu-danger); }
 .gu-hold-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .gu-hold {
   position: relative; overflow: hidden; min-height: 72px; min-width: 300px; padding: 0 34px 8px; border-radius: 36px;

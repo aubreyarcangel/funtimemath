@@ -1,6 +1,6 @@
 # A grown-up sets the starting point and the pace; the checks still decide mastery
 
-Status: accepted (owner, 2026-12-27). Decided, not built yet.
+Status: accepted (owner, 2026-12-27). Built: points 1 (created profiles, issue #149) and 7 (new work gets its turn, issue #147). The rest is decided, not built yet.
 
 ## Context
 

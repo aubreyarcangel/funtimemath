@@ -165,6 +165,8 @@ export function storyLines(f: StoryFact): readonly Line[] {
 export const LINES = {
   whoIsPlaying: () => line('?', w('whos-playing', "Who's playing")),
   hello: (name: Piece) => line('!', w('hi', 'Hi'), name),
+  /** For a child whose nickname a grown-up typed: it has no recording, so it is not said. */
+  helloThere: () => line('!', w('hi', 'Hi')),
   pickAGame: () => line('!', w('pick-a-game', 'Pick a game')),
   gameName: (game: NamedGame) => line('!', w(`game-${game}`, GAME_NAMES[game])),
 
@@ -456,6 +458,7 @@ export function allSampleUtterances(): Utterance[] {
   const out: Utterance[] = [
     [LINES.whoIsPlaying()],
     [LINES.hello(nickname('rex', 'Rex'))],
+    [LINES.helloThere()],
     [LINES.pickAGame()],
     [LINES.gameName('flash-frame')],
     [LINES.gameName('bond-builder')],

@@ -20,7 +20,8 @@ import '../../src/app/styles.css';
 import '../../src/app/grown-up.css';
 import '../../src/app/phone.css';
 import { createApp } from '../../src/app/app';
-import { fakeSpeech, questionStep, seeQuestion } from '../../src/app/test-support';
+import { ROSTER_KEY } from '../../src/app/roster';
+import { KEEPS_BOTH, fakeSpeech, questionStep, seeQuestion } from '../../src/app/test-support';
 import { canDraw3d } from '../../src/flight/api';
 import { createChildState, createMemoryStorage, serialize } from '../../src/engine';
 import { CONSTELLATION_ORDER } from '../../src/rewards';
@@ -101,6 +102,7 @@ const status = {
 
 const root = document.querySelector<HTMLElement>('#app')!;
 const storage = createMemoryStorage();
+storage.setItem(ROSTER_KEY, KEEPS_BOTH);
 if (finished > 0) storage.setItem('funtimemath:profile:rex', serialize({ ...createChildState('rex', 'K'), sessionsFinished: finished }));
 for (const who of stars > 0 ? ['rex', 'sparkle'] : []) {
   const constellations = Array.from({ length: stars }, (_, i) => CONSTELLATION_ORDER[i % CONSTELLATION_ORDER.length]!);

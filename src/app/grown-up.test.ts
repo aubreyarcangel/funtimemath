@@ -3,11 +3,9 @@ import {
   DEFAULTS,
   SKILLS,
   factsForSkill,
-  adultSummary,
   createChildState,
   deserialize,
   recordAnswer,
-  serialize,
   setGrade,
   skillsForGrade,
   type ChildState,
@@ -23,10 +21,8 @@ import {
   gradeChange,
 } from './grown-up';
 import { passCounters, rexMidway as rexMidwayAt, sparkleReadyForMakeTen } from './test-support';
-import { SETTLED, placementPassed, stagesAt } from '../test-support';
 
 const NOW = new Date(2026, 10, 11, 10).getTime(); // Wednesday 11 November 2026
-const DAY = 24 * 60 * 60 * 1000;
 const NAMES: Record<GameId, string> = { 'flash-frame': 'Flash frame', 'bond-builder': 'Bond builder', 'make-ten-mover': 'Make-ten mover', 'match-maker': 'Match maker', 'steady-scale': 'Steady scale', 'many-ways': 'Many ways', 'story-boxes': 'Story boxes', 'equal-cuts': 'Equal cuts' };
 const gameName = (g: GameId) => NAMES[g];
 const built = BUILT_GAMES;

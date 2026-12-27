@@ -68,7 +68,7 @@ describe('the grown-up menu', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('the 3-second hold on the name tag opens it (the only way in); it has Progress, Grade and Try a game', async () => {
+  it('the 3-second hold on the name tag opens it (the only way in); it has Progress, Grade, Try a game and Profile', async () => {
     const { root } = open('sparkle', null);
     pointer(root.querySelector('.hub .topbar .who')!, 'pointerdown');
     await vi.advanceTimersByTimeAsync(GROWN_UP_HOLD_MS - 1);
@@ -79,8 +79,8 @@ describe('the grown-up menu', () => {
     expect(GROWN_UP_HOLD_MS).toBe(3000);
     expect(text(menu.querySelector('h1'))).toBe('For grown-ups');
     expect(text(menu.querySelector('.gu-sub'))).toBe('Sparkle · Grade 1');
-    expect([...menu.querySelectorAll('[data-go]')].map((b) => b.getAttribute('data-go'))).toEqual(['progress', 'grade', 'tryout']);
-    expect([...menu.querySelectorAll('[data-go] b')].map(text)).toEqual(['Progress', 'Grade', 'Try a game']);
+    expect([...menu.querySelectorAll('[data-go]')].map((b) => b.getAttribute('data-go'))).toEqual(['progress', 'grade', 'tryout', 'profile']);
+    expect([...menu.querySelectorAll('[data-go] b')].map(text)).toEqual(['Progress', 'Grade', 'Try a game', 'Profile']);
     expect(text(menu.querySelector('[data-go="grade"]'))).toContain('Sparkle is in grade 1. Change it here.');
     expect(text(menu.querySelector('.topbar .gu-mark'))).toBe('Grown-ups');
     // The name tag on a grown-up screen is only a label.

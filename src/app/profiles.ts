@@ -1,22 +1,31 @@
-/** The two profiles as the app shows them. Nicknames only; no personal data. */
-import type { ProfileId } from '../engine';
+/** The profiles as the app shows them. Nicknames only; no personal data. Which ones there are is roster.ts. */
+import { PROFILES, type BuiltInId, type Grade, type ProfileId } from '../engine';
 import type { Roster } from '../rewards';
 import { hatchlingOrder, type Theme } from '../theme';
 import { dinosaurs, unicorns } from '../theme/themes';
+import type { ListedProfile, WorldId } from './roster';
 
 export interface AppProfile {
   readonly id: ProfileId;
   readonly nickname: string;
   readonly theme: Theme;
+  /** The grade a profile starts in, before anything is saved for it. */
+  readonly startGrade: Grade;
+  /** The nickname is one the voice can say. A name a grown-up typed has no recording, so its child is greeted without it. */
+  readonly spoken: boolean;
 }
 
-export const APP_PROFILES: readonly AppProfile[] = [
-  { id: 'rex', nickname: 'Rex', theme: dinosaurs },
-  { id: 'sparkle', nickname: 'Sparkle', theme: unicorns },
-];
+export const WORLDS: Readonly<Record<WorldId, { readonly name: string; readonly theme: Theme }>> = {
+  dinosaurs: { name: 'Dinosaurs', theme: dinosaurs },
+  unicorns: { name: 'Unicorns', theme: unicorns },
+};
 
-export function appProfile(id: ProfileId): AppProfile {
-  return APP_PROFILES.find((p) => p.id === id)!;
+const BUILT_IN_WORLDS: Readonly<Record<BuiltInId, WorldId>> = { rex: 'dinosaurs', sparkle: 'unicorns' };
+
+export function toAppProfile(p: ListedProfile): AppProfile {
+  if (p.made) return { id: p.id, nickname: p.nickname, theme: WORLDS[p.made.world].theme, startGrade: p.made.grade, spoken: false };
+  const id = p.id as BuiltInId;
+  return { id, nickname: p.nickname, theme: WORLDS[BUILT_IN_WORLDS[id]].theme, startGrade: PROFILES[id].grade, spoken: !p.renamed };
 }
 
 /** The creature ids a theme hands to the collection, in the order they are earned. */

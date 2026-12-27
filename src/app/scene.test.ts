@@ -679,8 +679,8 @@ describe('the picker in stickers, like the hub (issue #19)', () => {
     expect(body('.card')).toMatch(/border:\s*\d+px solid var\(--sticker-ink\)/);
     expect(body('.card')).toMatch(/box-shadow:\s*0 \d+px 0 var\(--sticker-ink\)/);
     expect(soft(body('.card'))).toEqual([]);
-    expect(body('.card .window::after')).toMatch(/box-shadow:\s*inset 0 0 0 \d+px var\(--sticker-ink\)/);
-    for (const sel of ['.card .window', '.card[data-stands="deeper"] .window', '.card[data-stands="lighter"] .window']) {
+    expect(body('.window::after')).toMatch(/box-shadow:\s*inset 0 0 0 \d+px var\(--sticker-ink\)/);
+    for (const sel of ['.window', '.window[data-stands="deeper"]', '.window[data-stands="lighter"]']) {
       expect(body(sel), sel).not.toMatch(/gradient/);
     }
     // The child's name on a pill in their colour, outlined in the ink, like the name tag.

@@ -8,7 +8,7 @@ skill model that enforces grade caps and depth over bigger numbers.
 ### People and settings
 
 **Profile**:
-One child's identity on the shared iPad: a nickname, an avatar, a grade, and that child's own skill model. Rex (age 5, kindergarten) and Sparkle (age 7, grade 1) are the two profiles. Each profile sees only its own progress. Decided 2026-12-27 and not built yet: a grown-up creates profiles and picks each one's starting grade ([ADR 0013](docs/adr/0013-a-grown-up-sets-the-start-and-the-pace.md)).
+One child's identity on the shared iPad: a nickname, an avatar, a grade, and that child's own skill model. A grown-up creates, renames and deletes profiles, and picks each one's starting grade and world ([ADR 0013](docs/adr/0013-a-grown-up-sets-the-start-and-the-pace.md)). Rex (age 5, kindergarten) and Sparkle (age 7, grade 1) came with the app and stay on the devices that have them; a new device has neither. Each profile sees only its own progress.
 _Avoid_: Account, user, player level
 
 **Grade cap**:
@@ -16,7 +16,7 @@ The hard limit on number range for a profile's grade, set by an adult. Kindergar
 _Avoid_: Level limit, difficulty setting
 
 **Adult view**:
-The grown-up screens behind a hold-to-open gate: holding the child's name tag on the hub for 3 seconds opens the grown-up menu (Progress, Grade, Try a game). The progress screen shows each skill's **standing**; the grade setting changes the child's grade after a 2-second held confirm. The transfer probes are not built yet.
+The grown-up screens behind a hold-to-open gate: holding the child's name tag on the hub for 3 seconds opens the grown-up menu (Progress, Grade, Try a game, Profile). The progress screen shows each skill's **standing**; the grade setting changes the child's grade after a 2-second held confirm. The transfer probes are not built yet.
 _Avoid_: Parent mode, dashboard
 
 ### Skills and mastery

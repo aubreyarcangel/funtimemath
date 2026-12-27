@@ -36,6 +36,8 @@ What does not change, as standing rules rather than new decisions: kindergarten 
 
 Owner decision, recorded in [ADR 0013](0013-a-grown-up-sets-the-start-and-the-pace.md): a profile that starts at a grade has the earlier grades' skills marked known by the grown-up, in place of the placement decided on 2026-11-21; and grade 2 is offered once its first nine skills are built. Not built yet. The caps, the stages and promotion by an adult only are unchanged.
 
+On the same day the owner agreed to add recall of the addition and subtraction facts to 20 in grade 2, after those nine skills, with answers untimed. It changes the decision of 2026-11-21 that grade 2 has no speed stage within 20: his grade 2 guide wants those facts fluent by unit 8 (G2 U8 T10), and CCSS 2.OA.2 wants sums of two one-digit numbers known from memory by the end of grade 2. Its form is settled by its own ticket, which amends the Decision's speed stage sentence first. Kindergarten and grade 1 are unchanged.
+
 ## Consequences
 
 - No level numbers anywhere; "level", "rung", "ladder" are not used.

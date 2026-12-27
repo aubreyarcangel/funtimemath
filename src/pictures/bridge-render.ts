@@ -33,11 +33,9 @@ function text(doc: Document, x: number, y: number, size: number, words: string, 
 }
 
 function plank(doc: Document, i: number, value: number, x: number, y: number, width: number): SVGElement {
-  // A plank that runs off the picture keeps its number in the part that is seen.
-  const seen = Math.min(width, W - x);
   const g = el(doc, 'g', { 'data-plank': i, class: 'br-plank' });
   g.append(el(doc, 'rect', { x: f(x), y, width: f(width), height: THICK, rx: 4, fill: WOOD[i % 2]!, stroke: INK, 'stroke-width': 3 }));
-  g.append(text(doc, x + seen / 2, y + THICK / 2 + 1, width > 14 ? 20 : 12, String(value), 'br-number'));
+  g.append(text(doc, x + width / 2, y + THICK / 2 + 1, width > 14 ? 20 : 12, String(value), 'br-number'));
   return g;
 }
 
@@ -62,7 +60,7 @@ export function drawBridge(doc: Document, p: BridgePicture): SVGElement[] {
     const end = BANK + lengthOf(planks) * unit;
     if (p.mark && end !== far) {
       const [x, to] = end < far ? [end, far] : [far, Math.min(end, W - 3)];
-      out.push(el(doc, 'rect', { 'data-mark': end < far ? 'short' : 'long', x: f(x), y: TOP - THICK - 5, width: f(to - x), height: THICK + 10, rx: 5, fill: LOOK, 'fill-opacity': end < far ? 0.9 : 0.35, stroke: INK, 'stroke-width': 3, 'stroke-dasharray': '6 5' }));
+      out.push(el(doc, 'rect', { 'data-mark': end < far ? 'short' : 'long', x: f(x), y: TOP - THICK - 5, width: f(to - x), height: THICK + 10, rx: 5, fill: LOOK, 'fill-opacity': end < far ? 0.9 : 0.35, stroke: INK, 'stroke-width': 3, 'stroke-dasharray': '6 5', 'pointer-events': 'none' }));
     }
   } else {
     // Only the numbers, all one size: whether they fit is worked out, not seen.

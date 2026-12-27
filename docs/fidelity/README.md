@@ -557,6 +557,6 @@ Checked by the builder against the notes of his teacher guide (TG K U5, U7, U8);
 | --- | --- | --- | --- |
 | Several right answers | A total is given and any pair that makes it is right | The same | Matches |
 | Finding them all | "Shift 1" finds every pair in order | Two different ways, in any order | Differs, for the owner |
-| Turned-round pairs | Notes that 4 and 1, and 1 and 4, use the same numbers | They are one way | Matches |
+| Turned-round pairs | 4 and 1, and 1 and 4, are two bonds; children record both | They are one way | Differs, for the owner |
 | Three parts | Three parts that make 10, in kindergarten | 2 or 3 parts, in grade 1, for 11 to 20 | Differs: the grade and range are judgement |
 | Model | Two five frames, ten frames, number bonds | Lengths over a gap | Differs: reason on the teaching page |

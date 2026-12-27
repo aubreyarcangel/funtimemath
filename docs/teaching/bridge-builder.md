@@ -35,7 +35,7 @@ In the other games but Equal cuts the child answers what is asked. Here the chil
 | Part | What the child sees and hears | Answer |
 | --- | --- | --- |
 | **1. Cross it** | "Can you use 2 planks to cross a gap of 8?" | Planks that add up to 8, then Check |
-| Between | "It fits!" The character walks over. | |
+| Between | "It fits!" The character walks over. (After two misses it walks over the game's bridge, and nothing is said.) | |
 | **2. Another way** | "Can you find another way to cross a gap of 8?", with "5 + 3 = 8" still written | Different planks that add up to 8 |
 
 - The same planks in another order are the same **way**.
@@ -63,7 +63,7 @@ No buzzer, no "wrong" (R177).
 | A total with several right answers; ask if there is more than one | The second part asks for another way | TG K U5 (take-apart); notes read |
 | Any combination of 2 numbers that add to the total is correct | The same | TG K U8 |
 | "Shift 1" finds every pair in order | Not taught here; the ways are the child's own | TG K U5; **differs** |
-| 4 and 1, and 1 and 4 | One way | TG K U5 |
+| 4 and 1, and 1 and 4, are two bonds ("opposites"), and children record both | They count as one way. The reason: a second way should take a new thought, not a turn | TG K U5, U7; **differs**, for the owner |
 | Three parts of 10 | 2 or 3 parts, from 11 to 20 | TG K U7; **differs** |
 | Frames and bonds as the model | Lengths over a gap. The reason: whether the parts make the total is seen as a fit, with nothing told | **differs** |
 
@@ -73,4 +73,5 @@ No buzzer, no "wrong" (R177).
 
 1. **The name.** "Bridge builder" sounds like "Bond builder", whose tile in both worlds is a bridge. The new tiles are a stack of planks (Rex) and a jetty (Sparkle) to keep them apart.
 2. **The tile's colour.**
-3. **Whether finishing kindergarten and grade 1 should wait for it.** As built it does, following the owner's choice for Story boxes.
+3. **Whether a turned-round pair should count** as another way, as he counts it.
+4. **Whether finishing kindergarten and grade 1 should wait for it.** As built it does, following the owner's choice for Story boxes.

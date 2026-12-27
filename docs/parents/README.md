@@ -18,7 +18,7 @@ The games follow Greg Tang's way of teaching number sense, as we read it in reco
 
 The app is not made, checked or endorsed by Greg Tang, and his name is not in it. The games have their own names, pictures and look; his names, artwork, worksheet pages and screens are not copied. His recordings are talks for adults, not a children's lesson plan, so each page says what ours follows of his teaching and where it differs.
 
-## The eight games
+## The nine games
 
 | Game | What it is | Who plays |
 | --- | --- | --- |

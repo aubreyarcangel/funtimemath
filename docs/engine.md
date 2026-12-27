@@ -478,7 +478,7 @@ The normal suite runs `suggestedGame` beside the rule before #25 and the rule of
 - lateness is not compared with the rule before #25. Each game adds checks and a session asks one, so lateness grows with the number of games under any rule: with a fourth game, #25 is itself 5 days past the rule before #25 for the always-right child (18 against 13). And the rule before #25 leaves the 85% children unfinished, so they never meet the later checks;
 - a new kindergarten profile (always right, and 85% for three seeds) is suggested Bond builder within 3 days of it opening;
 - a grade 1 child who fails every placement, then answers everything right, gets Bond builder at least 20 sessions in its first 90 days;
-- while anything is in practice, no two suggested sessions in a row lack it, and a game with new work is suggested within twice as many sessions as there are games, for both profiles (every other session is new work's turn). The bound was the number of games until 2026-12-27; with eight games other seeds than the tested one already waited up to 12.
+- while anything is in practice, no two suggested sessions in a row lack it, and a game with new work is suggested within twice as many sessions as there are games, for both profiles (every other session is new work's turn). The bound was the number of games until 2026-12-27. With eight games the tested seed kept to it and other seeds waited up to 12; with Bridge builder, the ninth, the tested seed waits 12 too, and another 14.
 
 The full tables take about a minute and are opt-in:
 

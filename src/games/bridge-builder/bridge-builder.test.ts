@@ -33,9 +33,15 @@ describe('what is said', () => {
     expect(said(q(14), [fits, same])).toBe("Let's look together. Use different planks, just as long as the gap. Can you find another way to cross a gap of 14?");
     expect(said(q(14), [fits, same, short])).toBe('Here is another way.');
   });
-  it('an unhelped miss reveals nothing', () => {
-    const p = present({ ...at(q(8), []), phase: { kind: 'moveOn' } } as never);
-    expect([p.mode, p.ways, p.laid]).toEqual(['still', 0, true]);
+  it('an unhelped miss reveals nothing, in either part', () => {
+    const missed = (answers: number[]) => present(walk(begin(q(8, 'numerals'), { game: 'bridge-builder', partSteps, kind: 'check' }), answers, { stopAt: ['moveOn'] }).at(-1)!);
+    expect([missed([short]).mode, missed([short]).ways, missed([short]).laid]).toEqual(['still', 0, false]);
+    expect([missed([fits, same]).mode, missed([fits, same]).ways, missed([fits, same]).laid]).toEqual(['still', 1, false]);
+  });
+  it('the first bridge stands crossed for a while, with reduced motion too, and says it fits only of the child’s', () => {
+    expect(partSteps(q(8), 1)).toEqual([{ kind: 'wait', ms: 1600, still: true }]);
+    const crossing = walk(begin(q(8), { game: 'bridge-builder', partSteps }), [short, long, fits], { stopAt: ['moveOn'] }).find((s) => s.phase.kind === 'present')!;
+    expect([present(crossing).mode, present(crossing).prompt]).toEqual(['cross', null]);
   });
   it('presents every question of its skills', () => {
     for (const s of SKILLS.filter((x) => x.game === 'bridge-builder')) for (const stage of s.stages) for (const fact of factsForSkill(s.id)) expect(bridgeBuilder.canPresent(buildQuestion({ skill: s.id, stage, fact, flashMs: 1000 }))).toBe(true);

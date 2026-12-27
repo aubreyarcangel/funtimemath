@@ -57,8 +57,8 @@ function assertPlayable(q: QuestionSpec): asserts q is QuestionSpec & { fact: Br
   if (!canPresent(q)) throw new Error(`Bridge builder cannot present ${q.skill}/${q.stage} ${q.itemKey}`);
 }
 
-/** The first bridge is crossed before another is asked for. */
-export const partSteps: PartSteps = (_, part) => (part === 1 ? [{ kind: 'wait', ms: CROSS_MS }] : []);
+/** The first bridge is crossed before another is asked for. With reduced motion it stands crossed for as long. */
+export const partSteps: PartSteps = (_, part) => (part === 1 ? [{ kind: 'wait', ms: CROSS_MS, still: true }] : []);
 
 export function present(state: RunnerState): Presentation {
   const st = state.step;
@@ -73,7 +73,8 @@ export function present(state: RunnerState): Presentation {
   const phase = state.phase;
   switch (phase.kind) {
     case 'present':
-      return { ...base, mode: 'cross', ways: 1, ask: first, prompt: [LINES.itFits()] };
+      // The game's own bridge, laid after two misses, is crossed with nothing said: it is no fit of the child's.
+      return { ...base, mode: 'cross', ways: 1, ask: first, prompt: state.progress.secondTryCorrect === false ? null : [LINES.itFits()] };
     case 'answer': {
       const again = phase.part === 1;
       const ask = again ? LINES.crossAnotherWay(gap) : LINES.crossTheGap(gap, most);

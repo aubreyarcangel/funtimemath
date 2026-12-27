@@ -2,7 +2,7 @@
 /** The maths and the drawing of a bridge (docs/teaching/bridge-builder.md). */
 import { describe, expect, it } from 'vitest';
 import { ONES_COLOUR, TENS_COLOUR } from './render';
-import { BRIDGE_BOX, bridgePlaces, bridgeWays, judgeBridge, lengthOf, shownWay, unitOf, type BridgeBoard } from './bridge';
+import { BRIDGE_BOX, bridgePlaces, bridgeWays, judgeBridge, lengthOf, longestPlank, shownWay, unitOf, type BridgeBoard } from './bridge';
 import { renderBridge } from './bridge-render';
 
 const K = (gap: number): BridgeBoard => ({ gap, most: 2 });
@@ -41,17 +41,24 @@ describe('the maths of a bridge', () => {
 
 describe('the drawing', () => {
   const draw = (board: BridgeBoard, planks: number[], more = {}) => renderBridge(document, { board, planks, laid: true, ways: [], ...more });
-  it('draws each plank as long as its number, and the longest pile inside the picture’s width or running off it', () => {
+  it('draws each plank as long as its number, and the longest pile inside the picture', () => {
     const [a, b] = bridgePlaces(K(8), [5, 3]);
     expect(a!.width / b!.width).toBeCloseTo(5 / 3);
     expect(b!.x).toBeCloseTo(a!.x + a!.width);
-    for (const board of BOARDS) expect(BRIDGE_BOX.bank + board.gap * unitOf(board) + 44).toBeLessThanOrEqual(BRIDGE_BOX.width);
+    for (const board of BOARDS) {
+      const last = bridgePlaces(board, Array.from({ length: board.most }, () => longestPlank(board))).at(-1)!;
+      expect(last.x + last.width).toBeLessThanOrEqual(BRIDGE_BOX.width);
+      // Room on the far bank for the character.
+      expect(BRIDGE_BOX.bank + board.gap * unitOf(board) + 44).toBeLessThanOrEqual(BRIDGE_BOX.width);
+    }
   });
   it('picks out a miss only when asked to', () => {
     const marks = (el: Element) => [...el.querySelectorAll('[data-mark]')].map((m) => m.getAttribute('data-mark'));
     expect(marks(draw(K(8), [5, 2]))).toEqual([]);
     expect(marks(draw(K(8), [5, 2], { mark: true }))).toEqual(['short']);
     expect(marks(draw(K(8), [5, 4], { mark: true }))).toEqual(['long']);
+    // It lies over the planks, and a tap goes through it to them.
+    expect(draw(K(8), [5, 4], { mark: true }).querySelector('[data-mark]')!.getAttribute('pointer-events')).toBe('none');
   });
   it('with numbers only, every plank is one size and there are no marks to count', () => {
     const el = draw(G1(14), [9, 1], { laid: false });

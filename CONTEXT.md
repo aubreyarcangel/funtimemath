@@ -8,7 +8,7 @@ skill model that enforces grade caps and depth over bigger numbers.
 ### People and settings
 
 **Profile**:
-One child's identity on the shared iPad: a nickname, an avatar, a grade, and that child's own skill model. Rex (age 5, kindergarten) and Sparkle (age 7, grade 1) are the two profiles. Each profile sees only its own progress.
+One child's identity on the shared iPad: a nickname, an avatar, a grade, and that child's own skill model. Rex (age 5, kindergarten) and Sparkle (age 7, grade 1) are the two profiles. Each profile sees only its own progress. Decided 2026-12-27 and not built yet: a grown-up creates profiles and picks each one's starting grade ([ADR 0013](docs/adr/0013-a-grown-up-sets-the-start-and-the-pace.md)).
 _Avoid_: Account, user, player level
 
 **Grade cap**:
@@ -33,6 +33,14 @@ _Avoid_: Progress tracker, level system
 How much support a skill is shown with. In order: counters shown, blank frame (visualise), numerals only, missing part. Progress is moving through stages, never to bigger numbers.
 _Avoid_: Level, rung, tier
 
+**Marked known**:
+A skill a grown-up says the child can do already, one at a time or by picking a starting grade. The child is not asked it, and the grown-up can bring it back. No check has passed, so it is not **mastered**. Decided 2026-12-27, not built yet.
+_Avoid_: Proficient, skipped, mastered (for this)
+
+**Opening questions**:
+The 4 unhelped questions a skill can start with, to see whether the child can do it already; 3 or more right skips the practice stages, never the delayed checks. Today only a grade 1 child's unplayed kindergarten skills start this way (placement). Decided 2026-12-27, not built yet: **faster pace**, a grown-up's setting per profile, off by default, gives them to every new skill.
+_Avoid_: Test, quiz, speed-up (nothing is timed)
+
 **Speed stage**:
 An extra "fast" stage that applies only within 5 for kindergarten and within 10 for grade 1. Teens and quantities past 20 (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
 _Avoid_: Timed mode, race
@@ -48,11 +56,15 @@ _Avoid_: Streak, threshold
 A short, silent, unhelped question on a later calendar day, at roughly 1, 3 and 7 days after the accuracy gate. It looks like an ordinary question; the child is not told. Since 2026-11-20 "unhelped" means no help before the answer is recorded; showing the model after a recorded miss is decided and not built yet ([ADR 0002](docs/adr/0002-mastery-accuracy-window-plus-delayed-checks.md), clarified).
 _Avoid_: Review, quiz, test
 
+**Standing**:
+Where a skill is, in the words a grown-up reads: **Not started** (no answer yet), **Learning** (a stage is still in practice), **Checking it sticks** (every stage through the accuracy gate, checks still to pass) or **Knows it** (mastered). A skill marked known has its own standing. Decided 2026-12-27, not built yet: the progress screen still says untouched, shaky and solid.
+_Avoid_: Grade (that is the school year), score, shaky
+
 **Mastered**:
 A skill that has passed all three delayed checks. Only then does the mastery creature arrive.
 
 **Grade complete**:
-Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote; the grown-up progress screen shows it as a banner. The engine never promotes: a grown-up moves the child up from the grown-up menu.
+Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote; the grown-up progress screen shows it as a banner. The engine never promotes: a grown-up moves the child up from the grown-up menu. Decided 2026-12-27, not built yet: a skill **marked known** does not hold the grade back, and the banner says how many were marked.
 _Avoid_: Level up, finished, graduated
 
 **Slip**:

@@ -144,15 +144,57 @@ export interface ChildState {
   readonly lastPlayedDay: Readonly<Partial<Record<GameId, number>>>;
   /**
    * Skills **marked known** on the grown-up's word (ADR 0013): never asked, no check passed, and the skills that
-   * build on them open. `grade`: marked by starting at a later grade or moving up to one. A marked skill keeps its
-   * record as it was. Absent when there is none, so a save without marks reads as it always has.
+   * build on them open. A marked skill keeps its record as it was. Absent when there is none, so a save without
+   * marks reads as it always has.
    */
   readonly marks?: SkillMarks;
+  /** The grown-up's **faster pace** (ADR 0013, point 4). Absent when off, as it is until a grown-up turns it on. */
+  readonly pace?: 'faster';
 }
 
-export type SkillMarks = Readonly<Partial<Record<SkillId, 'grade'>>>;
+/**
+ * `grade`: marked known by starting at a later grade or moving up to one. `skill`: marked known by itself.
+ * `back`: marked before and brought back, so not marked now; a skill never started then begins with practice.
+ */
+export type SkillMark = 'grade' | 'skill' | 'back';
+export type SkillMarks = Readonly<Partial<Record<SkillId, SkillMark>>>;
 
-export const isMarked = (state: ChildState, skill: SkillId): boolean => state.marks?.[skill] !== undefined;
+export function isMarked(state: ChildState, skill: SkillId): boolean {
+  const mark = state.marks?.[skill];
+  return mark === 'grade' || mark === 'skill';
+}
+
+/**
+ * Whether the skill is at its **opening questions**: open, never practised, and to be asked DEFAULTS.placementLength
+ * unhelped questions before any practice. Worked out, not stored, until the first is answered: then its placement
+ * is pending with its first stage open (a grade 1 profile's placement keeps every stage locked).
+ */
+export function isOpening(state: ChildState, skill: SkillId): boolean {
+  const rec = state.skills[skill];
+  if (!rec || isMarked(state, skill) || rec.stages[getSkill(skill).stages[0] as Stage]?.status !== 'practice' || !isUntouched(rec)) return false;
+  if (rec.placement === null) return state.pace === 'faster' && state.marks?.[skill] !== 'back';
+  return rec.placement.status === 'pending';
+}
+
+/** Whether the skill has unhelped questions to answer before its practice: a grade 1 placement, or opening questions. */
+export function placementPending(state: ChildState, skill: SkillId): boolean {
+  return state.skills[skill]?.placement?.status === 'pending' || isOpening(state, skill);
+}
+
+/**
+ * Turn the faster pace on or off. No started skill changes. Turned off, a skill part-way through its opening
+ * questions goes to ordinary practice.
+ */
+export function setFasterPace(state: ChildState, on: boolean): ChildState {
+  if (on === (state.pace === 'faster')) return state;
+  if (on) return { ...state, pace: 'faster' };
+  const { pace: _before, ...rest } = state;
+  const skills: Partial<Record<SkillId, SkillRecord>> = { ...state.skills };
+  for (const [id, rec] of Object.entries(state.skills) as [SkillId, SkillRecord][]) {
+    if (rec.placement?.status === 'pending' && rec.stages[getSkill(id).stages[0] as Stage]?.status === 'practice') skills[id] = { ...rec, placement: null };
+  }
+  return { ...rest, skills };
+}
 
 /** The state with these marks, and with no `marks` at all when there are none. */
 export function withMarks(state: ChildState, marks: SkillMarks): ChildState {
@@ -202,8 +244,9 @@ function isUntouched(rec: SkillRecord): boolean {
  */
 export function ensureSkills(state: ChildState): ChildState {
   const skills: Partial<Record<SkillId, SkillRecord>> = { ...state.skills };
-  const marks: Partial<Record<SkillId, 'grade'>> = { ...state.marks };
-  const marking = !isBuiltInId(state.profileId) || state.marks !== undefined;
+  const marks: Partial<Record<SkillId, SkillMark>> = { ...state.marks };
+  // One skill marked by itself is not a move up: only a `grade` mark says a grown-up moved Rex or Sparkle.
+  const marking = !isBuiltInId(state.profileId) || Object.values(marks).includes('grade');
   for (const def of skillsForGrade(state.grade)) {
     const existing = skills[def.id];
     const wantsPlacement = !marking && isEarlierGrade(def.grade, state.grade);
@@ -215,7 +258,7 @@ export function ensureSkills(state: ChildState): ChildState {
       const stages = { ...existing.stages };
       for (const stage of def.stages) stages[stage] ??= newStageRecord('locked');
       let rec: SkillRecord = { ...existing, stages };
-      if (wantsPlacement && rec.placement === null && isUntouched(rec)) {
+      if (wantsPlacement && marks[def.id] === undefined && rec.placement === null && isUntouched(rec)) {
         const locked: Partial<Record<Stage, StageRecord>> = {};
         for (const stage of def.stages) locked[stage] = newStageRecord('locked');
         rec = { ...rec, stages: locked, placement: { status: 'pending', results: [], day: null, track: null } };
@@ -244,18 +287,20 @@ export function createChildState(profileId: ProfileId, grade: Grade = isBuiltInI
  *
  * Moving up marks known every skill of an earlier grade that is not started. Started means any answer given, a quick
  * question included; quick questions still waiting stay. Moving back lifts the marks on the skills of the grade the
- * child goes back to, so they can be practised.
+ * child goes back to, so they can be practised. A later grade's skill marked by itself keeps its mark for the way up.
  */
 export function setGrade(state: ChildState, grade: Grade): ChildState {
   if (grade === state.grade) return state;
-  const marks: Partial<Record<SkillId, 'grade'>> = { ...state.marks };
+  const marks: Partial<Record<SkillId, SkillMark>> = { ...state.marks };
   if (isEarlierGrade(state.grade, grade)) {
     for (const def of skillsForGrade(grade)) {
       const rec = state.skills[def.id];
-      if (isEarlierGrade(def.grade, grade) && (!rec || (isUntouched(rec) && rec.placement === null))) marks[def.id] = 'grade';
+      if (isEarlierGrade(def.grade, grade) && marks[def.id] !== 'skill' && (!rec || (isUntouched(rec) && rec.placement === null))) marks[def.id] = 'grade';
     }
   } else {
-    for (const def of skillsForGrade(state.grade)) if (!isEarlierGrade(def.grade, grade)) delete marks[def.id];
+    for (const def of skillsForGrade(state.grade)) {
+      if (def.grade === grade || (marks[def.id] === 'grade' && !isEarlierGrade(def.grade, grade))) delete marks[def.id];
+    }
   }
   return ensureSkills(withMarks({ ...state, grade }, marks));
 }
@@ -308,10 +353,10 @@ export function refreshUnlocks(state: ChildState): ChildState {
  * Whether a skill stage can be played now: the skill is in the profile's
  * grade, the stage is open, and numeral stages (numerals only, missing part)
  * and the speed stage come only after the counters stage has passed its gate.
- * A skill marked known is never asked.
+ * A skill marked known is never asked, and one at its opening questions is not practised yet.
  */
 export function isStageOffered(state: ChildState, skill: SkillId, stage: Stage): boolean {
-  if (isMarked(state, skill) || !skillsForGrade(state.grade).some((d) => d.id === skill)) return false;
+  if (isMarked(state, skill) || isOpening(state, skill) || !skillsForGrade(state.grade).some((d) => d.id === skill)) return false;
   const rec = stageRecord(state, skill, stage);
   if (!rec || rec.status === 'locked') return false;
   if (isNumeralStage(stage) || stage === 'fast') {

@@ -17,10 +17,14 @@ export const DEFAULTS = {
   checkLength: 6,
   /** First-try correct answers needed to pass a delayed check. */
   checkPassCount: 5,
-  /** Questions in one grade 1 placement set. */
+  /** Questions in one grade 1 placement set, and in a skill's opening questions at the faster pace. */
   placementLength: 4,
   /** First-try correct answers needed to pass a placement set. */
   placementPassCount: 3,
+  /** Most skills whose opening questions one session asks: they are unhelped, so there is room left for practice. */
+  maxOpeningsPerSession: 2,
+  /** Below this many right of the last `windowSize` first tries, a skill counts as a struggle (bringing back a mark is suggested). */
+  struggleBelow: 7,
   /** Questions in a session, inclusive bounds. */
   sessionLength: { min: 12, max: 15 },
   /** Flash display durations, longest first. Only the picture is timed. */

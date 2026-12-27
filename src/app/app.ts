@@ -10,6 +10,9 @@ import {
   dayNumber,
   getSkill,
   masteryAwardedSkills,
+  bringBackSkill,
+  markKnown,
+  setFasterPace,
   setGrade,
   tryOutState,
   type ChildState,
@@ -67,7 +70,7 @@ import { CELEBRATION_HOLD_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, holdMs, pick
 import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
 import { GRADE_CONFIRM_HOLD_MS, gradeChange, otherGrades } from './grown-up';
-import { renderDeletePanel, renderGradeChoice, renderGradePanel, renderGrownUpMenu, type HoldPanel } from './grown-up-view';
+import { renderDeletePanel, renderGradeChoice, renderGradePanel, renderGrownUpMenu, renderPace, type HoldPanel } from './grown-up-view';
 import { progressView, type SkillLine } from './progress';
 import { renderGuide, renderProgress, renderSkill, renderSkillList, type SkillFilter } from './progress-view';
 import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
@@ -1128,13 +1131,32 @@ export function createApp(deps: AppDeps): void {
       h(doc, 'span', { class: 'spacer' }),
     );
 
-  /** The grown-up menu: Progress, Grade, Try a game. Nothing is said. */
+  /** The grown-up menu: Progress, Grade, Pace, Try a game, Profile. Nothing is said. */
   function showGrownUps() {
     const cur = current;
     if (!cur || cur.tryOut) return showHub();
     speaker.stop();
-    const menu = renderGrownUpMenu(doc, cur.profile.nickname, cur.child.grade, { onProgress: showProgress, onGrade: showGradeChoice, onTryOut: showTryOuts, onProfile: showProfileSettings });
+    const menu = renderGrownUpMenu(doc, cur.profile.nickname, cur.child.grade, cur.child.pace === 'faster', { onProgress: showProgress, onGrade: showGradeChoice, onPace: showPace, onTryOut: showTryOuts, onProfile: showProfileSettings });
     screen('grown-ups gu-menu', cur.profile.theme, grownUpsBar(cur, 'Back to the games', () => showHub()), menu);
+  }
+
+  /** The usual or the faster pace, saved as it is tapped. */
+  function showPace() {
+    const cur = current;
+    if (!cur) return showPicker();
+    const pick = (faster: boolean) => {
+      changeChild(cur, setFasterPace(cur.child, faster));
+      showPace();
+      section.querySelector<HTMLElement>('.gu-pace[aria-pressed="true"]')?.focus({ preventScroll: true });
+    };
+    const body = renderPace(doc, cur.profile.nickname, cur.child.pace === 'faster', pick);
+    screen('grown-ups gu-menu', cur.profile.theme, grownUpsBar(cur, 'Back to the grown-up menu', showGrownUps), body);
+  }
+
+  /** A grown-up's change to the skill model, saved at once. Rewards are a separate save and are not touched. */
+  function changeChild(cur: Current, next: ChildState) {
+    if (cur.canSave) saveQuietly(() => adapter.save(next));
+    cur.child = next;
   }
 
   /** Which grade to move to. The panel over it then says what the move does. */
@@ -1150,13 +1172,15 @@ export function createApp(deps: AppDeps): void {
   const gameWords = (g: GameId) => gameModule(g)!.name.map((l) => l.pieces.map((p) => p.text).join(' ')).join(' ');
 
   /**
-   * Read only: the adult summary of the skill model in memory, which is what is saved. Nothing is written.
+   * The adult summary of the skill model in memory, which is what is saved. Looking writes nothing; marking a skill
+   * known, or bringing one back, is saved at once.
    * Four screens: the summary, the list of skills, one skill, and how this works.
    */
   function showProgress() {
     const cur = current;
     if (!cur) return showPicker();
-    const view = progressView(adultSummary(cur.child, now()), cur.child.grade, cur.profile.nickname, gameWords);
+    const read = () => progressView(adultSummary(cur.child, now()), cur.child.grade, cur.profile.nickname, gameWords);
+    let view = read();
     const put = (backLabel: string, back: () => void, body: HTMLElement) => screen('grown-ups gu-progress', cur.profile.theme, grownUpsBar(cur, backLabel, back, view.title), body);
     const summary = () =>
       put('Back to the grown-up menu', showGrownUps, renderProgress(doc, view, { onList: (f) => list(f), onSkill: (r) => skill(r, summary), onGuide: () => put('Back to the summary', summary, renderGuide(doc)) }));
@@ -1165,7 +1189,15 @@ export function createApp(deps: AppDeps): void {
       put('Back to the summary', summary, renderSkillList(doc, view, filter, (f) => list(f), (r) => skill(r, () => list(filter, r))));
       if (at) section.querySelector<HTMLElement>(`.gu-row[data-skill="${at.skill}"]`)?.scrollIntoView({ block: 'center' });
     };
-    const skill = (r: SkillLine, back: () => void) => put('Back', back, renderSkill(doc, r));
+    const skill = (r: SkillLine, back: () => void) => {
+      const change = (next: ChildState) => {
+        changeChild(cur, next);
+        view = read();
+        skill(view.groups.flatMap((g) => g.rows).find((x) => x.skill === r.skill)!, back);
+        section.querySelector<HTMLElement>('.gu-mark-known, .gu-bring-back')?.focus({ preventScroll: true });
+      };
+      put('Back', back, renderSkill(doc, r, cur.profile.nickname, { onMark: () => change(markKnown(cur.child, r.skill)), onBringBack: () => change(bringBackSkill(cur.child, r.skill)) }));
+    };
     summary();
   }
 
@@ -1237,9 +1269,7 @@ export function createApp(deps: AppDeps): void {
   function changeGrade(to: Grade) {
     const cur = current;
     if (!cur) return showPicker();
-    const next = setGrade(cur.child, to);
-    if (cur.canSave) saveQuietly(() => adapter.save(next));
-    cur.child = next;
+    changeChild(cur, setGrade(cur.child, to));
     showHub();
   }
 

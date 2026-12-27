@@ -108,7 +108,7 @@ describe('skills marked known by a starting grade', () => {
     expect(v.note).toBe(`Nothing played yet. ${skillsForGrade('K').length} earlier skills count as known, so Comet starts on grade 1 work.`);
     expect(v.next!.text).toMatch(/^Ready to start/);
     const row = v.groups[1]!.rows[0]!;
-    expect(row).toMatchObject({ standing: 'marked', steps: '', left: 'This counts as known because Comet is past kindergarten. To practise it, move Comet back to kindergarten from the grown-up menu.' });
+    expect(row).toMatchObject({ standing: 'marked', steps: '', left: 'This counts as known on your word, so Comet is not asked it.', action: 'back' });
     expect(new Set(row.stages.map((t) => t.state))).toEqual(new Set(['Not asked.']));
   });
 

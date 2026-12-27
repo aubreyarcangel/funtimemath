@@ -15,7 +15,7 @@ export const STANDINGS: readonly Standing[] = ['knows', 'marked', 'checking', 'l
 
 export const STANDING_WORDS: Readonly<Record<Standing, { readonly name: string; readonly short: string; readonly long: string }>> = {
   knows: { name: 'Knows it', short: 'Got it right again days later', long: 'Every step is finished and every later check is passed.' },
-  marked: { name: 'You said they know it', short: 'Not asked, on your word', long: 'You started or moved your child past this grade, so the app does not ask it. No check has been passed.' },
+  marked: { name: 'You said they know it', short: 'Not asked, on your word', long: 'You marked this skill, or started or moved your child past its grade, so the app does not ask it. No check has been passed.' },
   checking: { name: 'Checking it sticks', short: 'Practice finished, checks to come', long: 'All the practice is finished. The app is asking again on later days.' },
   learning: { name: 'Learning', short: 'Practising now', long: 'Your child has started this and is still practising at least one step.' },
   'not-started': { name: 'Not started', short: 'Opens as earlier skills go well', long: 'Practice has not begun yet. Skills open as the ones they build on go well.' },
@@ -81,6 +81,8 @@ export interface SkillLine {
   /** What is left, in a sentence. */
   readonly left: string;
   readonly stages: readonly StepLine[];
+  /** What a grown-up can do about it: mark it known, bring a marked one back, or neither. `only`: marking it would leave nothing to play. */
+  readonly action: 'mark' | 'back' | 'only' | null;
 }
 
 export interface ProgressView {
@@ -91,6 +93,8 @@ export interface ProgressView {
   /** The standings with at least one skill, in order. */
   readonly tallies: readonly { readonly standing: Standing; readonly count: number }[];
   readonly look: { readonly skill: SkillId; readonly name: string; readonly text: string } | null;
+  /** A marked skill that may be worth bringing back. */
+  readonly bringBack: { readonly skill: SkillId; readonly name: string; readonly text: string } | null;
   readonly next: { readonly skill: SkillId; readonly name: string; readonly example: string; readonly text: string } | null;
   readonly groups: readonly { readonly heading: string; readonly rows: readonly SkillLine[] }[];
 }
@@ -113,6 +117,7 @@ function stepLine(s: SkillSummary, t: StageSummary, nick: string, game: string):
     return { ...base, mark: 'checking', state: `${shown} ${t.checksPassed} of ${CHECKS} later checks passed. ${next}`.trim() };
   }
   if (t.status === 'locked') return { ...base, mark: 'locked', state: 'Not open yet.' };
+  if (s.placement === 'pending') return { ...base, mark: 'locked', state: 'Opens after the quick questions.' };
   if (!t.offered) return { ...base, mark: 'locked', state: AFTER_COUNTERS('Waits') };
   const right = `Needs ${GATE} right first time.`;
   if (t.lastSlipDate) return { ...base, mark: 'practice', state: `Missed a later check on ${formatCheckDate(t.lastSlipDate)}. Practising again: ${t.windowLength > 0 ? `${t.windowCorrect} of the last ${t.windowLength} right first time. ` : ''}${right}` };
@@ -138,7 +143,7 @@ function skillLine(s: SkillSummary, marked: ReadonlySet<SkillId>, nick: string, 
     steps = `${done} of ${plural(s.stages.length, 'step')} done`;
     left = `Nothing left to do. ${nick} finished every step and still got it right days later.`;
   } else if (standing === 'marked') {
-    left = `This counts as known because ${nick} is past ${gradeWord(def.grade)}. To practise it, move ${nick} back to ${gradeWord(def.grade)} from the grown-up menu.`;
+    left = `This counts as known on your word, so ${nick} is not asked it.`;
   } else if (standing === 'checking') {
     steps = `${plural(toGo, 'check')} to go`;
     left = `Practice is finished. ${toGo === 1 ? '1 later check is' : `${toGo} later checks are`} left before this counts as known.`;
@@ -157,7 +162,8 @@ function skillLine(s: SkillSummary, marked: ReadonlySet<SkillId>, nick: string, 
   } else {
     left = `Opens when this is going well: ${listNames(def.prerequisites.filter((p) => !marked.has(p)))}.`;
   }
-  return { skill: s.skill, ...PARENT_SKILLS[s.skill], game, standing, steps, left, stages: s.stages.map((t) => stepLine(s, t, nick, game)) };
+  const action = standing === 'marked' ? 'back' : standing === 'knows' ? null : s.canMark ? 'mark' : 'only';
+  return { skill: s.skill, action, ...PARENT_SKILLS[s.skill], game, standing, steps, left, stages: s.stages.map((t) => stepLine(s, t, nick, game)) };
 }
 
 /** Everything the progress screen shows, for a profile's summary. */
@@ -174,7 +180,15 @@ export function progressView(summary: AdultSummary, grade: Grade, nick: string, 
       return t ? [{ s, date: t.lastSlipDate! }] : [];
     })
     .sort((a, b) => b.date.localeCompare(a.date))[0];
-  const look = missed
+  const back = summary.bringBack;
+  const nameOf = (id: SkillId) => PARENT_SKILLS[id].name;
+  const bringBack = back && {
+    skill: back.skill,
+    name: nameOf(back.skill),
+    text: `${back.why === 'missed-check' ? `${nick} missed a later check on` : `${nick} is getting many answers wrong in`} “${nameOf(back.struggling)}”, which builds on this. You said ${nick} knows this one. You can bring it back to practise.`,
+  };
+  // The same miss is not told twice.
+  const look = missed && missed.s.skill !== back?.struggling
     ? {
         skill: missed.s.skill,
         name: PARENT_SKILLS[missed.s.skill].name,
@@ -205,10 +219,11 @@ export function progressView(summary: AdultSummary, grade: Grade, nick: string, 
         }
       : null,
     note: nothing
-      ? 'Nothing played yet.' + (pending > 0 ? ` ${grade === 'K' ? nick : gradeWord(grade, true)} starts with ${DEFAULTS.placementLength} quick questions on ${plural(pending, 'kindergarten skill')}, to see what is known already.` : '') + (marked > 0 ? ` ${plural(marked, 'earlier skill')} ${marked === 1 ? 'counts' : 'count'} as known, so ${nick} starts on ${gradeWord(grade)} work.` : '')
+      ? 'Nothing played yet.' + (pending > 0 ? ` ${grade === 'K' ? nick : gradeWord(grade, true)} starts with ${DEFAULTS.placementLength} quick questions on ${plural(pending, grade === '1' && summary.skills.every((s) => s.placement !== 'pending' || getSkill(s.skill).grade === 'K') ? 'kindergarten skill' : 'skill')}, to see what is known already.` : '') + (marked > 0 ? ` ${plural(marked, 'earlier skill')} ${marked === 1 ? 'counts' : 'count'} as known, so ${nick} starts on ${gradeWord(grade)} work.` : '')
       : null,
     tallies: STANDINGS.map((standing) => ({ standing, count: count(standing) })).filter((t) => t.count > 0),
     look,
+    bringBack,
     next: nextRow ? { skill: nextRow.skill, name: nextRow.name, example: nextRow.example, text: nextRow.left } : null,
     groups,
   };

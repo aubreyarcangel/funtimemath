@@ -42,19 +42,22 @@ About 12 to 15 questions, spoken aloud, answered by tapping big number keys, wit
 
 ## The grown-up screens
 
-On the games screen, press and hold the child's name tag (top left) for 3 seconds. Nothing shows while you hold, and a short tap does nothing, so a child is unlikely to find it. It opens a small menu for grown-ups with four buttons. Nothing on these screens is said aloud.
+On the games screen, press and hold the child's name tag (top left) for 3 seconds. Nothing shows while you hold, and a short tap does nothing, so a child is unlikely to find it. It opens a small menu for grown-ups with five buttons. Nothing on these screens is said aloud.
 
 - **Progress** opens on a plain summary: how many skills the child knows, and how many skills are in each of these standings.
   - **Not started**: practice has not begun. Skills open as the ones they build on go well.
   - **Learning**: started, and still practising at least one step.
   - **Checking it sticks**: all the practice is finished, and the app is asking again on later days.
   - **Knows it**: every step is finished and every later check is passed.
-  - **You said they know it**: the child started or moved past that grade, so the app does not ask it. No check has been passed. Moving back to that grade brings it back.
+  - **You said they know it**: you marked the skill, or the child started or moved past its grade, so the app does not ask it. No check has been passed.
 
   Beside it, **Worth a look** shows when a missed check has sent a skill back to practice, and **Coming next** names the next skill to start. Tap a count to see those skills, or **See all skills** for the whole list. Tap a skill to see each of its steps: what is done, what is left, and when the next check is. **How this works** explains the rules: 9 of the last 10 right on the first try finishes a step, then checks come about 1, 3 and 7 days later.
 
+  On a skill's page, tap **already knows this** and the app stops asking it and opens the skills that build on it. Tap **Bring this back** to practise it again from where it was left. If your child then struggles with a skill that builds on one you marked, the summary suggests bringing it back. The app never does that by itself. The last skill left to play cannot be marked.
+
   When every skill is known, a banner says the grade is complete. Looking at these screens changes nothing that is saved. They show no times and no speeds.
 - **Grade** opens a panel that says, worked out from the child's own progress, what stays and what changes, with Cancel and a "Yes, move up" (or "Yes, move back") button. To confirm, press and hold that button for 2 seconds (on a keyboard, hold Enter or Space); letting go early stops it, and a quick tap does nothing. Today this cannot be done with VoiceOver or Switch Control, which cannot hold a button down; there is no other way to change the grade yet. Moving up keeps everything done so far and every egg and creature; it adds the grade 1 skills, which can be played one by one as the skills they build on are going well; kindergarten skills not started count as known and are not asked, and a game with nothing left to ask is put away; Make-ten mover joins the games once its first skill can be played. Moving back deletes nothing: the kindergarten skills that counted as known can be practised, the grade 1 skills and Make-ten mover are put away, and moving up again brings them back where they were left. The change is saved at once and the games screen opens again.
+- **Pace** sets how fast new skills open for this child. It is on *Usual* until you change it. With *Faster*, a new skill starts with 4 quick questions, with no help. With 3 or more right, your child skips the practice steps and the next skills can open. It does not change what counts as knowing a skill: the three later checks still have to be passed, and a missed check sends the skill back to practice. Skills already started carry on as they are.
 - **Try a game** lets you play any skill at any step yourself. Nothing is saved.
 - **Profile** changes the child's nickname, or deletes the profile. To delete, press and hold the red button for 2 seconds. It removes that child's progress and creatures from the device for good; other profiles stay as they are.
 

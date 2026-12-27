@@ -11,9 +11,11 @@
  */
 import { dayNumber, dayToIsoDate } from './calendar';
 import { checkAnswersToday, isCheckDue, nextCheckDay } from './checks';
+import { DEFAULTS } from './config';
 import { flashDurationMs, stageFlashes } from './flash';
+import { canMarkKnown } from './marks';
 import { skillsForGrade, type SkillId, type Stage } from './skills';
-import { isMarked, isStageOffered, type ChildState, type PlacementRecord, type StageStatus } from './state';
+import { isMarked, isOpening, isStageOffered, type ChildState, type PlacementRecord, type StageStatus } from './state';
 
 export type SkillRating = 'untouched' | 'shaky' | 'solid';
 
@@ -40,6 +42,7 @@ export interface SkillSummary {
   readonly skill: SkillId;
   readonly title: string;
   readonly rating: SkillRating;
+  /** `pending` too for a skill at its opening questions, before the first is answered. */
   readonly placement: PlacementRecord['status'] | null;
   /** For a passed placement: the state of its single check track on the missing stage. */
   readonly placementTrack: PlacementRecord['track'];
@@ -48,6 +51,8 @@ export interface SkillSummary {
   readonly masteryAwarded: boolean;
   /** Marked known by a grown-up (ADR 0013). */
   readonly marked: boolean;
+  /** A grown-up can mark it known now (`canMarkKnown`). */
+  readonly canMark: boolean;
   readonly stages: readonly StageSummary[];
 }
 
@@ -55,6 +60,32 @@ export interface AdultSummary {
   /** Every skill of the profile's grade is solid or marked known (ADR 0001: the adult must know when to promote). */
   readonly gradeComplete: boolean;
   readonly skills: readonly SkillSummary[];
+  /** A marked skill that may be worth bringing back, or null (ADR 0013, point 6). It changes nothing itself. */
+  readonly bringBack: BringBack | null;
+}
+
+export interface BringBack {
+  /** The marked skill. */
+  readonly skill: SkillId;
+  /** The skill that builds on it and is going badly. */
+  readonly struggling: SkillId;
+  readonly why: 'missed-check' | 'many-wrong';
+}
+
+/**
+ * The first skill, in skill order, that builds directly on a marked one and is going badly: a stage is back in practice
+ * after a missed check, or has fewer than DEFAULTS.struggleBelow right of its last DEFAULTS.windowSize first tries. Of
+ * several marked skills it builds on, the last listed, which is the latest in teaching order.
+ */
+function bringBack(state: ChildState): BringBack | null {
+  for (const def of skillsForGrade(state.grade)) {
+    const marked = def.prerequisites.filter((p) => isMarked(state, p)).pop();
+    if (!marked || isMarked(state, def.id)) continue;
+    const practising = def.stages.flatMap((st) => state.skills[def.id]?.stages[st] ?? []).filter((r) => r.status === 'practice');
+    if (practising.some((r) => r.lastSlipDay !== null)) return { skill: marked, struggling: def.id, why: 'missed-check' };
+    if (practising.some((r) => r.window.length >= DEFAULTS.windowSize && r.window.filter(Boolean).length < DEFAULTS.struggleBelow)) return { skill: marked, struggling: def.id, why: 'many-wrong' };
+  }
+  return null;
 }
 
 const iso = (day: number | null): string | null => (day === null ? null : dayToIsoDate(day));
@@ -95,13 +126,14 @@ export function adultSummary(state: ChildState, now: number): AdultSummary {
       skill: def.id,
       title: def.title,
       rating: solid ? 'solid' : touched ? 'shaky' : 'untouched',
-      placement: placement?.status ?? null,
+      placement: isOpening(state, def.id) ? 'pending' : (placement?.status ?? null),
       placementTrack: placement?.track ?? null,
       placementAnswered: placement?.results.length ?? 0,
       masteryAwarded: rec?.masteryAwarded ?? false,
       marked: isMarked(state, def.id),
+      canMark: canMarkKnown(state, def.id),
       stages,
     };
   });
-  return { gradeComplete: state.grade !== '2' && skills.some((s) => s.rating === 'solid') && skills.every((s) => s.rating === 'solid' || s.marked), skills };
+  return { gradeComplete: state.grade !== '2' && skills.some((s) => s.rating === 'solid') && skills.every((s) => s.rating === 'solid' || s.marked), skills, bringBack: bringBack(state) };
 }

@@ -24,7 +24,7 @@ The roster, in order: crown, rocket, kite, paw print, sailing boat, fish, house,
 
 ## The sky places and the 36 shapes added on 2026-12-27
 
-For [Interpretation 79](../app/79-the-sky-places.md). Same four verdicts, checked the same way: **not reproduced**.
+For [Interpretation 80](../app/80-the-sky-places.md). Same four verdicts, checked the same way: **not reproduced**.
 
 - **The shapes**, in order: penguin, planet, whale, present, owl, robot, ladybug, train, octopus, ice cream, snowflake, flying saucer, bee, dog, crab, drum, igloo, moon, hedgehog, umbrella, starfish, party hat, bear, astronaut, acorn, bicycle, seahorse, cocoa mug, comet, lollipop, sled, telescope, shell, mitten, satellite, mountain. Points written for this branch; nothing traced.
 - **No real constellation's figure**, checked by the builder from memory against those with the same or a near name: Cetus (a whale of scattered stars with a ringed head; the whale here is a closed body with a spout), Cancer (a small upside-down Y; the crab here has a shell, two claws and legs), Ursa Major and Minor (walking bears round a saucepan; the bear here is a face), Canis Major and Minor (a standing dog and a line of two stars; the dog here is a face with drooping ears), Telescopium (a few faint stars; the telescope here is a tube on three legs) and Mensa, the Table Mountain (a faint four-star box; the mountain here is two peaks with snow). A dolphin, a cup and a teapot were left out for coming too near.

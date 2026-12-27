@@ -982,7 +982,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .flight-constellation .sky-lines { stroke: #fff1bf; stroke-linecap: round; }
 
 
-/* ---------- My sky (Interpretations 65 and 79): a deep night with faint fixed stars, every constellation at home in one of
+/* ---------- My sky (Interpretations 65 and 80): a deep night with faint fixed stars, every constellation at home in one of
    six places, the newest glowing and twinkling, the Sky Tiger on its little moon. No 3D. */
 .my-sky { background:
   radial-gradient(ellipse 48% 35% at 4% 79%, #2062c9 0%, transparent 95%),

@@ -55,7 +55,7 @@ const GAME_NAMES = {
 } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
-/** My sky's places, said as the child flies into one (docs/app/79-the-sky-places.md). */
+/** My sky's places, said as the child flies into one (docs/app/80-the-sky-places.md). */
 const SKY_PLACE_NAMES = {
   sea: 'The star sea',
   garden: 'The star garden',
@@ -370,7 +370,7 @@ export const LINES = {
     ...(empty ? [line('!', w('finish-a-game-stars-shine-here', 'Finish a game, and your stars will shine here'))] : []),
   ],
 
-  /** A constellation tapped in My sky says its name (docs/app/79-the-sky-places.md). */
+  /** A constellation tapped in My sky says its name (docs/app/80-the-sky-places.md). */
   thisIs: (name: Piece) => line('!', name),
   skyPlace: (place: keyof typeof SKY_PLACE_NAMES) => line('!', w(`sky-${place}`, SKY_PLACE_NAMES[place])),
   /** Two constellations put together: what the pair says, or a hello from any other two. */

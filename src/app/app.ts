@@ -1215,7 +1215,7 @@ export function createApp(deps: AppDeps): void {
 
   /**
    * Every constellation the profile has earned, each kind once, at home in one of six places the child flies the Sky
-   * Tiger through (Interpretation 79), the newest twinkling. Tapped, a picture wakes; put together, two of them play.
+   * Tiger through (Interpretation 80), the newest twinkling. Tapped, a picture wakes; put together, two of them play.
    * Nothing on it starts or replays a flight, nothing on it can change what was earned, and it shows no number. Drawn
    * in SVG and CSS: no 3D. A sky with nothing in it yet is the tiger alone.
    */

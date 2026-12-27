@@ -1,5 +1,5 @@
 /**
- * How My sky's pictures come alive (docs/app/79-the-sky-places.md): what each does when it is woken, and what two do
+ * How My sky's pictures come alive (docs/app/80-the-sky-places.md): what each does when it is woken, and what two do
  * together. Moves are the browser's own animations of one element, sized by the picture itself, and leave nothing
  * changed when they end. With motion turned off a picture stays still: its sound and its name are the answer.
  */

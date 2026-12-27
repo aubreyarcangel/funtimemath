@@ -1,5 +1,5 @@
 /**
- * The places of My sky (docs/app/79-the-sky-places.md): which constellations live where, each place's land, where the
+ * The places of My sky (docs/app/80-the-sky-places.md): which constellations live where, each place's land, where the
  * pictures stand in it, and which two do something together. Plain data and logic; no DOM.
  */
 import type { InSky } from '../rewards';

@@ -70,7 +70,7 @@ Owner decision, 2026-11-27: "every playtime is the same stage with different bac
 
 ### Amendment, 2026-12-27: sixty constellations, and a sky to play in
 
-Owner decision, 2026-12-27: children love looking at their sky and want to earn constellations, and 24 is too few. Of three playable prototypes the owner chose two to build as one ([Interpretation 79](../app/79-the-sky-places.md)).
+Owner decision, 2026-12-27: children love looking at their sky and want to earn constellations, and 24 is too few. Of three playable prototypes the owner chose two to build as one ([Interpretation 80](../app/80-the-sky-places.md)).
 
 - **Sixty constellations**: 36 new shapes after the first 24, whose ids and order do not change. By the rule already here, a child who has had all 24 gets the new ones next. Still one for every finished session, none rarer than another.
 - **My sky is six places** the Sky Tiger flies through, in place of one grid: 60 pictures on one phone screen would be too small to see. Each constellation has its own spot in one place. A place with nothing in it is dim; no empty spot, outline or count shows what is still to come, so the sky promises nothing.

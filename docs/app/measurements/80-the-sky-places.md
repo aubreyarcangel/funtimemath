@@ -1,6 +1,6 @@
-# Measurements for Interpretation 79: The sky places, and pictures that come alive
+# Measurements for Interpretation 80: The sky places, and pictures that come alive
 
-Measured for [Interpretation 79](../79-the-sky-places.md).
+Measured for [Interpretation 80](../80-the-sky-places.md).
 
 Measured on branch `claude/project-thread-r1fz2y`, 2026-12-27, in headless Chromium through `tools/flight/harness.html`. Not checked on a real iPad or phone, or in Safari: their speed with a full sky, touch, sound and voice.
 

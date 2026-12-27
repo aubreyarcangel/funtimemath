@@ -287,7 +287,7 @@ async function checkScreen(browser, url, s, opts) {
     await check('my sky', { view: '.screen.my-sky', controls: { home: '.my-sky .topbar .icon-btn', repeat: '.my-sky .topbar .repeat' } });
     const shapes = await page.$$eval('.my-sky .sky-shape', (els) => els.length);
     if (shapes !== opts.sessions) problems.push(`${name} my sky: ${shapes} constellations after ${opts.sessions} sessions`);
-    // Each place in turn, brought to the screen: its pictures stand clear of the top bar and the arrows, and the tiger clear of the arrows (Interpretation 79).
+    // Each place in turn, brought to the screen: its pictures stand clear of the top bar and the arrows, and the tiger clear of the arrows (Interpretation 80).
     for (const place of await page.$$eval('.my-sky .sky-place', (els) => els.map((e) => ({ id: e.dataset.place, lit: e.classList.contains('lit') })))) {
       await page.$eval(`.my-sky .sky-place[data-place="${place.id}"]`, (e) => e.parentElement.scrollTo({ left: e.offsetLeft, behavior: 'instant' }));
       await page.waitForTimeout(1100);

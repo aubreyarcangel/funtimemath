@@ -1,5 +1,5 @@
 /**
- * My sky on the screen (docs/app/79-the-sky-places.md): six places side by side, the child's constellations at home in
+ * My sky on the screen (docs/app/80-the-sky-places.md): six places side by side, the child's constellations at home in
  * them, and the Sky Tiger flying along. A tap wakes a picture; one dropped on another makes the two play, and then it
  * goes home. Nothing here is saved, counted or earned.
  */

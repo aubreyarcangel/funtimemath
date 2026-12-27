@@ -558,7 +558,7 @@ export const CONSTELLATIONS: readonly Constellation[] = [
       [38, 20],
     ],
   ),
-  // The 36 added with the sky places (Interpretation 79), after the first 24 so nothing earned before changes.
+  // The 36 added with the sky places (Interpretation 80), after the first 24 so nothing earned before changes.
   shape(
     'penguin',
     'penguin',

@@ -1,6 +1,6 @@
-# Interpretation 79: The sky places, and pictures that come alive
+# Interpretation 80: The sky places, and pictures that come alive
 
-79. **My sky is six places to fly through, and its pictures wake and play** (owner's choice, 2026-12-27, of two of three playable prototypes, built as one; [ADR 0012](../adr/0012-the-rainbow-flight.md), amended). It replaces the one-screen grid of [Interpretation 65](65-a-constellation-from-each-flight.md).
+80. **My sky is six places to fly through, and its pictures wake and play** (owner's choice, 2026-12-27, of two of three playable prototypes, built as one; [ADR 0012](../adr/0012-the-rainbow-flight.md), amended). It replaces the one-screen grid of [Interpretation 65](65-a-constellation-from-each-flight.md).
     - **Sixty constellations.** 36 shapes follow the first 24 in [constellations.ts](../../src/rewards/constellations.ts). The first 24 keep their ids and order, which children's saves hold (tested). A new shape has up to 28 stars (the first ones had at most 18). "Your stars made an owl!" takes "an" by the name's first letter.
     - **The places** ([sky-places.ts](../../src/app/sky-places.ts)), in order: the star sea, the star garden, Star town, the star party, the star snow, far, far space. Each has 9 to 11 homes and something from the first 24. A constellation's spot is its own whether or not its neighbours are earned, so nothing moves when a new one comes. My sky opens at the newest one's place. A place nothing lives in yet can be visited and is dim; nothing shows what will come or how many are missing.
     - **Flying.** Two arrow buttons, or a swipe on open sky; a quick sideways flick that starts on a picture flies on too. Arriving says the place's name, which is never written. The arrows stand at the sides, and either side of the tiger where the screen is upright.
@@ -10,4 +10,4 @@
     - **Sounds** are made in code ([sky-sound.ts](../../src/app/sky-sound.ts)), apart from the flight's, whose chunk My sky must not load.
     - **With motion turned off** the pictures stay still: a tap gives the name and the sound, two together the line, and the sky jumps from place to place.
     - **No interpretation of his teaching**: My sky asks nothing and shows no maths. Originality: [constellations.md](../originality/constellations.md).
-    - **Measured** by the flight check, which now brings each place to the screen in turn: [measurements/79-the-sky-places.md](measurements/79-the-sky-places.md).
+    - **Measured** by the flight check, which now brings each place to the screen in turn: [measurements/80-the-sky-places.md](measurements/80-the-sky-places.md).

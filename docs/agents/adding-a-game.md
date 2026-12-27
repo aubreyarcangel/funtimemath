@@ -29,8 +29,8 @@ Everything a new game touches, in the order that works. Each item names the file
 Find them at HEAD, since they move with every game: `grep -rl "'match-maker'" src tools --include=*.test.ts --include=*.test.js` lists the test files that hold a list of games (the hub's tiles, the games a grade unlocks, the grown-up names). Update each list in the order the code gives it.
 
 - **The skill count.** `src/theme/themes.test.ts` pins `SKILLS.length` (line 94) and reads the sentence in `docs/app.md` ("there are N skills ... each world has 12 mastery creatures ...") and the phrase "**N skills share 12 mastery creatures**" in `docs/teaching/flash-frame.md`, `bond-builder.md` and `make-ten-mover.md` (the page list is at line 60, and `expect(pages).toBe(3)`). Edit all four places and the pinned number together.
-- **How far that sentence goes.** Each skill mastered earns one of 12 mastery creatures, dealt in order, round after round. The test has a branch for each round up to the fourth, which holds to 48 skills. The owner has not yet decided on a larger roster.
-- **Other docs that say "39 skills".** `docs/agents/measuring.md` and `docs/agents/build-and-review.md` (the measure's "all 39 skills"); no test pins them, so grep for the number.
+- **How far that sentence goes.** Each skill mastered earns one of 12 mastery creatures, dealt in order, round after round. The test has a branch for each round up to the fourth, which holds to 48 skills, the number there are since grade 2 (2026-12-27). **The next skill needs a fifth branch in the test and a new sentence first.** The owner has not yet decided on a larger roster.
+- **Other docs that say "48 skills".** `docs/agents/measuring.md` and `docs/agents/build-and-review.md` (the measure's "all 48 skills"); no test pins them, so grep for the number.
 
 ## Run the words test before every commit that touches `src/`
 

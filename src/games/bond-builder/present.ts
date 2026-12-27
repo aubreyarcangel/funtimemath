@@ -20,7 +20,7 @@ import { factsForSkill, getSkill, type Fact, type QuestionSpec } from '../../eng
 import { BOND_BLANK, BOND_UNKNOWN, bondNum, layoutSplit, type Bond, type SplitFrame, type SplitLayout, type SplitState } from '../../pictures';
 import { currentPresentStep, type PresentStep, type RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
-import { box, eq, labelled, num, plus, type Pad, type Token } from '../shared/view';
+import { box, eq, labelled, minus, num, plus, type Pad, type Token } from '../shared/view';
 
 /** How long the part takes to move out after the tap, before the question is asked. A display time, not a flash. */
 export const SPLIT_MOVE_MS = 600;
@@ -68,10 +68,18 @@ export interface Presentation {
 
 type BondFact = Extract<Fact, { kind: 'bond' }>;
 type JoinFact = Extract<Fact, { kind: 'join' }>;
-type BondQuestion = QuestionSpec & { readonly fact: BondFact | JoinFact };
+/** Grade 2: tens as units, put together or taken away (docs/teaching/bond-builder.md, "Tens"). */
+type JoinTensFact = Extract<Fact, { kind: 'join-tens' }>;
+type TakeTensFact = Extract<Fact, { kind: 'take-tens' }>;
+type SplitFact = BondFact | JoinFact | JoinTensFact | TakeTensFact;
+type BondQuestion = QuestionSpec & { readonly fact: SplitFact };
+const isSplitFact = (f: Fact): f is SplitFact => f.kind === 'bond' || f.kind === 'join' || f.kind === 'join-tens' || f.kind === 'take-tens';
 
 /** The total and the part on the left (the part's place), for a missing part or a join alike. */
-const partsOf = (f: BondFact | JoinFact) => (f.kind === 'bond' ? { total: f.total, part: f.part } : { total: f.a + f.b, part: f.a });
+const partsOf = (f: SplitFact) => (f.kind === 'bond' ? { total: f.total, part: f.part } : f.kind === 'take-tens' ? { total: f.total, part: f.take } : { total: f.a + f.b, part: f.a });
+/** What one counter stands for. */
+const unitOf = (f: SplitFact): 1 | 10 => (f.kind === 'join-tens' || f.kind === 'take-tens' ? 10 : 1);
+const layoutOf = (frame: SplitFrame, f: SplitFact): SplitLayout => layoutSplit(frame, partsOf(f).total / unitOf(f), partsOf(f).part / unitOf(f), unitOf(f));
 
 const isSplitFrame = (f: string | null): f is SplitFrame => f === 'five-frame' || f === 'ten-frame';
 
@@ -83,7 +91,7 @@ function modelFrame(q: QuestionSpec): SplitFrame {
 }
 
 /** The counters stage of a missing part: the whole is shown, then split by the child's tap. (A join shows its two parts at once.) */
-const tapsToSplit = (q: QuestionSpec) => q.showCounters && q.flashMs === null && q.fact.kind === 'bond';
+const tapsToSplit = (q: QuestionSpec) => q.showCounters && q.flashMs === null && (q.fact.kind === 'bond' || q.fact.kind === 'take-tens');
 
 /** Bond builder's presentation steps: on the counters stage, the tap to split, then the move. */
 export function presentSteps(q: QuestionSpec): readonly PresentStep[] {
@@ -93,16 +101,18 @@ export function presentSteps(q: QuestionSpec): readonly PresentStep[] {
 /** Whether Bond builder can present this question. Anything else is a bug in the plan or the game. */
 export function canPresent(q: QuestionSpec): boolean {
   const f = q.fact;
-  if (f.kind !== 'bond' && f.kind !== 'join') return false;
+  if (!isSplitFact(f)) return false;
   if (q.frame !== null && !isSplitFrame(q.frame)) return false;
   const { total, part } = partsOf(f);
-  if (q.expected.length !== 1 || q.expected[0] !== (f.kind === 'join' ? total : total - part)) return false;
+  if (q.expected.length !== 1 || q.expected[0] !== (f.kind === 'join' || f.kind === 'join-tens' ? total : total - part)) return false;
   // A join has no speed stage: it is the first, plainest bond form.
-  if (f.kind === 'join' && q.flashMs !== null) return false;
+  if (f.kind !== 'bond' && q.flashMs !== null) return false;
+  // Tens have no blank stage, and at least a ten is in each part: their pad starts at 10.
+  if (unitOf(f) === 10 && ((q.frame !== null && !q.showCounters) || part < 10 || total - part < 10)) return false;
   try {
     const frame = modelFrame(q);
     if (q.frame !== null && q.frame !== frame) return false;
-    layoutSplit(frame, total, part);
+    layoutOf(frame, f);
     return total <= padFor(q).max;
   } catch {
     return false;
@@ -113,8 +123,9 @@ function assertPlayable(q: QuestionSpec): asserts q is BondQuestion {
   if (!canPresent(q)) throw new Error(`Bond builder cannot present ${q.skill}/${q.stage} ${q.itemKey}`);
 }
 
-/** The pad: 0 up to the skill's largest total. */
+/** The pad: 0 up to the skill's largest total; tens on 10 to 100. */
 export function padFor(q: QuestionSpec): Pad {
+  if (isSplitFact(q.fact) && unitOf(q.fact) === 10) return { min: 10, max: 100, step: 10 };
   const totals = factsForSkill(q.skill).map((f) => (f.kind === 'bond' ? f.total : f.kind === 'join' ? f.a + f.b : 0));
   return { min: 0, max: Math.max(...totals) };
 }
@@ -131,8 +142,9 @@ export function present(state: RunnerState): Presentation {
   return {
     ...shown,
     room: padFor(q),
-    modelPlace: written ? layoutSplit(modelFrame(q), partsOf(q.fact).total, partsOf(q.fact).part) : null,
-    writtenAs: !written ? null : q.equation === 'numerals' ? 'bond' : 'equation',
+    modelPlace: written ? layoutOf(modelFrame(q), q.fact) : null,
+    // Taking tens away writes its equation at every stage, in the one place.
+    writtenAs: q.fact.kind === 'take-tens' ? 'equation' : !written ? null : q.equation === 'numerals' ? 'bond' : 'equation',
   };
 }
 
@@ -141,7 +153,8 @@ function presentPhase(state: RunnerState): Presentation {
   if (!st || st.type !== 'question') return EMPTY;
   const q = st.question;
   assertPlayable(q);
-  if (q.fact.kind === 'join') return presentJoin(state, q, q.fact);
+  if (q.fact.kind === 'join' || q.fact.kind === 'join-tens') return presentJoin(state, q, q.fact);
+  if (q.fact.kind === 'take-tens') return presentTakeTens(state, q, q.fact);
   const { total, part } = q.fact;
   const rest = total - part;
   const frame = modelFrame(q);
@@ -220,10 +233,10 @@ function presentPhase(state: RunnerState): Presentation {
  * frame, and the bond with the total a question mark. "One part is 2. The other
  * part is 3. What's the total?". Nothing is tapped or moved first: nothing is hidden.
  */
-function presentJoin(state: RunnerState, q: QuestionSpec, f: JoinFact): Presentation {
+function presentJoin(state: RunnerState, q: QuestionSpec, f: JoinFact | JoinTensFact): Presentation {
   const { a, b } = f;
   const total = a + b;
-  const layout = layoutSplit(modelFrame(q), total, a);
+  const layout = layoutOf(modelFrame(q), f);
   const picture = (s: SplitState): Picture => ({ layout, state: s });
   const model = picture({ kind: 'uncovered' });
   const spoken = q.frame !== null && !q.showCounters;
@@ -240,7 +253,9 @@ function presentJoin(state: RunnerState, q: QuestionSpec, f: JoinFact): Presenta
   };
   const again = LINES.joinAsk(a, b);
   const ask = spoken ? LINES.blankJoin(a, b) : again;
-  const restated: Utterance = a === b ? [LINES.makes(a, b, total), LINES.groupsOf(a, total)] : [LINES.makes(a, b, total)];
+  const tens = f.kind === 'join-tens';
+  // Tens are counted as units: "3 tens and 4 tens make 7 tens.", then the numbers.
+  const restated: Utterance = tens ? [LINES.tensMake(a, b), LINES.makes(a, b, total)] : a === b ? [LINES.makes(a, b, total), LINES.groupsOf(a, total)] : [LINES.makes(a, b, total)];
   const answered = base.bond === null ? null : bond(true);
   const phase = state.phase;
   switch (phase.kind) {
@@ -252,13 +267,54 @@ function presentJoin(state: RunnerState, q: QuestionSpec, f: JoinFact): Presenta
       if (phase.helped) return { ...base, picture: model, prompt: [LINES.letsLookTogether(), ...again], pad: padFor(q) };
       return { ...base, prompt: ask, pad: padFor(q) };
     case 'showAnswer':
-      return { ...base, picture: model, bond: answered, prompt: [LINES.itIs(total), LINES.makes(a, b, total)] };
+      return { ...base, picture: model, bond: answered, prompt: [LINES.itIs(total), ...(tens ? restated : [LINES.makes(a, b, total)])] };
     case 'celebrate':
       return { ...EMPTY, picture: model, prompt: restated, celebration: [num(a), plus, num(b), eq, num(total)] };
     case 'moveOn': {
       const fixed = state.progress.secondTryCorrect !== null;
       return { ...base, picture: fixed ? model : base.picture, bond: fixed ? answered : base.bond, prompt: [LINES.nextOne()] };
     }
+    case 'playBreak':
+    case 'finished':
+      return EMPTY;
+  }
+}
+
+/**
+ * Tens taken from tens, 80 − 50: the same split, said as taking away. All the tens, an untimed tap, the 5 tens leave
+ * together and the rest is covered: "80 take away 50. How many are left?". The equation is in view at every stage;
+ * the missing stage writes it as the addition that undoes it, 50 + ☐ = 80, and asks the same number.
+ */
+function presentTakeTens(state: RunnerState, q: QuestionSpec, f: TakeTensFact): Presentation {
+  const { total, take } = f;
+  const left = total - take;
+  const layout = layoutOf(modelFrame(q), f);
+  const picture = (s: SplitState): Picture => ({ layout, state: s });
+  const model = picture({ kind: 'uncovered' });
+  const missing = q.equation === 'missing-part';
+  const base: Presentation = {
+    ...EMPTY,
+    picture: q.showCounters ? picture({ kind: 'covered', moveMs: null }) : null,
+    numerals: missing ? [labelled(num(take), 'part'), plus, labelled(box, 'part'), eq, labelled(num(total), 'total')] : [num(total), minus, num(take), eq, box],
+  };
+  const ask: Utterance = missing ? LINES.bondAsk(total, take) : LINES.takeAwayHowMany(total, take);
+  const phase = state.phase;
+  switch (phase.kind) {
+    case 'present':
+      return currentPresentStep(state)?.kind === 'tap'
+        ? { ...base, picture: picture({ kind: 'whole', tap: true }), prompt: [LINES.hereAre(total)] }
+        : { ...base, picture: picture({ kind: 'covered', moveMs: SPLIT_MOVE_MS }) };
+    case 'ready':
+    case 'flash':
+      return base;
+    case 'answer':
+      return phase.helped ? { ...base, picture: model, prompt: [LINES.letsLookTogether(), ...ask], pad: padFor(q) } : { ...base, prompt: ask, pad: padFor(q) };
+    case 'showAnswer':
+      return { ...base, picture: model, prompt: [LINES.itIs(left), LINES.tensLeft(total, take), LINES.takeAwayIs(total, take, left)] };
+    case 'celebrate':
+      return { ...EMPTY, picture: model, prompt: [LINES.tensLeft(total, take), LINES.takeAwayIs(total, take, left)], celebration: [num(total), minus, num(take), eq, num(left)] };
+    case 'moveOn':
+      return { ...base, picture: state.progress.secondTryCorrect !== null ? model : base.picture, prompt: [LINES.nextOne()] };
     case 'playBreak':
     case 'finished':
       return EMPTY;

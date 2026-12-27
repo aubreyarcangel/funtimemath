@@ -32,6 +32,9 @@ export type ArrangedPicture =
   | 'five-and-five'
   | 'take-across-ten'
   | 'tens-and-ones'
+  /** Grade 2: three numbers on three ten frames; numbers in rows, tens and ones. */
+  | 'ten-pair'
+  | 'places'
   /** Within 100 with a second place beside the working frame: 87 + 7, 25 − 6, a shift. */
   | 'within-100-placed';
 
@@ -45,6 +48,8 @@ export const UPRIGHT_RULE: Readonly<Record<ArrangedPicture, 'wide' | 'stacked' |
   'five-and-five': 'stacked',
   'take-across-ten': 'stacked',
   'tens-and-ones': 'stacked',
+  'ten-pair': 'stacked',
+  places: 'stacked',
   'within-100-placed': 'stacked-if-tall',
 };
 

@@ -55,6 +55,40 @@ const GAME_NAMES = {
 } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
+/** My sky's places, said as the child flies into one (docs/app/80-the-sky-places.md). */
+const SKY_PLACE_NAMES = {
+  sea: 'The star sea',
+  garden: 'The star garden',
+  town: 'Star town',
+  party: 'The star party',
+  snow: 'The star snow',
+  space: 'Far, far space',
+} as const;
+
+/** What is said when two constellations that belong together meet; the pairs are SKY_PAIRS (src/app/sky-places.ts). */
+const SKY_PAIR_LINES = {
+  'fish+sailing-boat': ['Jump, fish'],
+  'duck+turtle': ['Hop on, duck'],
+  'octopus+whale': ['Whoosh', 'Up goes the octopus'],
+  'bunny+mushroom': ['Boing, boing'],
+  'butterfly+flower': ['Mmm, sweet'],
+  'kite+tree': ['Uh-oh, it is stuck', 'Now it can fly again'],
+  'acorn+hedgehog': ['Roll, roll, roll'],
+  'crown+cat': ['The cat is the king'],
+  'key+house': ['Somebody is home'],
+  'dog+bicycle': ['Look at the dog ride'],
+  'car+train': ['Ready, steady, go'],
+  'balloon+gift': ['Up, up and away'],
+  'party-hat+cupcake': ['Happy birthday'],
+  'drum+bell': ['What a band'],
+  'sun+snowman': ['Too warm, he melted', 'All better'],
+  'penguin+sled': ['Wheee'],
+  'bear+mug': ['Yum, cocoa'],
+  'rocket+planet': ['Round the planet we go'],
+  'robot+flying-saucer': ['Beam me up'],
+  'astronaut+moon': ['Big moon jumps'],
+} as const;
+
 /** "counter" for one, "counters" otherwise. */
 const counterWord = (count: number): Piece => (count === 1 ? w('counter', 'counter') : w('counters', 'counters'));
 
@@ -92,6 +126,12 @@ const tensAndOnes = (value: number): Piece[] => {
   const [tens, ones] = tensOnes(value);
   return [n(tens), w('and', 'and'), n(ones)];
 };
+
+const tensWord = (value: number): Piece => (value === 10 ? w('ten', 'ten') : w('tens', 'tens'));
+/** "26 plus 14 plus 35". */
+const added = (numbers: readonly number[]): Piece[] => numbers.flatMap((x, i) => (i === 0 ? [n(x)] : [w('plus', 'plus'), n(x)]));
+/** "26 and 14 and 35". */
+const listed = (numbers: readonly number[]): Piece[] => numbers.flatMap((x, i) => (i === 0 ? [n(x)] : [w('and', 'and'), n(x)]));
 
 /** What an Equal cuts shape is, and what one of its equal parts is called. */
 const CUT_THINGS: Readonly<Record<CutShape, string>> = { bar: 'fruit bar', square: 'cake', circle: 'pizza' };
@@ -315,6 +355,23 @@ export const LINES = {
   /** "40 and 3 is the same as 30 and 13." (R20). */
   sameAs: (a: number, b: number, c: number, d: number) => line('.', n(a), w('and', 'and'), n(b), w('is-the-same-as', 'is the same as'), n(c), w('and', 'and'), n(d)),
 
+  /**
+   * Grade 2 (docs/teaching/make-ten-mover.md and bond-builder.md, "Grade 2"). Two or three numbers added are read as
+   * written; the tens and the ones are then asked as sums and take aways of their own.
+   */
+  hereAreAll: (numbers: readonly number[]) => line('.', w('here-are', 'Here are'), ...listed(numbers)),
+  whatsSum: (numbers: readonly number[]) => line('?', w('whats', "What's"), ...added(numbers)),
+  sumIs: (numbers: readonly number[], sum: number) => line('.', ...added(numbers), w('is', 'is'), n(sum)),
+  whichTwoMakeTen: () => line('?', w('which-two-make', 'Which two make'), n(10)),
+  whatsTakeAway: (a: number, b: number) => line('?', w('whats', "What's"), n(a), w('take-away', 'take away'), n(b)),
+  /** "3 is not enough to take away 7." Then the ten is shifted. */
+  notEnoughFor: (ones: number, take: number) => line('.', n(ones), w('is-not-enough-to-take-away', 'is not enough to take away'), n(take)),
+  howManyOnesNow: () => line('?', w('how-many-ones-now', 'How many ones now')),
+  /** "3 tens and 4 tens make 7 tens." */
+  tensMake: (a: number, b: number) => line('.', n(a / 10), tensWord(a), w('and', 'and'), n(b / 10), tensWord(b), w('make', 'make'), n((a + b) / 10), w('tens', 'tens')),
+  /** "8 tens take away 5 tens is 3 tens." */
+  tensLeft: (total: number, take: number) => line('.', n(total / 10), tensWord(total), w('take-away', 'take away'), n(take / 10), tensWord(take), w('is', 'is'), n((total - take) / 10), tensWord(total - take)),
+
   letsLookTogether: () => line('.', w('lets-look-together', "Let's look together")),
   lookAtEmptyBoxes: () => line('.', w('look-at-empty-boxes', 'Look at the empty boxes')),
   itIs: (value: number) => line('.', w('its', "It's"), n(value)),
@@ -326,7 +383,7 @@ export const LINES = {
   backToGame: () => line('!', w('back-to-game', 'Back to the game')),
   /** The play break's run-up has stopped short of the end of the rainbow (docs/app/64-the-rainbow-flight.md). */
   takeOff: () => line('!', w('finish-to-take-off', 'Finish the questions to take off')),
-  /** The same, where the session does not end with the flight: what comes is a surprise (docs/app/79-the-tigers-acts.md). */
+  /** The same, where the session does not end with the flight: what comes is a surprise (docs/app/82-the-tigers-acts.md). */
   tigerNext: () => line('!', w('finish-to-see-the-tiger', 'Finish the questions to see what the tiger does next')),
   /** The tiger's acts: what to do in each, and the dance about to be danced back. */
   slideToStar: () => line('!', w('slide-to-the-glowing-star', 'Slide your finger to the glowing star')),
@@ -336,12 +393,19 @@ export const LINES = {
   /** The flying begins: how to steer. */
   dragToFly: () => line('!', w('drag-to-fly', 'Drag your finger to fly')),
   /** The session's constellation has snapped together, at the end of the flight or on the rest card (docs/app/65-a-constellation-from-each-flight.md). */
-  starsMade: (name: Piece) => line('!', w('your-stars-made-a', 'Your stars made a'), name),
+  starsMade: (name: Piece) => line('!', /^[aeiou]/.test(name.text) ? w('your-stars-made-an', 'Your stars made an') : w('your-stars-made-a', 'Your stars made a'), name),
   /** My sky opens; an empty one says what fills it. */
   mySky: (empty: boolean): Utterance => [
     line('!', w('your-night-sky', 'Your night sky')),
     ...(empty ? [line('!', w('finish-a-game-stars-shine-here', 'Finish a game, and your stars will shine here'))] : []),
   ],
+
+  /** A constellation tapped in My sky says its name (docs/app/80-the-sky-places.md). */
+  thisIs: (name: Piece) => line('!', name),
+  skyPlace: (place: keyof typeof SKY_PLACE_NAMES) => line('!', w(`sky-${place}`, SKY_PLACE_NAMES[place])),
+  /** Two constellations put together: what the pair says, or a hello from any other two. */
+  skyPair: (pair: keyof typeof SKY_PAIR_LINES | null): Utterance =>
+    pair === null ? [line('!', w('hello-there', 'Hello there'))] : SKY_PAIR_LINES[pair].map((text) => line('!', w(text.toLowerCase().replace(/[^a-z]+/g, '-'), text))),
 
   eggHatching: (): Utterance => [line('!', w('you-finished', 'You finished')), line('!', w('egg-hatching', 'Your egg is hatching'))],
   meet: (name: Piece) => line('!', w('meet', 'Meet'), name),
@@ -489,6 +553,11 @@ export function allSampleUtterances(): Utterance[] {
     [LINES.starsMade(constellationName('paw-print', 'paw print'))],
     LINES.mySky(false),
     LINES.mySky(true),
+    [LINES.starsMade(constellationName('owl', 'owl'))],
+    [LINES.thisIs(constellationName('paw-print', 'paw print'))],
+    ...(Object.keys(SKY_PLACE_NAMES) as (keyof typeof SKY_PLACE_NAMES)[]).map((p) => [LINES.skyPlace(p)]),
+    ...(Object.keys(SKY_PAIR_LINES) as (keyof typeof SKY_PAIR_LINES)[]).map((p) => LINES.skyPair(p)),
+    LINES.skyPair(null),
     LINES.eggHatching(),
     [LINES.meet(name)],
     [LINES.specialFriend(name)],
@@ -556,8 +625,8 @@ export function allSampleUtterances(): Utterance[] {
       out.push([LINES.letsLookTogether(), ...moves, LINES.whatsPlus(ten, b - more)], [LINES.letsLookTogether(), ...moves, LINES.whatsPlus(value, b)]);
     }
   }
-  // Shifting a ten within 50: 21 to 49, never a multiple of ten (43 is 40 and 3, then 30 and 13).
-  for (let value = 21; value <= 49; value++) {
+  // Shifting a ten: 21 to 49 in grade 1, 51 to 99 in grade 2, never a multiple of ten (43 is 40 and 3, then 30 and 13).
+  for (let value = 21; value <= 99; value++) {
     if (value % 10 === 0) continue;
     const tens = value - (value % 10);
     const ones = value % 10;

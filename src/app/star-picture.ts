@@ -1,5 +1,5 @@
 /**
- * The session's constellation built up over one of the tiger's acts (docs/app/79-the-tigers-acts.md): each star flies up
+ * The session's constellation built up over one of the tiger's acts (docs/app/82-the-tigers-acts.md): each star flies up
  * from where it was found, and when all are in, the lines and colours appear. The same picture as everywhere else
  * (my-sky.ts, constellationMarkup); the act says when, by its own clock (StarPicture in src/flight/api.ts).
  */

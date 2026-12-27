@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LINES, allSampleUtterances, steadyScaleSamples, themed } from './catalogue';
+import { LINES, allSampleUtterances, constellationName, steadyScaleSamples, themed } from './catalogue';
 import { utteranceText, type Piece } from './line';
 
 describe('spoken line catalogue', () => {
@@ -36,6 +36,11 @@ describe('spoken line catalogue', () => {
         expect(utteranceText(LINES.offScreen(kind, fact)), `${fact.kind} ${kind}`).toBe('Tell a grown-up about your game!');
       }
     }
+  });
+
+  it('says "a" or "an" with a constellation', () => {
+    expect(utteranceText([LINES.starsMade(constellationName('owl', 'owl'))])).toBe('Your stars made an owl!');
+    expect(utteranceText([LINES.starsMade(constellationName('crown', 'crown'))])).toBe('Your stars made a crown!');
   });
 
   it('restates a take as the card shows it: "14 take away 6 is 8."', () => {

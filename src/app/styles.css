@@ -456,6 +456,20 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
     position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; margin: 0;
   }
 }
+/* Grade 2: three ten frames in a row, and rows of numbers by tens and ones, which take the room left by their own
+   proportions (--r, set by the view: two rows are wider than three). */
+.picture.ten-pair svg, .picture.places svg { width: min(calc(100vw - 80px), 1100px); }
+@media (orientation: portrait) { .picture.places svg { width: min(calc(100vw - 80px), 700px); } }
+@media (orientation: landscape) {
+  .mtm-stage.tall .picture.places svg { width: min(calc(100vw - 80px), 1100px, calc((100cqh - 52px) * var(--r))); }
+}
+/* Their work's digits are one width, so its kept place and the work are the same size; a step not yet asked keeps its room. */
+.mtm-stage:has(.picture.places, .picture.ten-pair, .picture.shift-ten) .work { font-variant-numeric: tabular-nums; }
+.mtm-stage:has(.picture.places, .picture.shift-ten) .work[data-steps="3"] .work-steps { gap: 0; }
+.mtm-stage:has(.picture.places, .picture.shift-ten) .work[data-steps="3"] .step { line-height: 1; }
+.work .step.later, .work .step.later * { visibility: hidden; }
+/* The pairs' keys, in the 0 to 20 pad's kept place. */
+.pairs-pad .num-btn { flex: 0 1 260px; max-width: 260px; font-size: 44px; white-space: nowrap; }
 /* The group fills the ten as one, lifted, carried and set down (owner decision): it rose a little (--lift),
    with a soft shadow under it, while it was highlighted (`.held`, below); in the first fifth it stays raised
    where it stands, in the next three fifths every
@@ -478,8 +492,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   from { transform: translate(0px, 0px); filter: drop-shadow(0 0 0 rgba(35, 52, 92, 0)); }
   to { transform: translate(0px, calc(0px - var(--lift))); filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); }
 }
-.make-ten .moving, .picture.shift-ten .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
-.make-ten .moving > g, .picture.shift-ten .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
+.make-ten .moving, .picture.shift-ten .moving, .picture.ten-pair .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
+.make-ten .moving > g, .picture.shift-ten .moving > g, .picture.ten-pair .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
 @keyframes make-ten-move {
   0% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))) scale(var(--s, 1)); }
   20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))) scale(var(--s, 1)); animation-timing-function: ease-in-out; }
@@ -742,7 +756,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* Reduced motion: no slide; the split simply appears. And nothing else moves either. */
 @media (prefers-reduced-motion: reduce) {
   .split .moving { animation: none; }
-  .make-ten .moving, .make-ten .moving > g, .picture.shift-ten .moving, .picture.shift-ten .moving > g { animation: none; }
+  .make-ten .moving, .make-ten .moving > g, .picture.shift-ten .moving, .picture.shift-ten .moving > g, .picture.ten-pair .moving, .picture.ten-pair .moving > g { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation: none !important; transition: none !important; }
@@ -785,6 +799,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    tens row (its --tens is the pictures' tens colour, tested). The keys keep the default pad's height and face. */
 .pad.tens-pad { --tens: #7a3fc2; --key-h: 88px; --rows: 1; }
 .pad.tens-pad .num-btn { color: var(--tens); font-size: 46px; }
+.pad.tens-pad .num-btn[data-value="100"] { letter-spacing: -0.06em; }
 /* Narrow screens: nine keys are about 72 px wide at 744 px, so two digits get a smaller face, as the other pads' do. */
 @media (max-width: 860px) { .pad.tens-pad .num-btn { font-size: 40px; } }
 /* Shifting a ten, the numerals stage: the bond in the equation's panel. */
@@ -982,8 +997,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .flight-constellation .sky-lines { stroke: #fff1bf; stroke-linecap: round; }
 
 
-/* ---------- My sky: a deep night with faint fixed stars, every constellation in a grid that fits the screen, the
-   newest glowing and twinkling, the Sky Tiger sitting on a little moon in the corner. No 3D. */
+/* ---------- My sky (Interpretations 65 and 80): a deep night with faint fixed stars, every constellation at home in one of
+   six places, the newest glowing and twinkling, the Sky Tiger on its little moon. No 3D. */
 .my-sky { background:
   radial-gradient(ellipse 48% 35% at 4% 79%, #2062c9 0%, transparent 95%),
   radial-gradient(ellipse 52% 47% at 97% 98%, #502ca2 0%, transparent 95%),
@@ -991,17 +1006,26 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   linear-gradient(150deg, #180f4b, #060e30 34%, #282068 50%, #0c1242 62%, #13164a); }
 .my-sky > .scene { display: none; }
 .my-sky > .sky-night { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; fill: #e0faff; opacity: .88; pointer-events: none; }
-.sky-body { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; gap: 2vmin; align-items: stretch; }
-.sky-field {
-  flex: 1; min-width: 0; min-height: 0; display: grid;
-  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr));
+/* The six places side by side, edge to edge behind the top bar, one to a screen; the tiger and the arrows stay over them. */
+.sky-body { position: absolute; inset: 0; z-index: 1; }
+.sky-places { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+.sky-places::-webkit-scrollbar { display: none; }
+.sky-place { position: relative; flex: 0 0 100%; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
+/* A place nothing lives in yet is asleep: its land is there, dim. */
+.sky-land, .sky-glow { position: absolute; left: 0; bottom: 0; width: 100%; pointer-events: none; }
+.sky-land { height: 32%; opacity: .28; }
+.sky-glow { height: 100%; opacity: 0; background: radial-gradient(ellipse 80% 70% at 50% 100%, var(--glow), transparent); }
+.sky-place.lit .sky-land, .sky-place.lit .sky-glow { opacity: 1; }
+.sky-shape {
+  position: absolute; padding: 0; border: 0; background: none; border-radius: 24%;
+  touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
-.sky-shape { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2%; padding: 5%; }
-.sky-picture { flex: 1; min-height: 0; width: 100%; display: flex; }
-.my-sky .sky-shape .sky-picture .constellation { animation: pop-in .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+.sky-shape:focus-visible { outline: 4px solid #ffe08a; }
+.sky-shape.lifted { z-index: 5; }
+.sky-picture { display: block; width: 100%; height: 100%; pointer-events: none; }
 /* Earned more than once: one small gold star, however many times; never a row or a number (owner, 2026-11-16). */
 .sky-again {
-  display: block; flex: none; width: clamp(8px, 1.5vmin, 14px); aspect-ratio: 1; background: #ffd23f;
+  position: absolute; left: 50%; bottom: -9%; transform: translateX(-50%); width: clamp(8px, 1.5vmin, 14px); aspect-ratio: 1; background: #ffd23f;
   clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 77%, 20% 100%, 30% 60%, 0 38%, 38% 36%);
 }
 .sky-shape.newest .sky-picture { filter: drop-shadow(0 0 9px rgba(255, 221, 115, .68)); }
@@ -1009,16 +1033,21 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .my-sky .sky-shape.newest .s1 .sky-point { animation-delay: -.6s; }
 .my-sky .sky-shape.newest .s2 .sky-point { animation-delay: -1.2s; }
 @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-.sky-tiger { order: -1; align-self: flex-end; flex: none; height: min(36vh, 270px); aspect-ratio: 200 / 220; }
+/* A spark thrown off by a picture that wakes. */
+.sky-spark { position: absolute; z-index: 6; width: 16px; height: 16px; margin: -8px; pointer-events: none; background: #fff3b0; clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
+/* The tiger rides its moon along the foot of the sky, and flies over to a picture that is tapped. */
+.sky-tiger { position: absolute; left: 50%; bottom: calc(6px + var(--pad-b)); height: clamp(84px, 24vmin, 200px); aspect-ratio: 200 / 220; transform: translate(calc(-50% + var(--fly-x, 0px)), var(--fly-y, 0px)) rotate(var(--lean, 0deg)); pointer-events: none; }
 .sky-tiger svg { display: block; width: 100%; height: 100%; }
-.sky-body[data-empty] { justify-content: center; align-items: center; }
-.sky-body[data-empty] .sky-field { display: none; }
-.sky-body[data-empty] .sky-tiger { align-self: center; height: min(52vh, 380px); }
-/* Upright: the sky above, the tiger small at the foot. */
+.my-sky[data-motion="full"] .sky-tiger { transition: transform .8s cubic-bezier(.4, 0, .2, 1); }
+.icon-btn.sky-arrow { position: absolute; z-index: 3; top: 50%; margin-top: -38px; }
+.sky-arrow.left { left: calc(10px + var(--pad-l)); }
+.sky-arrow.right { right: calc(10px + var(--pad-r)); }
+.sky-arrow[hidden] { display: none; }
+/* Upright: the width is for the pictures, so the arrows stand either side of the tiger. */
 @media (orientation: portrait) {
-  .sky-body { flex-direction: column; }
-  .sky-tiger { order: 1; align-self: flex-start; height: min(20vh, 220px); }
+  .icon-btn.sky-arrow { top: auto; margin-top: 0; bottom: calc(18px + var(--pad-b)); }
 }
+.sky-body[data-empty] .sky-tiger { bottom: auto; top: 50%; height: min(52vh, 380px); --fly-y: -50%; }
 /* The way in, on the hub: a night-blue button with a gold moon. */
 .icon-btn.my-sky-btn { background: #26307a; }
 /* On the rest card, where no flight was seen to its end: the constellation on a night-sky disc beside the egg. */

@@ -1,5 +1,5 @@
 /**
- * The rules of the three acts that are not the flight (docs/app/79-the-tigers-acts.md), as plain logic: no drawing, no
+ * The rules of the three acts that are not the flight (docs/app/82-the-tigers-acts.md), as plain logic: no drawing, no
  * timers, no randomness. The drawing (star-tracks.ts, cloud-pounce.ts, moon-dance.ts) steps these by the act's own
  * clock and draws what they say; tests drive them directly.
  *

@@ -1,10 +1,10 @@
 /**
  * Drawing the constellations (docs/app/65-a-constellation-from-each-flight.md): one picture in SVG, used in three
  * places: snapping together over the flight's glide down to the moon, on the rest card where no flight was seen to its
- * end, and in My sky. Plus My sky's grid and its Sky Tiger. No 3D: My sky works where the flight cannot be drawn, and
+ * end, and in My sky. Plus My sky's Sky Tiger; its places are sky-places.ts and sky-view.ts. No 3D: My sky works where the flight cannot be drawn, and
  * nothing here loads the flight's chunk.
  *
- * The pure parts (where each star is at a moment of the glide, how many columns a sky takes) are exported for tests.
+ * The pure parts (where each star is at a moment of the glide) are exported for tests.
  */
 import { linesOf, starsOf, type Constellation, type InSky, type Point } from '../rewards';
 
@@ -83,6 +83,12 @@ const families: Record<string, keyof typeof colours> = {
   house: 'rose', flower: 'violet', cat: 'solar', butterfly: 'rose', balloon: 'mint', snail: 'tide',
   tree: 'mint', cupcake: 'rose', duck: 'solar', key: 'violet', bell: 'solar', mushroom: 'rose',
   car: 'tide', heart: 'rose', sun: 'solar', turtle: 'mint', bunny: 'violet', snowman: 'tide',
+  penguin: 'tide', planet: 'solar', whale: 'violet', gift: 'rose', owl: 'solar', robot: 'mint', ladybug: 'rose',
+  train: 'solar', octopus: 'rose', 'ice-cream': 'mint', snowflake: 'violet', 'flying-saucer': 'mint', bee: 'solar',
+  dog: 'tide', crab: 'solar', drum: 'tide', igloo: 'tide', moon: 'solar', hedgehog: 'violet', umbrella: 'mint',
+  starfish: 'solar', 'party-hat': 'violet', bear: 'violet', astronaut: 'tide', acorn: 'solar', bicycle: 'rose',
+  seahorse: 'mint', mug: 'rose', comet: 'rose', lollipop: 'solar', sled: 'mint', telescope: 'violet',
+  shell: 'rose', mitten: 'solar', satellite: 'tide', mountain: 'violet',
 };
 
 function paints(c: Constellation, id: string): string {
@@ -98,11 +104,17 @@ function paints(c: Constellation, id: string): string {
     `</defs>`;
 }
 
+/** The strokes that bend but enclose nothing (a kite's string, a mug's handle), by their place in the shape: no glass. */
+const OPEN: Readonly<Record<string, readonly number[]>> = {
+  kite: [2], key: [1], planet: [1], whale: [2], owl: [4], robot: [5, 6], octopus: [3, 4, 5, 6], snowflake: [3, 4, 5, 6, 7, 8],
+  drum: [2], igloo: [3], umbrella: [1], bicycle: [2, 3, 4], seahorse: [1], mug: [1, 2, 3], comet: [1, 2, 3], lollipop: [1], sled: [1],
+};
+
 /** Tint the panels inside the drawing. The connecting lines still follow just the original strokes. */
 function glass(c: Constellation, id: string): string {
-  // Keep the kite string and the key shaft open. A single clip lets the facets span adjacent panels.
+  // Strings, arms and handles stay open. A single clip lets the facets span adjacent panels.
   const panels = c.strokes.flatMap((stroke, i) => {
-    if (stroke.length < 3 || (c.id === 'kite' && i === 2) || (c.id === 'key' && i === 1)) return [];
+    if (stroke.length < 3 || OPEN[c.id]?.includes(i)) return [];
     return [`<polygon points="${stroke.map((p) => p.join(',')).join(' ')}"/>`];
   }).join('');
   const outline = c.strokes.filter((s) => s.length > 1).map((s) => 'M' + s.map((p) => p.join(' ')).join('L')).join('');
@@ -192,26 +204,12 @@ export function createGlideShow(doc: Document, host: HTMLElement, c: Constellati
 // ---------------------------------------------------------------- My sky
 
 /**
- * How many columns and rows a sky of `n` shapes takes in a field of `w` × `h` px: the layout whose square cells are
- * largest, so a few shapes are big and many are smaller, and the whole sky always fits without scrolling.
- */
-export function skyGrid(n: number, w: number, h: number): { readonly cols: number; readonly rows: number } {
-  let best = { cols: 1, rows: 1, cell: -1 };
-  for (let cols = 1; cols <= Math.max(1, n); cols++) {
-    const rows = Math.max(1, Math.ceil(n / cols));
-    const cell = Math.min(w / cols, h / rows);
-    if (cell > best.cell + 0.01) best = { cols, rows, cell };
-  }
-  return { cols: best.cols, rows: best.rows };
-}
-
-/**
- * One shape in My sky: its picture, and under it one small gold star when it was earned more than once, never more
+ * One shape in My sky, a button that wakes it: its picture, and under it one small gold star when it was earned more than once, never more
  * (owner, 2026-11-16: no tally that grows with play, ADR 0012).
  */
 export function skyShapeMarkup(c: Constellation, s: InSky): string {
   const again = s.again ? '<i class="sky-again"></i>' : '';
-  return `<div class="sky-shape${s.newest ? ' newest' : ''}" data-constellation="${c.id}"><span class="sky-picture">${constellationMarkup(c)}</span>${again}</div>`;
+  return `<button type="button" class="sky-shape${s.newest ? ' newest' : ''}" data-constellation="${c.id}" aria-label="${c.name}"><span class="sky-picture">${constellationMarkup(c)}</span>${again}</button>`;
 }
 
 /** The faint, fixed stars of the night behind My sky (the same every time: no randomness). */

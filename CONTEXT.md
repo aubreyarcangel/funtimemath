@@ -12,7 +12,7 @@ One child's identity on the shared iPad: a nickname, an avatar, a grade, and tha
 _Avoid_: Account, user, player level
 
 **Grade cap**:
-The hard limit on number range for a profile's grade, set by an adult. Kindergarten is within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 (never a multiple of ten) on ten frames as tens and ones. Grade 1 is within 20, plus make-the-next-ten, adding a single digit across the next ten within 100, and subtracting a single digit across a ten within 100 by taking to the ten first (21 to 99, never a multiple of ten, take 2 to 9 more than its ones).
+The hard limit on number range for a profile's grade, set by an adult. Kindergarten is within 10, plus teens as "10 and n", plus seeing quantities from 21 to 99 (never a multiple of ten) on ten frames as tens and ones. Grade 1 is within 20, plus make-the-next-ten, adding a single digit across the next ten within 100, and subtracting a single digit across a ten within 100 by taking to the ten first (21 to 99, never a multiple of ten, take 2 to 9 more than its ones). Grade 2 is within 100, for the skills built so far: numbers as tens and ones, tens added and taken, two or three two-digit numbers added, and one taken from another.
 _Avoid_: Level limit, difficulty setting
 
 **Adult view**:
@@ -42,7 +42,7 @@ The 4 unhelped questions a skill can start with, to see whether the child can do
 _Avoid_: Test, quiz, speed-up (nothing is timed)
 
 **Speed stage**:
-An extra "fast" stage that applies only within 5 for kindergarten and within 10 for grade 1. Teens and quantities past 20 (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed.
+An extra "fast" stage that applies only within 5 for kindergarten and within 10 for grade 1. Teens and quantities past 20 (K) and sums 11 to 20 (grade 1) are mastered at the strategy stage, never by speed. Grade 2 has none.
 _Avoid_: Timed mode, race
 
 **First try**:
@@ -64,7 +64,7 @@ _Avoid_: Grade (that is the school year), score, shaky
 A skill that has passed all three delayed checks. Only then does the mastery creature arrive.
 
 **Grade complete**:
-Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote; the grown-up progress screen shows it as a banner. The engine never promotes: a grown-up moves the child up from the grown-up menu. Decided 2026-12-27, not built yet: a skill **marked known** does not hold the grade back, and the banner says how many were marked.
+Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote; the grown-up progress screen shows it as a banner. The engine never promotes: a grown-up moves the child up from the grown-up menu. A skill **marked known** does not hold the grade back, and the banner says how many were marked.
 _Avoid_: Level up, finished, graduated
 
 **Slip**:
@@ -249,8 +249,12 @@ A picture made of stars and lines, one for every finished session whatever the s
 _Avoid_: Badge, trophy, prize, achievement, unlock
 
 **My sky**:
-A child's own night sky, opened from the moon button on the hub: every constellation the profile has earned, the newest twinkling, with the Sky Tiger sitting in it. It shows no number: a constellation earned more than once has one small gold star under it, however many times it was earned. It cannot start or replay a flight.
+A child's own night sky, opened from the moon button on the hub: every constellation the profile has earned, the newest twinkling, spread over six sky places the Sky Tiger flies through. A tapped constellation wakes: it moves and says its name. Two put together play, then go home. It shows no number: a constellation earned more than once has one small gold star under it, however many times it was earned. It cannot start or replay a flight.
 _Avoid_: Gallery, trophy room, collection screen
+
+**Sky place**:
+One of the six parts of My sky, in this order: the star sea, the star garden, Star town, the star party, the star snow, and far, far space. Every constellation has its home in one, in the same spot for good. A place nothing lives in yet is dim, and nothing says what will come.
+_Avoid_: Level, world (a theme's), album page
 
 **Mastery creature**:
 A rarer creature earned when a skill passes its delayed checks. It is the only reward tied to mastery.

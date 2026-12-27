@@ -7,8 +7,8 @@
 import { DEFAULTS } from './config';
 import type { Fact } from './items';
 import {
-  GRADES,
   getSkill,
+  isEarlierGrade,
   isNumeralStage,
   skillsForGrade,
   type GameId,
@@ -160,8 +160,6 @@ export function withMarks(state: ChildState, marks: SkillMarks): ChildState {
   return Object.keys(marks).length > 0 ? { ...rest, marks } : rest;
 }
 
-const isEarlier = (a: Grade, b: Grade) => GRADES.indexOf(a) < GRADES.indexOf(b);
-
 export function newStageRecord(status: StageStatus): StageRecord {
   return {
     status,
@@ -208,9 +206,9 @@ export function ensureSkills(state: ChildState): ChildState {
   const marking = !isBuiltInId(state.profileId) || state.marks !== undefined;
   for (const def of skillsForGrade(state.grade)) {
     const existing = skills[def.id];
-    const wantsPlacement = !marking && isEarlier(def.grade, state.grade);
+    const wantsPlacement = !marking && isEarlierGrade(def.grade, state.grade);
     if (!existing) {
-      if (marking && isEarlier(def.grade, state.grade)) marks[def.id] = 'grade';
+      if (marking && isEarlierGrade(def.grade, state.grade)) marks[def.id] = 'grade';
       skills[def.id] = newSkillRecord(def, wantsPlacement);
     } else {
       // Fill in stages added to the skill map since the save was written.
@@ -251,13 +249,13 @@ export function createChildState(profileId: ProfileId, grade: Grade = isBuiltInI
 export function setGrade(state: ChildState, grade: Grade): ChildState {
   if (grade === state.grade) return state;
   const marks: Partial<Record<SkillId, 'grade'>> = { ...state.marks };
-  if (isEarlier(state.grade, grade)) {
+  if (isEarlierGrade(state.grade, grade)) {
     for (const def of skillsForGrade(grade)) {
       const rec = state.skills[def.id];
-      if (isEarlier(def.grade, grade) && (!rec || (isUntouched(rec) && rec.placement === null))) marks[def.id] = 'grade';
+      if (isEarlierGrade(def.grade, grade) && (!rec || (isUntouched(rec) && rec.placement === null))) marks[def.id] = 'grade';
     }
   } else {
-    for (const def of skillsForGrade(state.grade)) if (!isEarlier(def.grade, grade)) delete marks[def.id];
+    for (const def of skillsForGrade(state.grade)) if (!isEarlierGrade(def.grade, grade)) delete marks[def.id];
   }
   return ensureSkills(withMarks({ ...state, grade }, marks));
 }

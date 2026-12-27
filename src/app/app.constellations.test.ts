@@ -244,13 +244,13 @@ describe('My sky', () => {
     expect(speech.texts().at(-1)).toBe('Your night sky! Finish a game, and your stars will shine here!');
   });
 
-  it('every one earned, each kind once in the order first earned; one earned again shows one small star, however many times; the newest marked; no number anywhere', async () => {
+  it('every one earned, each kind once, in its place; one earned again shows one small star, however many times; the newest marked; no number anywhere', async () => {
     const all = [...CONSTELLATION_ORDER, 'rocket', 'a-later-shape', ...Array.from({ length: 12 }, () => 'crown')];
     const { root, speech } = mountApp({ plan, storage: stored(all) });
     await pick(root);
     openMySky(root);
     await vi.advanceTimersByTimeAsync(5000);
-    expect(inSky(root)).toEqual(CONSTELLATION_ORDER);
+    expect(inSky(root).sort()).toEqual([...CONSTELLATION_ORDER].sort());
     const stars = (id: string) => root.querySelectorAll(`.sky-shape[data-constellation="${id}"] i`).length;
     expect(all.filter((id) => id === 'crown')).toHaveLength(13);
     expect(stars('crown')).toBe(1);
@@ -262,17 +262,216 @@ describe('My sky', () => {
     expect(speech.texts().at(-1)).toBe('Your night sky!');
   });
 
-  it('cannot start or replay a flight: its only buttons are home and repeat, and tapping the sky does nothing', async () => {
+  it('cannot start or replay a flight, or change what was earned, whatever is tapped', async () => {
     const f = fakeFlight();
-    const { root } = mountApp({ plan, flight: f.load, storage: stored(['crown', 'rocket']) });
+    const storage = stored(['crown', 'rocket']);
+    const before = storage.getItem('funtimemath:collection:rex');
+    const { root } = mountApp({ plan, flight: f.load, storage });
     await pick(root);
     openMySky(root);
-    expect([...root.querySelectorAll('.my-sky button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Back to the games', 'Say it again']);
+    expect([...root.querySelectorAll('.my-sky button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Back to the games', 'Say it again', 'crown', 'rocket', 'Fly left', 'Fly right']);
     for (const el of root.querySelectorAll('.my-sky .sky-body *')) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await vi.advanceTimersByTimeAsync(1000);
     expect(root.querySelector('.my-sky')).not.toBeNull();
     expect(f.loads()).toBe(0);
     expect(f.runs).toEqual([]);
+    expect(storage.getItem('funtimemath:collection:rex')).toBe(before);
+  });
+
+  it('opens at the newest one; a place with something earned is lit, the rest are asleep, and the arrows stop at the ends', async () => {
+    const { root, speech } = mountApp({ plan, storage: stored(['crown', 'sailing-boat']) });
+    await pick(root);
+    openMySky(root);
+    const lit = [...root.querySelectorAll('.sky-place.lit')].map((p) => p.getAttribute('data-place'));
+    expect(lit).toEqual(['sea', 'town']);
+    const left = root.querySelector<HTMLElement>('.sky-arrow.left')!;
+    const right = root.querySelector<HTMLElement>('.sky-arrow.right')!;
+    // The sailing boat is the newest, and the sea is the first place.
+    expect([left.hidden, right.hidden]).toEqual([true, false]);
+    for (let i = 0; i < 5; i++) click(right);
+    expect([left.hidden, right.hidden]).toEqual([false, true]);
+    expect(speech.texts().at(-1)).toBe('Far, far space!');
+  });
+
+  it('a tapped picture says its name, and the repeat button says it again', async () => {
+    const { root, speech } = mountApp({ plan, storage: stored(['crown', 'paw-print']) });
+    await pick(root);
+    openMySky(root);
+    await vi.advanceTimersByTimeAsync(3000);
+    click(root.querySelector('.sky-shape[data-constellation="paw-print"]'));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(speech.texts().at(-1)).toBe('paw print!');
+    const said = speech.texts().length;
+    click(root.querySelector('.my-sky .repeat'));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(speech.texts().slice(said)).toEqual(['paw print!']);
+  });
+
+  const shapeIn = (root: HTMLElement, id: string) => root.querySelector<HTMLElement>(`.sky-shape[data-constellation="${id}"]`)!;
+  const spot = (e: HTMLElement) => [e.style.left, e.style.top];
+  /** happy-dom lays nothing out, so each picture's box is read from its style. */
+  function layOut(root: HTMLElement) {
+    for (const s of root.querySelectorAll<HTMLElement>('.sky-shape')) {
+      const from = (side: 'left' | 'top' | 'width' | 'height') => ({ configurable: true, get: () => parseFloat(s.style[side]) });
+      Object.defineProperties(s, { offsetLeft: from('left'), offsetTop: from('top'), offsetWidth: from('width'), offsetHeight: from('height') });
+      Object.defineProperties(s.parentElement!, { clientWidth: { configurable: true, value: 1024 }, clientHeight: { configurable: true, value: 640 } });
+    }
+  }
+  /** Picks a picture up, moves it by (dx, dy) and lets go `ms` later; the browser's click follows. */
+  function drag(shape: HTMLElement, dx: number, dy: number, ms: number) {
+    const at = (type: string, x: number, y: number, t: number) => {
+      const e = new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y });
+      Object.defineProperty(e, 'timeStamp', { value: t });
+      shape.dispatchEvent(e);
+    };
+    at('pointerdown', 0, 0, 0);
+    at('pointermove', dx, dy, ms);
+    at('pointerup', dx, dy, ms);
+    click(shape);
+  }
+  function dropOn(root: HTMLElement, a: string, b: string) {
+    layOut(root);
+    const [from, to] = [shapeIn(root, a), shapeIn(root, b)];
+    const home = [...spot(from), ...spot(to)];
+    drag(from, to.offsetLeft - from.offsetLeft, to.offsetTop - from.offsetTop, 900);
+    return { home, now: () => [...spot(from), ...spot(to)] };
+  }
+  /** Which pictures move, by what the browser is asked to animate. */
+  function watchMoves() {
+    const moved = new Set<string>();
+    const real = Element.prototype.animate;
+    const spy = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (this: Element, ...args) {
+      const id = this.classList.contains('sky-picture') ? this.parentElement!.getAttribute('data-constellation') : null;
+      if (id) moved.add(id);
+      return real.apply(this, args);
+    });
+    return { moved, stop: () => spy.mockRestore() };
+  }
+  async function openWith(constellations: string[], options: { reducedMotion?: boolean } = {}) {
+    const mounted = mountApp({ plan, storage: stored(constellations), ...options });
+    await pick(mounted.root);
+    openMySky(mounted.root);
+    await vi.advanceTimersByTimeAsync(3000);
+    return { ...mounted, before: mounted.speech.texts().length };
+  }
+
+  it('opens at the newest one, wherever it lives', async () => {
+    const { root } = await openWith(['sailing-boat', 'rocket']);
+    // Space is the last place.
+    expect([root.querySelector<HTMLElement>('.sky-arrow.left')!.hidden, root.querySelector<HTMLElement>('.sky-arrow.right')!.hidden]).toEqual([false, true]);
+  });
+
+  it('a picture keeps its spot when others come to live beside it', async () => {
+    const alone = await openWith(['cat']);
+    const full = await openWith([...CONSTELLATION_ORDER]);
+    expect(spot(shapeIn(full.root, 'cat'))).toEqual(spot(shapeIn(alone.root, 'cat')));
+  });
+
+  it('a tap moves the picture, and it can be woken again; with motion turned off nothing moves and its name is still said', async () => {
+    const moves = watchMoves();
+    try {
+      const { root, speech, before } = await openWith(['cat']);
+      for (let i = 0; i < 2; i++) {
+        click(shapeIn(root, 'cat'));
+        await vi.advanceTimersByTimeAsync(6000);
+      }
+      expect([...moves.moved]).toEqual(['cat']);
+      expect(speech.texts().slice(before)).toEqual(['cat!', 'cat!']);
+      moves.moved.clear();
+      const still = await openWith(['cat'], { reducedMotion: true });
+      click(shapeIn(still.root, 'cat'));
+      await vi.advanceTimersByTimeAsync(6000);
+      expect([...moves.moved]).toEqual([]);
+      expect(still.speech.texts().at(-1)).toBe('cat!');
+    } finally {
+      moves.stop();
+    }
+  });
+
+  const pointer = (type: string, pointerId: number, x = 0) => new PointerEvent(type, { bubbles: true, pointerId, clientX: x, clientY: 0 });
+
+  it('another finger taken away does not end a drag, and the tiger goes back to the foot of the sky after a tap', async () => {
+    const { root } = await openWith(['cat']);
+    layOut(root);
+    const cat = shapeIn(root, 'cat');
+    const home = spot(cat);
+    for (const e of [pointer('pointerdown', 1), pointer('pointermove', 1, 60), pointer('pointercancel', 2)]) cat.dispatchEvent(e);
+    const held = spot(cat);
+    cat.dispatchEvent(pointer('pointermove', 1, 90));
+    expect(spot(cat)).not.toEqual(held);
+    cat.dispatchEvent(pointer('pointercancel', 1));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(spot(cat)).toEqual(home);
+    // No layout here: widths make the tap send the tiger sideways.
+    const track = root.querySelector('.sky-places')!;
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 1024 });
+    const tiger = root.querySelector<HTMLElement>('.sky-tiger')!;
+    click(cat);
+    expect(tiger.style.getPropertyValue('--fly-x')).not.toBe('0px');
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(tiger.style.getPropertyValue('--fly-x')).toBe('0px');
+  });
+
+  it('an unsteady tap still wakes; a quick sideways flick flies on, even when it ends on a neighbour; both leave the picture on its spot', async () => {
+    const { root, speech, before } = await openWith(['crown', 'cat']);
+    layOut(root);
+    const [cat, crown] = [shapeIn(root, 'cat'), shapeIn(root, 'crown')];
+    const home = spot(cat);
+    drag(cat, 12, 5, 200);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(speech.texts().slice(before)).toEqual(['cat!']);
+    expect(spot(cat)).toEqual(home);
+    // The crown put just where the finger lifts.
+    crown.style.left = `${cat.offsetLeft - 200}px`;
+    crown.style.top = cat.style.top;
+    drag(cat, -200, 0, 150);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(speech.texts().slice(before + 1)).toEqual(['The star party!']);
+    expect(spot(cat)).toEqual(home);
+  });
+
+  it.each([
+    ['awake', (cat: HTMLElement) => click(cat)],
+    ['sliding home after it was let go', (cat: HTMLElement) => drag(cat, 40, 40, 900)],
+    ['sliding home after the system took the touch away', (cat: HTMLElement) => [pointer('pointerdown', 1), pointer('pointermove', 1, 60), pointer('pointercancel', 1)].forEach((e) => cat.dispatchEvent(e))],
+  ])('a picture %s while the screen is turned ends on its new spot, and the tiger at the foot of the sky', async (_what, start) => {
+    const { root } = await openWith(['cat']);
+    layOut(root);
+    const cat = shapeIn(root, 'cat');
+    const home = spot(cat);
+    start(cat);
+    const track = root.querySelector('.sky-places')!;
+    Object.defineProperties(track, { clientWidth: { configurable: true, value: 500 }, clientHeight: { configurable: true, value: 900 } });
+    window.dispatchEvent(new Event('resize'));
+    await vi.advanceTimersByTimeAsync(6000);
+    const turned = spot(cat);
+    expect(turned).not.toEqual(home);
+    const tiger = root.querySelector<HTMLElement>('.sky-tiger')!;
+    expect(tiger.style.getPropertyValue('--fly-x')).toBe('0px');
+    window.dispatchEvent(new Event('resize'));
+    expect(spot(cat)).toEqual(turned);
+  });
+
+  it.each([
+    ['crown', 'cat', 'The cat is the king!'],
+    ['cat', 'crown', 'The cat is the king!'],
+    ['cat', 'house', 'Hello there!'],
+  ])('%s dropped on %s: "%s", then both go back to their own spots', async (a, b, line) => {
+    const { root, speech } = mountApp({ plan, storage: stored(['crown', 'cat', 'house']) });
+    await pick(root);
+    openMySky(root);
+    await vi.advanceTimersByTimeAsync(3000);
+    const before = speech.texts().length;
+    const moves = watchMoves();
+    const { home, now } = dropOn(root, a, b);
+    await vi.advanceTimersByTimeAsync(10_000);
+    moves.stop();
+    // Both play.
+    expect([...moves.moved].sort()).toEqual([a, b].sort());
+    // Said once: the click that ends the drag says no name.
+    expect(speech.texts().slice(before)).toEqual([line]);
+    expect(now()).toEqual(home);
+    expect(root.querySelector('.sky-shape.lifted')).toBeNull();
   });
 
   it('each profile sees only its own', async () => {
@@ -281,7 +480,7 @@ describe('My sky', () => {
     const { root } = mountApp({ plan, storage });
     await pick(root, 'sparkle');
     openMySky(root);
-    expect(inSky(root)).toEqual(['crown', 'rocket']);
+    expect(inSky(root).sort()).toEqual(['crown', 'rocket']);
     click(root.querySelector('.my-sky .topbar .icon-btn'));
     click(root.querySelector('.hub .topbar .icon-btn'));
     await pick(root, 'rex');

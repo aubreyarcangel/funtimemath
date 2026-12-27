@@ -68,6 +68,26 @@ export interface HoldPanel {
 /** The one place the panel uses an id: the held button's description. */
 const HOLD_HELP_ID = 'gu-hold-help';
 
+/** Which grade to move to, asked before the grade panel says what the move does. */
+export function renderGradeChoice(doc: Document, nick: string, grade: Grade, to: readonly Grade[], onPick: (g: Grade) => void, onBack: () => void): HTMLElement {
+  const pick = (g: Grade) => {
+    const b = h(doc, 'button', { class: 'gu-wide gu-all', type: 'button', 'data-grade': g }, gradeWord(g, true));
+    b.addEventListener('click', () => onPick(g));
+    return b;
+  };
+  const back = h(doc, 'button', { class: 'gu-wide', type: 'button' }, `Stay in ${gradeWord(grade)}`);
+  back.addEventListener('click', onBack);
+  return h(
+    doc,
+    'div',
+    { class: 'gu-menu-panel gu-grade-choice' },
+    h(doc, 'h1', {}, `Which grade should ${nick} be in?`),
+    h(doc, 'p', { class: 'gu-sub' }, `${nick} is in ${gradeWord(grade)}. You will see what changes before anything does.`),
+    ...to.map(pick),
+    back,
+  );
+}
+
 /** The grade panel over the menu: what stays, what changes, Cancel (a tap) and the held "Yes". */
 export function renderGradePanel(doc: Document, c: GradeChange, holdMs: number, onCancel: () => void, onConfirm: () => void): HoldPanel {
   const list = (cls: string, icon: string, title: string, items: readonly string[]) =>

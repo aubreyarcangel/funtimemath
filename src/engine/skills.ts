@@ -1,13 +1,15 @@
 /**
- * The two skill maps from docs/design.md §2, as data.
+ * The skill maps of the three grades from docs/design.md §2, as data.
  *
  * Skill ids are stable: they are stored in saved progress. Add new skills;
  * never rename or reuse an id.
  */
 
-export type Grade = 'K' | '1';
+export type Grade = 'K' | '1' | '2';
 /** The grades in order. */
-export const GRADES: readonly Grade[] = ['K', '1'];
+export const GRADES: readonly Grade[] = ['K', '1', '2'];
+/** Whether `a` comes before `b`. */
+export const isEarlierGrade = (a: Grade, b: Grade): boolean => GRADES.indexOf(a) < GRADES.indexOf(b);
 
 export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker' | 'steady-scale' | 'many-ways' | 'story-boxes' | 'equal-cuts';
 export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts'];
@@ -21,7 +23,7 @@ export const STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missi
 const SUPPORT_STAGES: readonly Stage[] = ['counters', 'blank', 'numerals', 'missing'];
 
 /** The picture a skill uses when a frame is shown. */
-export type FrameKind = 'five-frame' | 'ten-frame' | 'two-ten-frames' | 'tens-and-ones' | 'frames-to-100';
+export type FrameKind = 'five-frame' | 'ten-frame' | 'two-ten-frames' | 'three-ten-frames' | 'tens-and-ones' | 'frames-to-100';
 
 export type SkillId =
   | 'k-see-to-5'
@@ -62,7 +64,16 @@ export type SkillId =
   | 'g1-story-start'
   | 'k-cut-bars'
   | 'k-cut-squares'
-  | 'g1-cut-circles';
+  | 'g1-cut-circles'
+  | 'g2-forms-two-digit'
+  | 'g2-shift-a-ten-to-100'
+  | 'g2-three-addends'
+  | 'g2-add-tens'
+  | 'g2-subtract-tens'
+  | 'g2-add-two-digit'
+  | 'g2-add-two-digit-regroup'
+  | 'g2-add-three-two-digit'
+  | 'g2-subtract-two-digit';
 
 export interface SkillDef {
   readonly id: SkillId;
@@ -578,6 +589,107 @@ export const SKILLS: readonly SkillDef[] = [
     frame: 'two-ten-frames',
     flashCounters: false,
   }),
+  // Grade 2 (docs/teaching/grade-2-skill-map.md, slices 1 to 8): his unit 1, a tune-up to 100, then his unit 3. Each
+  // opens on the skills it builds on; the grade 1 and kindergarten ones are marked known for a child who starts here.
+  skill({
+    id: 'g2-forms-two-digit',
+    grade: '2',
+    title: 'Match a number from 21 to 99 shown as tens and ones to the number bond of its tens and its ones, and fill in its blank',
+    game: 'many-ways',
+    prerequisites: ['k-forms-teens', 'k-see-21-to-50'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+    onlyStages: ['counters'],
+  }),
+  skill({
+    id: 'g2-shift-a-ten-to-100',
+    grade: '2',
+    title: 'Shift a ten from 51 to 99: 64 is 60 and 4, and also 50 and 14',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-shift-a-ten', 'k-see-51-to-100'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+    onlyStages: ['counters', 'blank', 'numerals'],
+  }),
+  skill({
+    id: 'g2-three-addends',
+    grade: '2',
+    title: 'Add three numbers by finding the two that make ten first',
+    game: 'make-ten-mover',
+    prerequisites: ['g1-add-across-10'],
+    speed: false,
+    frame: 'three-ten-frames',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
+  }),
+  skill({
+    id: 'g2-add-tens',
+    grade: '2',
+    title: 'Add tens as units, to 100: 3 tens and 4 tens make 7 tens',
+    game: 'bond-builder',
+    prerequisites: ['k-join-to-10', 'k-see-51-to-100'],
+    speed: false,
+    frame: 'ten-frame',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals', 'missing'],
+  }),
+  skill({
+    id: 'g2-subtract-tens',
+    grade: '2',
+    title: 'Take tens from tens, within 100',
+    game: 'bond-builder',
+    prerequisites: ['g2-add-tens'],
+    speed: false,
+    frame: 'ten-frame',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals', 'missing'],
+  }),
+  skill({
+    id: 'g2-add-two-digit',
+    grade: '2',
+    title: 'Add two two-digit numbers: the tens, then the ones, with no new ten',
+    game: 'make-ten-mover',
+    prerequisites: ['g2-add-tens', 'g2-forms-two-digit'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
+  }),
+  skill({
+    id: 'g2-add-two-digit-regroup',
+    grade: '2',
+    title: 'Add two two-digit numbers whose ones make a new ten',
+    game: 'make-ten-mover',
+    prerequisites: ['g2-add-two-digit', 'g1-add-across-10'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
+  }),
+  skill({
+    id: 'g2-add-three-two-digit',
+    grade: '2',
+    title: 'Add three two-digit numbers: the tens, then the ones',
+    game: 'make-ten-mover',
+    prerequisites: ['g2-add-two-digit-regroup'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
+  }),
+  skill({
+    id: 'g2-subtract-two-digit',
+    grade: '2',
+    title: 'Take away a two-digit number, shifting a ten when there are too few ones',
+    game: 'make-ten-mover',
+    prerequisites: ['g2-subtract-tens', 'g2-shift-a-ten-to-100'],
+    speed: false,
+    frame: 'tens-and-ones',
+    flashCounters: false,
+    onlyStages: ['counters', 'numerals'],
+  }),
 ];
 
 const BY_ID = new Map<SkillId, SkillDef>(SKILLS.map((s) => [s.id, s]));
@@ -592,9 +704,9 @@ export function isSkillId(value: unknown): value is SkillId {
   return typeof value === 'string' && BY_ID.has(value as SkillId);
 }
 
-/** Skills a profile at this grade works on: kindergarten skills, plus grade 1 skills for grade 1. */
+/** Skills a profile at this grade works on: its own grade's and every earlier grade's. */
 export function skillsForGrade(grade: Grade): readonly SkillDef[] {
-  return grade === 'K' ? SKILLS.filter((s) => s.grade === 'K') : SKILLS;
+  return SKILLS.filter((s) => !isEarlierGrade(grade, s.grade));
 }
 
 export function stageIndex(stage: Stage): number {

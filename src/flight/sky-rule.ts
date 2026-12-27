@@ -10,7 +10,7 @@ export const SKIES = ['cloudCanyon', 'aurora', 'cometShower', 'ringedPlanet', 's
 export type SkyName = (typeof SKIES)[number];
 
 /**
- * What the Sky Tiger does at the end of a session, in the order a profile meets them (Interpretation 79): the flight,
+ * What the Sky Tiger does at the end of a session, in the order a profile meets them (Interpretation 82): the flight,
  * then Star tracks (a dot to dot), Cloud pounce (stars hiding in clouds) and Moon dance (a dance to make up).
  */
 export const ACTS = ['flight', 'starTracks', 'cloudPounce', 'moonDance'] as const;

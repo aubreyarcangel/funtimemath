@@ -45,7 +45,7 @@ Added 2026-11-27 ([ADR 0012](../adr/0012-the-rainbow-flight.md), amended; [Inter
 
 ## The tiger's other acts
 
-Added 2026-12-27 ([ADR 0012](../adr/0012-the-rainbow-flight.md), amended; [Interpretation 79](../app/79-the-tigers-acts.md)).
+Added 2026-12-27 ([ADR 0012](../adr/0012-the-rainbow-flight.md), amended; [Interpretation 82](../app/82-the-tigers-acts.md)).
 
 - **What they follow.** Nothing of the reference teacher's, as above: the acts teach nothing, ask no question and show no number. Dot to dots, things hiding in clouds and tapping out a dance are common, old ideas; none of the three follows a named work.
 - **Names.** "Star tracks", "Cloud pounce" and "Moon dance" are used in the code and the records only; the child sees and hears no name for an act. The transcripts under `reference/greg-tang/` were searched as text: none of the three names is in them. The worksheet pages and game screenshots were not looked at again for this.

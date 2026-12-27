@@ -8,7 +8,7 @@ import { factsForSkill, factKey, type AnswerKind } from './items';
 import { planSession, type SessionPlan } from './plan';
 import { finishSession, recordAnswer, type Answer, type EngineEvent } from './record';
 import { seededRng } from './rng';
-import { getSkill, type GameId, type SkillId, type Stage } from './skills';
+import { getSkill, type GameId, type Grade, type SkillId, type Stage } from './skills';
 import { createChildState, type ChildState, type ProfileId, type StageRecord } from './state';
 
 /** A local wall-clock instant (month is 1-12). */
@@ -86,6 +86,8 @@ export interface SimulatedChild {
   readonly choose: (state: ChildState, now: number) => GameId;
   /** The profile to start from. Defaults to a new grade 1 profile (sparkle). */
   readonly profile?: ProfileId;
+  /** The grade a parent chose for a new profile. Defaults to the profile's own. */
+  readonly grade?: Grade;
   /** Chance of a right first try; a wrong first try is fixed on the second. */
   readonly p: number;
   /** Answer every grade 1 placement question wrong, so every placement fails. Defaults to false (placement answered like practice). */
@@ -109,7 +111,7 @@ export function simulateChild(child: SimulatedChild): { state: ChildState; days:
   const planRng = seededRng(child.seed);
   const answerRng = seededRng(child.seed + 1_000_003);
   const at = child.at ?? ((day: number) => new Date(2026, 0, 1 + day, 16).getTime());
-  let s = createChildState(child.profile ?? 'sparkle');
+  let s = child.grade ? createChildState(child.profile ?? 'sparkle', child.grade) : createChildState(child.profile ?? 'sparkle');
   for (let day = 1; day <= child.days; day++) {
     const now = at(day);
     const game = child.choose(s, now);

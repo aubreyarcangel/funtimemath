@@ -1,4 +1,4 @@
-/* The tiger's acts at the end of a session (Interpretation 79): what stands over their 3D view. */
+/* The tiger's acts at the end of a session (Interpretation 82): what stands over their 3D view. */
 .act-picture { position: absolute; z-index: 1; pointer-events: none; }
 .act-hand {
   position: absolute; z-index: 2; width: 88px; height: 88px; margin: -22px 0 0 -34px; opacity: 0; transition: opacity .3s; pointer-events: none;

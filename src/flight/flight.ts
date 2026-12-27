@@ -807,5 +807,5 @@ export function createFlight(doc: Document, options: FlightOptions = {}): Flight
   };
 }
 
-/** The acts that are not the flight (Interpretation 79). */
+/** The acts that are not the flight (Interpretation 82). */
 const ACT = { starTracks, cloudPounce, moonDance } satisfies Record<Exclude<ActName, 'flight'>, unknown>;

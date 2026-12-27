@@ -1,5 +1,5 @@
 /**
- * Star tracks (docs/app/79-the-tigers-acts.md): a dot to dot in the night sky. The child slides a finger to the star that
+ * Star tracks (docs/app/82-the-tigers-acts.md): a dot to dot in the night sky. The child slides a finger to the star that
  * glows, and the tiger gallops there and leaves a rainbow behind it. What it makes is a surprise until the lines show it.
  */
 import * as THREE from 'three';

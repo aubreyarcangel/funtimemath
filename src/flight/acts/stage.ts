@@ -1,5 +1,5 @@
 /**
- * One act being played (docs/app/79-the-tigers-acts.md): the clock, the finger, the camera and the end, the same for
+ * One act being played (docs/app/82-the-tigers-acts.md): the clock, the finger, the camera and the end, the same for
  * all three. Each act (star-tracks.ts, cloud-pounce.ts, moon-dance.ts) draws its own scene with the flight's own
  * renderer, world, tiger and sounds.
  */

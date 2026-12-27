@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The tiger's acts that are not the flight (docs/app/79-the-tigers-acts.md), with a fake flight: happy-dom draws no 3D.
+// The tiger's acts that are not the flight (docs/app/82-the-tigers-acts.md), with a fake flight: happy-dom draws no 3D.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChildState, createMemoryStorage, serialize, type PlanStep } from '../engine';
 import { CONSTELLATIONS } from '../rewards';

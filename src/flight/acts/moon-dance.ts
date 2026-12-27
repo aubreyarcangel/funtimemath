@@ -1,5 +1,5 @@
 /**
- * Moon dance (docs/app/79-the-tigers-acts.md): five stones, each a note and a move. The child makes up a dance on the
+ * Moon dance (docs/app/82-the-tigers-acts.md): five stones, each a note and a move. The child makes up a dance on the
  * moon, then the tiger dances it back with star dancers, and each move sends stars up to the constellation.
  */
 import { clamp, ease, lerp, smooth } from '../paint';

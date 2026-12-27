@@ -1,6 +1,6 @@
-# Measurements for Interpretation 79: The tiger's other acts
+# Measurements for Interpretation 82: The tiger's other acts
 
-Measured for [Interpretation 79](../79-the-tigers-acts.md).
+Measured for [Interpretation 82](../82-the-tigers-acts.md).
 
 Measured on 2026-12-27 in headless Chromium with WebGL drawn in software (SwiftShader), through `tools/flight/harness.html`. Not checked on a real iPad or phone, or in Safari: their speed, touch and sound.
 

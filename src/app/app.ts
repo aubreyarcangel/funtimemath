@@ -66,13 +66,15 @@ import { createRoster } from './roster';
 import { CELEBRATION_HOLD_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, holdMs, pickOffScreen } from './rest';
 import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
-import { GRADE_CONFIRM_HOLD_MS, gradeChange } from './grown-up';
-import { renderDeletePanel, renderGradePanel, renderGrownUpMenu, type HoldPanel } from './grown-up-view';
+import { GRADE_CONFIRM_HOLD_MS, gradeChange, otherGrades } from './grown-up';
+import { renderDeletePanel, renderGradeChoice, renderGradePanel, renderGrownUpMenu, type HoldPanel } from './grown-up-view';
 import { progressView, type SkillLine } from './progress';
 import { renderGuide, renderProgress, renderSkill, renderSkillList, type SkillFilter } from './progress-view';
 import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
 import { loadFlight, wayFor, type ActName, type Flight, type FlightHooks, type FlightRun, type FlightWay, type LoadFlight } from '../flight/api';
-import { SKY_TIGER, backgroundStarsMarkup, constellationMarkup, createGlideShow, skyGrid, skyShapeMarkup } from './my-sky';
+import { SKY_TIGER, backgroundStarsMarkup, constellationMarkup, createGlideShow } from './my-sky';
+import { createSkySound } from './sky-sound';
+import { createSkyView } from './sky-view';
 import { createStarPicture } from './star-picture';
 
 export interface AppDeps {
@@ -127,7 +129,7 @@ interface TryOut {
   readonly stage: Stage;
 }
 
-/** What to do in each of the tiger's acts, said as the child's part begins (Interpretation 79). */
+/** What to do in each of the tiger's acts, said as the child's part begins (Interpretation 82). */
 const HOW_TO: Readonly<Record<ActName, () => Utterance>> = {
   flight: () => [LINES.dragToFly()],
   starTracks: () => [LINES.slideToStar()],
@@ -212,6 +214,7 @@ export function createApp(deps: AppDeps): void {
   };
 
   const say = (u: Utterance) => speaker.say(u);
+  const skySound = createSkySound(doc);
   const button = (cls: string, label: string, content: string | Element, onTap: () => void) => {
     const b = h(doc, 'button', { class: cls, type: 'button', 'aria-label': label }, content);
     b.addEventListener('click', onTap);
@@ -280,6 +283,7 @@ export function createApp(deps: AppDeps): void {
     onTurn = null;
     cancelEffects();
     stopFlight();
+    skySound.hush();
     section = h(
       doc,
       'section',
@@ -925,7 +929,7 @@ export function createApp(deps: AppDeps): void {
   }
 
   /**
-   * The whole flight, or one of the tiger's other acts (Interpretation 79). It ends by itself and then the rest card comes; it has no button to start it again. The
+   * The whole flight, or one of the tiger's other acts (Interpretation 82). It ends by itself and then the rest card comes; it has no button to start it again. The
    * child can leave from it as from a session: what the session earned is already kept (play.ts). The page
    * hidden pauses it; a flight that cannot be drawn goes straight on to the rest card.
    */
@@ -1129,8 +1133,17 @@ export function createApp(deps: AppDeps): void {
     const cur = current;
     if (!cur || cur.tryOut) return showHub();
     speaker.stop();
-    const menu = renderGrownUpMenu(doc, cur.profile.nickname, cur.child.grade, { onProgress: showProgress, onGrade: openGradePanel, onTryOut: showTryOuts, onProfile: showProfileSettings });
+    const menu = renderGrownUpMenu(doc, cur.profile.nickname, cur.child.grade, { onProgress: showProgress, onGrade: showGradeChoice, onTryOut: showTryOuts, onProfile: showProfileSettings });
     screen('grown-ups gu-menu', cur.profile.theme, grownUpsBar(cur, 'Back to the games', () => showHub()), menu);
+  }
+
+  /** Which grade to move to. The panel over it then says what the move does. */
+  function showGradeChoice() {
+    const cur = current;
+    if (!cur) return showPicker();
+    const { grade } = cur.child;
+    const body = renderGradeChoice(doc, cur.profile.nickname, grade, otherGrades(grade), openGradePanel, showGrownUps);
+    screen('grown-ups gu-menu', cur.profile.theme, grownUpsBar(cur, 'Back to the grown-up menu', showGrownUps), body);
   }
 
   /** A game's name as plain words, for a grown-up to read. */
@@ -1157,14 +1170,14 @@ export function createApp(deps: AppDeps): void {
   }
 
   /**
-   * The grade panel over the menu, as a modal dialog: what is behind it is inert, focus starts on Cancel
-   * and returns to Grade when it closes. Only the held "Yes" changes the grade; the page hidden mid-hold stops it.
+   * The grade panel over the grade choice, as a modal dialog: what is behind it is inert, focus starts on Cancel
+   * and returns to the grade tapped when it closes. Only the held "Yes" changes the grade; the page hidden mid-hold stops it.
    */
-  function openGradePanel() {
+  function openGradePanel(to: Grade) {
     const cur = current;
     if (!cur) return;
-    const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, gameWords);
-    openHoldPanel('[data-go="grade"]', (close, confirm) => renderGradePanel(doc, change, GRADE_CONFIRM_HOLD_MS, close, confirm), () => changeGrade(change.to));
+    const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, gameWords, to);
+    openHoldPanel(`[data-grade="${to}"]`, (close, confirm) => renderGradePanel(doc, change, GRADE_CONFIRM_HOLD_MS, close, confirm), () => changeGrade(change.to));
   }
 
   /** `opener`: what gets the focus back. `onConfirmed` runs only after a completed hold on this screen, with the page in view. */
@@ -1242,40 +1255,49 @@ export function createApp(deps: AppDeps): void {
   }
 
   /**
-   * Every constellation the profile has earned, each kind once, the newest twinkling, with the Sky Tiger sitting in it.
-   * Nothing on it starts or replays a flight, and it shows no number. Drawn in SVG and CSS: no 3D.
+   * Every constellation the profile has earned, each kind once, at home in one of six places the child flies the Sky
+   * Tiger through (Interpretation 80), the newest twinkling. Tapped, a picture wakes; put together, two of them play.
+   * Nothing on it starts or replays a flight, nothing on it can change what was earned, and it shows no number. Drawn
+   * in SVG and CSS: no 3D. A sky with nothing in it yet is the tiger alone.
    */
   function showMySky() {
     const cur = current;
     if (!cur || cur.tryOut) return showHub();
     const sky = skyOf(cur.collection.constellations);
-    const field = h(doc, 'div', { class: 'sky-field', 'aria-hidden': 'true' });
-    for (const s of sky) {
-      const c = constellationById(s.id);
-      if (c) field.append(fromMarkup(doc, skyShapeMarkup(c, s)));
-    }
-    const line = LINES.mySky(sky.length === 0);
+    const bar = h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()), nameTag(cur.profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line));
+    let line: Utterance = LINES.mySky(sky.length === 0);
+    const view =
+      sky.length === 0
+        ? null
+        : createSkyView({
+            doc,
+            top: () => bar.offsetTop + bar.offsetHeight,
+            sky,
+            still: reducedMotion(),
+            sound: skySound,
+            say: (u) => {
+              line = u;
+              void say(u);
+            },
+          });
     const my = screen(
       'my-sky',
       cur.profile.theme,
       fromMarkup(doc, backgroundStarsMarkup()),
-      h(doc, 'div', { class: 'topbar' }, iconButton('icon-btn', 'Back to the games', ICONS.home, () => showHub()), nameTag(cur.profile), h(doc, 'span', { class: 'spacer' }), repeatButton(() => line)),
-      h(doc, 'div', { class: 'sky-body', 'data-empty': sky.length === 0 ? '' : undefined }, field, h(doc, 'div', { class: 'sky-tiger', 'aria-hidden': 'true' }, fromMarkup(doc, SKY_TIGER))),
+      bar,
+      view?.el ?? h(doc, 'div', { class: 'sky-body', 'data-empty': '' }, h(doc, 'div', { class: 'sky-tiger', 'aria-hidden': 'true' }, fromMarkup(doc, SKY_TIGER))),
     );
-    // The grid whose cells are largest for the field's size now; again whenever the screen changes size.
-    const fit = () => {
-      if (my !== token) {
-        win?.removeEventListener('resize', fit);
-        return;
-      }
-      const { cols, rows } = skyGrid(sky.length, field.clientWidth || 4, field.clientHeight || 3);
-      field.style.setProperty('--cols', String(cols));
-      field.style.setProperty('--rows', String(rows));
-    };
-    const win = doc.defaultView;
-    fit();
-    afterPaint(fit);
-    win?.addEventListener('resize', fit);
+    if (view) {
+      // Laid out for the screen's size now; again whenever the screen changes size.
+      const win = doc.defaultView;
+      const fit = () => {
+        if (my !== token) win?.removeEventListener('resize', fit);
+        else view.fit();
+      };
+      fit();
+      afterPaint(fit);
+      win?.addEventListener('resize', fit);
+    }
     void sayScreen(line);
   }
 

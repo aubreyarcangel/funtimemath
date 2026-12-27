@@ -1,5 +1,5 @@
 /**
- * Cloud pounce (docs/app/79-the-tigers-acts.md): little stars hide in the clouds and peek out. A tap on a cloud, and the
+ * Cloud pounce (docs/app/82-the-tigers-acts.md): little stars hide in the clouds and peek out. A tap on a cloud, and the
  * tiger crouches, wiggles and pounces: the cloud bursts and its stars fly up to the constellation.
  */
 import * as THREE from 'three';

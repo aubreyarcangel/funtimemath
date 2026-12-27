@@ -13,6 +13,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   SKILLS,
+  skillsForGrade,
   adultSummary,
   buildQuestion,
   createChildState,
@@ -62,8 +63,8 @@ describe('adding across 10 the other way: the skill and when it opens', () => {
     expect(def.stages).toEqual(getSkill(FIRST).stages);
     // After every other Make-ten mover skill (owner decision, 2026-11-11), so it is the session's focus once open;
     // only the third way, five and five (issue #18), which opens after it, is listed later.
-    expect(SKILLS.filter((d) => d.game === 'make-ten-mover').map((d) => d.id).slice(-2)).toEqual([OTHER, 'g1-add-across-10-five-and-five']);
-    expect(SKILLS.at(-2)!.id).toBe(OTHER);
+    expect(SKILLS.filter((d) => d.grade === '1' && d.game === 'make-ten-mover').map((d) => d.id).slice(-2)).toEqual([OTHER, 'g1-add-across-10-five-and-five']);
+    expect(SKILLS.filter((d) => d.grade !== '2').at(-2)!.id).toBe(OTHER);
   });
 
   it('once open it is the session\'s focus, even while a later-listed skill before it is in practice', () => {
@@ -235,7 +236,7 @@ describe('saves from before the other way still load', () => {
   it('a child whose grade was complete is no longer complete: the new skill is untouched; every other skill is still solid', () => {
     const DAY0 = at(2026, 11, 2);
     let s = createChildState('sparkle');
-    for (const def of SKILLS) {
+    for (const def of skillsForGrade('1')) {
       // Five and five (issue #18) waits for the other way, so it is untouched too.
       if (def.id === OTHER || def.id === 'g1-add-across-10-five-and-five') continue;
       if (s.skills[def.id]?.placement?.status === 'pending') s = play(s, def.id, 'counters', ok(DEFAULTS.placementLength), DAY0, 'placement').state;
@@ -251,6 +252,6 @@ describe('saves from before the other way still load', () => {
     expect(sum.skills.find((x) => x.skill === OTHER)!.rating).toBe('untouched');
     expect(sum.gradeComplete).toBe(false);
     // Nothing earned is touched: every mastered stage is still mastered.
-    for (const def of SKILLS) if (def.id !== OTHER && def.id !== 'g1-add-across-10-five-and-five') expect(Object.values(loaded.skills[def.id]!.stages).every((r) => r.status === 'mastered'), def.id).toBe(true);
+    for (const def of SKILLS) if (def.grade !== '2' && def.id !== OTHER && def.id !== 'g1-add-across-10-five-and-five') expect(Object.values(loaded.skills[def.id]!.stages).every((r) => r.status === 'mastered'), def.id).toBe(true);
   });
 });

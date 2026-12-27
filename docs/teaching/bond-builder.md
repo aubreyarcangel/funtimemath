@@ -13,6 +13,8 @@ Bond builder is a view onto these skills of the shared **skill model** ([engine.
 | `k-split-to-5`: split totals to 5 into two parts in several ways | K | **five frame** | totals 2 to 5, parts 1 to total − 1 | counters, blank, numerals, missing, fast |
 | `k-split-to-10`: split totals 6 to 10 into two parts in several ways | K | **ten frame** | totals 6 to 10, parts 1 to total − 1 | counters, blank, numerals, missing |
 | `g1-pairs-to-10`: know all pairs for each total to 10, including the missing part | 1 | ten frame | totals 1 to 10, parts 0 to total | counters, blank, numerals, missing, fast |
+| `g2-add-tens`: add tens as units | 2 | ten frame of discs marked 10 | tens from 10, total 20 to 100 | counters, numerals, missing |
+| `g2-subtract-tens`: take tens from tens | 2 | the same | from 20 to 100, a ten at least left | counters, numerals, missing |
 
 Bond builder opens for a kindergarten child once `k-see-to-5` passes its counters stage, with `k-join-to-5`. Each split skill opens once the join of its range passes its counters stage (`k-split-to-10` also needs `k-split-to-5`). A new grade 1 profile meets the four kindergarten skills here first, as unhelped placement sets at the counters stage. A skill whose placement fails opens at counters only once its prerequisites are met, as for a kindergarten child; until then it stays locked ([engine.md](../engine.md), Interpretation 39). So a grade 1 child who fails `k-see-to-5` and every Bond builder placement finds Bond builder gone from the hub until `k-see-to-5` passes counters.
 
@@ -50,6 +52,12 @@ Throughout:
 - A part of 0 is shown as an empty group, and a covered part of 0 as nothing under the cover (`g1-pairs-to-10` only).
 - The first question of a stage the child has never answered is never a double (R68, R137): 2 = 1 + 1 or 6 = 3 + 3 does not open a stage. That holds for every kind of question: a grade 1 child's placement, the warm-ups padding it, a delayed check and practice, so a new grade 1 child's first Bond builder question is never 1 + 1. The one exception is an item brought back one stage lower after two misses, which the child has already met. Only the first question of a stage is guarded; after it doubles come as often as any other bond, and nothing orders the other bonds from easy to odd ([engine.md](../engine.md) Interpretation 34).
 
+## Tens as units (grade 2, issue #156)
+
+3 tens and 4 tens make 7 tens, so 30 + 40 = 70. The frame holds discs marked 10, one for each ten, and the child answers on 10 to 100. Adding is a join, as above. Taking away writes `80 − 50 = ☐` at every stage; at the counters stage the tens taken leave the frame and the rest are covered until answered. The celebration says it in tens and in numbers.
+
+- **His:** tens as the unit, "2 tens plus 6 tens equal 8 tens" and taking tens away (his grade 1 guide, unit 10; his grade 2 unit 1 assumes both), and discs marked 10 in a tens frame (his grade 2 pictures, units 1 and 3). **Ours:** the tens leaving the frame under a cover, and no blank stage.
+
 ## Following his teaching (ADR 0010)
 
 Rule numbers are from [rules.md](rules.md); the source codes (KE, PD, SC, BW, DT, K 02tt30 p.6) are its.
@@ -72,7 +80,7 @@ Rule numbers are from [rules.md](rules.md); the source codes (KE, PD, SC, BW, DT
 Deliberate differences, **owner agreed, 2026-11-11**:
 
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts, the cover lifts, and nothing asks them to say whether they were right.
-- **39 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His guide says nothing about rewards; his lesson games show a star count (Q16).
+- **48 skills share 12 mastery creatures** until the owner restyles the rewards ([app.md](../app.md), Rules, "Rewards"). His guide says nothing about rewards; his lesson games show a star count (Q16).
 
 Deliberate difference, **owner agreed, 2026-11-14** (issue #102, decision 3, after trying the prototype on a phone):
 

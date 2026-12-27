@@ -76,3 +76,7 @@ Ask "How do you know?" after an answer. He says not to accept a guess.
 ## 7. What "mastered" means here
 
 At each stage, 9 of the last 10 first tries must be right. Then three checks on later days (about 1, 3 and 7 days afterwards) must be passed: 6 questions with no help, 5 right. A failed check sends the stage back to practice.
+
+## 8. In grade 2
+
+Tens are counted like ones: 3 tens and 4 tens make 7 tens, so 30 + 40 = 70. 8 tens take away 5 tens is 3 tens, so 80 − 50 = 30. At home, use dimes, or bundles of ten straws.

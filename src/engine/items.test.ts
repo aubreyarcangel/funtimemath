@@ -26,11 +26,42 @@ function numbersIn(q: QuestionSpec): number[] {
  * 100); plus shifting a ten within 50 (21 to 49, never a multiple of ten; the ADR 0001 amendment of
  * 2026-11-12 for shifting a ten, its own).
  */
+function violatesGrade2(q: QuestionSpec): string | null {
+  const nums = numbersIn(q);
+  if (nums.some((n) => !Number.isInteger(n) || n < 0)) return 'non-whole or negative number';
+  // Within 100 (the ADR 0001 amendment for grade 2), but for a wrong card's: 50 and 3 shown wrong as 30 and 5.
+  if (Math.max(...nums) > 100) return 'over 100';
+  const f = q.fact;
+  const twoDigit = (n: number) => n >= 11 && n <= 99 && n % 10 !== 0;
+  switch (f.kind) {
+    case 'forms':
+      return f.a % 10 === 0 && f.a >= 20 && f.b >= 1 && f.b <= 9 && f.a + f.b <= 99 ? null : 'forms not tens and ones from 21 to 99';
+    case 'shift-ten':
+      return f.n >= 51 && f.n <= 99 && f.n % 10 !== 0 ? null : 'shift a ten outside 51-99';
+    case 'add-three': {
+      const [a, b, c] = f.numbers;
+      if (f.numbers.some((n) => n < 1 || n > 9)) return 'not single digits';
+      return [a + b, a + c, b + c].filter((s) => s === 10).length === 1 ? null : 'not exactly one pair that makes ten';
+    }
+    case 'join-tens':
+      return f.a % 10 === 0 && f.b % 10 === 0 && f.a >= 10 && f.b >= 10 && f.a + f.b <= 100 ? null : 'not tens within 100';
+    case 'take-tens':
+      return f.total % 10 === 0 && f.take % 10 === 0 && f.take >= 10 && f.total - f.take >= 10 && f.total <= 100 ? null : 'not tens within 100';
+    case 'add-places':
+      return f.numbers.every(twoDigit) && f.numbers.reduce((t, n) => t + n, 0) <= 99 ? null : 'not two-digit numbers to 99';
+    case 'take-places':
+      return twoDigit(f.a) && twoDigit(f.b) && Math.floor((f.a - f.b) / 10) >= 1 ? null : 'not a two-digit take away with a ten left';
+    default:
+      return `no grade 2 skill asks ${f.kind}`;
+  }
+}
+
 function violatesCap(q: QuestionSpec, grade: Grade): string | null {
   const nums = numbersIn(q);
   if (nums.some((n) => !Number.isInteger(n) || n < 0)) return 'non-whole or negative number';
   const max = Math.max(...nums);
   const f = q.fact;
+  if (getSkill(q.skill).grade === '2') return violatesGrade2(q);
   // The scale (docs/teaching/steady-scale.md): every number of the statement, true and as written, from 1,
   // and each side's total, true and as written, within the grade's range.
   if (f.kind === 'balance') {
@@ -96,7 +127,7 @@ function violatesCap(q: QuestionSpec, grade: Grade): string | null {
 }
 
 describe('grade caps', () => {
-  for (const grade of ['K', '1'] as const) {
+  for (const grade of ['K', '1', '2'] as const) {
     it(`no generated item for grade ${grade} exceeds the cap, over many seeds`, () => {
       let checked = 0;
       for (const def of skillsForGrade(grade)) {

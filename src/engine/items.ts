@@ -97,7 +97,17 @@ export type Fact =
    */
   | { readonly kind: 'cut'; readonly shape: CutShape; readonly parts: CutCount; readonly size: 1 | 2 | 3 }
   /** A gap to cross with planks that add up to it, twice, in two different ways: exactly 2 planks, or 2 or 3 (`most`). */
-  | { readonly kind: 'bridge'; readonly gap: number; readonly most: 2 | 3 };
+  | { readonly kind: 'bridge'; readonly gap: number; readonly most: 2 | 3 }
+  /** Two tens parts put together, 30 and 40: tens counted as units (3 tens and 4 tens). */
+  | { readonly kind: 'join-tens'; readonly a: number; readonly b: number }
+  /** Tens taken from tens: 80 − 50. */
+  | { readonly kind: 'take-tens'; readonly total: number; readonly take: number }
+  /** Three single digits of which exactly one pair makes ten, in the order they are written (6 + 5 + 4). */
+  | { readonly kind: 'add-three'; readonly numbers: readonly [number, number, number] }
+  /** Two or three two-digit numbers added by tens, then ones (52 + 36: 80 and 8). */
+  | { readonly kind: 'add-places'; readonly numbers: readonly number[] }
+  /** a − b, both two-digit, by tens and ones; a ten is shifted first when a has fewer ones than b (53 − 27: 40 and 13). */
+  | { readonly kind: 'take-places'; readonly a: number; readonly b: number };
 
 /**
  * What the child's planks make, both of a Bridge builder question's answer parts. The game adds them up and sends one
@@ -105,6 +115,19 @@ export type Fact =
  */
 export const BRIDGE_RESULT = { fits: 1, short: 2, long: 3, same: 4 } as const;
 export type BridgeResult = (typeof BRIDGE_RESULT)[keyof typeof BRIDGE_RESULT];
+
+/** The three pairs of three numbers, in reading order. A key for a pair sends its own place, whatever the numbers. */
+export const PAIRS_OF_THREE = [[0, 1], [0, 2], [1, 2]] as const;
+
+/** Which pair of an `add-three` fact makes ten: its place, 1 to 3 (PAIRS_OF_THREE). */
+export function pairThatMakesTen(numbers: readonly [number, number, number]): number {
+  return PAIRS_OF_THREE.findIndex(([i, j]) => numbers[i] + numbers[j] === 10) + 1;
+}
+
+/** A two-digit number's tens (40 of 46) and its ones. */
+export const tensOf = (n: number): number => n - (n % 10);
+export const onesOf = (n: number): number => n % 10;
+
 
 export type CutShape = 'bar' | 'square' | 'circle';
 export type CutCount = 2 | 3 | 4;
@@ -214,7 +237,7 @@ function joinFacts(from: number, to: number): Fact[] {
 
 /** A double: two equal parts. Never the first bond a child meets (rules R68, R137). */
 export function isDouble(f: Fact): boolean {
-  return f.kind === 'join' ? f.a === f.b : f.kind === 'bond' ? f.part * 2 === f.total : false;
+  return f.kind === 'join' || f.kind === 'join-tens' ? f.a === f.b : f.kind === 'bond' ? f.part * 2 === f.total : f.kind === 'take-tens' ? f.take * 2 === f.total : false;
 }
 
 /** Totals 11 to 18, take 2 to 9, the difference under 10, by one method. */
@@ -496,6 +519,76 @@ function formsFacts(skill: 'k-forms-to-5' | 'k-forms-to-10' | 'k-forms-teens'): 
   }
 }
 
+/**
+ * A two-digit number's right card and the two others, as a teen's are: its digits read as its parts (4 and 6 for
+ * 46), and its digits the wrong way round (60 and 4). A number with both digits the same has no other way round, so
+ * its third card has the ones a counter out.
+ */
+function twoDigitCards(n: number, card: 'bond' | 'bond-part'): [FormsPair, FormsPair, FormsPair] {
+  const [tens, ones] = [tensOf(n), onesOf(n)];
+  const t = tens / 10;
+  const digits: FormsPair = card === 'bond' ? [t, ones] : [t, n - t];
+  const other: FormsPair = t !== ones ? [ones * 10, t] : [tens, ones < 9 ? ones + 1 : ones - 1];
+  return [[tens, ones], digits, other];
+}
+
+/**
+ * 21 to 99, never a multiple of ten: on cards with the total blank, and on cards with the ones blank. With the ones
+ * blank a number with both digits the same is left out, as 11 is: 22's digits card would be 2 and 20, the right parts
+ * the other way round.
+ */
+function twoDigitFormsFacts(): Fact[] {
+  const numbers = range(21, 99).filter((n) => n % 10 !== 0);
+  return arranged(
+    (['bond', 'bond-part'] as const).flatMap((card) => numbers.filter((n) => card === 'bond' || tensOf(n) / 10 !== onesOf(n)).map((n) => ({ a: tensOf(n), b: onesOf(n), card, cards: twoDigitCards(n, card) }))),
+    'rotate',
+  );
+}
+
+/** Every ordered triple of digits whose one pair makes ten; a third number equal to either of the pair would make a second pair. */
+function addThreeFacts(): Fact[] {
+  const digits = range(1, 9);
+  return digits.flatMap((a) =>
+    digits.flatMap((b) =>
+      digits.filter((c) => [a + b, a + c, b + c].filter((s) => s === 10).length === 1).map((c) => ({ kind: 'add-three', numbers: [a, b, c] }) as const),
+    ),
+  );
+}
+
+/** Each of `tens` with `each` of `ones`, going round `ones` in order, so the list stays short: every one of `tens`, and every one of `ones` when there are no more than tens.length × each. */
+function dealt<A, B>(tens: readonly A[], ones: readonly B[], each: number): [A, B][] {
+  return tens.flatMap((t, i) => range(0, each - 1).map((k) => [t, ones[(i * each + k) % ones.length]!] as [A, B]));
+}
+
+/** Two two-digit numbers by their tens (`tens` pairs, as digits) and ones pairs. */
+const addPairs = (tens: readonly [number, number][], ones: readonly [number, number][], each: number): Fact[] =>
+  dealt(tens, ones, each).map(([[t, u], [a, b]]) => ({ kind: 'add-places', numbers: [t * 10 + a, u * 10 + b] }) as const);
+
+/** Three two-digit numbers: tens totals to 80 and ones totals 10 to 19, so the total is at most 99. */
+function addThreeTwoDigitFacts(): Fact[] {
+  const triples = (from: number, to: number) => {
+    const out: [number, number, number][] = [];
+    for (const a of range(1, 9)) for (const b of range(1, 9)) for (const c of range(1, 9)) if (a + b + c >= from && a + b + c <= to) out.push([a, b, c]);
+    return out;
+  };
+  const ones = triples(10, 19);
+  // A step that shares no factor with the list's length goes round all of it, so neighbours differ in every number.
+  const spread = ones.map((_, i) => ones[(i * 101) % ones.length]!);
+  return dealt(triples(3, 8), spread, 4).map(([t, o]) => ({ kind: 'add-places', numbers: t.map((x, i) => x * 10 + o[i]!) }) as const);
+}
+
+/**
+ * Two-digit take aways, at least 10 left, neither number a multiple of ten: about two in three shift a ten first, and
+ * the rest have ones enough, so the child has to look (judgement: his unit 9 asks of each place, "is it easy?").
+ */
+function takePlacesFacts(): Fact[] {
+  const digitPairs = (ok: (a: number, b: number) => boolean) => range(1, 9).flatMap((a) => range(1, 9).filter((b) => ok(a, b)).map((b) => [a, b] as [number, number]));
+  const make = (list: [[number, number], [number, number]][]) => list.map(([[t, u], [a, b]]) => ({ kind: 'take-places', a: t * 10 + a, b: u * 10 + b }) as const);
+  const shifting = make(dealt(digitPairs((t, u) => t - 1 - u >= 1), digitPairs((a, b) => a < b), 8));
+  const easy = make(dealt(digitPairs((t, u) => t - u >= 1), digitPairs((a, b) => a > b), 3));
+  return [...shifting, ...easy];
+}
+
 /** Every story of these kinds over these parts, with one unknown (docs/teaching/story-boxes.md, "The stories"). */
 function storyFacts(kinds: readonly StoryKind[], parts: readonly (readonly [number, number])[], unknown: StoryUnknown): Fact[] {
   return kinds.flatMap((story) => parts.map(([a, b]) => ({ kind: 'story', story, a, b, unknown }) as const));
@@ -634,6 +727,27 @@ function enumerateFacts(skill: SkillId): Fact[] {
       return bridgeFacts(5, 10, 2);
     case 'g1-bridge-to-20':
       return bridgeFacts(11, 20, 3);
+    case 'g2-forms-two-digit':
+      return twoDigitFormsFacts();
+    case 'g2-shift-a-ten-to-100':
+      return range(51, 99)
+        .filter((n) => n % 10 !== 0)
+        .map((n) => ({ kind: 'shift-ten', n }));
+    case 'g2-three-addends':
+      return addThreeFacts();
+    case 'g2-add-tens':
+      return pairs(2, 10).map(([a, b]) => ({ kind: 'join-tens', a: a * 10, b: b * 10 }));
+    case 'g2-subtract-tens':
+      return pairs(2, 10).map(([take, left]) => ({ kind: 'take-tens', total: (take + left) * 10, take: take * 10 }));
+    // Totals to 99: the tens and ones pad has no 100.
+    case 'g2-add-two-digit':
+      return addPairs(pairs(2, 9), pairs(2, 9), 6);
+    case 'g2-add-two-digit-regroup':
+      return addPairs(pairs(2, 8), pairs(10, 18).filter(([a, b]) => a <= 9 && b <= 9), 8);
+    case 'g2-add-three-two-digit':
+      return addThreeTwoDigitFacts();
+    case 'g2-subtract-two-digit':
+      return takePlacesFacts();
   }
 }
 
@@ -692,6 +806,16 @@ export function factKey(f: Fact): string {
       return `cut:${f.shape}/${f.parts}:${f.size}`;
     case 'bridge':
       return `bridge:${f.gap}:${f.most}`;
+    case 'join-tens':
+      return `join-tens:${f.a}+${f.b}`;
+    case 'take-tens':
+      return `take-tens:${f.total}-${f.take}`;
+    case 'add-three':
+      return `add-three:${f.numbers.join('+')}`;
+    case 'add-places':
+      return `add-places:${f.numbers.join('+')}`;
+    case 'take-places':
+      return `take-places:${f.a}-${f.b}`;
   }
 }
 
@@ -766,6 +890,22 @@ function expectedFor(f: Fact, stage: Stage): number[] {
       return [CUT_RESULT.equal, f.parts];
     case 'bridge':
       return [BRIDGE_RESULT.fits, BRIDGE_RESULT.fits];
+    case 'join-tens':
+      return [f.a + f.b];
+    case 'take-tens':
+      return [f.total - f.take];
+    case 'add-three':
+      // With the picture: which pair makes ten, then the total.
+      return [...(showsPicture ? [pairThatMakesTen(f.numbers)] : []), total(f.numbers)];
+    case 'add-places':
+      // With the picture: the tens, the ones, then the two together.
+      return [...(showsPicture ? [total(f.numbers.map(tensOf)), total(f.numbers.map(onesOf))] : []), total(f.numbers)];
+    case 'take-places': {
+      // With the picture: how many ones after a shift, where one is needed; the tens left, the ones left, then both.
+      if (!showsPicture) return [f.a - f.b];
+      const { tens, ones, shifts } = takePlacesFrom(f.a, f.b);
+      return [...(shifts ? [ones] : []), tens - tensOf(f.b), ones - onesOf(f.b), f.a - f.b];
+    }
   }
 }
 
@@ -792,6 +932,12 @@ export function shiftParts(n: number, firstStepBoth: boolean = SHIFT_FIRST_STEP_
   const tens = n - ones;
   const first: ShiftPart[] = [{ step: 0, role: 'tens', value: tens }, { step: 0, role: 'ones', value: ones }];
   return [...(firstStepBoth ? first : first.slice(1)), { step: 1, role: 'tens', value: tens - 10 }, { step: 1, role: 'ones', value: ones + 10 }];
+}
+
+/** `a` as the tens and ones a two-digit number `b` is taken from: 53 is 40 and 13 to take 27, and 50 and 3 to take 21. */
+export function takePlacesFrom(a: number, b: number): { readonly tens: number; readonly ones: number; readonly shifts: boolean } {
+  const shifts = onesOf(a) < onesOf(b);
+  return { tens: tensOf(a) - (shifts ? 10 : 0), ones: onesOf(a) + (shifts ? 10 : 0), shifts };
 }
 
 /** How many more take `a` to its next ten. */

@@ -5,7 +5,7 @@
  *
  * Every number comes from the engine: the ones in DEFAULTS are never written out here.
  */
-import { DEFAULTS, getSkill, type AdultSummary, type GameId, type Grade, type SkillId, type SkillSummary, type Stage, type StageSummary } from '../engine';
+import { DEFAULTS, GRADES, getSkill, isEarlierGrade, type AdultSummary, type GameId, type Grade, type SkillId, type SkillSummary, type Stage, type StageSummary } from '../engine';
 import { PARENT_SKILLS, PARENT_STAGE_NAMES, formatCheckDate, gradeWord } from './grown-up';
 
 export type Standing = 'knows' | 'marked' | 'checking' | 'learning' | 'not-started';
@@ -189,7 +189,9 @@ export function progressView(summary: AdultSummary, grade: Grade, nick: string, 
 
   const inGrade = (g: Grade) => rows.filter((r) => getSkill(r.skill).grade === g);
   // The grade the child is in first: that is where the work is.
-  const groups = (grade === '1' ? (['1', 'K'] as const) : (['K'] as const)).map((g) => ({ heading: `${gradeWord(g, true)} skills`, rows: inGrade(g) }));
+  const groups = GRADES.filter((g) => !isEarlierGrade(grade, g))
+    .reverse()
+    .map((g) => ({ heading: `${gradeWord(g, true)} skills`, rows: inGrade(g) }));
 
   const marked = count('marked');
   const pending = summary.skills.filter((s) => s.placement === 'pending').length;
@@ -199,11 +201,11 @@ export function progressView(summary: AdultSummary, grade: Grade, nick: string, 
     banner: summary.gradeComplete
       ? {
           title: `${gradeWord(grade, true)} complete: ${count('marked') === 0 ? `${nick} knows every skill` : `${nick} knows ${plural(count('knows'), 'skill')}, and ${count('marked')} more ${count('marked') === 1 ? 'counts' : 'count'} as known on your word`}.`,
-          sub: grade === 'K' ? `You can move ${nick} up to grade 1 from the grown-up menu.` : 'Grade 1 is the top grade in the app.',
+          sub: `You can move ${nick} up to ${gradeWord(GRADES[GRADES.indexOf(grade) + 1]!)} from the grown-up menu.`,
         }
       : null,
     note: nothing
-      ? 'Nothing played yet.' + (pending > 0 ? ` ${grade === '1' ? 'Grade 1' : nick} starts with ${DEFAULTS.placementLength} quick questions on ${plural(pending, 'kindergarten skill')}, to see what is known already.` : '') + (marked > 0 ? ` ${plural(marked, 'earlier skill')} ${marked === 1 ? 'counts' : 'count'} as known, so ${nick} starts on ${gradeWord(grade)} work.` : '')
+      ? 'Nothing played yet.' + (pending > 0 ? ` ${grade === 'K' ? nick : gradeWord(grade, true)} starts with ${DEFAULTS.placementLength} quick questions on ${plural(pending, 'kindergarten skill')}, to see what is known already.` : '') + (marked > 0 ? ` ${plural(marked, 'earlier skill')} ${marked === 1 ? 'counts' : 'count'} as known, so ${nick} starts on ${gradeWord(grade)} work.` : '')
       : null,
     tallies: STANDINGS.map((standing) => ({ standing, count: count(standing) })).filter((t) => t.count > 0),
     look,

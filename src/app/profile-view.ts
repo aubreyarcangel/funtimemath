@@ -2,7 +2,7 @@
  * The grown-ups' profile screens: making one, and changing the nickname of one or deleting it.
  * Plain text, a text box and buttons; nothing is said. app.ts puts these on a screen with its top bar.
  */
-import type { Grade } from '../engine';
+import { GRADES, type Grade } from '../engine';
 import { h } from '../ui/dom';
 import { gradeWord } from './grown-up';
 import { NICKNAME_MAX, WORLD_IDS, cleanNickname, type WorldId } from './roster';
@@ -69,7 +69,7 @@ const problemLine = (doc: Document) => h(doc, 'p', { class: 'gu-problem', role: 
 /** Making a profile. `onMake` returns what went wrong, or null once it is made. `art` draws a world's window. */
 export function renderNewProfile(doc: Document, first: boolean, taken: readonly string[], art: (w: WorldId) => Element, onMake: (p: NewProfile) => string | null): HTMLElement {
   const nick = nicknameField(doc, '');
-  const grade = choice<Grade>(doc, 'Starting grade', 'gu-grade-label', (['K', '1'] as const).map((g) => ({ value: g, name: gradeWord(g, true) })));
+  const grade = choice<Grade>(doc, 'Starting grade', 'gu-grade-label', GRADES.map((g) => ({ value: g, name: gradeWord(g, true) })));
   const world = choice<WorldId>(doc, 'World', 'gu-world-label', WORLD_IDS.map((w) => ({ value: w, name: WORLDS[w].name, art: art(w) })));
   const problem = problemLine(doc);
   const form = h(
@@ -80,7 +80,7 @@ export function renderNewProfile(doc: Document, first: boolean, taken: readonly 
     h(doc, 'p', {}, first ? 'Make a profile for your child. You can add more later.' : 'Each profile has its own progress and its own creatures.'),
     nick.field,
     grade.field,
-    h(doc, 'p', { class: 'gu-muted' }, 'Grade 1 starts on grade 1 work and skips the kindergarten skills. You can change the grade later.'),
+    h(doc, 'p', { class: 'gu-muted' }, 'Grades 1 and 2 start on that grade’s work and skip the skills before it. You can change the grade later.'),
     world.field,
     problem,
     h(doc, 'button', { class: 'gu-wide gu-all', type: 'submit' }, 'Make this profile'),

@@ -156,6 +156,15 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `g1-cut-circles` | 1 | equal-cuts | k-cut-squares | no |
 | `k-bridge-to-10` | K | bridge-builder | k-split-to-10 | no |
 | `g1-bridge-to-20` | 1 | bridge-builder | k-bridge-to-10, g1-add-across-10 | no |
+| `g2-forms-two-digit` | 2 | many-ways | k-forms-teens, k-see-21-to-50 | no |
+| `g2-shift-a-ten-to-100` | 2 | make-ten-mover | g1-shift-a-ten, k-see-51-to-100 | no |
+| `g2-three-addends` | 2 | make-ten-mover | g1-add-across-10 | no |
+| `g2-add-tens` | 2 | bond-builder | k-join-to-10, k-see-51-to-100 | no |
+| `g2-subtract-tens` | 2 | bond-builder | g2-add-tens | no |
+| `g2-add-two-digit` | 2 | make-ten-mover | g2-add-tens, g2-forms-two-digit | no |
+| `g2-add-two-digit-regroup` | 2 | make-ten-mover | g2-add-two-digit, g1-add-across-10 | no |
+| `g2-add-three-two-digit` | 2 | make-ten-mover | g2-add-two-digit-regroup | no |
+| `g2-subtract-two-digit` | 2 | make-ten-mover | g2-subtract-tens, g2-shift-a-ten-to-100 | no |
 
 A kindergarten profile has the K skills. A grade 1 profile has all of them; the K skills are placed first.
 
@@ -601,8 +610,9 @@ Where docs/design.md was silent or ambiguous, these choices were made.
     - **Place in the list.** The kindergarten two after the story skills and before Many ways', which stay last in kindergarten; the grade 1 one after the story skills and before the other ways of adding across 10.
     - **The always-right child finishes two days later** than under the rules of #25 (263 days against 261), a day later than with seven games, so `suggestion.sim.test.ts` now allows two (`FINISH_SLACK`).
     - **Tested** in [cut.test.ts](../src/engine/cut.test.ts) and through the game in [src/games/equal-cuts/](../src/games/equal-cuts/).
-
-50. **Two ways to a total (Bridge builder).** Two skills, `k-bridge-to-10` and `g1-bridge-to-20`, with the counters and numerals stages and no speed stage. The fact is `{ kind: 'bridge', gap, most }`: a gap of 5 to 10 with exactly 2 planks, or of 11 to 20 with 2 or 3.
+50. **Grade 2's first nine skills.** Fact kinds `add-three`, `join-tens`, `take-tens`, `add-places` and `take-places`; `g2-forms-two-digit` and `g2-shift-a-ten-to-100` use the kinds grade 1 and kindergarten have. A two-digit question has a part for the tens, the ones and the total at the counters stage, and the total alone at the numerals stage. The facts of two two-digit numbers are a list with every tens pair and every ones pair in it, not every sum (there are thousands); three numbers' have every tens triple, and a spread of the ones. About two in three take aways need a ten shifted. `gradeComplete` stays false in grade 2, because these nine are part of the grade, not all of it ([summary.ts](../src/engine/summary.ts)).
+    - **Simulated** ([grade-2.sim.test.ts](../src/engine/grade-2.sim.test.ts)): a new grade 2 child, one session a day of the highlighted game, three seeds each. No question is from an earlier grade. All nine skills are open by session 26 for a child always right, and by session 32 at 85% right. All nine reach Knows it by session 65 (always right), 69 (95%) and 90 to 119 (85%). After that a child has only checks and practice until more of grade 2 is built.
+51. **Two ways to a total (Bridge builder).** Two skills, `k-bridge-to-10` and `g1-bridge-to-20`, with the counters and numerals stages and no speed stage. The fact is `{ kind: 'bridge', gap, most }`: a gap of 5 to 10 with exactly 2 planks, or of 11 to 20 with 2 or 3.
     - **Answer parts**: two, a bridge and then a different one. The game adds the child's planks and sends a `BRIDGE_RESULT` (1 fits, 2 short, 3 long, 4 the same planks as before, in any order); the engine only names `fits` as right both times.
     - **Place in the list.** The kindergarten one after Equal cuts' and before Many ways'; the grade 1 one after Equal cuts' and before the other ways of adding across 10.
     - **Tested** in [bridge.test.ts](../src/engine/bridge.test.ts) and through the game in [src/games/bridge-builder/](../src/games/bridge-builder/).

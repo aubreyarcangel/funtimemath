@@ -67,3 +67,7 @@ There is one step for now: the counters are always in view. Nothing moves, and n
 ## 8. What "mastered" means here
 
 As in the other games: 9 of the last 10 first tries right, then three checks on later days (about 1, 3 and 7 days afterwards).
+
+## 9. In grade 2
+
+Numbers from 21 to 99, as tens and ones. 46 is 40 and 6, not 4 and 6, and not 60 and 4. At home, build a number from dimes and pennies and ask "What are the two parts?"

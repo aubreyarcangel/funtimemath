@@ -33,8 +33,8 @@ describe('game registry', () => {
     expect(questions('steady-scale').every((q) => mod.canPresent(q))).toBe(true);
   });
 
-  it('Many ways presents all three of its skills, all kindergarten, so it opens for Rex and, through placement, for Sparkle', () => {
-    expect(SKILLS.filter((s) => s.game === 'many-ways').map((s) => [s.id, s.grade])).toEqual([['k-forms-to-5', 'K'], ['k-forms-to-10', 'K'], ['k-forms-teens', 'K']]);
+  it('Many ways presents all four of its skills; three are kindergarten, so it opens for Rex and, through placement, for Sparkle', () => {
+    expect(SKILLS.filter((s) => s.game === 'many-ways').map((s) => [s.id, s.grade])).toEqual([['k-forms-to-5', 'K'], ['k-forms-to-10', 'K'], ['k-forms-teens', 'K'], ['g2-forms-two-digit', '2']]);
     const mod = gameModule('many-ways')!;
     expect(questions('many-ways').every((q) => mod.canPresent(q))).toBe(true);
   });
@@ -45,10 +45,10 @@ describe('game registry', () => {
     expect(questions('story-boxes').every((q) => mod.canPresent(q))).toBe(true);
   });
 
-  it('Make-ten mover presents all its skills: adding across 10 all three ways, subtracting across 10 by each method in turn, the next ten, adding across it, shifting a ten and subtracting within 100', () => {
+  it('Make-ten mover presents all its skills: adding across 10 all three ways, subtracting across 10 by each method in turn, the next ten, adding across it, shifting a ten and subtracting within 100, and grade 2 within 100', () => {
     const mod = gameModule('make-ten-mover')!;
     const skills = SKILLS.filter((s) => s.game === 'make-ten-mover').map((s) => s.id);
-    expect(skills).toEqual(['g1-add-across-10', 'g1-subtract-across-10', 'g1-subtract-from-ten', 'g1-subtract-missing-part', 'g1-next-ten', 'g1-add-across-next-ten', 'g1-shift-a-ten', 'g1-subtract-within-100', 'g1-add-across-10-other-way', 'g1-add-across-10-five-and-five']);
+    expect(skills).toEqual(['g1-add-across-10', 'g1-subtract-across-10', 'g1-subtract-from-ten', 'g1-subtract-missing-part', 'g1-next-ten', 'g1-add-across-next-ten', 'g1-shift-a-ten', 'g1-subtract-within-100', 'g1-add-across-10-other-way', 'g1-add-across-10-five-and-five', 'g2-shift-a-ten-to-100', 'g2-three-addends', 'g2-add-two-digit', 'g2-add-two-digit-regroup', 'g2-add-three-two-digit', 'g2-subtract-two-digit']);
     for (const skill of skills) {
       const all = questions('make-ten-mover').filter((q) => q.skill === skill);
       expect(all.length, skill).toBeGreaterThan(0);
@@ -56,8 +56,8 @@ describe('game registry', () => {
     }
   });
 
-  it('Make-ten mover’s skills are all grade 1, so it never opens for a kindergarten profile', () => {
-    for (const s of SKILLS.filter((s) => s.game === 'make-ten-mover')) expect(s.grade, s.id).toBe('1');
+  it('Make-ten mover’s skills are all grade 1 or 2, so it never opens for a kindergarten profile', () => {
+    for (const s of SKILLS.filter((s) => s.game === 'make-ten-mover')) expect(s.grade, s.id).not.toBe('K');
   });
 
   it('Match maker presents all three comparing skills; two are kindergarten, so it opens for Rex too', () => {

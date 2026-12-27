@@ -8,9 +8,11 @@ export { seededRng, type Rng } from './rng';
 export { dayNumber, dayToIsoDate } from './calendar';
 export {
   GAMES,
+  GRADES,
   SKILLS,
   STAGES,
   getSkill,
+  isEarlierGrade,
   skillsForGrade,
   type FrameKind,
   type GameId,
@@ -29,6 +31,11 @@ export {
   storyNumbers,
   CUT_RESULT,
   BRIDGE_RESULT,
+  PAIRS_OF_THREE,
+  pairThatMakesTen,
+  takePlacesFrom,
+  tensOf,
+  onesOf,
   SHIFT_FIRST_STEP_BOTH_PARTS,
   balanceForm,
   balanceWritten,

@@ -71,7 +71,7 @@ describe('the grade panel’s numbers line is true of the skills', () => {
 describe('the grade panel’s lines', () => {
   it('moving Rex up part-way through kindergarten', () => {
     const before = rexMidway();
-    const c = gradeChange(before, 'Rex', built, gameName);
+    const c = gradeChange(before, 'Rex', built, gameName, '1');
     expect(c.to).toBe('1');
     expect(c.title).toBe('Move Rex up to grade 1?');
     expect(c.lead).toBe('You can move Rex back at any time.');
@@ -91,13 +91,13 @@ describe('the grade panel’s lines', () => {
       'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);
     expect(c.after).toBe('Moving back to kindergarten brings the skills that count as known back to practise.');
-    const back = gradeChange(setGrade(before, '1'), 'Rex', built, gameName);
+    const back = gradeChange(setGrade(before, '1'), 'Rex', built, gameName, 'K');
     expect(back.changes[0]).toBe('15 kindergarten skills no longer count as known, so Rex can practise them, one by one as they open.');
     expect(back.stays[1]).toBe('Kindergarten skills Rex has started carry on as they are.');
   });
 
   it('moving a brand-new Rex up: every kindergarten skill counts as known', () => {
-    const c = gradeChange(createChildState('rex'), 'Rex', built, gameName);
+    const c = gradeChange(createChildState('rex'), 'Rex', built, gameName, '1');
     expect(c.stays).toEqual(['Everything Rex has done so far.', 'Eggs and creatures Rex has earned.']);
     expect(c.changes).toEqual([
       `${G1_COUNT} grade 1 skills are added. 3 can be played now (All pairs that make each number to 10, See numbers to 20 on two frames, Equal parts of a circle); the others follow one by one, as the skills they build on are going well.`,
@@ -115,7 +115,7 @@ describe('the grade panel’s lines', () => {
 
   it('moving Sparkle back part-way through grade 1', () => {
     const before = passCounters(deserialize(sparkleReadyForMakeTen(NOW)), 'g1-add-across-10', NOW);
-    const c = gradeChange(before, 'Sparkle', built, gameName);
+    const c = gradeChange(before, 'Sparkle', built, gameName, 'K');
     expect(c.to).toBe('K');
     expect(c.title).toBe('Move Sparkle back to kindergarten?');
     expect(c.lead).toBe('You can move Sparkle up again at any time.');
@@ -127,7 +127,7 @@ describe('the grade panel’s lines', () => {
 
   it('moving a brand-new Sparkle back: the kindergarten quick questions still waiting are still asked', () => {
     const before = createChildState('sparkle');
-    const c = gradeChange(before, 'Sparkle', built, gameName);
+    const c = gradeChange(before, 'Sparkle', built, gameName, 'K');
     expect(c.stays).toEqual([
       'Everything Sparkle has done, in both grades. Nothing is deleted.',
       `Kindergarten skills carry on as they are, including the quick questions still waiting on all ${skillsForGrade('K').length} of them.`,
@@ -143,15 +143,15 @@ describe('the grade panel’s lines', () => {
     const q = DEFAULTS.placementLength;
     // A new grade 1 Sparkle answers one quick question, and is moved back.
     const partly = setGrade(quick(createChildState('sparkle'), [K[0]!], true), 'K');
-    expect(gradeChange(partly, 'Sparkle', built, gameName).changes.slice(0, 2)).toEqual([
+    expect(gradeChange(partly, 'Sparkle', built, gameName, '1').changes.slice(0, 2)).toEqual([
       `${G1_COUNT} grade 1 skills come back where Sparkle left them. They follow one by one, as the skills they build on are going well.`,
       `Sparkle has not tried any kindergarten skill yet: each starts with up to ${q} quick questions, to see what Sparkle knows already.`,
     ]);
     // Every skill's quick questions answered but the first's.
     const decided = Array.from({ length: q }).reduce<ChildState>((st) => quick(st, K.slice(1), false), createChildState('sparkle'));
-    const up = gradeChange(setGrade(decided, 'K'), 'Sparkle', built, gameName);
+    const up = gradeChange(setGrade(decided, 'K'), 'Sparkle', built, gameName, '1');
     expect(up.stays[1]).toBe('Kindergarten skills Sparkle has started carry on as they are.');
     expect(up.changes[1]).toBe(`1 kindergarten skill Sparkle has not tried yet starts with ${q} quick questions, to see if Sparkle knows it already (See 1 to 5 at a glance).`);
-    expect(gradeChange(decided, 'Sparkle', built, gameName).stays[1]).toBe('Kindergarten skills carry on as they are, including the quick questions still waiting on 1 of them (See 1 to 5 at a glance).');
+    expect(gradeChange(decided, 'Sparkle', built, gameName, 'K').stays[1]).toBe('Kindergarten skills carry on as they are, including the quick questions still waiting on 1 of them (See 1 to 5 at a glance).');
   });
 });

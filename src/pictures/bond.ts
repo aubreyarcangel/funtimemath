@@ -134,7 +134,9 @@ export function drawBond(doc: Document, parent: Element, b: Bond, x = 0, y = 0, 
   const geo = layoutBond(b.labels);
   const g = el(doc, 'g', { class: 'bond-shape', transform: `translate(${x} ${y}) scale(${scale})`, 'data-bond': '' });
   for (const [i, l] of geo.lines.entries()) g.appendChild(el(doc, 'line', { 'data-line': i, ...l, stroke: FRAME_LINE, 'stroke-width': 6, 'stroke-linecap': 'round' }));
-  const circle = (c: Circle, cell: BondCell, font: number, role: string) => {
+  const circle = (c: Circle, cell: BondCell, size: number, role: string) => {
+    // Three digits (100) are set smaller, so they stand inside the circle.
+    const font = cell.kind === 'num' && cell.value > 99 ? size * 0.74 : size;
     g.appendChild(el(doc, 'circle', { 'data-circle': role, cx: c.cx, cy: c.cy, r: c.r, fill: '#ffffff', stroke: FRAME_LINE, 'stroke-width': 6 }));
     if (cell.kind === 'blank') return;
     const t = el(doc, 'text', {

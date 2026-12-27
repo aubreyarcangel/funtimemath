@@ -6,7 +6,7 @@ Status: all ten skills are built, as described below (the three subtracting meth
 
 ## Skills and stages it views
 
-Make-ten mover is a view onto these skills of the shared **skill model** ([engine.md](../engine.md)). It keeps no progress of its own. All ten are grade 1; the game never opens for a kindergarten profile. The three adding ways within 20 and the three subtracting skills are one way or method each, met one at a time (below).
+Make-ten mover is a view onto these skills of the shared **skill model** ([engine.md](../engine.md)). It keeps no progress of its own. Ten are grade 1 (the table) and six are grade 2 ("Grade 2", below); the game never opens for a kindergarten profile. The three adding ways within 20 and the three subtracting skills are one way or method each, met one at a time (below).
 
 | Skill | Picture | Facts | Stages |
 | --- | --- | --- | --- |
@@ -250,6 +250,27 @@ What each choice rests on. "In his material" names the file under `reference/gre
 
 Not found in the material at the time: any screen or worksheet of a crossed-out ten (rules Q24); whether he crosses out the 40 in the bond or a ten block (since 2026-11-19: his tool crosses out a ten disc in the picture, OT G1 L102); whether multiples of ten belong; how a child answers on a screen; a "picture it" step for shifting; any wording for help or a wrong fix.
 
+## Grade 2 (issues #154, #155, #157, #158, #159)
+
+Six skills, built 2026-12-27; no child has played them. Each has the counters and numerals stages, and shifting has blank too. Code: `places.ts`.
+
+| Skill | Example | At the counters stage the child answers |
+| --- | --- | --- |
+| `g2-shift-a-ten-to-100` | 64 is 60 and 4, and 50 and 14 | as shifting a ten within 50, from 51 to 99 |
+| `g2-three-addends` | 6 + 5 + 4 | which two make 10 (a key for each pair), then the total |
+| `g2-add-two-digit` | 33 + 56 | the tens, the ones, the total |
+| `g2-add-two-digit-regroup` | 47 + 25 | 40 + 20, 7 + 5, 60 + 12 |
+| `g2-add-three-two-digit` | 32 + 49 + 15 | the same, for three numbers |
+| `g2-subtract-two-digit` | 53 − 27 | the ones after a shift (13), the tens left, the ones left, what is left |
+
+- **Three numbers.** The pair moves together onto one ten frame, highlighted first, so the ten is seen. Exactly one pair makes ten.
+- **Adding.** Each number has a row: its tens on the left, its ones on a ten frame. The place being asked is on gold. Each step is written as it is asked, so no later step gives an answer away.
+- **Taking away.** "3 is not enough to take away 7. Shift a ten. How many ones now?" About one question in three needs no shift (58 − 23), and then nothing is said about one, so the child has to look. What is taken is crossed out where it stands.
+- **The numerals stage** asks only the total. The picture and the steps are the help after a wrong try.
+- **His:** finding the pair that makes ten first; tens then ones, with a bond for each of two numbers added; the shift before taking away (his grade 2 guide, units 1 and 3: 45 − 16 is 30 − 10 and 15 − 6). **Ours:** asking each step as its own answer, the rows of small tens, and the exact ranges.
+- **Written across, never in columns.** His grade 2 also writes vertically, with the tens lined up (unit 3). R149 keeps these games horizontal, and the rows of tens already line the places up. This settles the skill map's open point.
+- **Differs from his, for the owner to agree:** three two-digit numbers show no bonds, because three do not fit a phone beside the steps; taking away draws a bond for the first number only (53 as 40 and 13), where he breaks both apart.
+
 ## Highlighting a group before it moves (issue #48)
 
 **Owner decision, 2026-11-12:** every group that moves is highlighted first, then moved (R49, R131), with option B of three picture options (an ink ring, gold tiles, a dashed outline with the landing marked): **square gold tiles under the group's boxes, the group raised a little**. The owner also accepted the plan: a 500 ms hold, then the 600 ms move as before; the highlight only after the answer wherever the group's size is an answer; and, with reduced motion, the highlight still shown, as a still, for the hold.
@@ -320,7 +341,7 @@ Deliberate differences, **owner agreed, 2026-11-11**, and for subtracting within
 - **Both numbers are on screen before "What goes with 8 to make 10?"**, and **"What do you hope I add?" is not asked** (R3, R70, R71): his order asks what goes with the first number, and what the child hopes to add, before the second number shows; ours shows 8 and 6 together, then asks.
 - **"Were you right?" is not asked after the reveal** (R22, R127). The child predicts and then sees the group move or the cover lift; nothing asks them to say whether they were right.
 - **"total" is labelled once, on the equation** (R55 labels "part", "part", "total" on the bond): when adding, at the missing stage the work's bond beside 8 + ☐ = 14 labels only its parts, since its top circle holds the 6 broken apart while the equation's "total" is 14. When subtracting (owner, 2026-11-11, the same change), wherever the equation labels the total (each method's missing stage, the missing part's numerals stage) the bond in the picture labels only its parts, in help and with the answer; a bond with no labelled equation beside it keeps its "total".
-- **41 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 24th skills mastered bring all twelve creatures again, the 25th to 36th all twelve a third time, and the 37th to 41st the first five a fourth ([app.md](../app.md), Rules, "Rewards"). His guide says nothing about rewards; his lesson games show a star count (Q16).
+- **50 skills share 12 mastery creatures** until the owner restyles the rewards: the 13th to 24th skills mastered bring all twelve creatures again, the 25th to 36th all twelve a third time, the 37th to 48th all twelve a fourth, and the 49th to 50th the first two a fifth ([app.md](../app.md), Rules, "Rewards"). His guide says nothing about rewards; his lesson games show a star count (Q16).
 
 Deliberate difference, **owner agreed, 2026-11-14** (issue #102, decision 3, after trying the prototype on a phone):
 

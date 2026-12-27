@@ -17,7 +17,7 @@ describe('every group move is highlighted, held still, then moved (R49, R131)', 
   it('one hold, 500 ms, then the 600 ms move: the only place the hold is set', () => {
     expect(HIGHLIGHT_HOLD_MS).toBe(500);
     expect(GROUP_MOVE_MS).toBe(600);
-    const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'present.ts'), 'utf8');
+    const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'common.ts'), 'utf8');
     expect(src.match(/\b500\b/g)).toHaveLength(1);
   });
 

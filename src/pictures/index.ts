@@ -5,7 +5,7 @@ export { layoutMakeTen, layoutTensAndOnes, tenFrameRows, type Box, type FrameRow
 export { layoutTakeAcrossTen, type Cover, type TakeAcrossTenLayout, type TakeFrame, type TakeGroup, type TakeScene } from './take-across-ten';
 export { COVER_COLOUR, layoutSplit, renderSplit, type SplitCell, type SplitFrame, type SplitLayout, type SplitState } from './split';
 export { MAKE_TEN_GEOMETRY, makeTenPositions, renderMakeTen, type MakeTenState } from './make-ten-render';
-export { TENS_AND_ONES_GEOMETRY, renderTensAndOnes } from './tens-and-ones-render';
+export { TENS_AND_ONES_GEOMETRY, renderTensAndOnes, renderTensAndOnesParts } from './tens-and-ones-render';
 export { TAKE_ACROSS_TEN_GEOMETRY, renderTakeAcrossTen, type TakeAcrossTenState } from './take-across-ten-render';
 export { BOND_BLANK, BOND_UNKNOWN, bondLabel, bondNum, drawBond, drawStep, layoutBond, renderBond, stepWidth, type Bond, type BondCell, type BondLabels, type MathItem, type PictureWork } from './bond';
 export { FIVE_AND_FIVE_GEOMETRY, layoutFiveAndFive, renderFiveAndFive, type FiveAndFiveLayout, type FiveAndFiveState } from './five-and-five';
@@ -15,7 +15,9 @@ export { isTakeWithin100, layoutTakeWithin100, type TakeWithin100Group, type Tak
 export { TAKE_WITHIN_100_GEOMETRY, renderTakeWithin100, type TakeWithin100State } from './take-within-100-render';
 export { COMPARE_GEOMETRY, layoutCompare, renderCompare, type CompareLayout, type CompareOptions, type StripLayout } from './compare';
 export { STACK_GAP, type Arrangement } from './arrangement';
-export { SHIFT_ARROW_COLOUR, layoutShiftTen, renderShiftBond, renderShiftTen, type ShiftBond, type ShiftTenLayout, type ShiftTenOptions, type ShiftTenState } from './shift-ten';
+export { SHIFT_ARROW_COLOUR, layoutShiftTen, renderShiftBond, renderShiftTen, type ShiftBond, type ShiftTaken, type ShiftTenLayout, type ShiftTenOptions, type ShiftTenState } from './shift-ten';
+export { layoutTenPair, renderTenPair, type TenPairLayout, type TenPairState } from './ten-pair';
+export { layoutPlaces, placesGeometry, renderPlaces, type PlacesLayout, type PlacesState } from './places';
 export { PARTS_GEOMETRY, PARTS_RING, PART_TINT, PART_TINT_RIM, layoutParts, partsBond, renderParts, ringOutline, type PartFill, type PartsBox, type PartsCounter, type PartsLayout, type PartsNumber, type PartsOptions, type PartsRing } from './parts';
 export { STORY_COUNTERS_GEOMETRY, renderStoryCounters } from './story-counters';
 export { BALANCE_GEOMETRY, STAND_FILL, TILT_DEGREES, balanceKeyBalanced, balanceKeyTipped, beamFor, fitBalance, layoutBalance, renderBalance, setBeam, type BalanceGeometry, type BalanceLayout, type BalanceOptions, type BeamState, type PanFrames, type PanInput, type PanLayout, type Side } from './balance';

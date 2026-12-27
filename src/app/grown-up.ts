@@ -5,6 +5,7 @@
  */
 import {
   DEFAULTS,
+  GRADES,
   gradeChangeSummary,
   type ChildState,
   type GameId,
@@ -68,9 +69,18 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'g1-cut-circles': { name: 'Equal parts of a circle', example: 'Cut the pizza into 2 equal parts. Each part is 1 half.' },
   'k-bridge-to-10': { name: 'Two ways to make each number from 5 to 10', example: '5 + 3 makes 8. So does 6 + 2.' },
   'g1-bridge-to-20': { name: 'Two ways to make each number from 11 to 20', example: '10 + 4 makes 14. So does 7 + 5 + 2.' },
+  'g2-forms-two-digit': { name: 'Match a two-digit number to its tens and ones', example: '46 is 40 and 6, not 4 and 6' },
+  'g2-shift-a-ten-to-100': { name: 'Shift a ten, from 51 to 99', example: '64 is 60 and 4, and also 50 and 14' },
+  'g2-three-addends': { name: 'Add three numbers: find the ten first', example: '6 + 5 + 4 = 10 + 5' },
+  'g2-add-tens': { name: 'Add tens, to 100', example: '30 + 40: 3 tens and 4 tens make 7 tens' },
+  'g2-subtract-tens': { name: 'Take away tens, within 100', example: '80 − 50 = 30' },
+  'g2-add-two-digit': { name: 'Add two-digit numbers: tens, then ones', example: '52 + 36 = 80 + 8' },
+  'g2-add-two-digit-regroup': { name: 'Add two-digit numbers that make a new ten', example: '47 + 25 = 60 + 12' },
+  'g2-add-three-two-digit': { name: 'Add three two-digit numbers', example: '26 + 14 + 35 = 60 + 15' },
+  'g2-subtract-two-digit': { name: 'Take away two-digit numbers', example: '53 − 27: 53 is 40 and 13' },
 };
 
-const GRADE_WORDS: Readonly<Record<Grade, string>> = { K: 'kindergarten', '1': 'grade 1' };
+const GRADE_WORDS: Readonly<Record<Grade, string>> = { K: 'kindergarten', '1': 'grade 1', '2': 'grade 2' };
 export const gradeWord = (grade: Grade, capital = false): string => {
   const w = GRADE_WORDS[grade];
   return capital ? w[0]!.toUpperCase() + w.slice(1) : w;
@@ -97,77 +107,96 @@ export interface GradeChange {
 }
 
 const names = (ids: readonly SkillId[]) => ids.map((id) => PARENT_SKILLS[id].name).join(', ');
+const cap = (w: string) => w[0]!.toUpperCase() + w.slice(1);
+
+/** The grades the profile can be moved to, in order. */
+export const otherGrades = (grade: Grade): Grade[] => GRADES.filter((g) => g !== grade);
+
+/** How far the numbers go in a grade above kindergarten. */
+const NUMBERS_GO_TO: Readonly<Record<Exclude<Grade, 'K'>, string>> = {
+  '1': 'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
+  '2': 'Numbers go up to 100: adding and taking away two-digit numbers.',
+};
 
 /**
  * What the grade panel says: the engine's `gradeChangeSummary`, worded. The
  * engine works every fact out from the state and from `setGrade` itself, so
  * the panel says what the change will really do.
  */
-export function gradeChange(state: ChildState, nick: string, built: readonly GameId[], gameName: (g: GameId) => string): GradeChange {
-  const f = gradeChangeSummary(state, state.grade === 'K' ? '1' : 'K', built);
+export function gradeChange(state: ChildState, nick: string, built: readonly GameId[], gameName: (g: GameId) => string, to: Grade): GradeChange {
+  const f = gradeChangeSummary(state, to, built);
+  const newGrade = gradeWord(to);
   const leaving = f.gamesLeaving.map((g) => `${gameName(g)} leaves the games.`);
   const joining = f.gamesJoining.map((g) => `${gameName(g)} joins the games now.`);
   const pendingAfter = f.placementsWaiting;
   const eggs = `Eggs and creatures ${nick} has earned.`;
 
-  if (f.to === '1') {
-    const opened = f.gradeOneOpen;
-    const n = f.gradeOneSkills;
-    let g1Line = f.gradeOneComesBack ? `${n} grade 1 skills come back where ${nick} left them.` : `${n} grade 1 skills are added.`;
+  if (f.direction === 'up') {
+    // Below grade 2 there are two grades, and too many skills to name.
+    const earlier = to === '2' ? 'earlier' : 'kindergarten';
+    const named = (ids: readonly SkillId[]) => (to === '2' ? '' : ` (${names(ids)})`);
+    const opened = f.newOpen;
+    const n = f.newSkills;
+    let newLine = f.newComesBack ? `${n} ${newGrade} skills come back where ${nick} left them.` : `${n} ${newGrade} skills are added.`;
     // A skill can be played once each skill it builds on has passed its accuracy gate at the stage its
     // definition asks for (counters, unless `prerequisiteStage` says otherwise): the gate, not mastery.
     const rule = 'as the skills they build on are going well.';
-    if (opened.length === 0) g1Line += ` They follow one by one, ${rule}`;
-    else if (opened.length < n) g1Line += ` ${opened.length} can be played now (${names(opened)}); the others follow one by one, ${rule}`;
+    if (opened.length === 0) newLine += ` They follow one by one, ${rule}`;
+    else if (opened.length < n) newLine += ` ${opened.length} can be played now (${names(opened)}); the others follow one by one, ${rule}`;
 
     const q = DEFAULTS.placementLength;
     const qs = `${f.placementsPartlyAnswered ? 'up to ' : ''}${q} quick questions`;
     let quick: string | null = null;
     if (f.everyPlacementWaiting) quick = `${nick} has not tried any kindergarten skill yet: each starts with ${qs}, to see what ${nick} knows already.`;
-    else if (pendingAfter.length === 1) quick = `1 kindergarten skill ${nick} has not tried yet starts with ${qs}, to see if ${nick} knows it already (${names(pendingAfter)}).`;
+    else if (pendingAfter.length === 1) quick = `1 ${earlier} skill ${nick} has not tried yet starts with ${qs}, to see if ${nick} knows it already (${names(pendingAfter)}).`;
     else if (pendingAfter.length > 1)
-      quick = `${pendingAfter.length} kindergarten skills ${nick} has not tried yet start with ${qs}, to see if ${nick} knows them already (${names(pendingAfter)}).`;
+      quick = `${pendingAfter.length} ${earlier} skills ${nick} has not tried yet start with ${qs}, to see if ${nick} knows them already (${names(pendingAfter)}).`;
 
     const m = f.markedKnown;
     const known = f.everySkillMarked
-      ? `${nick} has not started any kindergarten skill, so all ${m.length} count as known. They are not asked.`
+      ? `${nick} has not started any ${earlier} skill, so all ${m.length} count as known. They are not asked.`
       : m.length === 1
-        ? `1 kindergarten skill ${nick} has not started counts as known, and is not asked (${names(m)}).`
-        : `${m.length} kindergarten skills ${nick} has not started count as known, and are not asked (${names(m)}).`;
+        ? `1 ${earlier} skill ${nick} has not started counts as known, and is not asked${named(m)}.`
+        : `${m.length} ${earlier} skills ${nick} has not started count as known, and are not asked${named(m)}.`;
 
-    // A game whose open skills are all marked known has nothing to ask until a grade 1 skill of it opens.
-    const notYet = f.gamesWaiting.map((g) => (f.gamesLeaving.includes(g) ? `${gameName(g)} is put away until its first grade 1 skill can be played.` : `${gameName(g)} joins the games once its first skill can be played.`));
-    const putAway = f.gamesLeaving.filter((g) => !f.gamesWaiting.includes(g)).map((g) => `${gameName(g)} is put away: it has no grade 1 skills.`);
+    // A game whose open skills are all marked known has nothing to ask until a skill of the new grade in it opens.
+    const notYet = f.gamesWaiting.map((g) => (f.gamesLeaving.includes(g) ? `${gameName(g)} is put away until its first ${newGrade} skill can be played.` : `${gameName(g)} joins the games once its first skill can be played.`));
+    const putAway = f.gamesLeaving.filter((g) => !f.gamesWaiting.includes(g)).map((g) => `${gameName(g)} is put away: it has no ${newGrade} skills.`);
+    // Moving back one grade lifts the marks of that grade's own skills; all the way back, every mark.
+    const back = f.from === 'K' && to === '1' ? 'the skills' : `the ${gradeWord(f.from)} skills`;
     return {
-      to: f.to,
-      title: `Move ${nick} up to grade 1?`,
+      to,
+      title: `Move ${nick} up to ${newGrade}?`,
       lead: `You can move ${nick} back at any time.`,
-      stays: [`Everything ${nick} has done so far.`, ...(f.kindergartenTried ? [`Kindergarten skills ${nick} has started carry on as they are.`] : []), eggs],
-      changes: [g1Line, ...(m.length > 0 ? [known] : []), ...(quick ? [quick] : []), ...joining, ...notYet, ...putAway, 'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.'],
-      after: m.length > 0 ? 'Moving back to kindergarten brings the skills that count as known back to practise.' : null,
+      stays: [`Everything ${nick} has done so far.`, ...(f.earlierTried ? [`${cap(earlier)} skills ${nick} has started carry on as they are.`] : []), eggs],
+      changes: [newLine, ...(m.length > 0 ? [known] : []), ...(quick ? [quick] : []), ...joining, ...notYet, ...putAway, NUMBERS_GO_TO[to as Exclude<Grade, 'K'>]],
+      after: m.length > 0 ? `Moving back to ${gradeWord(f.from)} brings ${back} that count as known back to practise.` : null,
       confirm: 'Yes, move up',
     };
   }
 
+  const keptSkills = to === 'K' ? 'Kindergarten skills' : 'Kindergarten and grade 1 skills';
+  const away = f.from === '2' && to === 'K' ? 'Grade 1 and grade 2' : gradeWord(f.from, true);
+  const lifted = f.marksLifted.length;
   const waiting =
     pendingAfter.length === 0
       ? ''
-      : f.everyPlacementWaiting
+      : f.everyPlacementWaiting && to === 'K'
         ? `, including the quick questions still waiting on all ${pendingAfter.length} of them`
         : `, including the quick questions still waiting on ${pendingAfter.length} of them (${names(pendingAfter)})`;
   return {
-    to: f.to,
-    title: `Move ${nick} back to kindergarten?`,
+    to,
+    title: `Move ${nick} back to ${newGrade}?`,
     lead: `You can move ${nick} up again at any time.`,
-    stays: [`Everything ${nick} has done, in both grades. Nothing is deleted.`, `Kindergarten skills${f.marksLifted.length > 0 ? ` ${nick} has started` : ''} carry on as they are${waiting}.`, eggs],
+    stays: [`Everything ${nick} has done, in ${f.from === '2' ? 'every grade' : 'both grades'}. Nothing is deleted.`, `${keptSkills}${lifted > 0 ? ` ${nick} has started` : ''} carry on as they are${waiting}.`, eggs],
     changes: [
-      ...(f.marksLifted.length > 0 ? [f.marksLifted.length === 1 ? `1 kindergarten skill no longer counts as known, so ${nick} can practise it (${names(f.marksLifted)}).` : `${f.marksLifted.length} kindergarten skills no longer count as known, so ${nick} can practise them, one by one as they open.`] : []),
-      'Grade 1 skills are put away: not asked, and not shown on the progress screen.',
+      ...(lifted > 0 ? [lifted === 1 ? `1 ${newGrade} skill no longer counts as known, so ${nick} can practise it (${names(f.marksLifted)}).` : `${lifted} ${newGrade} skills no longer count as known, so ${nick} can practise them, one by one as they open.`] : []),
+      `${away} skills are put away: not asked, and not shown on the progress screen.`,
       ...leaving,
       ...joining,
-      ...(f.gradeOneChecksWaiting ? [`Grade 1 checks wait until ${nick} moves up again.`] : []),
+      ...(f.checksPutAway ? [`${away} checks wait until ${nick} moves up again.`] : []),
     ],
-    after: `Moving up again brings grade 1 back where ${nick} left it.`,
+    after: `Moving up again brings ${away.toLowerCase()} back where ${nick} left it.`,
     confirm: 'Yes, move back',
   };
 }

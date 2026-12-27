@@ -4,6 +4,7 @@
  * bottom rows (4 and 1). The work is two bonds beside three steps (owner decision, 2026-11-11):
  * 9 as 5 and 4, 6 as 5 and 1; 5 + 5 = 10, 4 + 1 = 5, then 10 + 5 = 15.
  */
+import type { Work } from '../shared/view';
 import { describe, expect, it } from 'vitest';
 import { buildQuestion, factsForSkill, type AnswerKind, type Fact, type QuestionSpec, type Stage } from '../../engine';
 import { step, type RunnerEvent } from '../../session';
@@ -32,11 +33,11 @@ const labels = (p: Presentation) => p.numerals?.map((t) => (t.kind === 'num' || 
 function workText(w: Presentation['work'] | Presentation['celebration']) {
   if (!w || Array.isArray(w)) return null;
   const work = w as NonNullable<Presentation['work']>;
-  type Cell = (typeof work.bond.parts)[number];
+  type Cell = NonNullable<Work['bond']>['parts'][number];
   const cell = (c: Cell) => (c.kind === 'num' ? c.value : c.kind === 'unknown' ? '?' : '');
-  const bond = (b: typeof work.bond) => [cell(b.total), cell(b.parts[0]), cell(b.parts[1])];
+  const bond = (b: NonNullable<Work['bond']>) => [cell(b.total), cell(b.parts[0]), cell(b.parts[1])];
   const tok = (t: (typeof work.steps)[number][number]) => (t.kind === 'num' ? String(t.value) : t.kind === 'op' ? t.text : '☐');
-  return { bonds: [work.bond, ...(work.secondBond ? [work.secondBond] : [])].map(bond), steps: work.steps.map((st) => st.map(tok).join(' ')) };
+  return { bonds: [work.bond!, ...(work.secondBond ? [work.secondBond] : [])].map(bond), steps: work.steps.map((st) => st.map(tok).join(' ')) };
 }
 const NINE_SIX = [[9, 5, 4], [6, 5, 1]];
 const STEPS = ['5 + 5 = 10', '4 + 1 = 5', '10 + 5 = 15'];
@@ -146,7 +147,7 @@ describe('five and five, the other stages', () => {
     expect(shown(p)).toEqual({ kind: 'before', bottom: false });
     expect(said(p)).toBe("Let's look together. The total is 15. One part is 9. What's the other part?");
     expect(workText(p.work)).toEqual({ bonds: [[9, 5, 4], ['?', 5, 1]], steps: STEPS });
-    expect(p.work!.bond.labels).toBe('parts');
+    expect(p.work!.bond!.labels).toBe('parts');
     expect(p.work!.secondBond!.labels).toBe('parts');
     const wrong = present(drive(runner(fives(9, 6, 'missing')), [tap(5), tap(7)]));
     expect(said(wrong)).toBe("It's 6. 9 and 6 make 15.");
@@ -160,7 +161,7 @@ describe('five and five, the other stages', () => {
       expect(said(p), stage).toBe('5 plus 5 is 10. 4 plus 1 is 5. Then 10 plus 5 is 15. 9 plus 6 is 15.');
       expect(workText(p.celebration), stage).toEqual({ bonds: NINE_SIX, steps: STEPS });
       const w = p.celebration as NonNullable<Presentation['work']>;
-      expect([w.bond.labels, w.secondBond!.labels], stage).toEqual(['none', 'none']);
+      expect([w.bond!.labels, w.secondBond!.labels], stage).toEqual(['none', 'none']);
       expect(shown(p), stage).toEqual({ kind: 'made' });
     }
   });

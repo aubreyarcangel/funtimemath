@@ -42,8 +42,8 @@ describe('the forms skills', () => {
     }
   });
 
-  it('have no grade 1 skill of their own: a grade 1 child meets them as placement', () => {
-    expect(SKILLS.filter((s) => s.game === 'many-ways').map((s) => s.id)).toEqual(FORMS);
+  it('have no grade 1 skill of their own: a grade 1 child meets them as placement; grade 2 has one, 21 to 99', () => {
+    expect(SKILLS.filter((s) => s.game === 'many-ways').map((s) => s.id)).toEqual([...FORMS, 'g2-forms-two-digit']);
   });
 
   it('draw a five frame within 5, a ten frame within 10, and two ten frames for the teens', () => {

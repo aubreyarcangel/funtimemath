@@ -1,4 +1,4 @@
-# Interpretation 79: Bridge builder
+# Interpretation 81: Bridge builder
 
 79. **Bridge builder** (picked by the owner from three prototypes, 2026-12-27; [teaching page](../teaching/bridge-builder.md)). Planks that add up to a gap, twice, in two ways. Code: [src/games/bridge-builder/](../../src/games/bridge-builder/), the maths [bridge.ts](../../src/pictures/bridge.ts), the drawing [bridge-render.ts](../../src/pictures/bridge-render.ts).
 

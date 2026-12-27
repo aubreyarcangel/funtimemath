@@ -12,7 +12,7 @@
  */
 import { STACK_GAP, type Arrangement } from './arrangement';
 import { capacity } from './layout';
-import { FRAME_LINE, ONES_COLOUR, board, counter, well } from './render';
+import { FRAME_LINE, ONES_COLOUR, TENS_COLOUR, board, counter, well } from './render';
 
 export type SplitFrame = 'five-frame' | 'ten-frame';
 export type SplitCell = 'one' | 'empty';
@@ -31,6 +31,8 @@ export interface SplitLayout {
   readonly visible: Group;
   /** The rest. */
   readonly covered: Group;
+  /** What one counter stands for: itself, or (grade 2) a ten, drawn in the tens colour and marked 10. `total`, `part` and `rest` count counters. */
+  readonly unit: 1 | 10;
 }
 
 /** A plain cover, clear of the tens, ones and profile colours. */
@@ -43,12 +45,12 @@ function group(count: number, rows: number): SplitCell[][] {
   return Array.from({ length: rows }, (_, r) => Array.from({ length: ROW }, (_, c): SplitCell => (r * ROW + c < count ? 'one' : 'empty')));
 }
 
-export function layoutSplit(kind: SplitFrame, total: number, part: number): SplitLayout {
+export function layoutSplit(kind: SplitFrame, total: number, part: number, unit: 1 | 10 = 1): SplitLayout {
   if (!Number.isInteger(total) || !Number.isInteger(part) || part < 0 || part > total || total > capacity(kind)) {
     throw new RangeError(`cannot split ${total} into ${part} and the rest on a ${kind}`);
   }
   const rows = ROWS[kind];
-  return { kind, total, part, rest: total - part, whole: group(total, rows), visible: group(part, rows), covered: group(total - part, rows) };
+  return { kind, total, part, rest: total - part, whole: group(total, rows), visible: group(part, rows), covered: group(total - part, rows), unit };
 }
 
 /** What the split picture shows. Only these states can be drawn. */
@@ -100,7 +102,13 @@ export function renderSplit(doc: Document, layout: SplitLayout, state: SplitStat
     if (!draw) return g;
     cells.forEach((row, r) =>
       row.forEach((cell, c) => {
-        if (cell === 'one') counter(doc, g, 'one', x0 + c * CELL + CELL / 2, y0 + r * CELL + CELL / 2, CELL * 0.36, ONES_COLOUR);
+        if (cell !== 'one') return;
+        const [cx, cy] = [x0 + c * CELL + CELL / 2, y0 + r * CELL + CELL / 2];
+        if (layout.unit === 1) return counter(doc, g, 'one', cx, cy, CELL * 0.36, ONES_COLOUR);
+        counter(doc, g, 'ten', cx, cy, CELL * 0.4, TENS_COLOUR);
+        const ten = el(doc, 'text', { x: cx, y: cy + 14, 'text-anchor': 'middle', 'font-size': 40, 'font-weight': 900, fill: '#ffffff' });
+        ten.textContent = '10';
+        g.appendChild(ten);
       }),
     );
     return g;

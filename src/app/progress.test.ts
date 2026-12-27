@@ -156,7 +156,7 @@ describe('the summary', () => {
     const rex = view(allMastered(createChildState('rex')));
     expect(rex.banner).toEqual({ title: 'Kindergarten complete: Rex knows every skill.', sub: 'You can move Rex up to grade 1 from the grown-up menu.' });
     expect([rex.next, rex.look, rex.note]).toEqual([null, null, null]);
-    expect(view(allMastered(createChildState('sparkle')), NOW, 'Sparkle').banner!.sub).toBe('Grade 1 is the top grade in the app.');
+    expect(view(allMastered(createChildState('sparkle')), NOW, 'Sparkle').banner!.sub).toBe('You can move Sparkle up to grade 2 from the grown-up menu.');
     expect(view(rexMidway(NOW)).banner).toBeNull();
   });
 

@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   SKILLS,
+  skillsForGrade,
   adultSummary,
   buildQuestion,
   createChildState,
@@ -60,8 +61,8 @@ describe('adding across 10 with five and five: the skill and when it opens', () 
     expect(def).toMatchObject({ grade: '1', game: 'make-ten-mover', prerequisites: [OTHER], prerequisiteStage: 'missing', speed: false, frame: getSkill(FIRST).frame, flashCounters: false });
     expect(def.stages).toEqual(getSkill(FIRST).stages);
     // Last of the skills (owner decision, 2026-11-12), so it is the session's focus once open.
-    expect(SKILLS.at(-1)!.id).toBe(FIVES);
-    expect(SKILLS.at(-2)!.id).toBe(OTHER);
+    expect(SKILLS.filter((d) => d.grade !== '2').at(-1)!.id).toBe(FIVES);
+    expect(SKILLS.filter((d) => d.grade !== '2').at(-2)!.id).toBe(OTHER);
   });
 
   it('stays locked until every support stage of the other way has passed the accuracy gate', () => {
@@ -183,7 +184,7 @@ describe('saves from before five and five still load', () => {
   it('a child whose grade was complete is no longer complete: the new skill is untouched; every other skill is still solid', () => {
     const DAY0 = at(2026, 11, 2);
     let s = createChildState('sparkle');
-    for (const def of SKILLS) {
+    for (const def of skillsForGrade('1')) {
       if (def.id === FIVES) continue;
       if (s.skills[def.id]?.placement?.status === 'pending') s = play(s, def.id, 'counters', ok(DEFAULTS.placementLength), DAY0, 'placement').state;
       s = passAllGates(s, def.id, def.stages, DAY0);

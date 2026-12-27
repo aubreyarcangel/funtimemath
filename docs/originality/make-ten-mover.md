@@ -119,3 +119,12 @@ Checked against `reference/greg-tang/` again for this skill: the five transcript
 - **(b) Artwork:** ours draws the app's own small tens, working frame and counters, our own bond circles (bond.ts) and a pink cross-out and arrow. His shift screens are not in the material, so they cannot have been copied; his worksheets have nothing on it. **not reproduced** (cannot be compared with his screens, which were not seen).
 - **(b) Written text:** nothing is written on screen but numbers, the bond and the equation. The spoken lines are our sentences around his teaching words ("Shift a ten", "cross out ... move it over", "is the same as"), which ADR 0005 allows. **not reproduced**.
 - **(b) Look of the screen:** the question screen is this game's own (flat colour, the character in its corner, our pads); the bond written over in place was drawn for us as one of three options before it was built. **not reproduced**.
+
+## Grade 2, checked 2026-12-27 (issues #154, #155, #157 to #159)
+
+Searched `reference/greg-tang/` (text files, `.mhtml` left out).
+
+- **(a) What ours follows:** the pair that makes ten first; tens, then ones; a ten shifted before taking away. **follows closely**.
+- **(b) Spoken lines:** "Which two make 10?", "is not enough to take away" and "How many ones now?" have no hit as sentences. "Shift a ten" is his teaching phrase, already followed (allowed). **not reproduced**.
+- **(b) Artwork and look:** the app's own small tens, frames, gold tile and cross-outs, drawn for these screens. **not reproduced**.
+- **Not checked:** his worksheet PDFs and live tools.

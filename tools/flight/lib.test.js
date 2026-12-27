@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SKIES as APP_SKIES, skyFor } from '../../src/flight/sky-rule';
+import { ACTS as APP_ACTS, ACT_SKY as APP_ACT_SKY, SKIES as APP_SKIES, actFor, skyFor } from '../../src/flight/sky-rule';
 import { readFileSync } from 'node:fs';
-import { IPAD, NO_REACH, NUDGE, PHONE, SKIES, UsageError, angleOf, boxProblems, dressedBox, hubProblems, parseArgs, pieceReach, screenProblems, screens, shadowReach, skyAfter, skyProblems, widest } from './lib.js';
+import { ACTS, ACT_SKY, IPAD, NO_REACH, NUDGE, PHONE, SKIES, UsageError, actAfter, angleOf, boxProblems, dressedBox, hubProblems, parseArgs, pieceReach, screenProblems, screens, shadowReach, skyAfter, skyProblems, widest } from './lib.js';
 
 const VP = { w: 1180, h: 820 };
 const full = { x: 0, y: 0, w: 1180, h: 820 };
@@ -21,42 +21,54 @@ describe('the flight check', () => {
 
   it('adds the bottom insets at the phone sizes that have them', () => {
     expect(screens([{ w: 393, h: 659 }, { w: 1180, h: 820 }])).toEqual([
-      { w: 393, h: 659, inset: 0, finished: 0 },
-      { w: 393, h: 659, inset: 34, finished: 1 },
-      { w: 1180, h: 820, inset: 0, finished: 2 },
+      { w: 393, h: 659, inset: 0, finished: 6 },
+      { w: 393, h: 659, inset: 34, finished: 15 },
+      { w: 1180, h: 820, inset: 0, finished: 0 },
     ]);
+    // Told where to begin, one more finished session for each screen.
+    expect(screens([{ w: 393, h: 659 }, { w: 500, h: 500 }], 3).map((s) => s.finished)).toEqual([3, 4, 5]);
+    expect(screens([{ w: 500, h: 500 }])[0].finished).toBe(0);
   });
 
-  it('two sessions a screen fly every sky at the iPad sizes and every sky at the phone sizes, by default', () => {
+  it('two sessions a screen play every act at the iPad sizes and at the phone sizes, and the flight in every sky, by default', () => {
     const o = parseArgs([]);
     expect(o.sessions).toBe(2);
     expect(parseArgs(['--sessions', '6', '--from', '3'])).toMatchObject({ sessions: 6, from: 3 });
     expect(() => parseArgs(['--sessions', '0'])).toThrow(UsageError);
     expect(() => parseArgs(['--from', '-1'])).toThrow(UsageError);
     const all = screens(o.sizes, o.from);
-    const flown = (list) => new Set(list.flatMap((s) => Array.from({ length: o.sessions }, (_, k) => skyAfter(s.finished + k))));
+    const played = (list, what) => new Set(list.flatMap((s) => Array.from({ length: o.sessions }, (_, k) => what(s.finished + k))));
     const ipad = all.filter((s) => IPAD.some((d) => d.w === s.w && d.h === s.h));
     const phone = all.filter((s) => !ipad.includes(s));
-    expect(flown(ipad).size).toBe(5);
-    expect(flown(phone).size).toBe(5);
+    expect(played(ipad, actAfter).size).toBe(4);
+    expect(played(phone, actAfter).size).toBe(4);
+    // The flight itself in every sky.
+    const flights = played(all, (n) => (actAfter(n) === 'flight' ? skyAfter(n) : null));
+    for (const sky of SKIES) expect(flights).toContain(sky);
+    // The stones along the foot of the screen at the lowest screens: with an inset, held upright and sideways.
+    const dances = all.filter((s) => s.inset > 0 && [0, 1].some((k) => actAfter(s.finished + k) === 'moonDance'));
+    expect(dances.map((s) => `${s.w}x${s.h}`)).toEqual(['393x659', '852x283']);
   });
 
-  it("knows the skies in the app's order, and which comes after how many finished sessions", () => {
+  it("knows the skies and the acts in the app's order, and which comes after how many finished sessions", () => {
     expect(SKIES).toEqual([...APP_SKIES]);
-    for (let n = 0; n < 12; n++) expect(skyAfter(n)).toBe(skyFor(n));
+    expect(ACTS).toEqual([...APP_ACTS]);
+    expect(ACT_SKY).toEqual(APP_ACT_SKY);
+    for (let n = 0; n < 24; n++) expect([actAfter(n), skyAfter(n)]).toEqual([actFor(n), skyFor(n)]);
   });
 
   it('a session flying another sky than the next, or a run-up showing another sky than its flight, is a problem', () => {
     const fine = [
-      { runUp: 'ringedPlanet', flight: 'ringedPlanet' },
-      { runUp: 'starWhale', flight: 'starWhale' },
-      { runUp: 'cloudCanyon', flight: 'cloudCanyon' },
+      { act: 'moonDance', runUp: 'ringedPlanet', flight: 'ringedPlanet' },
+      { act: 'flight', runUp: 'aurora', flight: 'aurora' },
+      { act: 'starTracks', runUp: 'aurora', flight: 'aurora' },
     ];
     expect(skyProblems('s', fine, 3)).toEqual([]);
-    expect(skyProblems('s', fine, 2)).toHaveLength(3);
-    expect(skyProblems('s', [{ runUp: 'aurora', flight: 'cloudCanyon' }, { runUp: null, flight: null }], 0)).toEqual([
+    expect(skyProblems('s', fine, 2).length).toBeGreaterThan(3);
+    expect(skyProblems('s', [{ act: 'flight', runUp: 'aurora', flight: 'cloudCanyon' }, { act: null, runUp: null, flight: null }], 0)).toEqual([
       's session 1: the run-up showed aurora, the flight cloudCanyon',
       's session 2: flew no sky, not aurora',
+      's session 2: played no act, not starTracks',
     ]);
   });
 

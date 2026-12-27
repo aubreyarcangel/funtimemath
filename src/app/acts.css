@@ -1,0 +1,33 @@
+/* The tiger's acts at the end of a session (Interpretation 79): what stands over their 3D view. */
+.act-picture { position: absolute; z-index: 1; pointer-events: none; }
+.act-hand {
+  position: absolute; z-index: 2; width: 88px; height: 88px; margin: -22px 0 0 -34px; opacity: 0; transition: opacity .3s; pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(255, 246, 226, .6));
+}
+.act-hand.on { opacity: 1; }
+.act-hand.tap { animation: act-tap 1s ease-in-out infinite; }
+@keyframes act-tap { 0%, 100% { transform: translateY(-8px); } 45% { transform: translateY(8px) scale(.9); } }
+
+/* Moon dance's five stones, along the foot of the screen. */
+.act-pads {
+  --stone-size: min(17vw, calc(15vmin + 14px), 124px);
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(max(12px, 3.5vmin) + var(--pad-b));
+  display: flex; justify-content: center; gap: clamp(6px, 2vmin, 22px); transition: transform .5s, opacity .5s; pointer-events: none;
+}
+.act-pads button {
+  flex: none; width: var(--stone-size); height: var(--stone-size); padding: calc(var(--stone-size) * .14); border-radius: 50%; border: 5px solid var(--sticker-ink);
+  background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .44), transparent 45%), var(--stone);
+  box-shadow: 0 6px 0 var(--sticker-ink), 0 0 22px var(--stone); touch-action: none; pointer-events: auto; cursor: pointer;
+}
+.act-pads svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.act-pads .hit { animation: act-hit .32s; }
+@keyframes act-hit { 0% { transform: translateY(6px) scale(.9); filter: brightness(1.7); } 60% { transform: translateY(-8px) scale(1.12); } }
+.act-pads.hint button { animation: act-hop 1.5s infinite; }
+.act-pads.hint button:nth-child(2) { animation-delay: .12s; }
+.act-pads.hint button:nth-child(3) { animation-delay: .24s; }
+.act-pads.hint button:nth-child(4) { animation-delay: .36s; }
+.act-pads.hint button:nth-child(5) { animation-delay: .48s; }
+@keyframes act-hop { 0%, 40%, 100% { transform: none; } 20% { transform: translateY(-16px); } }
+/* The child's part is over: the stones step back, and light as the dance is danced back. */
+.act-pads.off { opacity: .55; transform: translateY(25%) scale(.7); }
+.act-pads.off button { pointer-events: none; }

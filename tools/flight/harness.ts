@@ -18,6 +18,7 @@
  */
 import '../../src/app/styles.css';
 import '../../src/app/grown-up.css';
+import '../../src/app/acts.css';
 import '../../src/app/phone.css';
 import { createApp } from '../../src/app/app';
 import { ROSTER_KEY } from '../../src/app/roster';

@@ -71,8 +71,9 @@ import { renderDeletePanel, renderGradePanel, renderGrownUpMenu, type HoldPanel 
 import { progressView, type SkillLine } from './progress';
 import { renderGuide, renderProgress, renderSkill, renderSkillList, type SkillFilter } from './progress-view';
 import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
-import { loadFlight, wayFor, type Flight, type FlightRun, type FlightWay, type LoadFlight } from '../flight/api';
+import { loadFlight, wayFor, type ActName, type Flight, type FlightHooks, type FlightRun, type FlightWay, type LoadFlight } from '../flight/api';
 import { SKY_TIGER, backgroundStarsMarkup, constellationMarkup, createGlideShow, skyGrid, skyShapeMarkup } from './my-sky';
+import { createStarPicture } from './star-picture';
 
 export interface AppDeps {
   readonly doc: Document;
@@ -125,6 +126,14 @@ interface TryOut {
   readonly skill: SkillId;
   readonly stage: Stage;
 }
+
+/** What to do in each of the tiger's acts, said as the child's part begins (Interpretation 79). */
+const HOW_TO: Readonly<Record<ActName, () => Utterance>> = {
+  flight: () => [LINES.dragToFly()],
+  starTracks: () => [LINES.slideToStar()],
+  cloudPounce: () => LINES.tapACloud(),
+  moonDance: () => [LINES.tapTheStones()],
+};
 
 export function createApp(deps: AppDeps): void {
   const { doc, root, speaker, now, rng } = deps;
@@ -558,7 +567,7 @@ export function createApp(deps: AppDeps): void {
     const promptNow = (): Utterance | null =>
       play.runner.phase.kind === 'playBreak'
         ? breakKind === 'runUp'
-          ? [LINES.takeOff()]
+          ? [comingUp(way.act)]
           : LINES.playTime(themed(theme.id, 'creatures', theme.creaturesWord))
         : mod.prompt(play.runner);
     const my = screen(
@@ -722,7 +731,7 @@ export function createApp(deps: AppDeps): void {
           if (p) void say(p);
           return;
         }
-        await sayScreen([LINES.takeOff()]);
+        await sayScreen([comingUp(way.act)]);
         if (live() && flightRun === run) go.classList.remove('hidden');
       });
     };
@@ -916,7 +925,7 @@ export function createApp(deps: AppDeps): void {
   }
 
   /**
-   * The whole flight. It ends by itself and then the rest card comes; it has no button to start it again. The
+   * The whole flight, or one of the tiger's other acts (Interpretation 79). It ends by itself and then the rest card comes; it has no button to start it again. The
    * child can leave from it as from a session: what the session earned is already kept (play.ts). The page
    * hidden pauses it; a flight that cannot be drawn goes straight on to the rest card.
    */
@@ -924,8 +933,11 @@ export function createApp(deps: AppDeps): void {
     const cur = current;
     if (!cur) return showPicker();
     const theme = cur.profile.theme;
-    const view = h(doc, 'div', { class: 'flight-view', 'data-sky': way.sky });
-    const steer = () => [LINES.dragToFly()];
+    const star = cur.justStarred ? constellationById(cur.justStarred) : undefined;
+    // An act that is not the flight is made of the session's constellation: with none to draw, the flight.
+    const act = star ? way.act : 'flight';
+    const view = h(doc, 'div', { class: 'flight-view', 'data-sky': way.sky, 'data-act': act });
+    let line: Utterance = HOW_TO[act]();
     const my = screen(
       'flight',
       theme,
@@ -939,21 +951,36 @@ export function createApp(deps: AppDeps): void {
         nameTag(cur.profile),
         cur.tryOut ? tryOutMark() : null,
         h(doc, 'span', { class: 'spacer' }),
-        repeatButton(steer),
+        repeatButton(() => line),
       ),
       view,
     );
     // The session's constellation snaps together over the glide down to the moon (Interpretation 65).
-    const star = cur.justStarred ? constellationById(cur.justStarred) : undefined;
     let glided = false;
     const gliding = (tiger: { readonly x: number; readonly y: number }) => {
       if (my !== token || !star) return;
       glided = true;
       return createGlideShow(doc, view, star, tiger, () => void (my === token && say([starsMade(star)])));
     };
+    const tell = (u: Utterance) => {
+      if (my !== token) return;
+      line = u;
+      void say(u);
+    };
+    const hooks: FlightHooks = { flying: () => tell(HOW_TO[act]()), watching: () => tell([LINES.watchYourDance()]), gliding };
     let run: FlightRun;
     try {
-      run = f.play(view, 'whole', way, { flying: () => void (my === token && say(steer())), gliding });
+      run = f.play(view, 'whole', { ...way, act }, act === 'flight' || !star ? hooks : {
+        ...hooks,
+        stars: {
+          strokes: star.strokes,
+          picture: (place) => createStarPicture(doc, view, star, place, () => {
+            if (my !== token) return;
+            glided = true;
+            void say([starsMade(star)]);
+          }),
+        },
+      });
     } catch {
       dropFlight();
       return void showRest(play);
@@ -967,6 +994,11 @@ export function createApp(deps: AppDeps): void {
       // Seen only when the flight was flown to its end; otherwise the rest card shows it.
       void showRest(play, end === 'ended' && glided);
     });
+  }
+
+  /** What to say when the run-up stops: the flight's take-off, or that the tiger has something else in store. */
+  function comingUp(act: ActName) {
+    return act === 'flight' ? LINES.takeOff() : LINES.tigerNext();
   }
 
   /** "Your stars made a crown!" */

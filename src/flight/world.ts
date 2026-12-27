@@ -367,7 +367,7 @@ export function buildWorld(kit: Kit, paint: Painter): World {
   return { scene, skyGroup, road, skyBow, things, glitter, trail, moon, cloud: cloudTex, toWorld, setLook, recycleClouds, resetClouds };
 }
 
-function starGeometry() {
+export function starGeometry() {
   const s = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
     const a = Math.PI / 2 + (i * Math.PI) / 5;

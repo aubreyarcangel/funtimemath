@@ -312,7 +312,7 @@ describe('the flight after the last question', () => {
   });
 });
 
-describe('a different sky each flight', () => {
+describe('something different at the end of each session', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
@@ -334,7 +334,7 @@ describe('a different sky each flight', () => {
     const shown = root.querySelector('.screen.flight .flight-view')?.getAttribute('data-sky');
     whole!.end();
     await until(() => isShown(root.querySelector('.rest-actions')));
-    return { runUp: runUp!.sky, whole: whole!.sky, shown, courses: [runUp!.course, whole!.course] };
+    return { runUp: runUp!.sky, whole: whole!.sky, act: whole!.act, shown, courses: [runUp!.course, whole!.course] };
   }
   const keepGoing = (root: HTMLElement) => click(root.querySelector('.rest-actions .big-btn'));
 
@@ -345,11 +345,12 @@ describe('a different sky each flight', () => {
     return storage;
   }
 
-  it("five sessions in a row on one profile fly five different skies, in order, then the first again; the run-up shows its session's sky", async () => {
+  it("the flight and the three other acts take turns on one profile, then the flight comes again in the next sky; the run-up shows its session's sky", async () => {
     const f = fakeFlight();
     const storage = createMemoryStorage();
     const { root } = await start({ flight: f.load, storage });
     const skies: string[] = [];
+    const acts: string[] = [];
     for (let n = 0; n < 6; n++) {
       if (n === 3) {
         // Leaving and coming back changes nothing: the count is the profile's, kept with its progress.
@@ -360,20 +361,22 @@ describe('a different sky each flight', () => {
       expect(s.runUp, `session ${n + 1}: the run-up's sky is its flight's`).toBe(s.whole);
       expect(s.shown).toBe(s.whole);
       skies.push(s.whole!);
+      acts.push(s.act);
       expect(deserialize(storage.getItem('funtimemath:profile:rex')!).sessionsFinished).toBe(n + 1);
     }
-    expect(skies).toEqual(['cloudCanyon', 'aurora', 'cometShower', 'ringedPlanet', 'starWhale', 'cloudCanyon']);
+    expect(acts).toEqual(['flight', 'starTracks', 'cloudPounce', 'moonDance', 'flight', 'starTracks']);
+    expect(skies).toEqual(['cloudCanyon', 'aurora', 'cloudCanyon', 'ringedPlanet', 'aurora', 'aurora']);
   });
 
   it("every session flies a new course, its run-up's the same as its flight's, even when the sky comes round again", async () => {
     const f = fakeFlight();
-    const { root } = await start({ flight: f.load, storage: rexWith(4) });
+    const { root } = await start({ flight: f.load, storage: rexWith(19) });
     const first = await playSession(root, f);
     keepGoing(root);
     const second = await playSession(root, f);
-    expect(first.courses).toEqual([courseFor(4), courseFor(4)]);
-    expect(second.courses).toEqual([courseFor(5), courseFor(5)]);
-    // The sky after the star whale is the cloud canyon again, the first sky; its course is not the first course.
+    expect(first.courses).toEqual([courseFor(19), courseFor(19)]);
+    expect(second.courses).toEqual([courseFor(20), courseFor(20)]);
+    // The flight after the star whale's is in the cloud canyon again, the first sky; its course is not the first course.
     expect(second.whole).toBe('cloudCanyon');
     expect(second.courses[0]).not.toBe(courseFor(0));
   });
@@ -381,9 +384,9 @@ describe('a different sky each flight', () => {
   it("comes from the profile's stored count of finished sessions", async () => {
     const f = fakeFlight();
     const { root } = await start({ flight: f.load, storage: rexWith(7) });
-    expect((await playSession(root, f)).whole).toBe('cometShower');
+    expect(await playSession(root, f)).toMatchObject({ act: 'moonDance', whole: 'ringedPlanet' });
     keepGoing(root);
-    expect((await playSession(root, f)).whole).toBe('ringedPlanet');
+    expect(await playSession(root, f)).toMatchObject({ act: 'flight', whole: 'cometShower' });
   });
 
   it("a try-out takes the skies in order from the first, saves nothing, and does not move the profile's sky on", async () => {

@@ -43,6 +43,17 @@ Added 2026-11-27 ([ADR 0012](../adr/0012-the-rainbow-flight.md), amended; [Inter
 - **Text.** No new written or spoken words. The drawn finger that shows to tap is the flight's own drawn finger.
 - **Look of the screens.** The same as slice 1's: a full-screen 3D sky behind the top bar.
 
+## The tiger's other acts
+
+Added 2026-12-27 ([ADR 0012](../adr/0012-the-rainbow-flight.md), amended; [Interpretation 79](../app/79-the-tigers-acts.md)).
+
+- **What they follow.** Nothing of the reference teacher's, as above: the acts teach nothing, ask no question and show no number. Dot to dots, things hiding in clouds and tapping out a dance are common, old ideas; none of the three follows a named work.
+- **Names.** "Star tracks", "Cloud pounce" and "Moon dance" are used in the code and the records only; the child sees and hears no name for an act. The transcripts under `reference/greg-tang/` were searched as text: none of the three names is in them. The worksheet pages and game screenshots were not looked at again for this.
+- **Artwork.** The repository's own drawing, made in code (`src/flight/acts/`), from the flight's own tiger, clouds, stars, moon and skies, and five line drawings on the dance's stones (`moon-dance.ts`) drawn for this. No image, model, texture or sound file is loaded; nothing was traced or copied, and no game, film, book or picture was looked at while building.
+- **Sound.** The dance's five notes are single tones of a five-note scale, played as the child taps them; there is no tune.
+- **Text.** No written words. Five new spoken lines, written for this branch: "Finish the questions to see what the tiger does next!", "Slide your finger to the glowing star!", "Stars are hiding! Tap a cloud to pounce!", "Tap the stones to make a dance!" and "Now watch your dance!".
+- **Look of the screens.** As slice 1's: a full-screen 3D sky behind the top bar.
+
 ## What it could not cover
 
 - The same limits as the game pages ([README](README.md), "What it could not cover").

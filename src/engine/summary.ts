@@ -5,13 +5,14 @@
  * solid: every stage of the skill is mastered (all three delayed checks passed).
  * untouched: no answer has been scored on any stage and no placement answer given.
  * shaky: anything else: in practice, slipped, awaiting checks, or placed and awaiting checks.
- * gradeComplete: every skill of the profile's grade is solid.
+ * marked: known on the grown-up's word, with no check passed, so never solid.
+ * gradeComplete: every skill of the profile's grade is solid or marked, and not all are marked.
  */
 import { dayNumber, dayToIsoDate } from './calendar';
 import { checkAnswersToday, isCheckDue, nextCheckDay } from './checks';
 import { flashDurationMs, stageFlashes } from './flash';
 import { skillsForGrade, type SkillId, type Stage } from './skills';
-import { isStageOffered, type ChildState, type PlacementRecord, type StageStatus } from './state';
+import { isMarked, isStageOffered, type ChildState, type PlacementRecord, type StageStatus } from './state';
 
 export type SkillRating = 'untouched' | 'shaky' | 'solid';
 
@@ -44,11 +45,13 @@ export interface SkillSummary {
   /** Placement questions answered so far. */
   readonly placementAnswered: number;
   readonly masteryAwarded: boolean;
+  /** Marked known by a grown-up (ADR 0013). */
+  readonly marked: boolean;
   readonly stages: readonly StageSummary[];
 }
 
 export interface AdultSummary {
-  /** Every skill of the profile's grade is solid (ADR 0001: the adult must know when to promote). */
+  /** Every skill of the profile's grade is solid or marked known (ADR 0001: the adult must know when to promote). */
   readonly gradeComplete: boolean;
   readonly skills: readonly SkillSummary[];
 }
@@ -95,8 +98,9 @@ export function adultSummary(state: ChildState, now: number): AdultSummary {
       placementTrack: placement?.track ?? null,
       placementAnswered: placement?.results.length ?? 0,
       masteryAwarded: rec?.masteryAwarded ?? false,
+      marked: isMarked(state, def.id),
       stages,
     };
   });
-  return { gradeComplete: skills.every((s) => s.rating === 'solid'), skills };
+  return { gradeComplete: skills.some((s) => s.rating === 'solid') && skills.every((s) => s.rating === 'solid' || s.marked), skills };
 }

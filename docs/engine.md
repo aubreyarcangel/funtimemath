@@ -242,6 +242,17 @@ Stored calendar days later than today can only come from a device clock that was
 - They are written back as today by `settleClock(state, now)`, which the app should call when a profile is opened. `recordAnswer` (even for an unscored answer) and `finishSession` (even for a session with no answers) do the same.
 - So after the clock is corrected, the gate is re-dated to today as soon as the profile is opened or played, and the next check falls due at the normal offset from that day. Tests cover each of these paths.
 
+### Skills marked known
+
+`state.marks` holds the skills **marked known** on the grown-up's word (issue #150, ADR 0013). It is absent when there are none, so a save without marks is the same text as before marks existed.
+
+- A made profile that starts in a later grade has every skill of the earlier grades marked, with no placement.
+- `setGrade` upwards marks every skill of an earlier grade that is not started (no scored answer, no gate passed, no placement). Downwards, it lifts the marks on the skills of the grade the child goes back to. It changes no record.
+- A marked skill meets the prerequisites that name it (`prerequisiteMet`), is never offered (`isStageOffered`), and is left out of every plan, unlocked game and suggestion. Its own record stays as it was.
+- `adultSummary` gives `marked` for each skill. `gradeComplete` is true when every skill is solid or marked, and at least one is solid.
+- Rex and Sparkle get no marks unless their grade is changed. Without marks, a kindergarten skill they have never answered is placed, as below. For a profile with marks, a skill added to an earlier grade later on is marked too.
+- On load, a mark is kept only on a skill of an earlier grade than the profile's.
+
 ### Grade 1 placement
 
 A grade 1 profile places each kindergarten skill the child has never answered:
@@ -312,7 +323,7 @@ Each skill also shows its placement status, its placement track, whether its mas
 - slips, and date of the last slip;
 - current flash duration and number of scored answers.
 
-The summary is `{ gradeComplete, skills }`, with the skills above in `skills`. `gradeComplete` is true when every skill of the profile's grade is solid, so every stage of every one of them is mastered. ADR 0001 asks for it: promotion is an adult action, and this reports when the grade is done. The grown-up progress screen shows it as a banner ([app.md](app/49-the-grown-up-menu-progress-screen-and-grade.md), Interpretation 49).
+The summary is `{ gradeComplete, skills }`, with the skills above in `skills`. `gradeComplete` is true when every skill of the profile's grade is solid (every stage mastered) or marked known, and at least one is solid. ADR 0001 asks for it: promotion is an adult action, and this reports when the grade is done. The grown-up progress screen shows it as a banner ([app.md](app/49-the-grown-up-menu-progress-screen-and-grade.md), Interpretation 49).
 
 - It uses the same skills as the ratings: the kindergarten skills for a kindergarten profile, and every skill, placed kindergarten skills included, for a grade 1 profile. Grade 1 records kept on a profile set back to kindergarten are ignored (Interpretation 15). Each skill's stages are its own, so `fast` counts only where the speed stage applies.
 - It reuses the mastery rules: a stage counts once its three delayed checks have passed. One stage still in practice or awaiting checks makes it false. So does a **slip**, because a failed check sends the stage back to practice (on a placed skill's check track, all four support stages restart at counters). A stage mastered again after a slip counts; the slip count is history.
@@ -324,8 +335,8 @@ The summary is `{ gradeComplete, skills }`, with the skills above in `skills`. `
 `gradeChangeSummary(state, to, playable)` says what `setGrade(state, to)` would do, for the **adult view**'s grade setting (issue [#75](https://github.com/aubreyarcangel/funtimemath/issues/75)). It gives facts, never words; the app words them ([app.md](app/49-the-grown-up-menu-progress-screen-and-grade.md), Interpretation 49). Every fact is worked out from the state and from `setGrade` itself, so it is true of the change. `playable` is the games the caller can show, as for `suggestedGame`: no other game is said to join, leave or wait.
 
 - Both ways: `gamesJoining` and `gamesLeaving` (in game order), `placementsWaiting` (the kindergarten skills whose placement is pending after the change, in skill order), `everyPlacementWaiting` (that is every kindergarten skill) and `placementsPartlyAnswered` (one of them already has an answer, so it asks fewer than `DEFAULTS.placementLength` questions).
-- Up to grade 1 (`to: '1'`): `gamesWaiting` (playable games with a grade 1 skill that stay closed, in `playable` order), `kindergartenTried` (some kindergarten skill is neither placed now nor waiting, so it carries on as it is), `gradeOneSkills` (how many grade 1 skills there are), `gradeOneComesBack` (the profile already holds grade 1 records, which come back as they were left) and `gradeOneOpen` (grade 1 skills with an open stage after the change).
-- Back to kindergarten (`to: 'K'`): `gradeOneChecksWaiting` (some grade 1 stage is awaiting its delayed checks; they wait until the profile moves up again).
+- Up to grade 1 (`to: '1'`): `gamesWaiting` (playable games with a grade 1 skill that stay closed, in `playable` order), `markedKnown` (the kindergarten skills the change marks known), `everySkillMarked` (that is all of them), `kindergartenTried` (some kindergarten skill is neither marked nor waiting, so it carries on as it is), `gradeOneSkills` (how many grade 1 skills there are), `gradeOneComesBack` (the profile already holds grade 1 records, which come back as they were left) and `gradeOneOpen` (grade 1 skills with an open stage after the change).
+- Back to kindergarten (`to: 'K'`): `marksLifted` (the kindergarten skills whose mark the change lifts) and `gradeOneChecksWaiting` (some grade 1 stage is awaiting its delayed checks; they wait until the profile moves up again).
 
 `masteryAwardedSkills(state)` lists every skill whose mastery creature the model has awarded, in either grade, in record order. The app restores a creature a failed collection save lost from it (mastery is awarded at most once per skill). Neither function saves anything.
 
@@ -506,7 +517,7 @@ Where docs/design.md was silent or ambiguous, these choices were made.
 10. **Not built yet:** "split either number" (the later, deeper make-ten stage) and equal-groups seeing. The design says equal groups is not tracked.
 11. **A second miss is within one presentation.** It means the first try was wrong and the fix (with the model in view) was also wrong. The game signals it with `secondTryCorrect: false`. Drops do not apply to checks, placement or warm-ups.
 12. **Placement uses counters-stage questions.** This respects the numerals-after-counters order rule. A placement set is 4 unhelped questions, passing at 3 (its own DEFAULTS).
-13. **Which kindergarten skills are placed.** A grade 1 profile places only the kindergarten skills the child has never answered. A new Sparkle places all of them; a promoted Rex places only untouched ones. Placement sets are not limited by `maxChecksPerSession`.
+13. **Which kindergarten skills are placed.** A new Sparkle places all of them. Since issue #150 a promoted child and a made profile place none: skills not started are marked known instead. Placement already waiting in a save stays. Placement sets are not limited by `maxChecksPerSession`.
 14. **Placement check track (owner decision).** A passed placement is checked on one track, the `missing` stage. A failed track check restarts the four support stages at counters, as a failed placement would; the slip is counted on counters. The speed stage keeps all its progress, but it is not offered, and its own due check is not asked, until counters passes again.
 15. **`setGrade('K')` on a grade 1 profile** keeps the grade 1 records and hides them.
 16. **The speed stage counts only at 500 ms.** Its accuracy window takes only first tries given at the shortest flash. Kindergarten skills keep their kindergarten speed rule inside a grade 1 profile.

@@ -7,6 +7,7 @@
 import { DEFAULTS } from './config';
 import type { Fact } from './items';
 import {
+  GRADES,
   getSkill,
   isNumeralStage,
   skillsForGrade,
@@ -141,7 +142,25 @@ export interface ChildState {
    * `suggestedGame` (issue #31).
    */
   readonly lastPlayedDay: Readonly<Partial<Record<GameId, number>>>;
+  /**
+   * Skills **marked known** on the grown-up's word (ADR 0013): never asked, no check passed, and the skills that
+   * build on them open. `grade`: marked by starting at a later grade or moving up to one. A marked skill keeps its
+   * record as it was. Absent when there is none, so a save without marks reads as it always has.
+   */
+  readonly marks?: SkillMarks;
 }
+
+export type SkillMarks = Readonly<Partial<Record<SkillId, 'grade'>>>;
+
+export const isMarked = (state: ChildState, skill: SkillId): boolean => state.marks?.[skill] !== undefined;
+
+/** The state with these marks, and with no `marks` at all when there are none. */
+export function withMarks(state: ChildState, marks: SkillMarks): ChildState {
+  const { marks: _before, ...rest } = state;
+  return Object.keys(marks).length > 0 ? { ...rest, marks } : rest;
+}
+
+const isEarlier = (a: Grade, b: Grade) => GRADES.indexOf(a) < GRADES.indexOf(b);
 
 export function newStageRecord(status: StageStatus): StageRecord {
   return {
@@ -177,16 +196,21 @@ function isUntouched(rec: SkillRecord): boolean {
 }
 
 /**
- * Make sure every skill of the state's grade has a record. In grade 1, a
- * kindergarten skill the child has never answered is set for placement.
- * Then open any skills whose prerequisites are met.
+ * Make sure every skill of the state's grade has a record, then open any skills whose prerequisites are met.
+ *
+ * A skill of an earlier grade with no record is marked known, for a profile a grown-up made or one they moved up.
+ * Rex and Sparkle get no mark they were not given (ADR 0013): without one, a kindergarten skill the child has never
+ * answered is set for placement in grade 1, as it always was.
  */
 export function ensureSkills(state: ChildState): ChildState {
   const skills: Partial<Record<SkillId, SkillRecord>> = { ...state.skills };
+  const marks: Partial<Record<SkillId, 'grade'>> = { ...state.marks };
+  const marking = !isBuiltInId(state.profileId) || state.marks !== undefined;
   for (const def of skillsForGrade(state.grade)) {
     const existing = skills[def.id];
-    const wantsPlacement = state.grade === '1' && def.grade === 'K';
+    const wantsPlacement = !marking && isEarlier(def.grade, state.grade);
     if (!existing) {
+      if (marking && isEarlier(def.grade, state.grade)) marks[def.id] = 'grade';
       skills[def.id] = newSkillRecord(def, wantsPlacement);
     } else {
       // Fill in stages added to the skill map since the save was written.
@@ -201,7 +225,7 @@ export function ensureSkills(state: ChildState): ChildState {
       skills[def.id] = rec;
     }
   }
-  return refreshUnlocks({ ...state, skills });
+  return refreshUnlocks(withMarks({ ...state, skills }, marks));
 }
 
 export function createChildState(profileId: ProfileId, grade: Grade = isBuiltInId(profileId) ? PROFILES[profileId].grade : 'K'): ChildState {
@@ -217,10 +241,25 @@ export function createChildState(profileId: ProfileId, grade: Grade = isBuiltInI
   });
 }
 
-/** The only way a profile's grade changes. Nothing is removed. */
+/**
+ * The only way a profile's grade changes. No record is removed or changed by it.
+ *
+ * Moving up marks known every skill of an earlier grade that is not started. Started means any answer given, a quick
+ * question included; quick questions still waiting stay. Moving back lifts the marks on the skills of the grade the
+ * child goes back to, so they can be practised.
+ */
 export function setGrade(state: ChildState, grade: Grade): ChildState {
   if (grade === state.grade) return state;
-  return ensureSkills({ ...state, grade });
+  const marks: Partial<Record<SkillId, 'grade'>> = { ...state.marks };
+  if (isEarlier(state.grade, grade)) {
+    for (const def of skillsForGrade(grade)) {
+      const rec = state.skills[def.id];
+      if (isEarlier(def.grade, grade) && (!rec || (isUntouched(rec) && rec.placement === null))) marks[def.id] = 'grade';
+    }
+  } else {
+    for (const def of skillsForGrade(state.grade)) if (!isEarlier(def.grade, grade)) delete marks[def.id];
+  }
+  return ensureSkills(withMarks({ ...state, grade }, marks));
 }
 
 /**
@@ -238,9 +277,10 @@ export function stageRecord(state: ChildState, skill: SkillId, stage: Stage): St
 
 /**
  * A prerequisite is met once `stage` of it (DEFAULTS.prerequisiteStage unless the
- * dependent skill sets its own `prerequisiteStage`) has passed the accuracy gate.
+ * dependent skill sets its own `prerequisiteStage`) has passed the accuracy gate, or it is marked known.
  */
 export function prerequisiteMet(state: ChildState, skill: SkillId, stage: Stage = DEFAULTS.prerequisiteStage): boolean {
+  if (isMarked(state, skill)) return true;
   const def = getSkill(skill);
   const gateStage: Stage = def.stages.includes(stage) ? stage : (def.stages[def.stages.length - 1] as Stage);
   return stageRecord(state, skill, gateStage)?.gatePassedEver === true;
@@ -255,7 +295,7 @@ export function refreshUnlocks(state: ChildState): ChildState {
   let skills = state.skills;
   for (const def of skillsForGrade(state.grade)) {
     const rec = skills[def.id];
-    if (!rec || skillIsOpen(rec) || rec.placement?.status === 'pending') continue;
+    if (!rec || isMarked(state, def.id) || skillIsOpen(rec) || rec.placement?.status === 'pending') continue;
     if (!def.prerequisites.every((p) => prerequisiteMet(state, p, def.prerequisiteStage))) continue;
     const first = def.stages[0] as Stage;
     skills = {
@@ -270,9 +310,10 @@ export function refreshUnlocks(state: ChildState): ChildState {
  * Whether a skill stage can be played now: the skill is in the profile's
  * grade, the stage is open, and numeral stages (numerals only, missing part)
  * and the speed stage come only after the counters stage has passed its gate.
+ * A skill marked known is never asked.
  */
 export function isStageOffered(state: ChildState, skill: SkillId, stage: Stage): boolean {
-  if (!skillsForGrade(state.grade).some((d) => d.id === skill)) return false;
+  if (isMarked(state, skill) || !skillsForGrade(state.grade).some((d) => d.id === skill)) return false;
   const rec = stageRecord(state, skill, stage);
   if (!rec || rec.status === 'locked') return false;
   if (isNumeralStage(stage) || stage === 'fast') {

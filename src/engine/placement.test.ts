@@ -154,13 +154,14 @@ describe('grade is data, changed only by setGrade', () => {
     expect(createChildState('sparkle').grade).toBe('1');
   });
 
-  it('promoting keeps kindergarten progress and only places untouched kindergarten skills', () => {
+  it('promoting keeps kindergarten progress and only marks known the untouched kindergarten skills, with no quick questions', () => {
     const rex = play(createChildState('rex'), 'k-see-to-5', 'counters', ok(10), NOW).state;
     const promoted = setGrade(rex, '1');
     expect(promoted.grade).toBe('1');
     expect(promoted.skills['k-see-to-5']!.placement).toBeNull();
     expect(promoted.skills['k-see-to-5']!.stages.counters!.status).toBe('awaitingChecks');
-    expect(promoted.skills['k-teens']!.placement?.status).toBe('pending');
+    expect(promoted.skills['k-teens']!.placement).toBeNull();
+    expect(promoted.marks).toEqual(Object.fromEntries(skillsForGrade('K').slice(1).map((d) => [d.id, 'grade'])));
     expect(promoted.skills['g1-pairs-to-10']).toBeDefined();
   });
 

@@ -53,54 +53,57 @@ function placementAnswers(state: ChildState, skills: readonly SkillId[], correct
 }
 
 describe('what moving up to grade 1 would do', () => {
-  it('Rex part-way through kindergarten: the untried kindergarten skills are placed, the tried ones carry on, one grade 1 skill opens', () => {
+  it('Rex part-way through kindergarten: the untried kindergarten skills are marked known, the tried ones carry on, three grade 1 skills open', () => {
     const before = rexMidway();
-    // Within 5 of Many ways is open, never tried, so it is placed with the rest; Many ways stays open for it,
-    // and Steady scale joins for its placements.
+    // Within 5 of Many ways is open, never tried, so it is marked known with the rest.
     const untried: SkillId[] = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'k-balance-to-5', 'k-balance-to-10', 'k-story-to-5', 'k-story-to-10', 'k-cut-bars', 'k-cut-squares', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens'];
     expect(gradeChangeSummary(before, '1', GAMES)).toEqual({
       to: '1',
-      gamesJoining: ['steady-scale'],
-      gamesLeaving: [],
-      gamesWaiting: ['make-ten-mover'],
-      placementsWaiting: untried,
+      gamesJoining: [],
+      // Their open skills were never tried, so they are marked known; Many ways has no grade 1 skill.
+      gamesLeaving: ['match-maker', 'many-ways', 'story-boxes'],
+      gamesWaiting: ['make-ten-mover', 'match-maker', 'steady-scale', 'story-boxes'],
+      placementsWaiting: [],
+      markedKnown: untried,
+      everySkillMarked: false,
       everyPlacementWaiting: false,
       placementsPartlyAnswered: false,
       kindergartenTried: true,
       gradeOneSkills: G1_SKILLS.length,
       gradeOneComesBack: false,
-      gradeOneOpen: ['g1-see-to-20'],
+      gradeOneOpen: ['g1-pairs-to-10', 'g1-see-to-20', 'g1-cut-circles'],
     });
 
     // And each of those is what setGrade does.
     const after = setGrade(before, '1');
-    const placed = SKILLS.filter((d) => before.skills[d.id]?.placement == null && after.skills[d.id]?.placement?.status === 'pending').map((d) => d.id);
-    expect(placed).toEqual(untried);
-    for (const id of K_SKILLS) if (!placed.includes(id)) expect(after.skills[id], id).toEqual(before.skills[id]); // carry on as they are
-    expect(G1_SKILLS.filter((id) => isOpen(after, id))).toEqual(['g1-see-to-20']);
+    expect(Object.keys(after.marks!)).toEqual(untried);
+    for (const id of K_SKILLS) expect(after.skills[id], id).toEqual(before.skills[id]); // carry on as they are
+    expect(G1_SKILLS.filter((id) => isOpen(after, id))).toEqual(['g1-pairs-to-10', 'g1-see-to-20', 'g1-cut-circles']);
     expect(after.itemDrops).toEqual(before.itemDrops);
     expect(after.sessionsFinished).toBe(before.sessionsFinished);
   });
 
-  it('a brand-new Rex: every kindergarten skill waits for its quick questions, and Bond builder, Match maker, Steady scale, Many ways and Story boxes join at once', () => {
+  it('a brand-new Rex: every kindergarten skill is marked known, and grade 1 work opens at once', () => {
     const before = createChildState('rex');
     expect(gradeChangeSummary(before, '1', GAMES)).toEqual({
       to: '1',
-      gamesJoining: ['bond-builder', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts'],
+      gamesJoining: ['bond-builder', 'equal-cuts'],
       gamesLeaving: [],
-      gamesWaiting: ['make-ten-mover'],
-      placementsWaiting: K_SKILLS,
-      everyPlacementWaiting: true,
+      gamesWaiting: ['make-ten-mover', 'match-maker', 'steady-scale', 'story-boxes'],
+      placementsWaiting: [],
+      everyPlacementWaiting: false,
       placementsPartlyAnswered: false,
+      markedKnown: K_SKILLS,
+      everySkillMarked: true,
       kindergartenTried: false,
       gradeOneSkills: G1_SKILLS.length,
       gradeOneComesBack: false,
-      gradeOneOpen: [],
+      gradeOneOpen: ['g1-pairs-to-10', 'g1-see-to-20', 'g1-cut-circles'],
     });
     const after = setGrade(before, '1');
-    expect(K_SKILLS.every((id) => after.skills[id]!.placement?.status === 'pending')).toBe(true);
+    expect(Object.keys(after.marks!)).toEqual(K_SKILLS);
     expect(unlockedGames(before)).toEqual(['flash-frame']);
-    expect(unlockedGames(after)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts']);
+    expect(unlockedGames(after)).toEqual(['flash-frame', 'bond-builder', 'equal-cuts']);
   });
 
   it('back up again: grade 1 comes back where it was left, and quick questions part-answered are counted as such', () => {
@@ -129,7 +132,7 @@ describe('what moving up to grade 1 would do', () => {
   it('only the games the caller can show: none joins, leaves or waits outside `playable`, and joining keeps game order', () => {
     const rex = createChildState('rex');
     expect(gradeChangeSummary(rex, '1', ['flash-frame'])).toMatchObject({ gamesJoining: [], gamesWaiting: [], gamesLeaving: [] });
-    expect(gradeChangeSummary(rex, '1', ['match-maker', 'bond-builder'])).toMatchObject({ gamesJoining: ['bond-builder', 'match-maker'], gamesWaiting: [] });
+    expect(gradeChangeSummary(rex, '1', ['match-maker', 'bond-builder'])).toMatchObject({ gamesJoining: ['bond-builder'], gamesWaiting: ['match-maker'] });
     expect(gradeChangeSummary(sparkleMidway(), 'K', ['flash-frame', 'bond-builder'])).toMatchObject({ gamesLeaving: [] });
   });
 });
@@ -144,6 +147,7 @@ describe('what moving back to kindergarten would do', () => {
       placementsWaiting: [],
       everyPlacementWaiting: false,
       placementsPartlyAnswered: false,
+      marksLifted: [],
       gradeOneChecksWaiting: true,
     });
     const after = setGrade(before, 'K');
@@ -161,6 +165,7 @@ describe('what moving back to kindergarten would do', () => {
       placementsWaiting: K_SKILLS,
       everyPlacementWaiting: true,
       placementsPartlyAnswered: false,
+      marksLifted: [],
       gradeOneChecksWaiting: false,
     });
     const plan = planSession(setGrade(before, 'K'), 'bond-builder', NOW, seededRng(1));

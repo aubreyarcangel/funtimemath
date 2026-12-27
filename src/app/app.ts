@@ -1155,7 +1155,8 @@ export function createApp(deps: AppDeps): void {
     });
     for (const el of behind) el.setAttribute('inert', '');
     section.append(panel.el);
-    panel.cancel.focus();
+    // The panel opens at its top: focusing Cancel must not scroll past what the grown-up is to read.
+    panel.cancel.focus({ preventScroll: true });
     onHidden = () => panel.hold.cancel();
   }
 

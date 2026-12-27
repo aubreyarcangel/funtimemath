@@ -316,7 +316,7 @@ describe('the grade setting', () => {
     expect(snapshot()).toBe(before);
   });
 
-  it('moving Rex up: saved, every answered record kept, only the untried skills placed, rewards untouched, the hub shows the right games', async () => {
+  it('moving Rex up: saved, every answered record kept, only the untried skills marked known, their records too, rewards untouched, the hub shows the right games', async () => {
     const state = rexMidway(NOW);
     const { root, data, saved } = open('rex', serialize(state), COLLECTION('rex'));
     // Steady scale is not open yet: part-way Rex has not passed the joins' equation stage it builds on.
@@ -333,10 +333,9 @@ describe('the grade setting', () => {
     // (issue #14), and the scale's two and the forms' three (issue #122; the forms within 5 open, never tried), and the two kinds of story.
     const untried = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'k-balance-to-5', 'k-balance-to-10', 'k-story-to-5', 'k-story-to-10', 'k-cut-bars', 'k-cut-squares', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens'] as const;
     for (const def of skillsForGrade('K')) {
-      if ((untried as readonly string[]).includes(def.id)) continue;
       expect(up.skills[def.id], def.id).toEqual(state.skills[def.id]);
     }
-    for (const id of untried) expect(up.skills[id]!.placement, id).toEqual({ status: 'pending', results: [], day: null, track: null });
+    expect(Object.keys(up.marks ?? {}).sort()).toEqual([...untried].sort());
     expect(up.sessionsFinished).toBe(state.sessionsFinished);
     expect(data.get(colKey('rex'))).toBe(COLLECTION('rex'));
     expect(tiles(root)).toEqual(hubGames(up, NOW, BUILT_GAMES).games);
@@ -565,7 +564,7 @@ describe('the grown-up stylesheet', () => {
     const pairs: [string, string][] = [
       ['--ink', '--gu-paper'],
       ['--gu-soft', '--gu-paper'],
-      ...(['knows', 'checking', 'learning', 'not-started'] as const).flatMap((st): [string, string][] => [
+      ...(['knows', 'marked', 'checking', 'learning', 'not-started'] as const).flatMap((st): [string, string][] => [
         [`--gu-${st}`, '--gu-paper'],
         [`--gu-${st}`, `--gu-${st}-bg`],
       ]),

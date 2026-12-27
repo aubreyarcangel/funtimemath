@@ -5,7 +5,7 @@
  */
 import { DEFAULTS } from './config';
 import { factKey, factsForSkill } from './items';
-import { GAMES, STAGES, getSkill, isSkillId, type GameId, type SkillId, type Stage } from './skills';
+import { GAMES, GRADES, STAGES, getSkill, isSkillId, skillsForGrade, type GameId, type Grade, type SkillId, type Stage } from './skills';
 import { settlePlacement } from './record';
 import {
   CURRENT_VERSION,
@@ -13,10 +13,12 @@ import {
   ensureSkills,
   isProfileId,
   newStageRecord,
+  withMarks,
   type ChildState,
   type ItemDrop,
   type PlacementRecord,
   type ProfileId,
+  type SkillMarks,
   type SkillRecord,
   type StageRecord,
   type StageStatus,
@@ -201,6 +203,13 @@ function normaliseLastPlayed(raw: unknown): Partial<Record<GameId, number>> {
   return out;
 }
 
+/** Marks on skills of an earlier grade than the profile's. Anything else is dropped: that skill is then asked again. */
+function normaliseMarks(raw: unknown, grade: Grade): SkillMarks {
+  if (!isObject(raw)) return {};
+  const earlier = skillsForGrade(grade).filter((d) => GRADES.indexOf(d.grade) < GRADES.indexOf(grade));
+  return Object.fromEntries(earlier.filter((d) => raw[d.id] === 'grade').map((d) => [d.id, 'grade']));
+}
+
 /** Turn any stored save into a current, well-formed ChildState, or throw SaveLoadError. */
 export function migrate(raw: unknown): ChildState {
   const save = runMigrations(raw);
@@ -213,7 +222,7 @@ export function migrate(raw: unknown): ChildState {
     const normalised = normaliseSkill(id, rec);
     if (normalised) skills[id] = normalised;
   }
-  let state: ChildState = {
+  let state: ChildState = withMarks({
     version: CURRENT_VERSION,
     profileId: save.profileId,
     grade: save.grade,
@@ -222,7 +231,7 @@ export function migrate(raw: unknown): ChildState {
     sessionsFinished: intOr(save.sessionsFinished, 0),
     lastSessionDay: dayOrNull(save.lastSessionDay),
     lastPlayedDay: normaliseLastPlayed(save.lastPlayedDay),
-  };
+  }, normaliseMarks(save.marks, save.grade));
   // A pending placement already holding a full set is decided now, so it cannot get stuck.
   for (const [id, rec] of Object.entries(state.skills) as [SkillId, SkillRecord][]) {
     const p = rec.placement;

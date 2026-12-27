@@ -6,6 +6,8 @@
  */
 
 export type Grade = 'K' | '1';
+/** The grades in order. */
+export const GRADES: readonly Grade[] = ['K', '1'];
 
 export type GameId = 'flash-frame' | 'bond-builder' | 'make-ten-mover' | 'match-maker' | 'steady-scale' | 'many-ways' | 'story-boxes' | 'equal-cuts';
 export const GAMES: readonly GameId[] = ['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts'];

@@ -354,13 +354,14 @@ describe('saves from before the comparing skills', () => {
     expect(loaded).toMatchObject({ status: 'practice', checksPassed: 0, checkProgress: null });
   });
 
-  it('a kindergarten child promoted to grade 1 keeps comparing progress and places only the untouched comparing skill', () => {
+  it('a kindergarten child promoted to grade 1 keeps comparing progress and marks known only the untouched comparing skill', () => {
     let rex = passGate(createChildState('rex'), 'k-see-to-5', 'counters', NOW);
     rex = passGate(rex, 'k-compare-to-5', 'counters', NOW);
     const g1 = setGrade(rex, '1');
     expect(g1.skills['k-compare-to-5']!.placement).toBeNull();
     expect(g1.skills['k-compare-to-5']!.stages.counters!.status).toBe('awaitingChecks');
-    expect(g1.skills['k-compare-to-10']!.placement?.status).toBe('pending');
+    expect(g1.skills['k-compare-to-10']!.placement).toBeNull();
+    expect(g1.marks?.['k-compare-to-10']).toBe('grade');
   });
 
   it('answers on the comparing skills are recorded like any other', () => {

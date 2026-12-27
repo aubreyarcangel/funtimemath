@@ -76,34 +76,37 @@ describe('the grade panel’s lines', () => {
     expect(c.title).toBe('Move Rex up to grade 1?');
     expect(c.lead).toBe('You can move Rex back at any time.');
     expect(c.confirm).toBe('Yes, move up');
-    expect(c.stays).toEqual(['Everything Rex has done so far.', 'Kindergarten skills Rex has tried carry on as they are.', 'Eggs and creatures Rex has earned.']);
+    expect(c.stays).toEqual(['Everything Rex has done so far.', 'Kindergarten skills Rex has started carry on as they are.', 'Eggs and creatures Rex has earned.']);
     expect(c.changes).toEqual([
-      `${G1_COUNT} grade 1 skills are added. 1 can be played now (See numbers to 20 on two frames); the others follow one by one, as the skills they build on are going well.`,
+      `${G1_COUNT} grade 1 skills are added. 3 can be played now (All pairs that make each number to 10, See numbers to 20 on two frames, Equal parts of a circle); the others follow one by one, as the skills they build on are going well.`,
       // Part-way Rex has not tried Split 6 to 10, nor the two quantities-to-100 skills after the teens (issue #13),
       // nor the two comparing skills (issue #14), nor the scale's two and the forms' three (issue #122), nor the two kinds of story.
-      `14 kindergarten skills Rex has not tried yet start with ${DEFAULTS.placementLength} quick questions, to see if Rex knows them already (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10, True or false equations up to 5, True or false equations up to 10, Story problems up to 5, Story problems from 6 to 10, Equal parts of a bar, Equal parts of a square, Match two parts to their bond up to 5, Match two parts to a bond or equation from 6 to 10, Match a teen number to its bond of 10 and more).`,
-      // The scale's quick questions open it at once.
-      'Steady scale joins the games now.',
+      `14 kindergarten skills Rex has not started count as known, and are not asked (Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10, True or false equations up to 5, True or false equations up to 10, Story problems up to 5, Story problems from 6 to 10, Equal parts of a bar, Equal parts of a square, Match two parts to their bond up to 5, Match two parts to a bond or equation from 6 to 10, Match a teen number to its bond of 10 and more).`,
       'Make-ten mover joins the games once its first skill can be played.',
+      'Match maker is put away until its first grade 1 skill can be played.',
+      'Steady scale joins the games once its first skill can be played.',
+      'Story boxes is put away until its first grade 1 skill can be played.',
+      'Many ways is put away: it has no grade 1 skills.',
       'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);
-    expect(c.after).toBeNull();
+    expect(c.after).toBe('Moving back to kindergarten brings the skills that count as known back to practise.');
+    const back = gradeChange(setGrade(before, '1'), 'Rex', built, gameName);
+    expect(back.changes[0]).toBe('14 kindergarten skills no longer count as known, so Rex can practise them, one by one as they open.');
+    expect(back.stays[1]).toBe('Kindergarten skills Rex has started carry on as they are.');
   });
 
-  it('moving a brand-new Rex up: every kindergarten skill gets its quick questions', () => {
+  it('moving a brand-new Rex up: every kindergarten skill counts as known', () => {
     const c = gradeChange(createChildState('rex'), 'Rex', built, gameName);
     expect(c.stays).toEqual(['Everything Rex has done so far.', 'Eggs and creatures Rex has earned.']);
     expect(c.changes).toEqual([
-      `${G1_COUNT} grade 1 skills are added. They follow one by one, as the skills they build on are going well.`,
-      `Rex has not tried any kindergarten skill yet: each starts with ${DEFAULTS.placementLength} quick questions, to see what Rex knows already.`,
-      // A new Rex has only Flash frame; Bond builder's, Match maker's, Steady scale's, Many ways', Story boxes' and Equal cuts' quick questions open them at once.
+      `${G1_COUNT} grade 1 skills are added. 3 can be played now (All pairs that make each number to 10, See numbers to 20 on two frames, Equal parts of a circle); the others follow one by one, as the skills they build on are going well.`,
+      `Rex has not started any kindergarten skill, so all ${skillsForGrade('K').length} count as known. They are not asked.`,
       'Bond builder joins the games now.',
-      'Match maker joins the games now.',
-      'Steady scale joins the games now.',
-      'Many ways joins the games now.',
-      'Story boxes joins the games now.',
       'Equal cuts joins the games now.',
       'Make-ten mover joins the games once its first skill can be played.',
+      'Match maker joins the games once its first skill can be played.',
+      'Steady scale joins the games once its first skill can be played.',
+      'Story boxes joins the games once its first skill can be played.',
       'Numbers go up to 20, to 50 in shifting a ten, and to 100 in the next-ten skills and in taking away within 100.',
     ]);
   });
@@ -145,7 +148,7 @@ describe('the grade panel’s lines', () => {
     // Every skill's quick questions answered but the first's.
     const decided = Array.from({ length: q }).reduce<ChildState>((st) => quick(st, K.slice(1), false), createChildState('sparkle'));
     const up = gradeChange(setGrade(decided, 'K'), 'Sparkle', built, gameName);
-    expect(up.stays[1]).toBe('Kindergarten skills Sparkle has tried carry on as they are.');
+    expect(up.stays[1]).toBe('Kindergarten skills Sparkle has started carry on as they are.');
     expect(up.changes[1]).toBe(`1 kindergarten skill Sparkle has not tried yet starts with ${q} quick questions, to see if Sparkle knows it already (See 1 to 5 at a glance).`);
     expect(gradeChange(decided, 'Sparkle', built, gameName).stays[1]).toBe('Kindergarten skills carry on as they are, including the quick questions still waiting on 1 of them (See 1 to 5 at a glance).');
   });

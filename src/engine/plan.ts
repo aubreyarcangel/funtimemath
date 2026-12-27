@@ -19,7 +19,7 @@ import { SHORTEST_FLASH_INDEX, flashDurationMs } from './flash';
 import { buildQuestion, factKey, factsForSkill, generateQuestion, isDouble, type AnswerKind, type Fact, type QuestionSpec } from './items';
 import { pick, randomInt, type Rng } from './rng';
 import { GAMES, getSkill, skillsForGrade, type GameId, type SkillDef, type SkillId, type Stage } from './skills';
-import { isStageOffered, stageRecord, type ChildState } from './state';
+import { isMarked, isStageOffered, stageRecord, type ChildState } from './state';
 
 /**
  * Bookkeeping for one question. Never rendered, and never used to change how a
@@ -67,8 +67,9 @@ export function step(question: QuestionSpec, kind: AnswerKind, droppedFrom: Stag
   return { type: 'question', question, meta: { kind, hints: helped, scored: kind !== 'warmup', droppedFrom } };
 }
 
+/** The game's skills the child can be asked or has still to reach: none marked known. */
 function gameSkills(state: ChildState, game: GameId): readonly SkillDef[] {
-  return skillsForGrade(state.grade).filter((d) => d.game === game);
+  return skillsForGrade(state.grade).filter((d) => d.game === game && !isMarked(state, d.id));
 }
 
 function placementPending(state: ChildState, skill: SkillId): boolean {

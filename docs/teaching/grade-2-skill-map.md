@@ -2,6 +2,14 @@
 
 Status: **The six decisions (section 6) and the order of building (section 3) were agreed by the owner on 2026-11-21, who accepted our recommendations ("I'll go with all your recommendations"). Nothing is built.** [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md) has the amendment for a third grade, of the same date. Each skill row stays a proposal until its own ticket builds it: its id, range and stages are settled there, and a range marked judgement is ours, not the owner's. The points this page lists as open stay open. How a grade 2 child meets the earlier skills, and the other points of slice 0, were decided on 2026-11-21 on issue #129 (section 5). Written for issue #124 on 2026-11-21.
 
+**Changed on 2026-12-27** (owner; [ADR 0013](../adr/0013-a-grown-up-sets-the-start-and-the-pace.md) and the [ADR 0001 amendment](../adr/0001-grade-caps-and-depth-stages.md) of that date). Where this page says otherwise, these hold:
+
+- A child who starts in grade 2 has the earlier skills marked known, with no placement questions (section 5, point 1).
+- Grade 2 is offered once the nine skills of slices 1 to 4 and 6 to 8 are built, not at slice 1 (section 5, point 4).
+- Recall of facts to 20, untimed, comes after those nine skills (decision 4 said not for now).
+- Story problems to 100 follow. Story boxes, built since this page was written, already has story problems to 20 in grade 1, and is the suggested game for them.
+- Numbers to 1,000 and the "later" row wait until the owner chooses them.
+
 This page changes no code. Where it says what else must change (section 5), each change is made by the ticket that needs it.
 
 ## How to read this page

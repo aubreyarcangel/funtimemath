@@ -15,6 +15,9 @@ export default defineConfig({
     // the suite alone on its runner, where the default would leave one of a private repository's two
     // cores idle, so it takes them all. Timings are in issue #88's pull request.
     maxWorkers: process.env.CI ? '100%' : '50%',
+    // CI's runners differ in speed: on 2026-12-27 the suite took 125, 147 and 194 s on three of them, and tests that
+    // take 3 to 4 s on the first passed the default 5 s on the last. A test that hangs still fails, a little later.
+    testTimeout: process.env.CI ? 15_000 : 5_000,
     // Most of a heavy test's time was the garbage collector's, clearing the pages happy-dom draws: more room for
     // what is young, so a page is dropped before it is ever moved (a quarter less time in the heaviest files).
     execArgv: ['--max-semi-space-size=64'],

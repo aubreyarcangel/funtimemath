@@ -98,6 +98,27 @@ describe('a skill’s standing', () => {
   });
 });
 
+describe('skills marked known by a starting grade', () => {
+  const start = createChildState('p1', '1');
+  it('are their own standing, never "Knows it", with nothing asked and the way to bring them back', () => {
+    const v = view(start, NOW, 'Comet');
+    expect(v.tallies.find((t) => t.standing === 'marked')!.count).toBe(skillsForGrade('K').length);
+    expect(v.tallies.some((t) => t.standing === 'knows')).toBe(false);
+    expect(v.headline).toBe('Comet is ready to start');
+    expect(v.note).toBe(`Nothing played yet. ${skillsForGrade('K').length} earlier skills count as known, so Comet starts on grade 1 work.`);
+    expect(v.next!.text).toMatch(/^Ready to start/);
+    const row = v.groups[1]!.rows[0]!;
+    expect(row).toMatchObject({ standing: 'marked', steps: '', left: 'This counts as known because Comet is past kindergarten. To practise it, move Comet back to kindergarten from the grown-up menu.' });
+    expect(new Set(row.stages.map((t) => t.state))).toEqual(new Set(['Not asked.']));
+  });
+
+  it('do not hold back the grade’s banner, which says how many there are', () => {
+    const g1 = SKILLS.filter((d) => d.grade === '1');
+    const done = g1.reduce((s, d) => stagesAt(s, d.id, SETTLED, NOW), start);
+    expect(view(done, NOW, 'Comet').banner!.title).toBe(`Grade 1 complete: Comet knows ${g1.length} skills, and ${skillsForGrade('K').length} more count as known on your word.`);
+  });
+});
+
 describe('a step’s line', () => {
   it('says how many of the last answers were right, when the next check is, and that a due check waits for its game', () => {
     const s = answers(createChildState('rex'), 'k-see-to-5', 'practice', [true, false, true]);

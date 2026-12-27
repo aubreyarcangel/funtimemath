@@ -34,7 +34,7 @@ How much support a skill is shown with. In order: counters shown, blank frame (v
 _Avoid_: Level, rung, tier
 
 **Marked known**:
-A skill a grown-up says the child can do already, one at a time or by picking a starting grade. The child is not asked it, and the grown-up can bring it back. No check has passed, so it is not **mastered**. Decided 2026-12-27, not built yet.
+A skill a grown-up says the child can do already, one at a time or by picking a starting grade. The child is not asked it, and the grown-up can bring it back. No check has passed, so it is not **mastered**. Picking a starting grade and moving up mark skills today; marking one skill at a time is not built yet.
 _Avoid_: Proficient, skipped, mastered (for this)
 
 **Opening questions**:
@@ -57,7 +57,7 @@ A short, silent, unhelped question on a later calendar day, at roughly 1, 3 and 
 _Avoid_: Review, quiz, test
 
 **Standing**:
-Where a skill is, in the words a grown-up reads: **Not started** (practice has not begun), **Learning** (a stage is still in practice), **Checking it sticks** (every stage through the accuracy gate, checks still to pass) or **Knows it** (mastered). A skill marked known has its own standing (not built yet).
+Where a skill is, in the words a grown-up reads: **Not started** (practice has not begun), **Learning** (a stage is still in practice), **Checking it sticks** (every stage through the accuracy gate, checks still to pass) or **Knows it** (mastered). A skill marked known has its own standing, **You said they know it**.
 _Avoid_: Grade (that is the school year), score, shaky
 
 **Mastered**:

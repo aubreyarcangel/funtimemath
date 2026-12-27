@@ -11,11 +11,13 @@ export type SkillFilter = Standing | 'all';
 const svg = (body: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 const tick = '<path d="M6.5 12.5l3.8 3.8 7.2-8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>';
 
-/** A standing's icon. Its shape carries the meaning as well as its colour: a tick, a clock, a half circle, a dashed ring. */
+/** A standing's icon. Its shape carries the meaning as well as its colour: a tick, a tick in a square outline, a clock, a half circle, a dashed ring. */
 export function standingIcon(s: Standing): string {
   switch (s) {
     case 'knows':
       return svg(`<circle cx="12" cy="12" r="11" fill="currentColor"/>${tick}`);
+    case 'marked':
+      return svg('<rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M6.5 12.5l3.8 3.8 7.2-8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>');
     case 'checking':
       return svg('<circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 6v6.5l4 2.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
     case 'learning':
@@ -25,7 +27,7 @@ export function standingIcon(s: Standing): string {
   }
 }
 
-const STEP_STANDING: Readonly<Record<StepLine['mark'], Standing>> = { done: 'knows', checking: 'checking', practice: 'learning', locked: 'not-started' };
+const STEP_STANDING: Readonly<Record<StepLine['mark'], Standing>> = { done: 'knows', marked: 'marked', checking: 'checking', practice: 'learning', locked: 'not-started' };
 
 const icon = (doc: Document, s: Standing) => h(doc, 'span', { class: 'gu-standing-icon', 'data-standing': s, 'aria-hidden': 'true' }, fromMarkup(doc, standingIcon(s)));
 const chip = (doc: Document, s: Standing) => h(doc, 'span', { class: 'gu-standing', 'data-standing': s }, fromMarkup(doc, standingIcon(s)), STANDING_WORDS[s].name);

@@ -5,7 +5,7 @@
  */
 import { unlockedGames } from './plan';
 import { SKILLS, skillsForGrade, type GameId, type Grade, type SkillId } from './skills';
-import { setGrade, type ChildState } from './state';
+import { isMarked, setGrade, type ChildState } from './state';
 
 interface GradeChangeBoth {
   /** Games of `playable` open after the change and not before, in game order. */
@@ -24,7 +24,11 @@ export interface GradeChangeUp extends GradeChangeBoth {
   readonly to: '1';
   /** Games of `playable` with a grade 1 skill that stay closed after the change, in `playable` order. */
   readonly gamesWaiting: readonly GameId[];
-  /** Some kindergarten skill the child has tried keeps its record as it is (it is neither placed now nor waiting). */
+  /** Kindergarten skills not started, which the change marks known, in skill order. */
+  readonly markedKnown: readonly SkillId[];
+  /** `markedKnown` is every kindergarten skill. */
+  readonly everySkillMarked: boolean;
+  /** Some kindergarten skill the child has started carries on (it is neither marked known nor waiting for its quick questions). */
   readonly kindergartenTried: boolean;
   /** How many grade 1 skills the skill model has. */
   readonly gradeOneSkills: number;
@@ -36,6 +40,8 @@ export interface GradeChangeUp extends GradeChangeBoth {
 
 export interface GradeChangeDown extends GradeChangeBoth {
   readonly to: 'K';
+  /** Kindergarten skills whose mark the change lifts, in skill order. */
+  readonly marksLifted: readonly SkillId[];
   /** Some grade 1 stage is awaiting its delayed checks; they wait until the profile moves up again. */
   readonly gradeOneChecksWaiting: boolean;
 }
@@ -65,12 +71,14 @@ export function gradeChangeSummary(state: ChildState, to: Grade, playable: reado
   const stages = (s: ChildState, id: SkillId) => Object.values(s.skills[id]?.stages ?? {});
 
   if (to === '1') {
-    const placedNow = kSkills.filter((id) => state.skills[id]?.placement == null && after.skills[id]?.placement?.status === 'pending');
+    const markedKnown = kSkills.filter((id) => isMarked(after, id) && !isMarked(state, id));
     return {
       to,
       ...both,
       gamesWaiting: playable.filter((g) => !open.includes(g) && SKILLS.some((d) => d.game === g && d.grade === '1')),
-      kindergartenTried: kSkills.some((id) => !placedNow.includes(id) && state.skills[id]?.placement?.status !== 'pending'),
+      markedKnown,
+      everySkillMarked: markedKnown.length === kSkills.length,
+      kindergartenTried: kSkills.some((id) => !isMarked(after, id) && !placementsWaiting.includes(id)),
       gradeOneSkills: g1Skills.length,
       gradeOneComesBack: !g1Skills.every((id) => !state.skills[id]),
       gradeOneOpen: g1Skills.filter((id) => stages(after, id).some((t) => t.status !== 'locked')),
@@ -79,6 +87,7 @@ export function gradeChangeSummary(state: ChildState, to: Grade, playable: reado
   return {
     to,
     ...both,
+    marksLifted: kSkills.filter((id) => isMarked(state, id) && !isMarked(after, id)),
     gradeOneChecksWaiting: g1Skills.some((id) => stages(state, id).some((t) => t.status === 'awaitingChecks')),
   };
 }

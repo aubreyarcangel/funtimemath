@@ -320,13 +320,14 @@ describe('saves from before the forms skills', () => {
     expect(loaded.skills['k-teens']).toEqual(s.skills['k-teens']);
   });
 
-  it('a kindergarten child promoted to grade 1 keeps forms progress and places only the untouched ones', () => {
+  it('a kindergarten child promoted to grade 1 keeps forms progress and marks known only the untouched ones', () => {
     let rex = passGate(createChildState('rex'), 'k-see-to-5', 'counters', NOW);
     rex = passGate(rex, 'k-join-to-5', 'counters', NOW);
     rex = passGate(rex, 'k-forms-to-5', 'counters', NOW);
     const g1 = setGrade(rex, '1');
     expect(g1.skills['k-forms-to-5']!.placement).toBeNull();
-    expect(g1.skills['k-forms-to-10']!.placement?.status).toBe('pending');
+    expect(g1.skills['k-forms-to-10']!.placement).toBeNull();
+    expect(g1.marks?.['k-forms-to-10']).toBe('grade');
   });
 
   it('answers on the forms skills are recorded like any other', () => {

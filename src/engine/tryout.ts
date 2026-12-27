@@ -10,7 +10,7 @@
  */
 import { dayNumber } from './calendar';
 import { getSkill, skillsForGrade, type SkillId, type Stage } from './skills';
-import { createChildState, newStageRecord, type ChildState, type ProfileId, type SkillRecord, type StageRecord } from './state';
+import { createChildState, newStageRecord, withMarks, type ChildState, type ProfileId, type SkillRecord, type StageRecord } from './state';
 
 function mastered(today: number): StageRecord {
   return {
@@ -43,7 +43,8 @@ export function tryOutState(profileId: ProfileId, skill: SkillId, stage: Stage, 
   if (at < 0) throw new Error(`${skill} has no ${stage} stage`);
   const today = dayNumber(now);
   const passed = ancestors(skill);
-  const base = createChildState(profileId, def.grade);
+  // No marks: they would leave out the very skill being tried.
+  const base = withMarks(createChildState(profileId, def.grade), {});
   const skills: Partial<Record<SkillId, SkillRecord>> = {};
   for (const d of skillsForGrade(def.grade)) {
     const stages: Partial<Record<Stage, StageRecord>> = {};

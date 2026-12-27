@@ -72,6 +72,7 @@ describe('a new device', () => {
     const said = speech.texts().join(' | ');
     expect(said).toMatch(/Hi!/);
     expect(said).not.toContain('Blue');
+    expect([...root.querySelectorAll('.tile')].map((t) => t.getAttribute('data-game'))).toEqual(['flash-frame', 'bond-builder', 'equal-cuts']);
     press(root.querySelector('.hub .topbar .who')!, 'pointerdown');
     await vi.advanceTimersByTimeAsync(GROWN_UP_HOLD_MS);
     expect(text(root.querySelector('.gu-sub'))).toBe('Blue · Grade 1');

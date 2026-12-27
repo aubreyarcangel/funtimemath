@@ -13,6 +13,8 @@
   --gu-soft: #46536f;
   --gu-knows: #1b5c3a;
   --gu-knows-bg: #e8f5ec;
+  --gu-marked: #4a2a78;
+  --gu-marked-bg: #f0e8fb;
   --gu-checking: #173f7a;
   --gu-checking-bg: #e4eefc;
   --gu-learning: #6b3f00;
@@ -93,6 +95,7 @@
 .gu-standing-icon { flex: none; width: 26px; height: 26px; }
 .gu-standing-icon svg { display: block; width: 100%; height: 100%; }
 [data-standing="knows"] { --gu-s: var(--gu-knows); --gu-s-bg: var(--gu-knows-bg); }
+[data-standing="marked"] { --gu-s: var(--gu-marked); --gu-s-bg: var(--gu-marked-bg); }
 [data-standing="checking"] { --gu-s: var(--gu-checking); --gu-s-bg: var(--gu-checking-bg); }
 [data-standing="learning"] { --gu-s: var(--gu-learning); --gu-s-bg: var(--gu-learning-bg); }
 [data-standing="not-started"] { --gu-s: var(--gu-not-started); --gu-s-bg: var(--gu-not-started-bg); }
@@ -100,6 +103,7 @@
 .gu-bar { display: flex; gap: 3px; height: 26px; border-radius: 13px; overflow: hidden; }
 .gu-bar span { flex: 1 1 0; min-width: 6px; background: var(--gu-s); }
 /* The bar's fills are brighter than the words' colours; the rows under it say the same in words. */
+.gu-bar span[data-standing="marked"] { background: #a98bd6; }
 .gu-bar span[data-standing="checking"] { background: #3f7fd6; }
 .gu-bar span[data-standing="learning"] { background: #f2a93b; }
 .gu-bar span[data-standing="not-started"] { background: var(--gu-rest); }

@@ -80,6 +80,7 @@ export function renderNewProfile(doc: Document, first: boolean, taken: readonly 
     h(doc, 'p', {}, first ? 'Make a profile for your child. You can add more later.' : 'Each profile has its own progress and its own creatures.'),
     nick.field,
     grade.field,
+    h(doc, 'p', { class: 'gu-muted' }, 'Grade 1 starts on grade 1 work and skips the kindergarten skills. You can change the grade later.'),
     world.field,
     problem,
     h(doc, 'button', { class: 'gu-wide gu-all', type: 'submit' }, 'Make this profile'),

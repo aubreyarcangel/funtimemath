@@ -441,14 +441,15 @@ describe('saves from before the scale skills', () => {
     expect(loaded.skills['g1-balance-to-20']!.stages.counters!.status).toBe('locked');
   });
 
-  it('a kindergarten child promoted to grade 1 keeps scale progress and places only the untouched scale skill', () => {
+  it('a kindergarten child promoted to grade 1 keeps scale progress and marks known only the untouched scale skill', () => {
     let rex = passGate(createChildState('rex'), 'k-see-to-5', 'counters', NOW);
     rex = passAllGates(rex, 'k-join-to-5', getSkill('k-join-to-5').stages, NOW);
     rex = passGate(rex, 'k-balance-to-5', 'counters', NOW);
     const g1 = setGrade(rex, '1');
     expect(g1.skills['k-balance-to-5']!.placement).toBeNull();
     expect(g1.skills['k-balance-to-5']!.stages.counters!.status).toBe('awaitingChecks');
-    expect(g1.skills['k-balance-to-10']!.placement?.status).toBe('pending');
+    expect(g1.skills['k-balance-to-10']!.placement).toBeNull();
+    expect(g1.marks?.['k-balance-to-10']).toBe('grade');
   });
 
   it('answers on the scale skills are recorded like any other', () => {

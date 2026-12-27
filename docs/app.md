@@ -146,6 +146,7 @@ Each is in its own file in [app/](app/), named by its number, which never change
 | 75 | [Equal cuts](app/75-equal-cuts.md) | Equal cuts, hub tile |
 | 76 | [The progress screen in a parent's words](app/76-the-progress-screen-in-a-parents-words.md) | Grown-up |
 | 77 | [Creating, renaming and deleting profiles](app/77-creating-renaming-and-deleting-profiles.md) | Picker, grown-up |
+| 78 | [Starting at the chosen grade](app/78-starting-at-the-chosen-grade.md) | Grown-up, hub |
 
 ## Known limits
 

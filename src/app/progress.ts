@@ -8,13 +8,14 @@
 import { DEFAULTS, getSkill, type AdultSummary, type GameId, type Grade, type SkillId, type SkillSummary, type Stage, type StageSummary } from '../engine';
 import { PARENT_SKILLS, PARENT_STAGE_NAMES, formatCheckDate, gradeWord } from './grown-up';
 
-export type Standing = 'knows' | 'checking' | 'learning' | 'not-started';
+export type Standing = 'knows' | 'marked' | 'checking' | 'learning' | 'not-started';
 
 /** The order the summary lists them in: the furthest along first. */
-export const STANDINGS: readonly Standing[] = ['knows', 'checking', 'learning', 'not-started'];
+export const STANDINGS: readonly Standing[] = ['knows', 'marked', 'checking', 'learning', 'not-started'];
 
 export const STANDING_WORDS: Readonly<Record<Standing, { readonly name: string; readonly short: string; readonly long: string }>> = {
   knows: { name: 'Knows it', short: 'Got it right again days later', long: 'Every step is finished and every later check is passed.' },
+  marked: { name: 'You said they know it', short: 'Not asked, on your word', long: 'You started or moved your child past this grade, so the app does not ask it. No check has been passed.' },
   checking: { name: 'Checking it sticks', short: 'Practice finished, checks to come', long: 'All the practice is finished. The app is asking again on later days.' },
   learning: { name: 'Learning', short: 'Practising now', long: 'Your child has started this and is still practising at least one step.' },
   'not-started': { name: 'Not started', short: 'Opens as earlier skills go well', long: 'Practice has not begun yet. Skills open as the ones they build on go well.' },
@@ -42,6 +43,7 @@ const andList = (xs: readonly (string | number)[]) => (xs.length < 2 ? xs.join('
  * questions have been answered and showed it needs practice.
  */
 export function standingOf(s: SkillSummary): Standing {
+  if (s.marked) return 'marked';
   if (s.rating === 'solid') return 'knows';
   const begun = s.stages.some((t) => t.status === 'awaitingChecks' || t.status === 'mastered' || (t.status !== 'locked' && (t.scoredAnswers > 0 || t.slips > 0)));
   if (!begun) return 'not-started';
@@ -64,7 +66,7 @@ export interface StepLine {
   readonly stage: Stage;
   readonly name: string;
   readonly what: string;
-  readonly mark: 'done' | 'checking' | 'practice' | 'locked';
+  readonly mark: 'done' | 'marked' | 'checking' | 'practice' | 'locked';
   readonly state: string;
 }
 
@@ -98,6 +100,7 @@ const AFTER_COUNTERS = (what: string) => `${what} until “${PARENT_STAGE_NAMES.
 
 function stepLine(s: SkillSummary, t: StageSummary, nick: string, game: string): StepLine {
   const base = { stage: t.stage, name: PARENT_STAGE_NAMES[t.stage], what: STEP_WHAT[t.stage] };
+  if (s.marked) return { ...base, mark: 'marked', state: 'Not asked.' };
   const placed = s.placementTrack === 'checks' || s.placementTrack === 'mastered';
   if (t.status === 'mastered') {
     const how = placed && t.stage !== 'fast' ? `Done. ${nick} showed this in the opening quick questions, then passed ${CHECKS} later checks.` : `Done. All ${CHECKS} later checks passed.`;
@@ -133,6 +136,8 @@ function skillLine(s: SkillSummary, nick: string, gameName: (g: GameId) => strin
   if (standing === 'knows') {
     steps = `${done} of ${plural(s.stages.length, 'step')} done`;
     left = `Nothing left to do. ${nick} finished every step and still got it right days later.`;
+  } else if (standing === 'marked') {
+    left = `This counts as known because ${nick} is past ${gradeWord(def.grade)}. To practise it, move ${nick} back to ${gradeWord(def.grade)} from the grown-up menu.`;
   } else if (standing === 'checking') {
     steps = `${plural(toGo, 'check')} to go`;
     left = `Practice is finished. ${toGo === 1 ? '1 later check is' : `${toGo} later checks are`} left before this counts as known.`;
@@ -184,18 +189,19 @@ export function progressView(summary: AdultSummary, grade: Grade, nick: string, 
   // The grade the child is in first: that is where the work is.
   const groups = (grade === '1' ? (['1', 'K'] as const) : (['K'] as const)).map((g) => ({ heading: `${gradeWord(g, true)} skills`, rows: inGrade(g) }));
 
+  const marked = count('marked');
   const pending = summary.skills.filter((s) => s.placement === 'pending').length;
   return {
     title: `${nick}’s progress`,
     headline: nothing ? `${nick} is ready to start` : `${nick} knows ${count('knows')} of ${rows.length} skills`,
     banner: summary.gradeComplete
       ? {
-          title: `${gradeWord(grade, true)} complete: ${nick} knows every skill.`,
+          title: `${gradeWord(grade, true)} complete: ${count('marked') === 0 ? `${nick} knows every skill` : `${nick} knows ${plural(count('knows'), 'skill')}, and ${count('marked')} more ${count('marked') === 1 ? 'counts' : 'count'} as known on your word`}.`,
           sub: grade === 'K' ? `You can move ${nick} up to grade 1 from the grown-up menu.` : 'Grade 1 is the top grade in the app.',
         }
       : null,
     note: nothing
-      ? 'Nothing played yet.' + (pending > 0 ? ` ${grade === '1' ? 'Grade 1' : nick} starts with ${DEFAULTS.placementLength} quick questions on ${plural(pending, 'kindergarten skill')}, to see what is known already.` : '')
+      ? 'Nothing played yet.' + (pending > 0 ? ` ${grade === '1' ? 'Grade 1' : nick} starts with ${DEFAULTS.placementLength} quick questions on ${plural(pending, 'kindergarten skill')}, to see what is known already.` : '') + (marked > 0 ? ` ${plural(marked, 'earlier skill')} ${marked === 1 ? 'counts' : 'count'} as known, so ${nick} starts on ${gradeWord(grade)} work.` : '')
       : null,
     tallies: STANDINGS.map((standing) => ({ standing, count: count(standing) })).filter((t) => t.count > 0),
     look,

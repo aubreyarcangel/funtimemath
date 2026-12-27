@@ -9,5 +9,5 @@
     - **The voice** says "Hi!" to a made profile, and to Rex or Sparkle once renamed, since a typed name has no recording.
     - **If the record cannot be read**, its text is kept aside and made profiles are found again by their saves, as "Player 2" and so on, in the world their creatures live in. The names and deletes it held are lost with it, so a deleted Rex or Sparkle can show again, empty, if the other has a save. A record from a newer app is shown and never written over.
     - **A new device that refuses every save** cannot make a profile, and the form says so. Playing without saving, as a device with Rex and Sparkle can, is not offered there.
-    - Until issue #150, a made grade 1 profile meets the kindergarten skills through the quick questions, as Sparkle did.
+    - A made grade 1 profile starts on grade 1 work ([Interpretation 78](78-starting-at-the-chosen-grade.md)). One made and played before issue #150 keeps the quick questions it had waiting.
     - Not checked on a real iPad or iPhone: the on-screen keyboard over the form.

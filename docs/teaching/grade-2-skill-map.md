@@ -1,6 +1,6 @@
 # Grade 2 skill map
 
-Status: **The six decisions (section 6) and the order of building (section 3) were agreed by the owner on 2026-11-21, who accepted our recommendations ("I'll go with all your recommendations"). Nothing is built.** [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md) has the amendment for a third grade, of the same date. Each skill row stays a proposal until its own ticket builds it: its id, range and stages are settled there, and a range marked judgement is ours, not the owner's. The points this page lists as open stay open. How a grade 2 child meets the earlier skills, and the other points of slice 0, were decided on 2026-11-21 on issue #129 (section 5). Written for issue #124 on 2026-11-21.
+Status: **The six decisions (section 6) and the order of building (section 3) were agreed by the owner on 2026-11-21, who accepted our recommendations ("I'll go with all your recommendations"). The first nine skills (slices 0 to 8) were built on 2026-12-27; nothing after them is.** [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md) has the amendment for a third grade, of the same date. Each skill row stays a proposal until its own ticket builds it: its id, range and stages are settled there, and a range marked judgement is ours, not the owner's. The points this page lists as open stay open. How a grade 2 child meets the earlier skills, and the other points of slice 0, were decided on 2026-11-21 on issue #129 (section 5). Written for issue #124 on 2026-11-21.
 
 **Changed on 2026-12-27** (owner; [ADR 0013](../adr/0013-a-grown-up-sets-the-start-and-the-pace.md) and the [ADR 0001 amendment](../adr/0001-grade-caps-and-depth-stages.md) of that date). Where this page says otherwise, these hold:
 
@@ -81,7 +81,7 @@ His unit 1 is a tune-up of grade 1 methods (G2 U1 N, What the unit teaches). Sev
 
 **Already a skill:** taking a single digit to a multiple of ten (26 − 9, 98 − 9; u03/image08, image09, opened 2026-11-21) is `g1-subtract-within-100` (SK 409 to 422). **The bar graph** in unit 3 (u03/image02) is in Group B, graphs.
 
-His grade 2 lines tens under tens when the equations are written vertically (G2 U3 T33), while R149 says to write horizontally in these games, with vertical work in later grades (from his grade 1). Which holds for grade 2 is an open point for the game page.
+His grade 2 lines tens under tens when the equations are written vertically (G2 U3 T33), while R149 says to write horizontally in these games, with vertical work in later grades (from his grade 1). Settled 2026-12-27: written across ([make-ten-mover.md](make-ten-mover.md), "Grade 2").
 
 #### Unit 7: Place value to 1,000
 

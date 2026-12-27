@@ -154,6 +154,15 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `k-cut-bars` | K | equal-cuts | k-split-to-5 | no |
 | `k-cut-squares` | K | equal-cuts | k-cut-bars | no |
 | `g1-cut-circles` | 1 | equal-cuts | k-cut-squares | no |
+| `g2-forms-two-digit` | 2 | many-ways | k-forms-teens, k-see-21-to-50 | no |
+| `g2-shift-a-ten-to-100` | 2 | make-ten-mover | g1-shift-a-ten, k-see-51-to-100 | no |
+| `g2-three-addends` | 2 | make-ten-mover | g1-add-across-10 | no |
+| `g2-add-tens` | 2 | bond-builder | k-join-to-10, k-see-51-to-100 | no |
+| `g2-subtract-tens` | 2 | bond-builder | g2-add-tens | no |
+| `g2-add-two-digit` | 2 | make-ten-mover | g2-add-tens, g2-forms-two-digit | no |
+| `g2-add-two-digit-regroup` | 2 | make-ten-mover | g2-add-two-digit, g1-add-across-10 | no |
+| `g2-add-three-two-digit` | 2 | make-ten-mover | g2-add-two-digit-regroup | no |
+| `g2-subtract-two-digit` | 2 | make-ten-mover | g2-subtract-tens, g2-shift-a-ten-to-100 | no |
 
 A kindergarten profile has the K skills. A grade 1 profile has all of them; the K skills are placed first.
 
@@ -599,6 +608,8 @@ Where docs/design.md was silent or ambiguous, these choices were made.
     - **Place in the list.** The kindergarten two after the story skills and before Many ways', which stay last in kindergarten; the grade 1 one after the story skills and before the other ways of adding across 10.
     - **The always-right child finishes two days later** than under the rules of #25 (263 days against 261), a day later than with seven games, so `suggestion.sim.test.ts` now allows two (`FINISH_SLACK`).
     - **Tested** in [cut.test.ts](../src/engine/cut.test.ts) and through the game in [src/games/equal-cuts/](../src/games/equal-cuts/).
+50. **Grade 2's first nine skills.** Fact kinds `add-three`, `join-tens`, `take-tens`, `add-places` and `take-places`; `g2-forms-two-digit` and `g2-shift-a-ten-to-100` use the kinds grade 1 and kindergarten have. A two-digit question has a part for the tens, the ones and the total at the counters stage, and the total alone at the numerals stage. The facts of two two-digit numbers are a list with every tens pair and every ones pair in it, not every sum (there are thousands); three numbers' have every tens triple, and a spread of the ones. About two in three take aways need a ten shifted. `gradeComplete` stays false in grade 2, because these nine are part of the grade, not all of it ([summary.ts](../src/engine/summary.ts)).
+    - **Simulated** ([grade-2.sim.test.ts](../src/engine/grade-2.sim.test.ts)): a new grade 2 child, one session a day of the highlighted game, three seeds each. No question is from an earlier grade. All nine skills are open by session 26 for a child always right, and by session 32 at 85% right. All nine reach Knows it by session 65 (always right), 69 (95%) and 90 to 119 (85%). After that a child has only checks and practice until more of grade 2 is built.
 
 ## Known limits
 

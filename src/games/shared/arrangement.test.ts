@@ -6,7 +6,7 @@ import { arrangementFor, panelAttrs, UPRIGHT_RULE, watchArrangement, type Arrang
 import { evaluateQuery, fakeScreen, type FakeScreen } from './screen-test-support';
 
 const PICTURES = Object.keys(UPRIGHT_RULE) as ArrangedPicture[];
-const STACKED: readonly ArrangedPicture[] = ['two-ten-frames', 'frames-to-100', 'split', 'make-ten', 'five-and-five', 'take-across-ten', 'tens-and-ones'];
+const STACKED: readonly ArrangedPicture[] = ['two-ten-frames', 'frames-to-100', 'split', 'make-ten', 'five-and-five', 'take-across-ten', 'tens-and-ones', 'ten-pair', 'places'];
 
 describe('the arrangement a picture is drawn in', () => {
   let screen: FakeScreen | null = null;

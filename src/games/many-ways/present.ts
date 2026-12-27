@@ -27,6 +27,9 @@ import type { RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
 import { box, eq, num, plus, type Pad, type Token } from '../shared/view';
 
+/** The pictures the parts are shown in: a frame with two parts, or (grade 2) small tens and a ten frame of ones. */
+export type FormsPicture = PictureKind | 'tens-and-ones';
+
 type FormsFact = Extract<Fact, { kind: 'forms' }>;
 
 /**
@@ -47,13 +50,13 @@ export interface Card {
 
 export interface Presentation {
   /** The frame with the counters' two parts; `help`: a ring round each part and its number beside the frame. */
-  readonly picture: { readonly kind: PictureKind; readonly parts: readonly [number, number]; readonly help: boolean };
+  readonly picture: { readonly kind: FormsPicture; readonly parts: readonly [number, number]; readonly help: boolean };
   /** The three cards, in place order, in every state. */
   readonly cards: readonly [Card, Card, Card];
   /** Said on entering this state; the repeat button says it again. */
   readonly prompt: Utterance | null;
-  /** The number pad for the blank, or null when it is not asked. */
-  readonly pad: Pad | null;
+  /** The number pad for the blank, or null when it is not asked. A total past 20 is answered as tens and ones. */
+  readonly pad: Pad | typeof TENS_ONES | null;
   /** The pad's place, kept at its size all question long, so nothing above it moves. */
   readonly room: Pad;
   /** The maths restated by a celebration: `a + b = total`. */
@@ -62,7 +65,10 @@ export interface Presentation {
 
 const PLACES: readonly FormsPlace[] = [FORMS_PLACE.first, FORMS_PLACE.second, FORMS_PLACE.third];
 
-const FRAME: Readonly<Record<string, PictureKind>> = { 'k-forms-to-5': 'five-frame', 'k-forms-to-10': 'ten-frame', 'k-forms-teens': 'two-ten-frames' };
+/** The tens and ones pad, for a total from 21 to 99. */
+export const TENS_ONES = 'tens-ones';
+
+const FRAME: Readonly<Record<string, FormsPicture>> = { 'k-forms-to-5': 'five-frame', 'k-forms-to-10': 'ten-frame', 'k-forms-teens': 'two-ten-frames', 'g2-forms-two-digit': 'tens-and-ones' };
 
 const samePair = (p: FormsPair, a: number, b: number) => p[0] === a && p[1] === b;
 
@@ -75,20 +81,25 @@ export function canPresent(q: QuestionSpec): boolean {
   const place = f.cards.findIndex((c) => samePair(c, f.a, f.b));
   const blank = f.card === 'bond' ? f.a + f.b : f.b;
   if (q.expected.length !== 2 || q.expected[0] !== PLACES[place] || q.expected[1] !== blank) return false;
+  const frame = FRAME[q.skill]!;
+  if (frame === 'tens-and-ones') return (f.card === 'bond' || f.card === 'bond-part') && f.a % 10 === 0 && f.a >= 20 && f.a <= 90 && f.b >= 1 && f.b <= 9;
   if (blank > padFor(q).max) return false;
   try {
-    layoutParts(q.frame, f.a, f.b);
+    layoutParts(frame, f.a, f.b);
     return true;
   } catch {
     return false;
   }
 }
 
-function assertPlayable(q: QuestionSpec): asserts q is QuestionSpec & { fact: FormsFact; frame: PictureKind } {
+function assertPlayable(q: QuestionSpec): asserts q is QuestionSpec & { fact: FormsFact; frame: FormsPicture } {
   if (!canPresent(q)) throw new Error(`Many ways cannot present ${q.skill}/${q.stage} ${q.itemKey}`);
 }
 
-/** The blank is answered on a pad from 0 to as many as the skill's frame holds: 5, 10 or 20. */
+/**
+ * The blank's pad, from 0 to as many as the skill's frame holds: 5, 10 or 20. From 21 to 99 it is the room kept: the
+ * other part (the ones) is answered on 0 to 10, and a total on the tens and ones pad, which takes the same place.
+ */
 export function padFor(q: QuestionSpec): Pad {
   const frame = FRAME[q.skill];
   return { min: 0, max: frame === 'five-frame' ? 5 : frame === 'ten-frame' ? 10 : 20 };
@@ -111,6 +122,8 @@ export function present(state: RunnerState): Presentation {
   const teen = q.frame === 'two-ten-frames';
   const right = f.cards.findIndex((c) => samePair(c, a, b));
   const room = padFor(q);
+  const twoDigit = q.frame === 'tens-and-ones';
+  const blankPad: Presentation['pad'] = !twoDigit ? room : f.card === 'bond' ? TENS_ONES : { min: 0, max: 10 };
 
   /** The cards: all answering, all still, or the match made (complete once the blank's answer is shown or given). */
   const cards = (how: 'choice' | 'still' | 'matched' | 'complete'): Presentation['cards'] =>
@@ -139,7 +152,7 @@ export function present(state: RunnerState): Presentation {
     case 'answer': {
       const first = phase.part === 0;
       const p = base(phase.helped, first ? 'choice' : 'matched');
-      const pad = first ? null : room;
+      const pad = first ? null : blankPad;
       if (!phase.helped) return { ...p, prompt: ask(phase.part), pad };
       return { ...p, prompt: [LINES.letsLookTogether(), ...ask(phase.part)], pad };
     }

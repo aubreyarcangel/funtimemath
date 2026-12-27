@@ -4,7 +4,7 @@ import { buildQuestion, factsForSkill, type AnswerKind, type Fact, type Question
 import { currentPresentStep, type RunnerEvent } from '../../session';
 import { utteranceText } from '../../voice';
 import { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, TENS_ONES, canPresent, padFor, partSteps, present, type Presentation } from './present';
-import type { Token } from '../shared/view';
+import type { Token, Work } from '../shared/view';
 import { begin, drive } from '../../test-support';
 
 const T0 = 7_000_000;
@@ -28,9 +28,9 @@ const tokens = (p: Presentation) =>
 function workText(w: Presentation['work'] | Presentation['celebration']) {
   if (!w || Array.isArray(w)) return null;
   const work = w as NonNullable<Presentation['work']>;
-  const cell = (c: (typeof work.bond.parts)[number]) => (c.kind === 'num' ? c.value : c.kind === 'unknown' ? '?' : '');
+  const cell = (c: NonNullable<Work['bond']>['parts'][number]) => (c.kind === 'num' ? c.value : c.kind === 'unknown' ? '?' : '');
   const tok = (t: (typeof work.steps)[number][number]) => (t.kind === 'num' ? String(t.value) : t.kind === 'op' ? t.text : '☐');
-  return { bond: [cell(work.bond.total), cell(work.bond.parts[0]), cell(work.bond.parts[1])], steps: work.steps.map((st) => st.map(tok).join(' ')) };
+  return { bond: [cell(work.bond!.total), cell(work.bond!.parts[0]), cell(work.bond!.parts[1])], steps: work.steps.map((st) => st.map(tok).join(' ')) };
 }
 
 describe('Make-ten mover: the counters stage, predict then check', () => {
@@ -174,12 +174,12 @@ describe('Make-ten mover: the other stages', () => {
   });
 
   it('the work\'s bond labels its parts "part" wherever the question says those words: the missing stage, not in the celebration (R55); "total" only on the equation (owner decision)', () => {
-    const labels = (p: Presentation) => (p.work ? p.work.bond.labels : null);
+    const labels = (p: Presentation) => (p.work ? p.work.bond!.labels : null);
     const missing = add(8, 6, 'missing');
     expect(labels(present(drive(runner(missing), [tap(5)])))).toBe('parts');
     expect(labels(present(drive(runner(missing), [tap(5), tap(7)])))).toBe('parts');
     const celebrated = present(drive(runner(missing), [tap(6)])).celebration;
-    expect(celebrated && !Array.isArray(celebrated) && (celebrated as NonNullable<Presentation['work']>).bond.labels).toBe('none');
+    expect(celebrated && !Array.isArray(celebrated) && (celebrated as NonNullable<Presentation['work']>).bond!.labels).toBe('none');
     for (const stage of ['blank', 'numerals'] as const) expect(labels(present(drive(runner(add(8, 6, stage)), [tap(13)]))), stage).toBe('none');
     expect(labels(present(drive(runner(add(8, 6)), [tap(2), ...past, tap(13)])))).toBe('none');
   });
@@ -192,8 +192,8 @@ describe('Make-ten mover: the other stages', () => {
       for (const events of [[], [tap(1)], [tap(1), tap(2)]]) {
         const p = present(drive(runner(q), events));
         expect(workText(p.workPlace), stage).toEqual({ bond: [6, 2, 4], steps: ['8 + 2 = 10', '10 + 4 = 14'] });
-        expect(p.workPlace!.bond.labels, stage).toBe(stage === 'missing' ? 'parts' : 'none');
-        if (p.work) expect(p.work.bond.labels, stage).toBe(p.workPlace!.bond.labels);
+        expect(p.workPlace!.bond!.labels, stage).toBe(stage === 'missing' ? 'parts' : 'none');
+        if (p.work) expect(p.work.bond!.labels, stage).toBe(p.workPlace!.bond!.labels);
       }
     }
     for (const stage of ['counters', 'blank'] as const) expect(present(runner(add(8, 6, stage))).workPlace, stage).toBeNull();

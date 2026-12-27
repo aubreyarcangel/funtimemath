@@ -84,3 +84,11 @@ Counting is fine to start with. Try to move on to groups as soon as your child i
 At each stage, 9 of the last 10 first tries must be right. Then three checks on later days (about 1, 3 and 7 days afterwards) must be passed: 6 questions with no help, 5 right. A failed check sends the stage back to practice.
 
 **When a new skill is added.** When we add a new skill to a grade, as the other way of adding across 10 was added, a child who had finished that grade shows as not finished again until they learn the new skill. Nothing they have earned is lost: every creature and every mastered skill stays.
+
+## 8. In grade 2
+
+- **Three numbers:** 6 + 5 + 4. Find the two that make 10 first (6 and 4), then 10 and 5 is 15.
+- **Two-digit adding:** 47 + 25. Tens first, 40 + 20 = 60. Then ones, 7 + 5 = 12. Then 60 + 12 = 72. Later, three numbers.
+- **Two-digit taking away:** 53 − 27. 3 is not enough to take away 7, so shift a ten: 53 is 40 and 13. Then 40 − 20 = 20, 13 − 7 = 6, and 26 are left.
+- **At home:** use bundles of ten straws and single straws. Ask "What are the tens? What are the ones?" before writing anything.
+- **Not his:** asking each step as its own answer is ours. The order, tens and then ones, is his.

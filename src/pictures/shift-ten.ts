@@ -68,8 +68,20 @@ export type ShiftTenState =
   /** The last ten crossed out in the row and drawn beside the ones. */
   | { readonly kind: 'shifted' };
 
+/**
+ * What has been taken away, crossed out where it stands (grade 2, 53 − 27): `tens`, the last small tens still in the
+ * row; `ones`, from the shifted ten when there is one (a single digit always fits in it, as taking from the ten does),
+ * otherwise the last ones on the working frame.
+ */
+export interface ShiftTaken {
+  readonly tens: number;
+  readonly ones: number;
+}
+
 export interface ShiftTenOptions extends RenderOptions {
   readonly state: ShiftTenState;
+  /** Only with `before` or `shifted`, where nothing is on the move. */
+  readonly taken?: ShiftTaken;
 }
 
 const CELL = TENS_AND_ONES_GEOMETRY.cell;
@@ -90,7 +102,11 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
   const arrangement = options.arrangement ?? 'wide';
   const stacked = arrangement === 'stacked';
   const svg = renderTensAndOnes(doc, layout.base, { counters: options.counters, arrangement, withPlace: stacked, lane: stacked ? LANE : 0 });
-  if (options.counters !== 'shown' || options.state.kind === 'before') return svg;
+  if (options.counters !== 'shown') return svg;
+  if (options.state.kind === 'before') {
+    if (options.taken) crossOut(doc, svg, options.taken);
+    return svg;
+  }
   const plan = tensAndOnesPlan(arrangement, stacked, stacked ? LANE : 0);
   const working = plan.working;
   /** The second place: right of the working frame, where 87 + 7 puts its 7 (stacked: under it). */
@@ -117,7 +133,12 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
   group.appendChild(el(doc, 'line', { 'data-cross': '', x1: fx - 4, y1: fy + fh + 4, x2: fx + fw + 4, y2: fy - 4, stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 8, 'stroke-linecap': 'round' }));
 
   // The way it went: from the crossed-out ten to the top of its new place.
-  if (arrangement === 'wide') {
+  if (arrangement === 'wide' && fx + fw > MOVED_X + 180) {
+    // From 70 up (grade 2) the last ten already stands over its new place: a short arrow straight down onto it.
+    const x = fx + fw / 2;
+    const [top, tip] = [fy + fh + 3, working.y - 4];
+    group.appendChild(el(doc, 'path', { 'data-shift-path': '', d: `M${x - 14} ${top}L${x} ${tip}L${x + 14} ${top}Z`, fill: SHIFT_ARROW_COLOUR }));
+  } else if (arrangement === 'wide') {
     const endX = MOVED_X + 250;
     const endY = working.y - 12;
     group.appendChild(
@@ -176,7 +197,33 @@ export function renderShiftTen(doc: Document, layout: ShiftTenLayout, options: S
   }
   moved.appendChild(ten);
   group.appendChild(moved);
+  if (options.taken && options.state.kind === 'shifted') crossOut(doc, svg, options.taken);
   return svg;
+}
+
+/** Fades each piece taken and draws one line through it, in the pop colour, as the shifted ten's old place is crossed out. */
+function crossOut(doc: Document, svg: SVGSVGElement, taken: ShiftTaken): void {
+  const group = svg.querySelector('[data-counters]')!;
+  const tens = [...group.querySelectorAll<SVGGElement>('[data-small-ten]')].filter((t) => t.getAttribute('data-crossed') === null);
+  const from = group.querySelector('[data-shifted-ten]');
+  // Without a shifted ten, the ones on the working frame: the counters straight in the group, not a small ten's.
+  const ones = [...(from ?? group).querySelectorAll<SVGCircleElement>('[data-cell]')].filter((c) => from !== null || c.parentNode === group);
+  if (taken.tens > tens.length || taken.ones > ones.length || taken.tens < 0 || taken.ones < 0) throw new RangeError(`cannot take ${taken.tens} tens and ${taken.ones} ones away here`);
+  for (const ten of tens.slice(tens.length - taken.tens)) {
+    ten.setAttribute('data-taken', '');
+    ten.setAttribute('opacity', '0.35');
+    const line = el(doc, 'line', { 'data-cross': '', x1: -20, y1: 220, x2: 520, y2: -20, stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 32, 'stroke-linecap': 'round' });
+    line.setAttribute('transform', ten.getAttribute('transform')!);
+    group.appendChild(line);
+  }
+  for (const one of ones.slice(ones.length - taken.ones)) {
+    one.setAttribute('data-taken', '');
+    one.setAttribute('opacity', '0.35');
+    // The shine is part of the same counter.
+    [...(from ?? group).querySelectorAll('circle')].find((c) => c.previousElementSibling === one)?.setAttribute('opacity', '0.15');
+    const [cx, cy] = [Number(one.getAttribute('cx')), Number(one.getAttribute('cy'))];
+    group.appendChild(el(doc, 'line', { 'data-cross': '', x1: cx - 34, y1: cy + 34, x2: cx + 34, y2: cy - 34, stroke: SHIFT_ARROW_COLOUR, 'stroke-width': 9, 'stroke-linecap': 'round' }));
+  }
 }
 
 /** A shift's bond: the total, the tens part and the ones part, and (after the shift) what the parts were. */

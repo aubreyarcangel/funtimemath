@@ -156,7 +156,7 @@
   }
   .screen.session:has(.pad[data-size="6"]) { --ph: calc(var(--pt) + var(--kh6)); }
   .screen.session:has(.pad[data-size="11"]) { --ph: calc(var(--pt) + 2 * var(--kh11) + var(--rg)); }
-  .screen.session:has(.pad[data-size="9"]) { --ph: calc(var(--pt) + 2 * var(--kh9) + var(--rg)); }
+  .screen.session:has(.pad:is([data-size="9"], [data-size="10"])) { --ph: calc(var(--pt) + 2 * var(--kh9) + var(--rg)); }
   .screen.session:has(.pad[data-size="21"]) { --ph: calc(var(--pt) + 4 * var(--kh21) + 3 * var(--rg)); }
   .screen.session:has(.tens-ones-pad) { --ph: calc(var(--pt) + 5 * var(--khto) + 4 * var(--rg)); }
   .screen.session, .screen.session:has(.pad), .screen.session:has(.pad[data-size]), .screen.session:has(.tens-ones-pad) {
@@ -167,13 +167,13 @@
   .session .pad { --pad-top: var(--pt); --row-gap: var(--rg); --key-h: var(--kh11); --rows: 1; }
   .session .pad[data-size="6"] { --key-h: var(--kh6); }
   .session .pad[data-size="6"] .num-btn { max-width: none; font-size: 40px; }
-  .session .pad[data-size="11"], .session .pad[data-size="21"], .session .pad[data-size="9"], .session .pad.tens-ones-pad {
+  .session .pad[data-size="11"], .session .pad[data-size="21"], .session .pad:is([data-size="9"], [data-size="10"]), .session .pad.tens-ones-pad {
     display: grid; gap: var(--row-gap) 8px; grid-auto-rows: var(--key-h); align-content: start;
   }
   .session .pad[data-size="11"] { --rows: 2; --key-h: var(--kh11); grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .session .pad[data-size="21"] { --rows: 4; --key-h: var(--kh21); grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .session .pad[data-size="9"] { --rows: 2; --key-h: var(--kh9); grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .session .pad[data-size="11"] .pad-row, .session .pad[data-size="21"] .pad-row, .session .pad[data-size="9"] .pad-row, .session .pad.tens-ones-pad .pad-row { display: contents; }
+  .session .pad:is([data-size="9"], [data-size="10"]) { --rows: 2; --key-h: var(--kh9); grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .session .pad[data-size="11"] .pad-row, .session .pad[data-size="21"] .pad-row, .session .pad:is([data-size="9"], [data-size="10"]) .pad-row, .session .pad.tens-ones-pad .pad-row { display: contents; }
   /* 6, 11 and 16 start a row under 1: the cell under 0 stays empty, so 1, 6, 11 and 16 are one column. */
   .session .pad[data-size="11"] .num-btn[data-value="6"],
   .session .pad[data-size="21"] .num-btn[data-value="6"],
@@ -294,6 +294,9 @@
 
   /* Bond builder: the bond (or the card, or the numerals) above the picture. */
   .screen.session .bb-stage:has(.picture.stacked) { --band-top: calc(clamp(110px, 17vh, 170px) + 32px); }
+  /* Grade 2's tens: 40 + 60 = □ and 100 − 60 = □ fit the width. */
+  .screen.session .main .bb-stage.written-equation:has(.tens) .numerals { font-size: 46px; padding-left: 0.3em; padding-right: 0.3em; }
+  .screen.session .main .bb-stage.written-equation:has(.tens):has(.picture.stacked) { --band-top: 112px; }
 
   /* Make-ten mover: the equation, the work or the card above the picture. */
   .screen.session .mtm-stage:has(.picture.stacked) { --band-top: 84px; }
@@ -326,6 +329,10 @@
      same when the card replaces the panel: the missing stage's labelled equation and labelled work are taller. */
   .screen.session .main .mtm-stage.written:has(.picture.make-ten.stacked, .picture.take-within-100.stacked) { --band-top: 148px; }
   .screen.session .main .mtm-stage.written:has(.picture.five-and-five.stacked) { --band-top: 158px; }
+  /* Grade 2: the equation over its work at every stage, two steps (three numbers) or three. */
+  .screen.session .main .mtm-stage.written:has(.picture.ten-pair.stacked) { --band-top: 148px; }
+  .screen.session .main .mtm-stage.written:has(.picture.places.stacked), .screen.session .main .mtm-stage.written:has(.work[data-steps="3"], .celebrate .work[data-steps="3"]):has(.picture.shift-ten.stacked) { --band-top: 150px; }
+  .screen.session .main .mtm-stage.written .numerals.with-work:not(:has(.work[data-bonds])):has(.work[data-steps="3"]), .screen.session .main .mtm-stage.written:has(.picture.places) .numerals.with-work { font-size: 37px; }
   .screen.session .main .mtm-stage[data-stage="missing"]:has(.picture.make-ten.stacked, .picture.take-within-100.stacked, .picture.five-and-five.stacked) { --band-top: 186px; }
   /* Five and five at the missing stage: its labelled work (two bonds and three steps) is the widest panel, so a
      smaller face, which keeps it clear of the screen's edges on a narrower phone too, and its room to match. */
@@ -352,7 +359,8 @@
     height: 48px; pointer-events: none;
   }
   .session > .topbar > * { pointer-events: auto; }
-  .session .topbar .who { font-size: 16px; }
+  /* No wider than "Sparkle", which the widest equation stands clear of: a longer nickname ends in dots. */
+  .session .topbar .who { font-size: 16px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .session {
     --pt: 8px; --rg: 6px;
@@ -365,7 +373,7 @@
   }
   .screen.session:has(.pad[data-size="6"]) { --ph: calc(var(--pt) + var(--kh6)); }
   .screen.session:has(.pad[data-size="11"]) { --ph: calc(var(--pt) + var(--kh11)); }
-  .screen.session:has(.pad[data-size="9"]) { --ph: calc(var(--pt) + var(--kh9)); }
+  .screen.session:has(.pad:is([data-size="9"], [data-size="10"])) { --ph: calc(var(--pt) + var(--kh9)); }
   .screen.session:has(.pad[data-size="21"]) { --ph: calc(var(--pt) + 2 * var(--kh21) + var(--rg)); }
   .screen.session:has(.tens-ones-pad) { --ph: calc(var(--pt) + 2 * var(--khto) + var(--rg)); }
   .screen.session, .screen.session:has(.pad), .screen.session:has(.pad[data-size]), .screen.session:has(.tens-ones-pad) {
@@ -378,7 +386,7 @@
   .session .pad { --pad-top: var(--pt); --row-gap: var(--rg); --key-h: var(--kh11); --rows: 1; }
   .session .main .pad-slot, .session .main :not(.pad-slot) > .pad { margin-left: var(--char-room); }
   .session .pad[data-size="6"] { --key-h: var(--kh6); }
-  .session .pad[data-size="9"] { --key-h: var(--kh9); }
+  .session .pad:is([data-size="9"], [data-size="10"]) { --key-h: var(--kh9); }
   .session .pad[data-size="21"] { --key-h: var(--kh21); --rows: 2; }
   .session .pad.tens-ones-pad { --key-h: var(--khto); --rows: 2; --key-w: calc((100% - 10 * 6px) / 11); }
   .session .pad-row { gap: 6px; }
@@ -449,6 +457,10 @@
   .screen.session .main .mtm-stage.written .numerals.with-work.labelled { height: 86px; }
   .screen.session .main .mtm-stage.written .numerals.with-work.labelled > .work-slot { align-self: flex-start; margin-top: 2px; }
   .screen.session .main .mtm-stage.written:has(.picture.five-and-five) .numerals { font-size: 34px; }
+  /* Grade 2's three steps: as five and five's. */
+  .screen.session .main .mtm-stage.written .numerals:has(.work[data-steps="3"]) { font-size: 34px; }
+  .screen.session .main .mtm-stage.written:has(.picture.places) .numerals:has(.work[data-bonds]) { font-size: 31px; }
+  .session .picture.ten-pair { --r: 7.6; }
 
   /* Bond builder's numerals stage: the bond beside the picture, as at the picture stages (above), not a grid. */
   .screen.session .main .bb-stage.written-bond {

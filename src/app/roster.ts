@@ -9,7 +9,7 @@
  */
 import { collectionKey } from '../rewards';
 import { WORLDS, rosterFor } from './profiles';
-import { isBuiltInId, isProfileId, profileKey, type BuiltInId, type Grade, type KeyValueStorage, type ProfileId } from '../engine';
+import { GRADES, isBuiltInId, isProfileId, profileKey, type BuiltInId, type Grade, type KeyValueStorage, type ProfileId } from '../engine';
 
 export const ROSTER_KEY = 'funtimemath:profiles';
 const ROSTER_VERSION = 1;
@@ -69,7 +69,7 @@ function readMade(raw: unknown): MadeProfile | null {
     id: raw.id,
     nickname: nickname || `Player ${madeNumber(raw.id)}`,
     world: WORLD_IDS.find((w) => w === raw.world) ?? 'dinosaurs',
-    grade: raw.grade === '1' ? '1' : 'K',
+    grade: GRADES.find((g) => g === raw.grade) ?? 'K',
   };
 }
 

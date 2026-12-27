@@ -21,8 +21,8 @@ function celebration(skillId: string, factIndex: number): Element {
   return renderMakeTenMover(document, present(s), { cheer: (d: Document) => d.createElement('span') });
 }
 
-/** A step is a number, a sign, a number, an equals sign and a number, in one piece of text; a shifted ten is written total first (43 = 30 + 13). */
-const EQUATION = /^(\d+[+−-]\d+=\d+|\d+=\d+[+−-]\d+)$/;
+/** A step is a number, a sign, a number, an equals sign and a number, in one piece of text; a shifted ten is written total first (43 = 30 + 13), and three numbers are added in one line (20 + 10 + 30 = 60). */
+const EQUATION = /^(\d+(?:[+−-]\d+|\+\d+\+\d+)=\d+|\d+=\d+[+−-]\d+)$/;
 
 describe('every written step of the game is one horizontal equation (R149, R57)', () => {
   const written: string[] = [];

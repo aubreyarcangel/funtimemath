@@ -107,6 +107,8 @@ describe('the pad on a phone', () => {
   type Way = typeof UPRIGHT;
 
   /** The declarations of the rules in this orientation's queries whose selector list holds `selector`, merged in order. */
+  // The two tens pads (to 90 and to 100) share their rules in an :is(), which the reader below doesn't open.
+  const TENS_PADS = '.pad:is([data-size="9"], [data-size="10"])';
   const decl = (way: Way, selector: string): Record<string, string> =>
     Object.assign({}, ...cssRules(phone).filter((r) => r.media.includes(way.query) && selectorsOf(r.selector).includes(selector)).map((r) => declarationsOf(r.body)));
   /** The custom properties a pad of this kind reads: the session's, the pad's and its own, as the cascade gives them. */
@@ -114,7 +116,8 @@ describe('the pad on a phone', () => {
     { name: '0 to 5', sel: '.pad[data-size="6"]', values: [0, 1, 2, 3, 4, 5] },
     { name: '0 to 10', sel: '.pad[data-size="11"]', values: Array.from({ length: 11 }, (_, i) => i) },
     { name: '0 to 20', sel: '.pad[data-size="21"]', values: Array.from({ length: 21 }, (_, i) => i) },
-    { name: 'tens', sel: '.pad[data-size="9"]', values: [10, 20, 30, 40, 50, 60, 70, 80, 90] },
+    { name: 'tens', sel: TENS_PADS, values: [10, 20, 30, 40, 50, 60, 70, 80, 90] },
+    { name: 'tens to 100', sel: TENS_PADS, values: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] },
     { name: 'tens and ones', sel: '.pad.tens-ones-pad', values: [] as number[] },
   ];
   const varsOf = (way: Way, sel: string) => ({ ...decl(way, '.session'), ...decl(way, '.session .pad'), ...decl(way, `.session ${sel}`) });
@@ -157,7 +160,7 @@ describe('the pad on a phone', () => {
     const v = (sel: string) => decl(UPRIGHT, `.session ${sel}`);
     expect(v('.pad[data-size="11"]')['grid-template-columns']).toBe('repeat(6, minmax(0, 1fr))');
     expect(v('.pad[data-size="21"]')['grid-template-columns']).toBe('repeat(6, minmax(0, 1fr))');
-    expect(v('.pad[data-size="9"]')['grid-template-columns']).toBe('repeat(5, minmax(0, 1fr))');
+    expect(v(TENS_PADS)['grid-template-columns']).toBe('repeat(5, minmax(0, 1fr))');
     expect(v('.pad.tens-ones-pad')['grid-template-columns']).toBe('repeat(5, minmax(0, 1fr))');
     for (const n of [6, 11, 16]) expect(decl(UPRIGHT, `.session .pad[data-size="21"] .num-btn[data-value="${n}"]`)['grid-column-start'], `${n}`).toBe('2');
     expect(decl(UPRIGHT, '.session .pad[data-size="11"] .num-btn[data-value="6"]')['grid-column-start']).toBe('2');
@@ -165,7 +168,8 @@ describe('the pad on a phone', () => {
     expect(rows('.pad[data-size="6"]')).toBe(1);
     expect(rows('.pad[data-size="11"]')).toBe(gridRows(PADS[1]!.values, 6, [6]));
     expect(rows('.pad[data-size="21"]')).toBe(gridRows(PADS[2]!.values, 6, [6, 11, 16]));
-    expect(rows('.pad[data-size="9"]')).toBe(gridRows(PADS[3]!.values, 5, []));
+    expect(rows(TENS_PADS)).toBe(gridRows(PADS[3]!.values, 5, []));
+    expect(rows(TENS_PADS)).toBe(gridRows(PADS[4]!.values, 5, []));
     // The readout's strip, then the tens (10–50, 60–90) and the ones (0–4, 5–9), each in rows of five.
     expect(rows('.pad.tens-ones-pad')).toBe(1 + gridRows(TENS_KEYS, 5, []) + gridRows(ONES_KEYS, 5, []));
     // The grid's rows are the key's height and its gap the pad's row gap, so the grid is the formula's height.

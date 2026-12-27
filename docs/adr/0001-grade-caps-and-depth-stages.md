@@ -1,6 +1,6 @@
 # Grade caps and depth stages instead of levels
 
-Status: accepted. Amended 2026-11-11: a grade's number range follows Greg Tang's placement for that grade ([ADR 0010](0010-his-teaching-is-the-reference.md)). Amended 2026-11-12: grade 1 subtracts within 100, only as far as issue #12 needs; and, separately, grade 1 shifts a ten within 50, only as far as issue #11 part A needs. Amended 2026-11-21: a third grade, grade 2 (the owner's wish on issue #124), whose cap widens skill by skill; within 100 agreed, within 1,000 not yet.
+Status: accepted. Amended 2026-11-11: a grade's number range follows Greg Tang's placement for that grade ([ADR 0010](0010-his-teaching-is-the-reference.md)). Amended 2026-11-12: grade 1 subtracts within 100, only as far as issue #12 needs; and, separately, grade 1 shifts a ten within 50, only as far as issue #11 part A needs. Amended 2026-11-21: a third grade, grade 2 (the owner's wish on issue #124), whose cap widens skill by skill; within 100 agreed, within 1,000 not yet. Amended 2026-12-27: grade 2's first nine skills, within 100.
 
 ## Context
 
@@ -34,9 +34,21 @@ What does not change, as standing rules rather than new decisions: kindergarten 
 
 ### Amendment, 2026-12-27: starting at a grade, and when grade 2 opens
 
-Owner decision, recorded in [ADR 0013](0013-a-grown-up-sets-the-start-and-the-pace.md): a profile that starts at a grade has the earlier grades' skills marked known by the grown-up, in place of the placement decided on 2026-11-21; and grade 2 is offered once its first nine skills are built. Not built yet. The caps, the stages and promotion by an adult only are unchanged.
+Owner decision, recorded in [ADR 0013](0013-a-grown-up-sets-the-start-and-the-pace.md): a profile that starts at a grade has the earlier grades' skills marked known by the grown-up, in place of the placement decided on 2026-11-21; and grade 2 is offered once its first nine skills are built. Built the same day. The caps, the stages and promotion by an adult only are unchanged.
 
 On the same day the owner agreed to add recall of the addition and subtraction facts to 20 in grade 2, after those nine skills, with answers untimed. It changes the decision of 2026-11-21 that grade 2 has no speed stage within 20: his grade 2 guide wants those facts fluent by unit 8 (G2 U8 T10), and CCSS 2.OA.2 wants sums of two one-digit numbers known from memory by the end of grade 2. Its form is settled by its own ticket, which amends the Decision's speed stage sentence first. Kindergarten and grade 1 are unchanged.
+
+### Amendment, 2026-12-27: grade 2's first nine skills, within 100 (issues #129 and #153 to #159)
+
+Built under the 2026-11-21 amendment, which agreed within 100. The grade 2 cap widens **only for these skills' questions**, and every number in them is at most 100:
+
+- **A number from 21 to 99** as tens and ones, never a multiple of ten; and a ten shifted in one from 51 to 99.
+- **Three single digits**, exactly one pair of which makes ten (total 11 to 19).
+- **Tens added and taken**, 10 to 100.
+- **Two two-digit numbers added**, total at most 99, with and without a new ten; **three**, whose ones make one new ten, total at most 99.
+- **A two-digit number taken from another**, the ones never equal and at least a ten left.
+
+None has a speed stage. Kindergarten and grade 1 are unchanged. Grade 2 is offered to a grown-up with these nine built (ADR 0013).
 
 ## Consequences
 

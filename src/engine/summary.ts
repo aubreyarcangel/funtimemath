@@ -74,16 +74,17 @@ export interface BringBack {
 
 /**
  * The first skill, in skill order, that builds directly on a marked one and is going badly: a stage is back in practice
- * after a missed check, or has fewer than DEFAULTS.struggleBelow right of its last DEFAULTS.windowSize first tries. Of
- * several marked skills it builds on, the last listed, which is the latest in teaching order.
+ * after a missed check, or a stage not mastered has fewer than DEFAULTS.struggleBelow right of its last DEFAULTS.windowSize
+ * first tries. Of several marked skills it builds on, the latest in teaching order.
  */
 function bringBack(state: ChildState): BringBack | null {
-  for (const def of skillsForGrade(state.grade)) {
-    const marked = def.prerequisites.filter((p) => isMarked(state, p)).pop();
+  const all = skillsForGrade(state.grade);
+  for (const def of all) {
+    const marked = all.filter((d) => def.prerequisites.includes(d.id) && isMarked(state, d.id)).pop()?.id;
     if (!marked || isMarked(state, def.id)) continue;
-    const practising = def.stages.flatMap((st) => state.skills[def.id]?.stages[st] ?? []).filter((r) => r.status === 'practice');
-    if (practising.some((r) => r.lastSlipDay !== null)) return { skill: marked, struggling: def.id, why: 'missed-check' };
-    if (practising.some((r) => r.window.length >= DEFAULTS.windowSize && r.window.filter(Boolean).length < DEFAULTS.struggleBelow)) return { skill: marked, struggling: def.id, why: 'many-wrong' };
+    const working = def.stages.flatMap((st) => state.skills[def.id]?.stages[st] ?? []).filter((r) => r.status === 'practice' || r.status === 'awaitingChecks');
+    if (working.some((r) => r.status === 'practice' && r.lastSlipDay !== null)) return { skill: marked, struggling: def.id, why: 'missed-check' };
+    if (working.some((r) => r.window.length >= DEFAULTS.windowSize && r.window.filter(Boolean).length < DEFAULTS.struggleBelow)) return { skill: marked, struggling: def.id, why: 'many-wrong' };
   }
   return null;
 }

@@ -5,7 +5,7 @@
  */
 import { DEFAULTS, type Grade } from '../engine';
 import { h } from '../ui/dom';
-import { gradeWord, type GradeChange } from './grown-up';
+import { PARENT_STAGE_NAMES, gradeWord, type GradeChange } from './grown-up';
 import { holdToConfirm, type HoldControl } from './hold-confirm';
 import { fromMarkup } from './scene';
 
@@ -91,12 +91,12 @@ export function renderPace(doc: Document, nick: string, faster: boolean, onPick:
     { class: 'gu-menu-panel gu-pace-panel' },
     h(doc, 'h1', {}, 'How fast should new skills open?'),
     choice(false, 'Usual pace', 'Every new skill starts with practice, one step at a time.'),
-    choice(true, 'Faster pace', `A new skill starts with ${DEFAULTS.placementLength} quick questions, with no help. With ${DEFAULTS.placementPassCount} or more right, ${nick} skips the practice steps and the next skills can open.`),
+    choice(true, 'Faster pace', `A new skill starts with ${DEFAULTS.placementLength} quick questions, with no help. With ${DEFAULTS.placementPassCount} or more right, ${nick} skips to the later checks, and the next skills can open.`),
     h(
       doc,
       'p',
       { class: 'gu-pace-note' },
-      `This changes how fast new skills open, not what counts as knowing them. ${nick} still has to pass ${DEFAULTS.checkOffsetsDays.length} later checks, and a missed check sends the skill back to practice.`,
+      `This changes how fast new skills open, not what counts as knowing them. ${nick} still has to pass ${DEFAULTS.checkOffsetsDays.length} later checks, and a missed check sends the skill back to practice. A “${PARENT_STAGE_NAMES.fast}” step is still practised.`,
     ),
     h(doc, 'p', { class: 'gu-pace-note' }, `Skills ${nick} has started carry on as they are.`),
   );

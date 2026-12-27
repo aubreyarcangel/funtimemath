@@ -2,11 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULTS,
+  GAMES,
   adultSummary,
   bringBackSkill,
   canMarkKnown,
   createChildState,
   deserialize,
+  gradeChangeSummary,
   markKnown,
   planSession,
   recordAnswer,
@@ -99,6 +101,17 @@ describe('marking one skill known', () => {
     expect(isMarked(setGrade(s, '2'), g1)).toBe(true);
     expect(setGrade(s, '2').marks![g1]).toBe('skill');
   });
+
+  it('a move never leaves nothing to play, whatever was marked', () => {
+    let s = bringBackSkill(createChildState('p1', '1'), 'k-see-to-5');
+    for (const d of skillsForGrade('1')) if (d.id !== 'k-see-to-5') s = markKnown(s, d.id);
+    expect(unlockedGames(setGrade(setGrade(s, 'K'), '1')).length).toBeGreaterThan(0);
+  });
+
+  it('the grade panel promises no quick questions on a marked skill', () => {
+    const s = markKnown(createChildState('sparkle'), 'k-see-to-5');
+    expect(gradeChangeSummary(s, '2', GAMES).placementsWaiting).not.toContain('k-see-to-5');
+  });
 });
 
 describe('the suggestion to bring a marked skill back', () => {
@@ -114,6 +127,12 @@ describe('the suggestion to bring a marked skill back', () => {
     expect(suggestion(s)).toEqual({ skill: 'k-see-to-5', struggling: 'k-join-to-5', why: 'many-wrong' });
     expect(isMarked(s, 'k-see-to-5')).toBe(true);
     expect(suggestion(bringBackSkill(s, 'k-see-to-5'))).toBeNull();
+  });
+
+  it('comes too when the wrong answers are review, after the practice was finished', () => {
+    const s = play(passGate(marked, 'k-join-to-5', 'counters', NOW), 'k-join-to-5', 'counters', tries(4), NOW).state;
+    expect(s.skills['k-join-to-5']!.stages.counters!.status).toBe('awaitingChecks');
+    expect(suggestion(s)?.why).toBe('many-wrong');
   });
 
   it('comes when a skill that builds on it misses a later check, and never without a mark', () => {

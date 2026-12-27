@@ -176,7 +176,7 @@ export function progressView(summary: AdultSummary, grade: Grade, nick: string, 
   // Worth a look: the latest miss that sent a skill back to practice.
   const missed = summary.skills
     .flatMap((s) => {
-      const t = slipped(s);
+      const t = s.marked ? null : slipped(s);
       return t ? [{ s, date: t.lastSlipDate! }] : [];
     })
     .sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -208,7 +208,8 @@ export function progressView(summary: AdultSummary, grade: Grade, nick: string, 
     .map((g) => ({ heading: `${gradeWord(g, true)} skills`, rows: inGrade(g) }));
 
   const marked = count('marked');
-  const pending = summary.skills.filter((s) => s.placement === 'pending').length;
+  const pending = summary.skills.filter((s) => s.placement === 'pending' && !s.marked).length;
+  const earlier = summary.skills.filter((s) => s.marked && isEarlierGrade(getSkill(s.skill).grade, grade)).length;
   return {
     title: `${nick}’s progress`,
     headline: nothing ? `${nick} is ready to start` : `${nick} knows ${count('knows')} of ${rows.length} skills`,
@@ -219,7 +220,7 @@ export function progressView(summary: AdultSummary, grade: Grade, nick: string, 
         }
       : null,
     note: nothing
-      ? 'Nothing played yet.' + (pending > 0 ? ` ${grade === 'K' ? nick : gradeWord(grade, true)} starts with ${DEFAULTS.placementLength} quick questions on ${plural(pending, grade === '1' && summary.skills.every((s) => s.placement !== 'pending' || getSkill(s.skill).grade === 'K') ? 'kindergarten skill' : 'skill')}, to see what is known already.` : '') + (marked > 0 ? ` ${plural(marked, 'earlier skill')} ${marked === 1 ? 'counts' : 'count'} as known, so ${nick} starts on ${gradeWord(grade)} work.` : '')
+      ? 'Nothing played yet.' + (pending > 0 ? ` ${grade === 'K' ? nick : gradeWord(grade, true)} starts with ${DEFAULTS.placementLength} quick questions on ${plural(pending, grade === '1' && summary.skills.every((s) => s.placement !== 'pending' || getSkill(s.skill).grade === 'K') ? 'kindergarten skill' : 'skill')}, to see what is known already.` : '') + (marked > 0 ? ` ${plural(marked, marked === earlier ? 'earlier skill' : 'skill')} ${marked === 1 ? 'counts' : 'count'} as known${marked === earlier && pending === 0 ? `, so ${nick} starts on ${gradeWord(grade)} work` : ''}.` : '')
       : null,
     tallies: STANDINGS.map((standing) => ({ standing, count: count(standing) })).filter((t) => t.count > 0),
     look,

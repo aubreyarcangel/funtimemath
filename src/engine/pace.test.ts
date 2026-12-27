@@ -5,8 +5,10 @@ import {
   adultSummary,
   bringBackSkill,
   createChildState,
+  dayNumber,
   deserialize,
   getSkill,
+  isStageOffered,
   planSession,
   seededRng,
   serialize,
@@ -113,8 +115,21 @@ describe('the faster pace', () => {
     expect(log(setFasterPace(fast, false))).toEqual(log(fresh));
   });
 
+  it('a skill at its opening questions is new work, not practised yet, and never put before a due check out of turn', () => {
+    expect(isStageOffered(fast, FIRST, 'counters')).toBe(false);
+    const s = play(fast, FIRST, 'counters', ok(4), NOW, 'placement').state;
+    expect(isOpening(s, 'k-join-to-5')).toBe(true);
+    const later = NOW + DAY;
+    // Flash frame has the due check. Every other session is new work's turn: Flash frame was just played, so Bond builder.
+    const turn = (sessionsFinished: number) => suggestedGame({ ...s, sessionsFinished, lastPlayedDay: { 'flash-frame': dayNumber(NOW) } }, later, ['flash-frame', 'bond-builder']);
+    expect(turn(2)).toBe('flash-frame');
+    expect(turn(1)).toBe('bond-builder');
+    // With nothing but opening questions as new work in it, Bond builder still has its turn.
+    expect(planSession(s, 'bond-builder', later, seededRng(1)).steps.some((x) => x.type === 'question' && x.meta.kind === 'placement')).toBe(true);
+  });
+
   it('asks the opening questions of at most 2 skills in a session', () => {
-    let s = setFasterPace(createChildState('p1', '1'), true);
+    const s = setFasterPace(createChildState('p1', '1'), true);
     let most = 0;
     simulateChild({
       start: s,

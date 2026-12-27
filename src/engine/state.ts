@@ -288,6 +288,7 @@ export function createChildState(profileId: ProfileId, grade: Grade = isBuiltInI
  * Moving up marks known every skill of an earlier grade that is not started. Started means any answer given, a quick
  * question included; quick questions still waiting stay. Moving back lifts the marks on the skills of the grade the
  * child goes back to, so they can be practised. A later grade's skill marked by itself keeps its mark for the way up.
+ * If that would leave every skill marked, and so nothing to play, the grade's own skills lose theirs.
  */
 export function setGrade(state: ChildState, grade: Grade): ChildState {
   if (grade === state.grade) return state;
@@ -302,6 +303,8 @@ export function setGrade(state: ChildState, grade: Grade): ChildState {
       if (def.grade === grade || (marks[def.id] === 'grade' && !isEarlierGrade(def.grade, grade))) delete marks[def.id];
     }
   }
+  const known = skillsForGrade(grade);
+  if (known.every((d) => marks[d.id] === 'grade' || marks[d.id] === 'skill')) for (const def of known) if (def.grade === grade) delete marks[def.id];
   return ensureSkills(withMarks({ ...state, grade }, marks));
 }
 

@@ -6,7 +6,8 @@
  * untouched: no answer has been scored on any stage and no placement answer given.
  * shaky: anything else: in practice, slipped, awaiting checks, or placed and awaiting checks.
  * marked: known on the grown-up's word, with no check passed, so never solid.
- * gradeComplete: every skill of the profile's grade is solid or marked, and not all are marked.
+ * gradeComplete: every skill of the profile's grade is solid or marked, and not all are marked. Never for grade 2,
+ * whose skill map is not all built (docs/teaching/grade-2-skill-map.md, section 5).
  */
 import { dayNumber, dayToIsoDate } from './calendar';
 import { checkAnswersToday, isCheckDue, nextCheckDay } from './checks';
@@ -102,5 +103,5 @@ export function adultSummary(state: ChildState, now: number): AdultSummary {
       stages,
     };
   });
-  return { gradeComplete: skills.some((s) => s.rating === 'solid') && skills.every((s) => s.rating === 'solid' || s.marked), skills };
+  return { gradeComplete: state.grade !== '2' && skills.some((s) => s.rating === 'solid') && skills.every((s) => s.rating === 'solid' || s.marked), skills };
 }

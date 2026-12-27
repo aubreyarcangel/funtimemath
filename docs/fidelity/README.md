@@ -548,3 +548,12 @@ Checked by the builder against the notes of his teacher guide (TG K U12, G1 U7);
 | Counting parts by name | "1 third, 2 thirds, 3 thirds" | Not said | Not built |
 | Equal or not equal | First, before drawing | Not asked | Not built |
 | Several parts, the rest, written fractions, comparing | Grade 1 and the end of kindergarten | None | Not built |
+
+## 23. Grade 2's first nine skills (2026-12-27)
+
+Built from his grade 2 guide, units 1 and 3, as the [grade 2 skill map](../teaching/grade-2-skill-map.md) records row by row.
+
+- **Followed:** the order (tune-up to 100, then operations to 100); the pair that makes ten first; tens before ones; a bond for each of two numbers added; shifting a ten before taking away; tens as discs marked 10.
+- **Ours, by judgement:** each step asked as its own answer at the counters stage; one question in three of the take aways needs no shift; no blank stage except for shifting; the ranges in [ADR 0001](../adr/0001-grade-caps-and-depth-stages.md).
+- **Differs, for the owner:** no bonds for three two-digit numbers; a bond for the first number only when taking away; equations always written across (R149), where his grade 2 also writes in columns.
+- **Left for later:** a pair of ones that makes a ten spotted across two-digit numbers, and "How do you know?".

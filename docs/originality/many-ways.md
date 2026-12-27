@@ -60,3 +60,7 @@ Shared, and standard: ten frames, five frames, the number bond, an equation with
 - Whether any page of his matches a bond to an equation with no picture: the catalog in `puzzles.md` lists none, but only its matching section was read here, and only some of its pages were opened.
 - The worksheet PDFs, for the names and lines above (one week of each pack exists in the folder; other weeks and grades may hold more), and the unit texts themselves (only the notes were read).
 - Whether a child can tell the two tints apart: nothing was tested with a child.
+
+## 21 to 99, checked 2026-12-27 (issue #153)
+
+Follows his grade 2 work on a number and its expanded form. The three cards, their traps, the small tens and the spoken lines are ours (the lines are Many ways' own, already recorded above). **not reproduced**. His worksheet PDFs were not checked.

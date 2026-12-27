@@ -10,10 +10,12 @@
  * (src/pictures/bond.ts) or an equation in the app's written tokens.
  */
 import { FORMS_PLACE, type FormsPlace } from '../../engine';
-import { layoutParts, renderBond, renderParts } from '../../pictures';
+import { layoutParts, layoutTensAndOnes, renderBond, renderParts, renderTensAndOnesParts } from '../../pictures';
 import { h } from '../../ui/dom';
+import { NO_PICK } from '../shared/tens-ones-pad';
+import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
 import { renderCelebration, renderPad, renderTokens, type Decor } from '../shared/view';
-import type { Card, Presentation } from './present';
+import { TENS_ONES, type Card, type Presentation } from './present';
 
 const PLACE_NAME: Readonly<Record<FormsPlace, string>> = { [FORMS_PLACE.first]: 'first', [FORMS_PLACE.second]: 'second', [FORMS_PLACE.third]: 'third' };
 
@@ -41,10 +43,10 @@ export function renderManyWays(doc: Document, p: Presentation, decor: Decor): HT
   const { kind, parts, help } = p.picture;
   // Always side by side, a teen's two frames too, even on a phone held upright (where the other games stack
   // them): the frame shares the stage with the three cards, and stacked it leaves the cards too little height.
-  const layout = layoutParts(kind, parts[0], parts[1], 'wide');
-  const svg = renderParts(doc, layout, { help });
+  const svg = kind === 'tens-and-ones' ? renderTensAndOnesParts(doc, layoutTensAndOnes(parts[0] + parts[1]), { help }) : renderParts(doc, layoutParts(kind, parts[0], parts[1], 'wide'), { help });
+  const [, , width = 1, height = 1] = svg.getAttribute('viewBox')!.split(' ').map(Number);
   // --r, the drawing's width over its height, sizes the panel by its own proportions (styles.css, phone.css).
-  const picture = h(doc, 'div', { class: `picture parts ${kind}`, style: `--r: ${(layout.width / layout.height).toFixed(4)}` }, svg);
+  const picture = h(doc, 'div', { class: `picture parts ${kind}`, style: `--r: ${(width / height).toFixed(4)}` }, svg);
   const writtenAs = p.cards[0].bond ? 'bond' : 'equation';
   return h(
     doc,
@@ -58,6 +60,6 @@ export function renderManyWays(doc: Document, p: Presentation, decor: Decor): HT
       picture,
       h(doc, 'div', { class: 'mw-cards', 'data-cards': writtenAs }, ...p.cards.map((c) => card(doc, c))),
     ),
-    renderPad(doc, p.pad, p.room),
+    p.pad === TENS_ONES ? renderTensOnesPad(doc, NO_PICK) : renderPad(doc, p.pad, p.room),
   );
 }

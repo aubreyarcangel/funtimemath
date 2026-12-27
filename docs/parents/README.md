@@ -23,15 +23,17 @@ The app is not made, checked or endorsed by Greg Tang, and his name is not in it
 | Game | What it is | Who plays |
 | --- | --- | --- |
 | [Flash frame](flash-frame.md) | A frame of counters flashes. How many, and how many more make 5, 10 or 20? In kindergarten, also amounts from 21 to 99 on ten ten frames. | Kindergarten and grade 1 |
-| [Bond builder](bond-builder.md) | Two parts and a total. Find the total, or the missing part. | Kindergarten and grade 1 |
-| [Make-ten mover](make-ten-mover.md) | Add and take away across ten by moving part of a number to fill the ten. | Grade 1 only |
+| [Bond builder](bond-builder.md) | Two parts and a total. Find the total, or the missing part. In grade 2, with tens: 30 + 40. | Kindergarten, grade 1 and grade 2 |
+| [Make-ten mover](make-ten-mover.md) | Add and take away across ten by moving part of a number to fill the ten. In grade 2, add and take away two-digit numbers, tens and then ones. | Grade 1 and grade 2 |
 | [Match maker](match-maker.md) | Two amounts, one above the other. Are they the same? Which has more, or fewer? How many? | Kindergarten and grade 1 |
 | [Steady scale](steady-scale.md) | A written sum with a scale beside it. What is each side worth? Is the statement true or false? What number keeps the scale balanced? | Kindergarten and grade 1 |
-| [Many ways](many-ways.md) | Counters in two parts, and three cards. Which card shows the same parts? Then fill in its blank. | Kindergarten (grade 1 plays it only as quick questions) |
+| [Many ways](many-ways.md) | Counters in two parts, and three cards. Which card shows the same parts? Then fill in its blank. | Kindergarten, and grade 2 with 21 to 99 (grade 1 plays it only as quick questions) |
 | [Story boxes](story-boxes.md) | A story, one sentence at a time. Is each number a part, or the total? Then find the missing one. | Kindergarten and grade 1 |
 | [Equal cuts](equal-cuts.md) | A bar, a cake or a pizza. Cut it into 2, 3 or 4 equal parts, then say what each part is called. | Kindergarten and grade 1 |
 
 Rex (kindergarten) plays Flash frame, Bond builder and Match maker, and later, as the skills they build on go well, Steady scale, Many ways, Story boxes and Equal cuts. Sparkle (grade 1) plays Flash frame, Bond builder, Make-ten mover and Match maker, and Steady scale from its within-20 version on (Many ways has no grade 1 version of its own), Story boxes and Equal cuts. Steady scale and Many ways were added on 2026-11-20 at the owner's request, before any child had played them, so their pages describe the design. Each profile starts in its own grade; a grown-up can change it (see "The grown-up screens" below). The first sessions include four quick questions on each kindergarten skill not yet answered, to see whether it is already known. That includes kindergarten skills added by an update: after the update that brought amounts past 20, a grade 1 child gets four quick questions on each of the two new skills in Flash frame. A skill that is not known yet is practised in its turn, after the skills that come before it. A child who already had such skills open before this update keeps them open. A game appears on the hub only when its skills are open. The numbers stay inside the grade, and the work gets deeper, not bigger.
+
+A grade 2 child plays Many ways, Bond builder and Make-ten mover, on nine skills with numbers to 100. A child who gets most answers right meets all nine within about 25 to 35 sessions. Story problems and the rest of grade 2 are not built yet.
 
 ## How a session goes
 
@@ -46,7 +48,7 @@ On the games screen, press and hold the child's name tag (top left) for 3 second
   - **Learning**: started, and still practising at least one step.
   - **Checking it sticks**: all the practice is finished, and the app is asking again on later days.
   - **Knows it**: every step is finished and every later check is passed.
-  - **You said they know it**: the child started or moved past that grade, so the app does not ask it. No check has been passed. Moving back to kindergarten brings it back.
+  - **You said they know it**: the child started or moved past that grade, so the app does not ask it. No check has been passed. Moving back to that grade brings it back.
 
   Beside it, **Worth a look** shows when a missed check has sent a skill back to practice, and **Coming next** names the next skill to start. Tap a count to see those skills, or **See all skills** for the whole list. Tap a skill to see each of its steps: what is done, what is left, and when the next check is. **How this works** explains the rules: 9 of the last 10 right on the first try finishes a step, then checks come about 1, 3 and 7 days later.
 
@@ -55,7 +57,7 @@ On the games screen, press and hold the child's name tag (top left) for 3 second
 - **Try a game** lets you play any skill at any step yourself. Nothing is saved.
 - **Profile** changes the child's nickname, or deletes the profile. To delete, press and hold the red button for 2 seconds. It removes that child's progress and creatures from the device for good; other profiles stay as they are.
 
-To add a child, tap **Grown-ups: add a profile** on the "Who's playing?" screen. Give a nickname (not a real name), kindergarten or grade 1, and a world. Grade 1 starts on grade 1 work and skips the kindergarten skills. Each profile has its own progress.
+To add a child, tap **Grown-ups: add a profile** on the "Who's playing?" screen. Give a nickname (not a real name), kindergarten, grade 1 or grade 2, and a world. A child starts on their own grade's work and skips the earlier skills. Each profile has its own progress.
 
 ## Where "he says" comes from
 

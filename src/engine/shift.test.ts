@@ -9,7 +9,7 @@
  * parts from `shiftParts`, so they hold either way; one test per setting pins them.
  */
 import { describe, expect, it } from 'vitest';
-import { SHIFT_FIRST_STEP_BOTH_PARTS, SKILLS, buildQuestion, createChildState, deserialize, factsForSkill, getSkill, planSession, seededRng, serialize, shiftParts, type ChildState, type SkillId } from './index';
+import { SHIFT_FIRST_STEP_BOTH_PARTS, SKILLS, skillsForGrade, buildQuestion, createChildState, deserialize, factsForSkill, getSkill, planSession, seededRng, serialize, shiftParts, type ChildState, type SkillId } from './index';
 import { at, passGate } from './test-helpers';
 
 const NOW = at(2026, 11, 12);
@@ -22,7 +22,7 @@ function sparkleBeforeNextTen(): ChildState {
   for (const id of SKILLS.filter((d) => d.grade === 'K').map((d) => d.id)) {
     s = { ...s, skills: { ...s.skills, [id]: { ...s.skills[id]!, placement: null } } };
   }
-  for (const def of SKILLS) {
+  for (const def of skillsForGrade('1')) {
     if (def.id === 'g1-next-ten' || def.id === SHIFT) continue;
     if (def.grade === '1' && def.game === 'make-ten-mover' && def.id !== 'g1-add-across-10') continue;
     const rec = s.skills[def.id]!;
@@ -43,7 +43,7 @@ describe('shifting a ten: the skill', () => {
   });
 
   it('comes right after adding across the next ten and before subtracting within 100, and the other ways of adding across 10 stay the last two', () => {
-    const ids = SKILLS.filter((d) => d.game === 'make-ten-mover').map((d) => d.id);
+    const ids = SKILLS.filter((d) => d.grade === '1' && d.game === 'make-ten-mover').map((d) => d.id);
     expect(ids.indexOf(SHIFT)).toBe(ids.indexOf('g1-add-across-next-ten') + 1);
     expect(ids.indexOf('g1-subtract-within-100')).toBe(ids.indexOf(SHIFT) + 1);
     expect(ids.slice(-2)).toEqual(['g1-add-across-10-other-way', 'g1-add-across-10-five-and-five']);

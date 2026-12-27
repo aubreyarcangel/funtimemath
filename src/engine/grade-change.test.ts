@@ -38,7 +38,7 @@ function rexMidway(): ChildState {
 /** Sparkle with every skill outside Make-ten mover mastered (placements passed), and adding across 10 through its counters gate. */
 function sparkleMidway(): ChildState {
   let s = createChildState('sparkle');
-  for (const def of SKILLS) {
+  for (const def of skillsForGrade('1')) {
     if (def.game === 'make-ten-mover') continue;
     if (def.grade === 'K') s = placementPassed(s, def.id, NOW);
     s = stagesAt(s, def.id, SETTLED, NOW);
@@ -58,6 +58,8 @@ describe('what moving up to grade 1 would do', () => {
     // Within 5 of Many ways is open, never tried, so it is marked known with the rest.
     const untried: SkillId[] = ['k-split-to-10', 'k-see-21-to-50', 'k-see-51-to-100', 'k-compare-to-5', 'k-compare-to-10', 'k-balance-to-5', 'k-balance-to-10', 'k-story-to-5', 'k-story-to-10', 'k-cut-bars', 'k-cut-squares', 'k-forms-to-5', 'k-forms-to-10', 'k-forms-teens'];
     expect(gradeChangeSummary(before, '1', GAMES)).toEqual({
+      direction: 'up',
+      from: 'K',
       to: '1',
       gamesJoining: [],
       // Their open skills were never tried, so they are marked known; Many ways has no grade 1 skill.
@@ -68,10 +70,10 @@ describe('what moving up to grade 1 would do', () => {
       everySkillMarked: false,
       everyPlacementWaiting: false,
       placementsPartlyAnswered: false,
-      kindergartenTried: true,
-      gradeOneSkills: G1_SKILLS.length,
-      gradeOneComesBack: false,
-      gradeOneOpen: ['g1-pairs-to-10', 'g1-see-to-20', 'g1-cut-circles'],
+      earlierTried: true,
+      newSkills: G1_SKILLS.length,
+      newComesBack: false,
+      newOpen: ['g1-pairs-to-10', 'g1-see-to-20', 'g1-cut-circles'],
     });
 
     // And each of those is what setGrade does.
@@ -86,6 +88,8 @@ describe('what moving up to grade 1 would do', () => {
   it('a brand-new Rex: every kindergarten skill is marked known, and grade 1 work opens at once', () => {
     const before = createChildState('rex');
     expect(gradeChangeSummary(before, '1', GAMES)).toEqual({
+      direction: 'up',
+      from: 'K',
       to: '1',
       gamesJoining: ['bond-builder', 'equal-cuts'],
       gamesLeaving: [],
@@ -95,10 +99,10 @@ describe('what moving up to grade 1 would do', () => {
       placementsPartlyAnswered: false,
       markedKnown: K_SKILLS,
       everySkillMarked: true,
-      kindergartenTried: false,
-      gradeOneSkills: G1_SKILLS.length,
-      gradeOneComesBack: false,
-      gradeOneOpen: ['g1-pairs-to-10', 'g1-see-to-20', 'g1-cut-circles'],
+      earlierTried: false,
+      newSkills: G1_SKILLS.length,
+      newComesBack: false,
+      newOpen: ['g1-pairs-to-10', 'g1-see-to-20', 'g1-cut-circles'],
     });
     const after = setGrade(before, '1');
     expect(Object.keys(after.marks!)).toEqual(K_SKILLS);
@@ -111,11 +115,11 @@ describe('what moving up to grade 1 would do', () => {
     const answered = placementAnswers(createChildState('sparkle'), ['k-see-to-5', 'k-join-to-5']);
     const down = setGrade(answered, 'K');
     const s = gradeChangeSummary(down, '1', GAMES);
-    expect(s).toMatchObject({ to: '1', placementsWaiting: K_SKILLS, everyPlacementWaiting: true, placementsPartlyAnswered: true, kindergartenTried: false, gradeOneComesBack: true });
+    expect(s).toMatchObject({ to: '1', placementsWaiting: K_SKILLS, everyPlacementWaiting: true, placementsPartlyAnswered: true, earlierTried: false, newComesBack: true });
     // One quick question waiting, the rest decided: the tried skills carry on.
     const placed = placementAnswers(createChildState('sparkle'), K_SKILLS.slice(1), false);
     const decided = [0, 1, 2].reduce((st) => placementAnswers(st, K_SKILLS.slice(1), false), placed);
-    expect(gradeChangeSummary(setGrade(decided, 'K'), '1', GAMES)).toMatchObject({ placementsWaiting: [K_SKILLS[0]], everyPlacementWaiting: false, placementsPartlyAnswered: false, kindergartenTried: true });
+    expect(gradeChangeSummary(setGrade(decided, 'K'), '1', GAMES)).toMatchObject({ placementsWaiting: [K_SKILLS[0]], everyPlacementWaiting: false, placementsPartlyAnswered: false, earlierTried: true });
   });
 
   it('a grade 1 skill counts as open with a stage awaiting its checks or mastered, not only in practice', () => {
@@ -123,8 +127,8 @@ describe('what moving up to grade 1 would do', () => {
     const pairs = stagesAt(see, 'g1-pairs-to-10', { kind: 'checking', gateDaysAgo: 2, checksPassed: 1, lastCheckDaysAgo: 1 }, NOW, ['counters']);
     const down = setGrade(deserialize(serialize(pairs)), 'K');
     const s = gradeChangeSummary(down, '1', GAMES);
-    expect(s.to === '1' && s.gradeOneOpen).toEqual(G1_SKILLS.filter((id) => isOpen(setGrade(down, '1'), id)));
-    expect(s.to === '1' && s.gradeOneOpen).toEqual(expect.arrayContaining(['g1-pairs-to-10', 'g1-see-to-20']));
+    expect(s.direction === 'up' && s.newOpen).toEqual(G1_SKILLS.filter((id) => isOpen(setGrade(down, '1'), id)));
+    expect(s.direction === 'up' && s.newOpen).toEqual(expect.arrayContaining(['g1-pairs-to-10', 'g1-see-to-20']));
     // Neither has a stage in practice.
     for (const id of ['g1-pairs-to-10', 'g1-see-to-20'] as SkillId[]) expect(Object.values(down.skills[id]!.stages).some((t) => t.status === 'practice'), id).toBe(false);
   });
@@ -141,6 +145,8 @@ describe('what moving back to kindergarten would do', () => {
   it('Sparkle part-way through grade 1: Make-ten mover leaves, and grade 1 checks wait', () => {
     const before = sparkleMidway();
     expect(gradeChangeSummary(before, 'K', GAMES)).toEqual({
+      direction: 'down',
+      from: '1',
       to: 'K',
       gamesJoining: [],
       gamesLeaving: ['make-ten-mover'],
@@ -148,7 +154,7 @@ describe('what moving back to kindergarten would do', () => {
       everyPlacementWaiting: false,
       placementsPartlyAnswered: false,
       marksLifted: [],
-      gradeOneChecksWaiting: true,
+      checksPutAway: true,
     });
     const after = setGrade(before, 'K');
     expect(after.skills).toEqual(before.skills); // nothing deleted, nothing changed
@@ -159,6 +165,8 @@ describe('what moving back to kindergarten would do', () => {
   it('a brand-new Sparkle: the kindergarten quick questions still waiting are still asked', () => {
     const before = createChildState('sparkle');
     expect(gradeChangeSummary(before, 'K', GAMES)).toEqual({
+      direction: 'down',
+      from: '1',
       to: 'K',
       gamesJoining: [],
       gamesLeaving: [],
@@ -166,7 +174,7 @@ describe('what moving back to kindergarten would do', () => {
       everyPlacementWaiting: true,
       placementsPartlyAnswered: false,
       marksLifted: [],
-      gradeOneChecksWaiting: false,
+      checksPutAway: false,
     });
     const plan = planSession(setGrade(before, 'K'), 'bond-builder', NOW, seededRng(1));
     expect(plan.steps.flatMap((s) => (s.type === 'question' ? [s.meta.kind] : []))).toContain('placement');
@@ -174,7 +182,7 @@ describe('what moving back to kindergarten would do', () => {
 
   it('every grade 1 stage mastered, none awaiting its checks: no grade 1 checks wait', () => {
     const mastered = G1_SKILLS.reduce((s, id) => stagesAt(s, id, SETTLED, NOW), createChildState('sparkle'));
-    expect(gradeChangeSummary(deserialize(serialize(mastered)), 'K', GAMES)).toMatchObject({ to: 'K', gradeOneChecksWaiting: false });
+    expect(gradeChangeSummary(deserialize(serialize(mastered)), 'K', GAMES)).toMatchObject({ to: 'K', checksPutAway: false });
   });
 
   it('some quick questions still waiting: only those skills are named', () => {

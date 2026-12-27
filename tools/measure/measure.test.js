@@ -445,7 +445,7 @@ describe('the counters measured', () => {
   });
 
   it('only a game that draws small tens asks for their counter', () => {
-    for (const game of Object.keys(GAME_BOXES)) expect(Boolean(selectorsFor(game).smallTen), game).toBe(game === 'make-ten-mover');
+    for (const game of Object.keys(GAME_BOXES)) expect(Boolean(selectorsFor(game).smallTen), game).toBe(['make-ten-mover', 'many-ways'].includes(game));
   });
 });
 

@@ -52,6 +52,9 @@ const STATED: readonly (readonly [RegExp, (n: number[]) => boolean])[] = [
   [/^(\d+) and (\d+) make (\d+)\.$/, ([a, b, c]) => a! + b! === c],
   [/^(?:Then )?(\d+) plus (\d+) is (\d+)\.$/, ([a, b, c]) => a! + b! === c],
   [/^(?:Then )?(\d+) take away (\d+) is (\d+)\.$/, ([a, b, c]) => a! - b! === c],
+  [/^(\d+) plus (\d+) plus (\d+) is (\d+)\.$/, ([a, b, c, d]) => a! + b! + c! === d],
+  [/^(\d+) tens? and (\d+) tens? make (\d+) tens\.$/, ([a, b, c]) => a! + b! === c],
+  [/^(\d+) tens? take away (\d+) tens? is (\d+) tens?\.$/, ([a, b, c]) => a! - b! === c],
   [/^An? 10 and an? (\d+) is called (\d+)\.$/, ([a, c]) => 10 + a! === c],
   [/^(\d+) is (\d+) and (\d+)\.$/, ([a, b, c]) => a === b! + c!],
   [/^(\d+) and (\d+) is the same as (\d+) and (\d+)\.$/, ([a, b, c, d]) => a! + b! === c! + d!],
@@ -79,7 +82,7 @@ function falseMaths(u: Utterance): string[] {
  * Many ways' first part (which card has the counters' parts), and Story boxes' first three (a part, or the total), and
  * both of Equal cuts' (the cuts made, and the name of a part).
  */
-const isChoice = (q: QuestionSpec, part: number) => ((q.fact.kind === 'compare' || q.fact.kind === 'forms') && part === 0) || (q.fact.kind === 'story' && part < 3) || q.fact.kind === 'cut';
+const isChoice = (q: QuestionSpec, part: number) => ((q.fact.kind === 'compare' || q.fact.kind === 'forms') && part === 0) || (q.fact.kind === 'add-three' && q.stage === 'counters' && part === 0) || (q.fact.kind === 'story' && part < 3) || q.fact.kind === 'cut';
 /** Steady scale's verdict, a key chosen rather than a number said: its last part at the counters and numerals stages. */
 const isVerdict = (q: QuestionSpec, part: number) => q.fact.kind === 'balance' && q.stage !== 'missing' && part === q.expected.length - 1;
 

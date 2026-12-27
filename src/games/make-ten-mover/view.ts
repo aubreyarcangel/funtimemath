@@ -8,18 +8,20 @@
  * nothing picked; the app listens to it (attachTensOnesPad) and starts it
  * afresh for a fix and for the next question.
  */
-import { renderFiveAndFive, renderMakeTen, renderShiftBond, renderShiftTen, renderTakeAcrossTen, renderTakeWithin100, renderTensAndOnes, type Arrangement } from '../../pictures';
+import { renderFiveAndFive, renderMakeTen, renderPlaces, renderTenPair, renderShiftBond, renderShiftTen, renderTakeAcrossTen, renderTakeWithin100, renderTensAndOnes, type Arrangement } from '../../pictures';
 import { h } from '../../ui/dom';
 import { arrangementFor, panelAttrs, type ArrangedPicture } from '../shared/arrangement';
 import { NO_PICK } from '../shared/tens-ones-pad';
 import { renderTensOnesPad } from '../shared/tens-ones-pad-view';
-import { renderCelebration, renderPad, renderToken, renderWork, type Decor } from '../shared/view';
-import { TENS_ONES, type Picture, type Presentation } from './present';
+import { emptied, renderCelebration, renderPad, renderToken, renderWork, type Decor } from '../shared/view';
+import { TENS_ONES, isPairPad, type PairPad, type Picture, type Presentation } from './common';
 
 function svgOf(doc: Document, p: Picture, arrangement: Arrangement): SVGSVGElement {
   if (p.kind === 'make-ten') return renderMakeTen(doc, p.layout, p.state, arrangement);
   if (p.kind === 'take-across-ten') return renderTakeAcrossTen(doc, p.layout, p.state, arrangement);
-  if (p.kind === 'shift-ten') return renderShiftTen(doc, p.layout, { counters: p.counters, state: p.state, arrangement });
+  if (p.kind === 'shift-ten') return renderShiftTen(doc, p.layout, { counters: p.counters, state: p.state, arrangement, ...(p.taken ? { taken: p.taken } : {}) });
+  if (p.kind === 'ten-pair') return renderTenPair(doc, p.layout, p.state, arrangement);
+  if (p.kind === 'places') return renderPlaces(doc, p.layout, p.state, arrangement);
   if (p.kind === 'take-within-100') return renderTakeWithin100(doc, p.layout, p.state, arrangement);
   if (p.kind === 'five-and-five') return renderFiveAndFive(doc, p.layout, p.state, arrangement);
   return renderTensAndOnes(doc, p.layout, { counters: p.counters, arrangement });
@@ -34,13 +36,19 @@ function arrangedAs(p: Picture): ArrangedPicture {
 function panel(doc: Document, p: Picture, cls: string): HTMLElement {
   const arrangement = arrangementFor(doc, arrangedAs(p));
   const svg = svgOf(doc, p, arrangement);
-  return h(doc, 'div', panelAttrs(cls, svg, arrangement), svg);
+  const attrs = panelAttrs(cls, svg, arrangement);
+  // Two rows of numbers or three: the stylesheet sizes the panel by the drawing's own proportions in every arrangement.
+  if (p.kind === 'places') {
+    const [, , w = 1, ht = 1] = svg.getAttribute('viewBox')!.split(' ').map(Number);
+    attrs.style = `--r: ${(w / ht).toFixed(4)}`;
+  }
+  return h(doc, 'div', attrs, svg);
 }
 
 function picture(doc: Document, p: Picture): HTMLElement {
   const drawn = panel(doc, p, `picture ${p.kind}`);
   // Subtracting: the whole is tapped to start, as in Bond builder; one big target, the picture itself.
-  return (p.kind === 'take-across-ten' || p.kind === 'take-within-100') && p.tap
+  return (p.kind === 'take-across-ten' || p.kind === 'take-within-100' || p.kind === 'shift-ten') && p.tap
     ? h(doc, 'button', { class: 'split-tap', type: 'button', 'data-present': '', 'aria-label': 'Start' }, drawn)
     : drawn;
 }
@@ -53,24 +61,10 @@ function place(doc: Document, p: Picture): HTMLElement {
 }
 
 /**
- * Empties the work's kept place: every digit becomes a figure space (a digit's
- * width), and nothing in it is labelled, so it keeps the work's size but holds
- * no number, and the answer is not in the page before the work is shown.
- */
-function blank(el: HTMLElement): HTMLElement {
-  el.setAttribute('aria-hidden', 'true');
-  for (const e of [el, ...el.querySelectorAll('*')]) {
-    e.removeAttribute('aria-label');
-    for (const n of e.childNodes) if (n.nodeType === 3) n.textContent = (n.textContent ?? '').replace(/\d/g, '\u2007');
-  }
-  return el;
-}
-
-/**
  * Taller than two ten frames (five and five is two ten frames, as tall as 8 + 6): within 100 the picture has a row of small tens on
  * top, and the subtracting picture has the taken counters' place above its frames.
  */
-const tall = (p: Picture | null) => p !== null && p.kind !== 'five-and-five' && (p.kind !== 'make-ten' || p.layout.tens > 0);
+const tall = (p: Picture | null) => p !== null && p.kind !== 'five-and-five' && p.kind !== 'ten-pair' && (p.kind !== 'make-ten' || p.layout.tens > 0);
 
 /**
  * The equation, and beside it, once there is any, the work (the bond and the two
@@ -82,8 +76,8 @@ function written(doc: Document, p: Presentation): HTMLElement {
   const labels = (p.numerals ?? []).some((t) => (t.kind === 'num' || t.kind === 'box') && t.label !== undefined);
   const cls = ['numerals', labels ? 'labelled' : '', p.work || p.workPlace ? 'with-work' : ''].filter(Boolean).join(' ');
   const work = (w: NonNullable<Presentation['work']>, place = false) => {
-    const el = renderWork(doc, w, `work${w.bond.labels !== 'none' ? ' labels' : ''}${place ? ' place' : ''}`);
-    if (place) blank(el);
+    const el = renderWork(doc, w, `work${w.bond && w.bond.labels !== 'none' ? ' labels' : ''}${place ? ' place' : ''}`);
+    if (place) emptied(el);
     return el;
   };
   // A written adding question keeps the work's place, hidden, from the start; the work, once shown,
@@ -92,6 +86,12 @@ function written(doc: Document, p: Presentation): HTMLElement {
   // Shifting a ten, the numerals stage: the bond in the equation's place, in the same panel.
   const bond = p.shiftBond ? renderShiftBond(doc, p.shiftBond) : null;
   return h(doc, 'div', { class: bond ? `${cls} shift-bond-panel` : cls }, ...toks, bond, slot);
+}
+
+/** Three numbers: a key for each pair, in the 0 to 20 pad's kept place. A key sends its pair's place, 1 to 3, never its sum. */
+function renderPairs(doc: Document, { pairs }: PairPad, room: Presentation['room']): HTMLElement {
+  const keys = pairs.map(([a, b], i) => h(doc, 'button', { class: 'num-btn pair-key', type: 'button', 'data-value': i + 1, 'aria-label': `${a} and ${b}` }, `${a} + ${b}`));
+  return h(doc, 'div', { class: 'pad-slot' }, renderPad(doc, null, room), h(doc, 'div', { class: 'pad pairs-pad', 'data-size': pairs.length }, h(doc, 'div', { class: 'pad-row' }, ...keys)));
 }
 
 export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor): HTMLElement {
@@ -110,6 +110,6 @@ export function renderMakeTenMover(doc: Document, p: Presentation, decor: Decor)
       p.celebration ? renderCelebration(doc, p.celebration, decor) : null,
     ),
     // The tens and ones pad takes the 0 to 20 pad's place exactly, so it needs no slot.
-    p.pad === TENS_ONES ? renderTensOnesPad(doc, NO_PICK) : renderPad(doc, p.pad, p.room),
+    p.pad === TENS_ONES ? renderTensOnesPad(doc, NO_PICK) : p.pad && isPairPad(p.pad) ? renderPairs(doc, p.pad, p.room) : renderPad(doc, p.pad, p.room),
   );
 }

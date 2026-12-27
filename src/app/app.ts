@@ -66,8 +66,8 @@ import { createRoster } from './roster';
 import { CELEBRATION_HOLD_MS, HATCH_MS, MOVE_ON_MS, SHOW_ANSWER_MS, holdMs, pickOffScreen } from './rest';
 import { openCollection, openProfile, saveQuietly } from './store';
 import { GROWN_UP_HOLD_MS, STAGE_NAMES, tryOutChoices } from './tryout';
-import { GRADE_CONFIRM_HOLD_MS, gradeChange } from './grown-up';
-import { renderDeletePanel, renderGradePanel, renderGrownUpMenu, type HoldPanel } from './grown-up-view';
+import { GRADE_CONFIRM_HOLD_MS, gradeChange, otherGrades } from './grown-up';
+import { renderDeletePanel, renderGradeChoice, renderGradePanel, renderGrownUpMenu, type HoldPanel } from './grown-up-view';
 import { progressView, type SkillLine } from './progress';
 import { renderGuide, renderProgress, renderSkill, renderSkillList, type SkillFilter } from './progress-view';
 import { arrangementFor, watchArrangement } from '../games/shared/arrangement';
@@ -1097,8 +1097,17 @@ export function createApp(deps: AppDeps): void {
     const cur = current;
     if (!cur || cur.tryOut) return showHub();
     speaker.stop();
-    const menu = renderGrownUpMenu(doc, cur.profile.nickname, cur.child.grade, { onProgress: showProgress, onGrade: openGradePanel, onTryOut: showTryOuts, onProfile: showProfileSettings });
+    const menu = renderGrownUpMenu(doc, cur.profile.nickname, cur.child.grade, { onProgress: showProgress, onGrade: showGradeChoice, onTryOut: showTryOuts, onProfile: showProfileSettings });
     screen('grown-ups gu-menu', cur.profile.theme, grownUpsBar(cur, 'Back to the games', () => showHub()), menu);
+  }
+
+  /** Which grade to move to. The panel over it then says what the move does. */
+  function showGradeChoice() {
+    const cur = current;
+    if (!cur) return showPicker();
+    const { grade } = cur.child;
+    const body = renderGradeChoice(doc, cur.profile.nickname, grade, otherGrades(grade), openGradePanel, showGrownUps);
+    screen('grown-ups gu-menu', cur.profile.theme, grownUpsBar(cur, 'Back to the grown-up menu', showGrownUps), body);
   }
 
   /** A game's name as plain words, for a grown-up to read. */
@@ -1125,14 +1134,14 @@ export function createApp(deps: AppDeps): void {
   }
 
   /**
-   * The grade panel over the menu, as a modal dialog: what is behind it is inert, focus starts on Cancel
-   * and returns to Grade when it closes. Only the held "Yes" changes the grade; the page hidden mid-hold stops it.
+   * The grade panel over the grade choice, as a modal dialog: what is behind it is inert, focus starts on Cancel
+   * and returns to the grade tapped when it closes. Only the held "Yes" changes the grade; the page hidden mid-hold stops it.
    */
-  function openGradePanel() {
+  function openGradePanel(to: Grade) {
     const cur = current;
     if (!cur) return;
-    const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, gameWords);
-    openHoldPanel('[data-go="grade"]', (close, confirm) => renderGradePanel(doc, change, GRADE_CONFIRM_HOLD_MS, close, confirm), () => changeGrade(change.to));
+    const change = gradeChange(cur.child, cur.profile.nickname, deps.games ?? BUILT_GAMES, gameWords, to);
+    openHoldPanel(`[data-grade="${to}"]`, (close, confirm) => renderGradePanel(doc, change, GRADE_CONFIRM_HOLD_MS, close, confirm), () => changeGrade(change.to));
   }
 
   /** `opener`: what gets the focus back. `onConfirmed` runs only after a completed hold on this screen, with the page in view. */

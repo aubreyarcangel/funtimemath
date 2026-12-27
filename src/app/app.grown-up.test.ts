@@ -56,6 +56,11 @@ async function openMenu(root: HTMLElement) {
   expect(root.querySelector('.grown-ups.gu-menu')).not.toBeNull();
 }
 const go = (root: HTMLElement, which: 'progress' | 'grade' | 'tryout') => click(root.querySelector(`.gu-menu [data-go="${which}"]`));
+/** To the other of kindergarten and grade 1: Grade, then the grade, which opens the panel. */
+const chooseGrade = (root: HTMLElement) => {
+  if (!root.querySelector('.gu-grade-choice')) go(root, 'grade');
+  click(root.querySelector('[data-grade="1"]') ?? root.querySelector('[data-grade="K"]'));
+};
 const back = (root: HTMLElement) => click(root.querySelector('.screen > .topbar .icon-btn'));
 const tiles = (root: HTMLElement) => [...root.querySelectorAll('.tile')].map((t) => t.getAttribute('data-game'));
 const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -267,7 +272,7 @@ describe('the grade setting', () => {
     confirm: text(holdButton(root).querySelector('.gu-hold-label')),
   });
   const expected = (state: ChildState, nick: string) => {
-    const c = gradeChange(state, nick, BUILT_GAMES, gameName);
+    const c = gradeChange(state, nick, BUILT_GAMES, gameName, state.grade === 'K' ? '1' : 'K');
     return { title: c.title, lead: c.lead, stays: [...c.stays], changes: [...c.changes], after: c.after, confirm: c.confirm };
   };
 
@@ -277,7 +282,7 @@ describe('the grade setting', () => {
     const before = snapshot();
     const n = writes.length;
     await openMenu(root);
-    go(root, 'grade');
+    chooseGrade(root);
     expect(root.querySelector('.gu-panel[role="dialog"]')).not.toBeNull();
     expect(shown(root)).toEqual(expected(state, 'Rex'));
     expect(shown(root).changes[1]).toContain('(Split numbers 6 to 10, See 21 to 50 as tens and ones, See 51 to 100 as tens and ones, Comparing two amounts up to 5, Comparing two amounts up to 10, True or false equations up to 5, True or false equations up to 10, Story problems up to 5, Story problems from 6 to 10, Equal parts of a bar, Equal parts of a square, Match two parts to their bond up to 5, Match two parts to a bond or equation from 6 to 10, Match a teen number to its bond of 10 and more)');
@@ -322,7 +327,7 @@ describe('the grade setting', () => {
     // Steady scale is not open yet: part-way Rex has not passed the joins' equation stage it builds on.
     expect(tiles(root)).toEqual(['flash-frame', 'bond-builder', 'match-maker', 'many-ways', 'story-boxes', 'equal-cuts']);
     await openMenu(root);
-    go(root, 'grade');
+    chooseGrade(root);
     pointer(holdButton(root), 'pointerdown');
     await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS);
     // Saved, and the hub is back.
@@ -350,7 +355,7 @@ describe('the grade setting', () => {
     back(root);
 
     // Back again: nothing deleted, grade 1 put away.
-    go(root, 'grade');
+    chooseGrade(root);
     expect(shown(root)).toEqual(expected(up, 'Rex'));
     pointer(holdButton(root), 'pointerdown');
     await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS);
@@ -362,7 +367,7 @@ describe('the grade setting', () => {
 
     // And up again: identical records.
     await openMenu(root);
-    go(root, 'grade');
+    chooseGrade(root);
     pointer(holdButton(root), 'pointerdown');
     await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS);
     expect(saved()).toEqual(up);
@@ -374,7 +379,7 @@ describe('the grade setting', () => {
     const { root, data, saved } = open('sparkle', serialize(state), COLLECTION('sparkle'));
     expect(tiles(root)).toContain('make-ten-mover');
     await openMenu(root);
-    go(root, 'grade');
+    chooseGrade(root);
     expect(shown(root)).toEqual(expected(state, 'Sparkle'));
     expect(shown(root).changes).toContain('Make-ten mover leaves the games.');
     pointer(holdButton(root), 'pointerdown');
@@ -401,7 +406,7 @@ describe('the grade panel’s guards: nothing but a whole hold on this panel cha
 
   async function holding(root: HTMLElement) {
     await openMenu(root);
-    go(root, 'grade');
+    chooseGrade(root);
     pointer(holdButton(root), 'pointerdown', 1);
     await vi.advanceTimersByTimeAsync(500);
   }
@@ -414,7 +419,7 @@ describe('the grade panel’s guards: nothing but a whole hold on this panel cha
     click(root.querySelector('.gu-panel .gu-cancel'));
     await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS * 2);
     expect(root.querySelector('.gu-menu')).not.toBeNull();
-    expect(text(root.querySelector('.gu-sub'))).toBe('Rex · Kindergarten');
+    expect(text(root.querySelector('.gu-sub'))).toContain('Rex is in kindergarten.');
     expect(writes.length).toBe(n);
     expect(snapshot()).toBe(before);
   });
@@ -450,9 +455,9 @@ describe('the grade panel’s guards: nothing but a whole hold on this panel cha
     await holding(root);
     // Something behind the panel activated anyway (dispatchEvent is not stopped by inert).
     root.querySelector('.screen > .topbar .icon-btn')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(root.querySelector('.hub')).not.toBeNull();
+    expect(root.querySelector('.gu-menu')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(GRADE_CONFIRM_HOLD_MS * 2);
-    expect(root.querySelector('.hub')).not.toBeNull();
+    expect(root.querySelector('.gu-menu')).not.toBeNull();
     expect(snapshot()).toBe(before);
   });
 });
@@ -469,11 +474,12 @@ describe('the grade panel is a real modal dialog', () => {
     return e;
   };
 
-  it('focus moves to Cancel, Tab stays inside, what is behind is inert, Escape cancels and focus returns to Grade', async () => {
+  it('focus moves to Cancel, Tab stays inside, what is behind is inert, Escape cancels and focus returns to the grade', async () => {
     const { root, snapshot } = open('rex', serialize(rexMidway(NOW)));
     const before = snapshot();
     await openMenu(root);
-    const gradeButton = root.querySelector<HTMLElement>('.gu-menu [data-go="grade"]')!;
+    go(root, 'grade');
+    const gradeButton = root.querySelector<HTMLElement>('.gu-menu [data-grade="1"]')!;
     gradeButton.focus();
     click(gradeButton);
     const dialog = root.querySelector('.gu-panel')!;
@@ -500,11 +506,12 @@ describe('the grade panel is a real modal dialog', () => {
     expect(snapshot()).toBe(before);
   });
 
-  it('Cancel also returns focus to Grade; Escape during a hold cancels the hold', async () => {
+  it('Cancel also returns focus to the grade; Escape during a hold cancels the hold', async () => {
     const { root, snapshot } = open('rex', serialize(rexMidway(NOW)));
     const before = snapshot();
     await openMenu(root);
-    const gradeButton = root.querySelector<HTMLElement>('.gu-menu [data-go="grade"]')!;
+    go(root, 'grade');
+    const gradeButton = root.querySelector<HTMLElement>('.gu-menu [data-grade="1"]')!;
     click(gradeButton);
     click(root.querySelector('.gu-panel .gu-cancel'));
     expect(document.activeElement).toBe(gradeButton);
@@ -519,7 +526,7 @@ describe('the grade panel is a real modal dialog', () => {
   it('the held button has a stable name and is described by "Press and hold for 2 seconds"', async () => {
     const { root } = open('rex', serialize(rexMidway(NOW)));
     await openMenu(root);
-    go(root, 'grade');
+    chooseGrade(root);
     const b = holdButton(root);
     const described = () => b.getAttribute('aria-describedby')!.split(' ').map((id) => text(document.getElementById(id))).join(' ');
     expect(b.getAttribute('aria-label')).toBe('Yes, move up');

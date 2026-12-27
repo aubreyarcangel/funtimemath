@@ -13,6 +13,14 @@ describe('the roster of constellations', () => {
     ]);
   });
 
+  it('the first 24 are drawn as the children first saw them', () => {
+    // A sum over every point in order; if it changes, a picture a child has earned has changed.
+    const drawn = JSON.stringify(CONSTELLATIONS.slice(0, 24).map((c) => [c.id, c.name, c.strokes]));
+    let sum = 0;
+    for (const ch of drawn) sum = (sum * 31 + ch.charCodeAt(0)) % 2147483647;
+    expect(sum).toBe(478925779);
+  });
+
   it('each is stars joined by lines, inside its square, with no star twice and no line of one star', () => {
     for (const c of CONSTELLATIONS) {
       const stars = starsOf(c);
@@ -25,7 +33,7 @@ describe('the roster of constellations', () => {
     }
   });
 
-  it('every name is plain lower-case words that take "a" or, before a, e, i or o, "an" (none starts like "unicorn"), with no digit', () => {
+  it('every name is plain lower-case words that take "a" or, before a vowel, "an" (none starts like "unicorn"), with no digit', () => {
     for (const c of CONSTELLATIONS) {
       expect(c.name, c.id).toMatch(/^(?!uni|use|one|eu|hour)[a-z][a-z ]*$/);
     }

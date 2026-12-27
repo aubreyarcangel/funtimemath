@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { CONSTELLATION_ORDER, skyOf } from '../rewards';
 import { LINES, utteranceText } from '../voice';
 import { SKY_PAIRS, SKY_PLACES, openingPlace, pairOf, placeOf, skyGrid, skySpots } from './sky-places';
-import { TOGETHER } from './sky-play';
+import { DOES, TOGETHER } from './sky-play';
 
 describe('the places of My sky', () => {
   it('every constellation has one home, and no place waits for one that does not exist', () => {
     expect(SKY_PLACES.flatMap((p) => p.homes).sort()).toEqual([...CONSTELLATION_ORDER].sort());
+  });
+
+  it('everything given a move of its own is a constellation, given only one', () => {
+    const given = Object.values(DOES).flat();
+    expect(given.filter((id) => !CONSTELLATION_ORDER.includes(id))).toEqual([]);
+    expect(new Set(given).size).toBe(given.length);
   });
 
   it('every place has something from the first 24, so a child who has had them all finds none asleep', () => {

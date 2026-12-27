@@ -274,6 +274,7 @@ export function createApp(deps: AppDeps): void {
     onTurn = null;
     cancelEffects();
     stopFlight();
+    skySound.hush();
     section = h(
       doc,
       'section',

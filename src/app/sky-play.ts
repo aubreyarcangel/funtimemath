@@ -19,8 +19,8 @@ const STILL_MS = 300;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Plays an animation to its end. A move cut off (the screen left) ends at once; one the browser never starts or never
- * ends (a page put away half way) is not waited for, so no picture is left busy.
+ * Plays an animation to its end. One the browser cuts off, or never starts or ends (the screen left, a page put away
+ * half way), is not waited for, so no picture is left busy.
  */
 export async function played(el: HTMLElement, frames: Keyframe[], ms: number, easing: string): Promise<void> {
   if (typeof el.animate !== 'function') return;
@@ -98,7 +98,8 @@ const ACTS = {
   },
 } satisfies Record<string, Act>;
 
-const DOES: Readonly<Record<keyof typeof ACTS, readonly string[]>> = {
+/** Which pictures do which; every other one grows. */
+export const DOES: Readonly<Record<keyof typeof ACTS, readonly string[]>> = {
   hop: ['bunny', 'cat', 'paw-print', 'snowman', 'crown', 'penguin', 'dog', 'robot', 'astronaut'],
   swim: ['fish', 'turtle', 'duck', 'whale', 'octopus', 'crab', 'seahorse'],
   zoom: ['rocket', 'balloon', 'flying-saucer', 'comet'],

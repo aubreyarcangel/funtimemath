@@ -307,27 +307,120 @@ describe('My sky', () => {
     expect(speech.texts().slice(said)).toEqual(['paw print!']);
   });
 
-  /** Drags one picture onto another. happy-dom lays nothing out, so each offset is read from the style. */
-  function dropOn(root: HTMLElement, a: string, b: string) {
-    const get = (id: string) => root.querySelector<HTMLElement>(`.sky-shape[data-constellation="${id}"]`)!;
+  const shapeIn = (root: HTMLElement, id: string) => root.querySelector<HTMLElement>(`.sky-shape[data-constellation="${id}"]`)!;
+  const spot = (e: HTMLElement) => [e.style.left, e.style.top];
+  /** happy-dom lays nothing out, so each picture's box is read from its style. */
+  function layOut(root: HTMLElement) {
     for (const s of root.querySelectorAll<HTMLElement>('.sky-shape')) {
-      Object.defineProperties(s, {
-        offsetLeft: { configurable: true, get: () => parseFloat(s.style.left) },
-        offsetTop: { configurable: true, get: () => parseFloat(s.style.top) },
-        offsetWidth: { configurable: true, get: () => parseFloat(s.style.width) },
-        offsetHeight: { configurable: true, get: () => parseFloat(s.style.height) },
-      });
+      const from = (side: 'left' | 'top' | 'width' | 'height') => ({ configurable: true, get: () => parseFloat(s.style[side]) });
+      Object.defineProperties(s, { offsetLeft: from('left'), offsetTop: from('top'), offsetWidth: from('width'), offsetHeight: from('height') });
       Object.defineProperties(s.parentElement!, { clientWidth: { configurable: true, value: 1024 }, clientHeight: { configurable: true, value: 640 } });
     }
-    const [from, to] = [get(a), get(b)];
-    const home = [from.style.left, from.style.top, to.style.left, to.style.top];
-    const at = (type: string, x: number, y: number) => from.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y }));
-    at('pointerdown', 0, 0);
-    at('pointermove', to.offsetLeft - from.offsetLeft, to.offsetTop - from.offsetTop);
-    at('pointerup', to.offsetLeft - from.offsetLeft, to.offsetTop - from.offsetTop);
-    click(from);
-    return { home, now: () => [from.style.left, from.style.top, to.style.left, to.style.top] };
   }
+  /** Picks a picture up, moves it by (dx, dy) and lets go `ms` later; the browser's click follows. */
+  function drag(shape: HTMLElement, dx: number, dy: number, ms: number) {
+    const at = (type: string, x: number, y: number, t: number) => {
+      const e = new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y });
+      Object.defineProperty(e, 'timeStamp', { value: t });
+      shape.dispatchEvent(e);
+    };
+    at('pointerdown', 0, 0, 0);
+    at('pointermove', dx, dy, ms);
+    at('pointerup', dx, dy, ms);
+    click(shape);
+  }
+  function dropOn(root: HTMLElement, a: string, b: string) {
+    layOut(root);
+    const [from, to] = [shapeIn(root, a), shapeIn(root, b)];
+    const home = [...spot(from), ...spot(to)];
+    drag(from, to.offsetLeft - from.offsetLeft, to.offsetTop - from.offsetTop, 900);
+    return { home, now: () => [...spot(from), ...spot(to)] };
+  }
+  /** Which pictures move, by what the browser is asked to animate. */
+  function watchMoves() {
+    const moved = new Set<string>();
+    const real = Element.prototype.animate;
+    const spy = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (this: Element, ...args) {
+      const id = this.classList.contains('sky-picture') ? this.parentElement!.getAttribute('data-constellation') : null;
+      if (id) moved.add(id);
+      return real.apply(this, args);
+    });
+    return { moved, stop: () => spy.mockRestore() };
+  }
+  async function openWith(constellations: string[], options: { reducedMotion?: boolean } = {}) {
+    const mounted = mountApp({ plan, storage: stored(constellations), ...options });
+    await pick(mounted.root);
+    openMySky(mounted.root);
+    await vi.advanceTimersByTimeAsync(3000);
+    return { ...mounted, before: mounted.speech.texts().length };
+  }
+
+  it('opens at the newest one, wherever it lives', async () => {
+    const { root } = await openWith(['sailing-boat', 'rocket']);
+    // Space is the last place.
+    expect([root.querySelector<HTMLElement>('.sky-arrow.left')!.hidden, root.querySelector<HTMLElement>('.sky-arrow.right')!.hidden]).toEqual([false, true]);
+  });
+
+  it('a picture keeps its spot when others come to live beside it', async () => {
+    const alone = await openWith(['cat']);
+    const full = await openWith([...CONSTELLATION_ORDER]);
+    expect(spot(shapeIn(full.root, 'cat'))).toEqual(spot(shapeIn(alone.root, 'cat')));
+  });
+
+  it('a tap moves the picture, and it can be woken again; with motion turned off nothing moves and its name is still said', async () => {
+    const moves = watchMoves();
+    try {
+      const { root, speech, before } = await openWith(['cat']);
+      for (let i = 0; i < 2; i++) {
+        click(shapeIn(root, 'cat'));
+        await vi.advanceTimersByTimeAsync(6000);
+      }
+      expect([...moves.moved]).toEqual(['cat']);
+      expect(speech.texts().slice(before)).toEqual(['cat!', 'cat!']);
+      moves.moved.clear();
+      const still = await openWith(['cat'], { reducedMotion: true });
+      click(shapeIn(still.root, 'cat'));
+      await vi.advanceTimersByTimeAsync(6000);
+      expect([...moves.moved]).toEqual([]);
+      expect(still.speech.texts().at(-1)).toBe('cat!');
+    } finally {
+      moves.stop();
+    }
+  });
+
+  it('an unsteady tap still wakes; a quick sideways flick flies on, even when it ends on a neighbour; both leave the picture on its spot', async () => {
+    const { root, speech, before } = await openWith(['crown', 'cat']);
+    layOut(root);
+    const [cat, crown] = [shapeIn(root, 'cat'), shapeIn(root, 'crown')];
+    const home = spot(cat);
+    drag(cat, 12, 5, 200);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(speech.texts().slice(before)).toEqual(['cat!']);
+    expect(spot(cat)).toEqual(home);
+    // The crown put just where the finger lifts.
+    crown.style.left = `${cat.offsetLeft - 200}px`;
+    crown.style.top = cat.style.top;
+    drag(cat, -200, 0, 150);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(speech.texts().slice(before + 1)).toEqual(['The star party!']);
+    expect(spot(cat)).toEqual(home);
+  });
+
+  it('a picture awake while the screen is turned ends on its new spot', async () => {
+    const { root } = await openWith(['cat']);
+    layOut(root);
+    const cat = shapeIn(root, 'cat');
+    const home = spot(cat);
+    click(cat);
+    const track = root.querySelector('.sky-places')!;
+    Object.defineProperties(track, { clientWidth: { configurable: true, value: 500 }, clientHeight: { configurable: true, value: 900 } });
+    window.dispatchEvent(new Event('resize'));
+    await vi.advanceTimersByTimeAsync(6000);
+    const turned = spot(cat);
+    expect(turned).not.toEqual(home);
+    window.dispatchEvent(new Event('resize'));
+    expect(spot(cat)).toEqual(turned);
+  });
 
   it.each([
     ['crown', 'cat', 'The cat is the king!'],
@@ -339,8 +432,12 @@ describe('My sky', () => {
     openMySky(root);
     await vi.advanceTimersByTimeAsync(3000);
     const before = speech.texts().length;
+    const moves = watchMoves();
     const { home, now } = dropOn(root, a, b);
     await vi.advanceTimersByTimeAsync(10_000);
+    moves.stop();
+    // Both play.
+    expect([...moves.moved].sort()).toEqual([a, b].sort());
     // Said once: the click that ends the drag says no name.
     expect(speech.texts().slice(before)).toEqual([line]);
     expect(now()).toEqual(home);

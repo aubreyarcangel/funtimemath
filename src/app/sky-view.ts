@@ -31,8 +31,10 @@ export interface SkyView {
   fit(): void;
 }
 
-/** A finger that has moved less than this has tapped (px). */
+/** A picture follows a finger that has moved this far (px)... */
 const TAP_PX = 10;
+/** ...but let go nearer than this to where it was picked up, it was a tap by an unsteady finger. */
+const WOBBLE_PX = 24;
 /** Dropped with centres nearer than this, two pictures meet (in pictures). */
 const MEET = 0.62;
 /** A quick sideways flick that starts on a picture flies on, as it does on open sky. */
@@ -40,7 +42,13 @@ const FLICK_MS = 300;
 const FLICK_PX = 60;
 
 export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps): SkyView {
-  const stage: Stage = { sound, still };
+  // A scene cut off by leaving My sky starts no more sounds on the next screen (screen() hushes those begun).
+  const here: SkySound = {
+    play: (...notes) => void (el.isConnected && sound.play(...notes)),
+    chime: (...steps) => void (el.isConnected && sound.chime(...steps)),
+    hush: () => sound.hush(),
+  };
+  const stage: Stage = { sound: here, still };
   let at = openingPlace(sky);
   const busy = new Set<HTMLElement>();
   /** Each picture's own spot, set by fit. */
@@ -121,8 +129,10 @@ export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps)
     }
   };
 
+  let taps = 0;
   const tap = async (shape: HTMLElement) => {
     if (busy.has(shape)) return;
+    const mine = ++taps;
     busy.add(shape);
     shape.classList.add('lifted');
     const c = constellationById(shape.dataset.constellation!)!;
@@ -133,6 +143,10 @@ export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps)
     const x = shape.offsetLeft + shape.offsetWidth / 2 - track.clientWidth / 2;
     if (!still) tigerTo(Math.max(-reach, Math.min(reach, x)), Math.min(0, shape.offsetTop + shape.offsetHeight * 0.85 - tiger.offsetTop));
     await wake(stage, shape);
+    // The screen may have been turned meanwhile: its spot is where fit now says. The tiger goes back to the foot of
+    // the sky, clear of every picture, unless another tap has called it.
+    goHome(shape);
+    if (mine === taps) tigerTo(0, 0);
     shape.classList.remove('lifted');
     busy.delete(shape);
   };
@@ -143,6 +157,13 @@ export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps)
     goHome(shape);
     if (still) return;
     await played(shape, [{ transform: `translate(${from.left - shape.offsetLeft}px, ${from.top - shape.offsetTop}px)` }, { transform: 'none' }], 500, 'ease-in-out');
+  };
+  /** A picture let go: home, then free to be picked up again. */
+  const putBack = async (shape: HTMLElement) => {
+    busy.add(shape);
+    await slideHome(shape);
+    shape.classList.remove('lifted');
+    busy.delete(shape);
   };
   /** The nearest picture in the same place that `shape` was dropped on, if any. */
   const metBy = (shape: HTMLElement) => {
@@ -174,9 +195,7 @@ export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps)
       other.classList.remove('lifted');
       busy.delete(other);
     }
-    await slideHome(shape);
-    shape.classList.remove('lifted');
-    busy.delete(shape);
+    await putBack(shape);
   };
   /** Stands `shape` exactly where `other` is. */
   function standAt(shape: HTMLElement, other: HTMLElement) {
@@ -211,11 +230,18 @@ export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps)
       held = null;
       if (!moved) return;
       const dx = e.clientX - x;
-      if (e.timeStamp - since < FLICK_MS && Math.abs(dx) > FLICK_PX && Math.abs(dx) > 2 * Math.abs(e.clientY - y) && !metBy(shape)) flyBy(dx < 0 ? 1 : -1);
-      void drop(shape);
+      const dy = e.clientY - y;
+      if (Math.hypot(dx, dy) < WOBBLE_PX) {
+        goHome(shape);
+        void tap(shape);
+      } else if (e.timeStamp - since < FLICK_MS && Math.abs(dx) > FLICK_PX && Math.abs(dx) > 2 * Math.abs(dy)) {
+        flyBy(dx < 0 ? 1 : -1);
+        void putBack(shape);
+      } else void drop(shape);
     });
-    shape.addEventListener('pointercancel', () => {
-      if (held?.moved) void slideHome(shape).then(() => shape.classList.remove('lifted'));
+    shape.addEventListener('pointercancel', (e) => {
+      if (!held || e.pointerId !== held.id) return;
+      if (held.moved) void putBack(shape);
       held = null;
     });
     shape.addEventListener('click', () => {
@@ -224,6 +250,7 @@ export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps)
   }
 
   const fit = () => {
+    tigerTo(0, 0);
     const w = track.clientWidth || 1024;
     const height = track.clientHeight || 640;
     // Beside the arrows where they stand at the sides, edge to edge where they stand at the foot; always above the tiger.

@@ -26,6 +26,7 @@ Counters on a frame, in two parts, and three cards that each show a number bond 
 | `k-forms-to-5` | K | a **five frame**, two parts | totals 2 to 5 | bonds, total blank | counters |
 | `k-forms-to-10` | K | a **ten frame**, two parts | totals 6 to 10 | bonds, total blank; equations, second part blank (`5 + ☐ = 8`) | counters |
 | `k-forms-teens` | K | two ten frames, a ten and some ones | 11 to 19 | bonds of 10 and the ones: total blank, or the ones blank (from 12) | counters |
+| `g2-forms-two-digit` | 2 | small tens and a ten frame of ones | 21 to 99, never a multiple of ten | bonds of the tens and the ones: total blank, or the ones blank | counters |
 
 - **Counters only**, as for Match maker: no other stage has support in his material.
 - **No grade 1 skill of its own.** His grade 1 guide has no matching within 20; its matching pages take away within 10 (G1 U2) or name two-digit numbers (G1 U8). A grade 1 child meets the three kindergarten skills as placement, like every kindergarten skill, so plays this game little. A difference from issue #122's "within 20 for grade 1"; for the owner, below.
@@ -44,6 +45,12 @@ Three cards; one has the counters' parts in the counters' order. The other two (
 - within the teens, one reads the number's digits as its parts (counters 10 and 4; the card 1 and 4; with the ones blank, the card `14` with 1 and a blank), and one has the ones a counter out. 11 is not asked with the ones blank: its digit card would be 1 and 10, the right parts the other way round.
 
 A card never shows the same two parts the other way round. Each of the three places holds the right card about a third of the time (tested through the planner).
+
+### Grade 2: 21 to 99 (issue #153)
+
+46 is drawn as 4 small tens and 6 ones. The cards: 40 and 6; its digits read as its parts (4 and 6); and its digits the wrong way round (60 and 4). When both digits are the same, the third card has the ones one more. The child fills in 46 on the tens and ones pad, or the 6 on 0 to 10. 22, 33 and the other doubles are never asked with the ones blank, for the reason 11 is not. After a wrong try, "40" and "6" stand beside the counters.
+
+- **His:** a number to 100 matched to its bond and its expanded form (his grade 2 guide, unit 1). **Ours:** the choice of the two other cards.
 
 ## What the child does, and why
 

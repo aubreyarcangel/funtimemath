@@ -105,7 +105,7 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
   it('has a roster of 12 mastery creatures, fewer than the skills: repeats are accepted (owner decision, 2026-11-11); the restyle left this roster as it was, and filling it is a separate owner decision', () => {
     expect(theme.masteryCreatures.length).toBeGreaterThanOrEqual(12);
     // Pinned, and the docs read below ("the documented skill count") must say the same number.
-    expect(SKILLS.length).toBe(39);
+    expect(SKILLS.length).toBe(48);
     expect(SKILLS.length).toBeGreaterThan(theme.masteryCreatures.length);
   });
 
@@ -125,8 +125,8 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
     }
     expect(collection.mastery).toHaveLength(SKILLS.length);
     expect(new Set(collection.mastery.map((m) => m.skill)).size).toBe(SKILLS.length);
-    // With 39 skills and 12 creatures, the deal goes round the roster: the 13th to 24th repeat all twelve, the
-    // 25th to 36th all twelve a third time, the 37th to 39th the first three a fourth, and every one is kept.
+    // With 48 skills and 12 creatures, the deal goes round the roster: the 13th to 24th repeat all twelve, the
+    // 25th to 36th all twelve a third time, the 37th to 48th all twelve a fourth, and every one is kept.
     const repeats = collection.mastery.slice(roster.mastery.length).map((m) => m.creatureId);
     expect(repeats).toEqual(Array.from({ length: SKILLS.length - roster.mastery.length }, (_, i) => roster.mastery[i % roster.mastery.length]));
     // Mastering a skill again earns nothing more and takes nothing away.

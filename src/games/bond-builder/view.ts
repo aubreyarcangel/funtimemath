@@ -9,10 +9,13 @@ import { arrangementFor, panelAttrs } from '../shared/arrangement';
 import { renderCelebration, renderPad, renderTokens, type Decor } from '../shared/view';
 import type { Picture, Presentation } from './present';
 
+/** Tens as counters (grade 2): a class for the wider equations they come with. */
+const tens = (layout: Picture['layout']) => (layout.unit === 10 ? ' tens' : '');
+
 function picture(doc: Document, p: Picture): HTMLElement {
   const arrangement = arrangementFor(doc, 'split');
   const svg = renderSplit(doc, p.layout, p.state, arrangement);
-  const drawn = h(doc, 'div', panelAttrs(`picture split ${p.layout.kind}`, svg, arrangement), svg);
+  const drawn = h(doc, 'div', panelAttrs(`picture split ${p.layout.kind}${tens(p.layout)}`, svg, arrangement), svg);
   // The whole is tapped to split it: one big target, the picture itself.
   return p.state.kind === 'whole' && p.state.tap ? h(doc, 'button', { class: 'split-tap', type: 'button', 'data-present': '', 'aria-label': 'Split the counters' }, drawn) : drawn;
 }
@@ -21,7 +24,7 @@ function picture(doc: Document, p: Picture): HTMLElement {
 function place(doc: Document, layout: Picture['layout']): HTMLElement {
   const arrangement = arrangementFor(doc, 'split');
   const svg = renderSplit(doc, layout, { kind: 'empty' }, arrangement);
-  return h(doc, 'div', { ...panelAttrs(`picture split ${layout.kind} room`, svg, arrangement), 'aria-hidden': 'true' }, svg);
+  return h(doc, 'div', { ...panelAttrs(`picture split ${layout.kind}${tens(layout)} room`, svg, arrangement), 'aria-hidden': 'true' }, svg);
 }
 
 /** The number bond, joined and labelled (pictures/bond.ts). */

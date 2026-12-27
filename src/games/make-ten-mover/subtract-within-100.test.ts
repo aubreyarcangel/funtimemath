@@ -26,8 +26,8 @@ const tokens = (list: readonly Token[] | null) => (list ? list.map(tok).join(' '
 const work = (w: Work | readonly Token[] | null) => {
   if (!w || Array.isArray(w)) return null;
   const x = w as Work;
-  const cell = (c: Work['bond']['total']) => (c.kind === 'num' ? String(c.value) : c.kind === 'unknown' ? '?' : '_');
-  return `${cell(x.bond.total)} as ${cell(x.bond.parts[0])} and ${cell(x.bond.parts[1])}; ${x.steps.map((s) => s.map(tok).join(' ')).join('; ')}`;
+  const cell = (c: NonNullable<Work['bond']>['total']) => (c.kind === 'num' ? String(c.value) : c.kind === 'unknown' ? '?' : '_');
+  return `${cell(x.bond!.total)} as ${cell(x.bond!.parts[0])} and ${cell(x.bond!.parts[1])}; ${x.steps.map((s) => s.map(tok).join(' ')).join('; ')}`;
 };
 const asked = (q: QuestionSpec, kind: AnswerKind = 'practice') => drive(runner(q, kind), Array<RunnerEvent>(presentSteps(q).length).fill(done));
 
@@ -168,11 +168,11 @@ describe('the other stages', () => {
     expect(p.pad).toEqual({ min: 0, max: 10 });
     const helped = present(drive(runner(sub(25, 6, 'missing')), [tap(5)]));
     expect(work(helped.work)).toBe('? as 5 and 1; 25 − 5 = 20; 20 − 1 = 19');
-    expect(helped.work!.bond.labels).toBe('parts');
+    expect(helped.work!.bond!.labels).toBe('parts');
     expect(shown(helped)).toEqual({ kind: 'uncovered' });
     const right = present(drive(runner(sub(25, 6, 'missing')), [tap(6)]));
     expect(said(right)).toBe('25 take away 5 is 20. Then 20 take away 1 is 19. 25 take away 6 is 19.');
-    expect(right.celebration && !Array.isArray(right.celebration) ? (right.celebration as Work).bond.labels : null).toBe('none');
+    expect(right.celebration && !Array.isArray(right.celebration) ? (right.celebration as Work).bond!.labels : null).toBe('none');
   });
 
   it('a hidden picture holds no answer: before the model shows, the picture (or its kept place) is the same for every fact', () => {

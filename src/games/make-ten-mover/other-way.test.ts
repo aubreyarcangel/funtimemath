@@ -4,6 +4,7 @@
  * help, work and wording as the first way (8 + 6), with the two numbers' parts
  * swapped: the ten filled is the second number's, the number broken the first.
  */
+import type { Work } from '../shared/view';
 import { describe, expect, it } from 'vitest';
 import { buildQuestion, factsForSkill, type AnswerKind, type Fact, type QuestionSpec, type Stage } from '../../engine';
 import { currentPresentStep, step, type RunnerEvent } from '../../session';
@@ -35,9 +36,9 @@ const labels = (p: Presentation) => p.numerals?.map((t) => (t.kind === 'num' || 
 function workText(w: Presentation['work'] | Presentation['celebration']) {
   if (!w || Array.isArray(w)) return null;
   const work = w as NonNullable<Presentation['work']>;
-  const cell = (c: (typeof work.bond.parts)[number]) => (c.kind === 'num' ? c.value : c.kind === 'unknown' ? '?' : '');
+  const cell = (c: NonNullable<Work['bond']>['parts'][number]) => (c.kind === 'num' ? c.value : c.kind === 'unknown' ? '?' : '');
   const tok = (t: (typeof work.steps)[number][number]) => (t.kind === 'num' ? String(t.value) : t.kind === 'op' ? t.text : '☐');
-  return { bond: [cell(work.bond.total), cell(work.bond.parts[0]), cell(work.bond.parts[1])], steps: work.steps.map((st) => st.map(tok).join(' ')) };
+  return { bond: [cell(work.bond!.total), cell(work.bond!.parts[0]), cell(work.bond!.parts[1])], steps: work.steps.map((st) => st.map(tok).join(' ')) };
 }
 
 describe('the other way, counters stage: predict, then check', () => {
@@ -151,7 +152,7 @@ describe('the other way, the other stages', () => {
     expect(shown(p)).toEqual({ kind: 'before', more: false });
     expect(said(p)).toBe("Let's look together. The total is 15. One part is 6. What's the other part?");
     expect(workText(p.work)).toEqual({ bond: ['?', 4, 5], steps: ['6 + 4 = 10', '10 + 5 = 15'] });
-    expect(p.work!.bond.labels).toBe('parts');
+    expect(p.work!.bond!.labels).toBe('parts');
     const wrong = present(drive(runner(other(9, 6, 'missing')), [tap(8), tap(7)]));
     expect(said(wrong)).toBe("It's 9. 9 and 6 make 15.");
     expect(workText(wrong.work)).toEqual({ bond: [9, 4, 5], steps: ['6 + 4 = 10', '10 + 5 = 15'] });
@@ -163,7 +164,7 @@ describe('the other way, the other stages', () => {
       const p = present(drive(runner(q), stage === 'counters' ? [tap(4), ...past, tap(15)] : [tap(q.expected[0]!)]));
       expect(said(p), stage).toBe('6 plus 4 is 10. Then 10 plus 5 is 15. 9 plus 6 is 15.');
       expect(workText(p.celebration), stage).toEqual({ bond: [9, 4, 5], steps: ['6 + 4 = 10', '10 + 5 = 15'] });
-      expect((p.celebration as NonNullable<Presentation['work']>).bond.labels, stage).toBe('none');
+      expect((p.celebration as NonNullable<Presentation['work']>).bond!.labels, stage).toBe('none');
       expect(shown(p), stage).toEqual({ kind: 'made' });
     }
   });
@@ -173,7 +174,7 @@ describe('the other way, the other stages', () => {
       for (const events of [[], [tap(1)], [tap(1), tap(2)]]) {
         const p = present(drive(runner(other(9, 6, stage)), events));
         expect(workText(p.workPlace), stage).toEqual({ bond: [9, 4, 5], steps: ['6 + 4 = 10', '10 + 5 = 15'] });
-        expect(p.workPlace!.bond.labels, stage).toBe(stage === 'missing' ? 'parts' : 'none');
+        expect(p.workPlace!.bond!.labels, stage).toBe(stage === 'missing' ? 'parts' : 'none');
       }
     }
   });

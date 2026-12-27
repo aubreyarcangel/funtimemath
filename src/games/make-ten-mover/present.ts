@@ -72,111 +72,24 @@ import {
   layoutTakeAcrossTen,
   layoutShiftTen,
   layoutTensAndOnes,
-  type FiveAndFiveLayout,
   type FiveAndFiveState,
-  type MakeTenLayout,
-  type ShiftBond,
-  type ShiftTenLayout,
   type ShiftTenState,
   type MakeTenState,
-  type TakeAcrossTenLayout,
   type TakeAcrossTenState,
-  type TakeWithin100Layout,
   type TakeWithin100State,
   type TensAndOnesLayout,
   type Bond,
   type MathItem,
   type PictureWork,
 } from '../../pictures';
-import { currentPresentStep, type PartSteps, type PresentStep, type PresentSteps, type RunnerState } from '../../session';
+import { currentPresentStep, type PartSteps, type PresentSteps, type RunnerState } from '../../session';
 import { LINES, type Utterance } from '../../voice';
 import { box, eq, labelled, minus, num, padSize, plus, type Pad, type Token, type Work } from '../shared/view';
+import { EMPTY, GROUP_MOVE_MS, HOLD_THEN_MOVE, SMALL_PAD, TEEN_PAD, TENS_ONES, TENS_PAD, isPairPad, moveStep, type AnswerPad, type Picture, type Presentation } from './common';
+import { canPresentPlaces, padForPlaces, placesModel, placesSteps, presentPlaces } from './places';
 
-/**
- * How long a group takes to move: filling the ten before the total is asked, or
- * leaving a frame before a difference is asked. A display time, as Bond builder's split.
- */
-export const GROUP_MOVE_MS = 600;
+export { GROUP_MOVE_MS, HIGHLIGHT_HOLD_MS, TENS_ONES, TENS_PAD, type AnswerPad, type Picture, type Presentation } from './common';
 
-/**
- * How long the group about to move is shown highlighted, still, before it moves: its counters on gold tiles,
- * the group raised a little (rules R49, R131; owner decision, 2026-11-12, issue #48). A display time, the one
- * place it is set. With reduced motion it is held too, as a still picture (the move itself is not).
- *
- * It is also what keeps a double tap off the next pad after a group move: the pad guard holds back a second tap
- * on the same spot only for `PAD_GUARD_MS` (app/pad-guard.ts) after an answer, and with reduced motion the next
- * pad comes as soon as the hold ends. So the hold must stay longer than the guard's window (tested in
- * highlight.test.ts); shortening it below that would let a double tap answer the next part.
- */
-export const HIGHLIGHT_HOLD_MS = 500;
-
-/** Before every group move: the highlight, held still, then the move. */
-const HOLD_THEN_MOVE: readonly PresentStep[] = [
-  { kind: 'wait', ms: HIGHLIGHT_HOLD_MS, still: true },
-  { kind: 'wait', ms: GROUP_MOVE_MS },
-];
-
-/** A step of a group's highlight and move (`index` 0 first, after any tap): which group, and whether it is still held. */
-const moveStep = (index: number) => ({ group: Math.floor(index / 2), held: index % 2 === 0 });
-
-/** The pictures Make-ten mover draws, each at one size throughout a question. */
-export type Picture =
-  /** a + b by making ten: the frame (the working frame within 100) and b's place beside it. */
-  | { readonly kind: 'make-ten'; readonly layout: MakeTenLayout; readonly state: MakeTenState }
-  /** a + b by five and five: both on ten frames; nothing moves, the two top rows are the ten. */
-  | { readonly kind: 'five-and-five'; readonly layout: FiveAndFiveLayout; readonly state: FiveAndFiveState }
-  /** A number as tens and ones (the next ten); hidden, only the empty working frame. */
-  | { readonly kind: 'tens-and-ones'; readonly layout: TensAndOnesLayout; readonly counters: 'shown' | 'hidden' }
-  /** total − take across 10 on two ten frames and the taken counters' place. `tap`: the whole, to be tapped to start. */
-  | { readonly kind: 'take-across-ten'; readonly layout: TakeAcrossTenLayout; readonly state: TakeAcrossTenState; readonly tap: boolean }
-  /** Shifting a ten: a number as tens and ones, then with its last ten crossed out and moved beside the ones. */
-  | { readonly kind: 'shift-ten'; readonly layout: ShiftTenLayout; readonly state: ShiftTenState; readonly counters: 'shown' | 'hidden' }
-  /** a − b across a ten within 100 on the tens and ones picture and the taken counters' place. `tap`: the whole, to be tapped to start. */
-  | { readonly kind: 'take-within-100'; readonly layout: TakeWithin100Layout; readonly state: TakeWithin100State; readonly tap: boolean };
-
-/** A total above 20 is tapped as tens and ones (owner decision); every other answer on a number pad. */
-export const TENS_ONES = 'tens-ones';
-export type AnswerPad = Pad | typeof TENS_ONES;
-
-export interface Presentation {
-  readonly picture: Picture | null;
-  /** The equation: 8 + 6 = ☐ (numerals), 8 + ☐ = 14 (missing), 65 → 70 or 65 + ☐ = 70, 14 − 6 = ☐ or 6 + ☐ = 14. */
-  readonly numerals: readonly Token[] | null;
-  /**
-   * Adding by making ten: the work, written beside the equation (or, with no
-   * equation, in its place above the picture): the bond of the number broken
-   * apart and the two steps (rules R56 to R58). Shown with the model after a
-   * helped wrong first try on the total or the missing number, and with the
-   * answer; never while the question is first asked, and never with the number
-   * asked for written in it. (Subtracting draws its work inside its picture.)
-   */
-  readonly work: Work | null;
-  /**
-   * On a written adding question (the numerals and missing stages), in every state of it: the work,
-   * as it is with the answer, kept hidden in its place beside the equation, so the panel is the same
-   * size before and after the work joins it and the equation never moves.
-   */
-  readonly workPlace: Work | null;
-  /** Said on entering this state; the repeat button says it again. */
-  readonly prompt: Utterance | null;
-  readonly pad: AnswerPad | null;
-  /**
-   * The largest pad this question answers on, from the question alone: its place
-   * is kept at this size all question long, so nothing above it moves. The tens
-   * and ones pad takes the 0 to 20 pad's place exactly, so it keeps that one.
-   */
-  readonly room: Pad | null;
-  /** Whether the question is written in numerals (the numerals and missing stages), in every state of it. */
-  readonly written: boolean;
-  /** The question's stage, in every state of it (null with no question): the stage element is marked with it. */
-  readonly stage: Stage | null;
-  /** On a written question, in every state of it: the model's picture, empty, its place kept until the model is shown. */
-  readonly modelPlace: Picture | null;
-  /** Shifting a ten, the numerals stage: the bond, in the equation's place (owner decision, 2026-11-12). */
-  readonly shiftBond: ShiftBond | null;
-  /** The maths restated by a celebration: the equation, or (adding by making ten) the work. */
-  readonly celebration: readonly Token[] | Work | null;
-}
 
 type AddFact = Extract<Fact, { kind: 'add' } | { kind: 'add-across' }>;
 type NextTenFact = Extract<Fact, { kind: 'next-ten' }>;
@@ -202,6 +115,8 @@ const BUILT: Readonly<Record<string, { kind: Fact['kind']; from: number; to: num
   'g1-next-ten': { kind: 'next-ten', from: 21, to: 99 },
   'g1-shift-a-ten': { kind: 'shift-ten', from: 21, to: 49 },
   'g1-subtract-within-100': { kind: 'subtract-across', from: 21, to: 98 },
+  // Grade 2: the same shift, on up to 99 (grade 1 asks it to 49).
+  'g2-shift-a-ten-to-100': { kind: 'shift-ten', from: 51, to: 99 },
 };
 
 /** The one method each subtracting skill asks. */
@@ -288,6 +203,8 @@ function shownAs(q: QuestionSpec): Stage | null {
  * either side is refused (issue #69, docs/adr/0011). src/games/answers.test.ts holds every game to the engine's answer parts.
  */
 export function canPresent(q: QuestionSpec): boolean {
+  const places = canPresentPlaces(q);
+  if (places !== null) return places;
   const f = q.fact;
   const built = BUILT[q.skill];
   if (!built || f.kind !== built.kind || (f.kind !== 'add' && f.kind !== 'add-across' && f.kind !== 'next-ten' && f.kind !== 'subtract' && f.kind !== 'subtract-across' && f.kind !== 'shift-ten')) return false;
@@ -317,17 +234,14 @@ function assertPlayable(q: QuestionSpec): asserts q is QuestionSpec & { readonly
   if (!canPresent(q)) throw new Error(`Make-ten mover cannot present ${q.skill}/${q.stage} ${q.itemKey}`);
 }
 
-const SMALL_PAD: Pad = { min: 0, max: 10 };
-const TEEN_PAD: Pad = { min: 0, max: 20 };
-/** The tens pad, 10 to 90: a bond's tens part (shifting a ten), as the tens and ones pad's tens row. */
-export const TENS_PAD: Pad = { min: 10, max: 90, step: 10 };
-
 /**
  * The pad for an answer part: 0 to 10 for how many fill the ten, how many more
  * make the next ten and a missing number; 0 to 20 for a teen total; the tens
  * and ones pad for a total above 20.
  */
 export function padFor(q: QuestionSpec, part: number): AnswerPad {
+  const places = padForPlaces(q, part);
+  if (places) return places;
   const s = q.stage;
   const f = q.fact;
   if (f.kind === 'next-ten' || f.kind === 'subtract') return SMALL_PAD;
@@ -343,8 +257,8 @@ export function padFor(q: QuestionSpec, part: number): AnswerPad {
   return f.kind === 'add-across' ? TENS_ONES : TEEN_PAD;
 }
 
-/** The place a pad takes: the tens and ones pad takes the 0 to 20 pad's exactly. */
-const placeOf = (p: AnswerPad): Pad => (p === TENS_ONES ? TEEN_PAD : p);
+/** The place a pad takes: the tens and ones pad takes the 0 to 20 pad's exactly, and the pairs' keys stand in it. */
+const placeOf = (p: AnswerPad): Pad => (p === TENS_ONES || isPairPad(p) ? TEEN_PAD : p);
 
 /**
  * Make-ten mover's steps between parts, at the counters stage only: a group is highlighted, then moves, before
@@ -352,6 +266,8 @@ const placeOf = (p: AnswerPad): Pad => (p === TENS_ONES ? TEEN_PAD : p);
  * first part after the shift when shifting a ten.
  */
 export const partSteps: PartSteps = (q, part) => {
+  const places = placesSteps(q, part);
+  if (places) return places;
   if (q.stage !== 'counters') return [];
   const f = q.fact;
   // Shifting a ten: the ten moves before the first part of the second step.
@@ -369,6 +285,8 @@ const shiftStepTwo = (n: number) => shiftParts(n).findIndex((p) => p.step === 1)
  * ten two, take from ten one, missing part none: the tap only puts the covers on).
  */
 export const presentSteps: PresentSteps = (q) => {
+  const places = placesSteps(q, null);
+  if (places) return places;
   const f = q.fact;
   // Within 100: the tap, then the ones, the ten coming down and the rest of the take, each moving as one.
   if (f.kind === 'subtract-across' && q.stage === 'counters') return [{ kind: 'tap' }, ...layoutTakeWithin100(f.a, f.b).groups.flatMap(() => HOLD_THEN_MOVE)];
@@ -377,17 +295,15 @@ export const presentSteps: PresentSteps = (q) => {
   return [{ kind: 'tap' }, ...moves];
 };
 
-const EMPTY: Presentation = { picture: null, numerals: null, work: null, workPlace: null, prompt: null, pad: null, room: null, written: false, stage: null, modelPlace: null, shiftBond: null, celebration: null };
-
 /**
  * How many pieces of maths a presentation shows: the equation, and each bond and written step of
  * the work, on the card, beside the equation or in the picture. A celebration's hold grows with it.
  */
 export function mathsShown(p: Presentation): number {
-  const work = (w: { readonly steps: readonly unknown[]; readonly secondBond?: unknown }) => (w.secondBond ? 2 : 1) + w.steps.length;
+  const work = (w: { readonly bond: unknown; readonly steps: readonly unknown[]; readonly secondBond?: unknown }) => (w.secondBond ? 2 : w.bond ? 1 : 0) + w.steps.length;
   const c = p.celebration;
   const inPicture = p.picture?.kind === 'take-across-ten' && (p.picture.state.kind === 'uncovered' || p.picture.state.kind === 'covered') ? p.picture.state.work : undefined;
-  const n = (c === null ? 0 : 'bond' in c ? work(c) : 1) + (p.numerals ? 1 : 0) + (p.shiftBond ? 1 : 0) + (p.work ? work(p.work) : 0) + (inPicture ? work(inPicture) : 0);
+  const n = (c === null ? 0 : 'steps' in c ? work(c) : 1) + (p.numerals ? 1 : 0) + (p.shiftBond ? 1 : 0) + (p.work ? work(p.work) : 0) + (inPicture ? work(inPicture) : 0);
   return Math.max(1, n);
 }
 
@@ -396,9 +312,13 @@ export function present(state: RunnerState): Presentation {
   const st = state.step;
   if (!st || st.type !== 'question' || state.phase.kind === 'playBreak' || state.phase.kind === 'finished') return shown;
   const q = st.question;
-  assertPlayable(q);
+  if (!canPresent(q)) throw new Error(`Make-ten mover cannot present ${q.skill}/${q.stage} ${q.itemKey}`);
   const written = q.frame === null;
   const room = q.expected.map((_, part) => placeOf(padFor(q, part))).reduce((a, b) => (padSize(b) > padSize(a) ? b : a));
+  const places = placesModel(q);
+  // Grade 2: the equation and its work are in one panel at the counters stage too, so its place is kept there as well.
+  if (places) return { ...shown, room, written: true, stage: q.stage, modelPlace: places.picture, workPlace: shown.numerals !== null ? places.work : null };
+  assertPlayable(q);
   const f = q.fact;
   const modelPlace: Picture | null = !written
     ? null
@@ -445,6 +365,8 @@ function presentPhase(state: RunnerState): Presentation {
   const st = state.step;
   if (!st || st.type !== 'question') return EMPTY;
   const q = st.question;
+  const places = presentPlaces(state, q);
+  if (places) return places;
   assertPlayable(q);
   const f = q.fact;
   if (f.kind === 'shift-ten') return presentShift(state, q, f);

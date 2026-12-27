@@ -43,13 +43,16 @@ export function labelled(t: Token, label: TokenLabel): Token {
  * in order (8 + 2 = 10, then 10 + 4 = 14), horizontal (rules R56 to R58).
  */
 export interface Work {
-  readonly bond: Bond;
+  /** Null where the steps stand alone (three numbers, and grade 2's tens and ones of three). */
+  readonly bond: Bond | null;
   /**
    * Five and five (rules R73) breaks both numbers: the second number's bond, beside the first's
    * (9 as 5 and 4, 6 as 5 and 1), and three steps (5 + 5 = 10, 4 + 1 = 5, 10 + 5 = 15).
    */
   readonly secondBond?: Bond;
   readonly steps: readonly (readonly Token[])[];
+  /** How many steps are written so far: each later one keeps its room, empty, and nothing on the page tells it. All, if omitted. */
+  readonly upTo?: number;
 }
 
 /**
@@ -59,13 +62,26 @@ export interface Work {
  */
 export const TWO_BONDS: 'side-by-side' | 'stacked' = 'side-by-side';
 
+/**
+ * Empties a kept place: every digit becomes a figure space (a digit's width), and nothing in it is labelled, so it
+ * keeps its size but holds no number, and an answer is not in the page before it is shown.
+ */
+export function emptied(el: HTMLElement): HTMLElement {
+  el.setAttribute('aria-hidden', 'true');
+  for (const e of [el, ...el.querySelectorAll('*')]) {
+    e.removeAttribute('aria-label');
+    for (const n of e.childNodes) if (n.nodeType === 3) n.textContent = (n.textContent ?? '').replace(/\d/g, '\u2007');
+  }
+  return el;
+}
+
 export function renderWork(doc: Document, work: Work, cls = 'work'): HTMLElement {
   return h(
     doc,
     'div',
-    { class: cls, 'data-bonds': work.secondBond ? TWO_BONDS : undefined },
-    h(doc, 'div', { class: 'work-bond' }, renderBond(doc, work.bond), work.secondBond ? renderBond(doc, work.secondBond) : null),
-    h(doc, 'div', { class: 'work-steps' }, ...work.steps.map((s) => renderTokens(doc, s, 'step'))),
+    { class: cls, 'data-bonds': work.secondBond ? TWO_BONDS : undefined, 'data-steps': work.steps.length },
+    work.bond ? h(doc, 'div', { class: 'work-bond' }, renderBond(doc, work.bond), work.secondBond ? renderBond(doc, work.secondBond) : null) : null,
+    h(doc, 'div', { class: 'work-steps' }, ...work.steps.map((s, i) => (i < (work.upTo ?? work.steps.length) ? renderTokens(doc, s, 'step') : emptied(renderTokens(doc, s, 'step later'))))),
   );
 }
 

@@ -197,3 +197,31 @@ export function renderTensAndOnes(doc: Document, layout: TensAndOnesLayout, opti
   svg.appendChild(group);
   return svg;
 }
+
+/** The parts' numbers: their type size, and how far each stands from what it counts. */
+const PART_FONT = 92;
+const PART_GAP = 20;
+
+/**
+ * Many ways, 21 to 99: the small tens in two rows of five (as within 100 on a phone, so each is large enough beside the
+ * three cards) over the ones, and with `help` each part's number written beside it: the tens after the last small ten
+ * (at most nine, and after the fifth the next row is free, so there is always room), the ones after the working frame.
+ * The numbers go in one group, empty when the help is off, so nothing else changes.
+ */
+export function renderTensAndOnesParts(doc: Document, layout: TensAndOnesLayout, options: { readonly help: boolean }): SVGSVGElement {
+  if (layout.tens > 9 || layout.ones === 0) throw new RangeError(`${layout.total} is not two parts to match`);
+  const svg = renderTensAndOnes(doc, layout, { counters: 'shown', arrangement: 'rows' });
+  const group = el(doc, 'g', { 'data-part-numbers': '' });
+  svg.appendChild(group);
+  if (!options.help) return svg;
+  const { working, tens } = tensAndOnesPlan('rows');
+  const write = (value: number, x: number, middle: number, fill: string) => {
+    const t = el(doc, 'text', { x, y: middle + PART_FONT * 0.36, 'font-size': PART_FONT, 'font-weight': 900, fill });
+    t.textContent = String(value);
+    group.appendChild(t);
+  };
+  const next = tens.block.at(layout.tens);
+  write(layout.tens * 10, tens.x + next.x + PART_GAP, tens.y + next.y + (FRAME_H * tens.block.scale) / 2, TENS_COLOUR);
+  write(layout.ones, working.x + working.width + PART_GAP, working.y + working.height / 2, ONES_COLOUR);
+  return svg;
+}

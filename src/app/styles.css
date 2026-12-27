@@ -456,6 +456,20 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
     position: absolute; top: auto; left: 50%; bottom: calc((var(--char-h) + 6px) / 2); translate: -50% 50%; margin: 0;
   }
 }
+/* Grade 2: three ten frames in a row, and rows of numbers by tens and ones, which take the room left by their own
+   proportions (--r, set by the view: two rows are wider than three). */
+.picture.ten-pair svg, .picture.places svg { width: min(calc(100vw - 80px), 1100px); }
+@media (orientation: portrait) { .picture.places svg { width: min(calc(100vw - 80px), 700px); } }
+@media (orientation: landscape) {
+  .mtm-stage.tall .picture.places svg { width: min(calc(100vw - 80px), 1100px, calc((100cqh - 52px) * var(--r))); }
+}
+/* Their work's digits are one width, so its kept place and the work are the same size; a step not yet asked keeps its room. */
+.mtm-stage:has(.picture.places, .picture.ten-pair, .picture.shift-ten) .work { font-variant-numeric: tabular-nums; }
+.mtm-stage:has(.picture.places, .picture.shift-ten) .work[data-steps="3"] .work-steps { gap: 0; }
+.mtm-stage:has(.picture.places, .picture.shift-ten) .work[data-steps="3"] .step { line-height: 1; }
+.work .step.later, .work .step.later * { visibility: hidden; }
+/* The pairs' keys, in the 0 to 20 pad's kept place. */
+.pairs-pad .num-btn { flex: 0 1 260px; max-width: 260px; font-size: 44px; white-space: nowrap; }
 /* The group fills the ten as one, lifted, carried and set down (owner decision): it rose a little (--lift),
    with a soft shadow under it, while it was highlighted (`.held`, below); in the first fifth it stays raised
    where it stands, in the next three fifths every
@@ -478,8 +492,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   from { transform: translate(0px, 0px); filter: drop-shadow(0 0 0 rgba(35, 52, 92, 0)); }
   to { transform: translate(0px, calc(0px - var(--lift))); filter: drop-shadow(0 12px 7px rgba(35, 52, 92, 0.38)); }
 }
-.make-ten .moving, .picture.shift-ten .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
-.make-ten .moving > g, .picture.shift-ten .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
+.make-ten .moving, .picture.shift-ten .moving, .picture.ten-pair .moving { animation-name: make-ten-lift; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
+.make-ten .moving > g, .picture.shift-ten .moving > g, .picture.ten-pair .moving > g { animation-name: make-ten-move; animation-duration: var(--move-ms); animation-timing-function: linear; animation-fill-mode: both; }
 @keyframes make-ten-move {
   0% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))) scale(var(--s, 1)); }
   20% { transform: translate(var(--dx), calc(var(--dy) - var(--lift))) scale(var(--s, 1)); animation-timing-function: ease-in-out; }
@@ -742,7 +756,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* Reduced motion: no slide; the split simply appears. And nothing else moves either. */
 @media (prefers-reduced-motion: reduce) {
   .split .moving { animation: none; }
-  .make-ten .moving, .make-ten .moving > g, .picture.shift-ten .moving, .picture.shift-ten .moving > g { animation: none; }
+  .make-ten .moving, .make-ten .moving > g, .picture.shift-ten .moving, .picture.shift-ten .moving > g, .picture.ten-pair .moving, .picture.ten-pair .moving > g { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation: none !important; transition: none !important; }
@@ -785,6 +799,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
    tens row (its --tens is the pictures' tens colour, tested). The keys keep the default pad's height and face. */
 .pad.tens-pad { --tens: #7a3fc2; --key-h: 88px; --rows: 1; }
 .pad.tens-pad .num-btn { color: var(--tens); font-size: 46px; }
+.pad.tens-pad .num-btn[data-value="100"] { letter-spacing: -0.06em; }
 /* Narrow screens: nine keys are about 72 px wide at 744 px, so two digits get a smaller face, as the other pads' do. */
 @media (max-width: 860px) { .pad.tens-pad .num-btn { font-size: 40px; } }
 /* Shifting a ten, the numerals stage: the bond in the equation's panel. */

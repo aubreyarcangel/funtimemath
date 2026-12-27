@@ -77,3 +77,7 @@ See [make-ten-mover.md](make-ten-mover.md) for what the screenshots show and the
 ## What this page could not check
 
 His online games (Breakapart, Math Limbo and any others) are known only from screenshots, or not at all. The material has no screen of any online bond tool of his.
+
+## Tens as units, checked 2026-12-27 (issue #156)
+
+"3 tens and 4 tens make 7 tens" follows his way of counting tens as units; "10 tens make 100" is in two of his texts, and our sentences are not. A disc marked 10 in a ten frame is the app's own drawing of a standard place-value disc; his grade 2 pictures use such discs too, drawn differently. Name, artwork, text and look: **not reproduced**. His worksheet PDFs were not checked.

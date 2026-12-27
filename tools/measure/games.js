@@ -101,6 +101,8 @@ export const GAME_BOXES = {
       cardThird: '.mw-cards > .mw-card.third',
     },
     counter: '.picture.parts [data-cell]',
+    // From 21 to 99 the small tens come first in the drawing.
+    smallTen: '[data-small-ten]',
     steady: ['panel', 'drawing', 'written', 'cardFirst', 'cardSecond', 'cardThird', 'pad'],
     parts: ['blank'],
   },
@@ -224,6 +226,24 @@ export const SKILL_PLANS = {
   'k-cut-bars': { stages: ['counters'], fact: { kind: 'cut', shape: 'bar', parts: 4, size: 1 } },
   'k-cut-squares': { stages: ['counters'], fact: { kind: 'cut', shape: 'square', parts: 3, size: 3 } },
   'g1-cut-circles': { stages: ['counters'], fact: { kind: 'cut', shape: 'circle', parts: 3, size: 3 } },
+  // Grade 2: the fullest pictures and the longest written lines.
+  'g2-forms-two-digit': {
+    stages: ['counters'],
+    fact: { kind: 'forms', a: 90, b: 8, card: 'bond', cards: [[9, 8], [80, 9], [90, 8]] },
+    also: [{ name: 'ones', fact: { kind: 'forms', a: 40, b: 6, card: 'bond-part', cards: [[4, 42], [40, 6], [60, 4]] } }],
+  },
+  'g2-shift-a-ten-to-100': { stages: ['counters', 'blank', 'numerals'], fact: { kind: 'shift-ten', n: 98 } },
+  'g2-three-addends': { stages: ['counters', 'numerals'], fact: { kind: 'add-three', numbers: [6, 9, 4] } },
+  'g2-add-tens': { stages: ['counters', 'numerals', 'missing'], fact: { kind: 'join-tens', a: 40, b: 60 } },
+  'g2-subtract-tens': { stages: ['counters', 'numerals', 'missing'], fact: { kind: 'take-tens', total: 100, take: 60 } },
+  'g2-add-two-digit': { stages: ['counters', 'numerals'], fact: { kind: 'add-places', numbers: [33, 56] } },
+  'g2-add-two-digit-regroup': { stages: ['counters', 'numerals'], fact: { kind: 'add-places', numbers: [28, 69] } },
+  'g2-add-three-two-digit': { stages: ['counters', 'numerals'], fact: { kind: 'add-places', numbers: [32, 49, 15] } },
+  'g2-subtract-two-digit': {
+    stages: ['counters', 'numerals'],
+    fact: { kind: 'take-places', a: 93, b: 47 },
+    also: [{ name: 'no-shift', fact: { kind: 'take-places', a: 88, b: 17 } }],
+  },
 };
 
 /** The game each skill is played in (src/engine/skills.ts; measure.test.js checks it). */
@@ -267,6 +287,15 @@ export const SKILL_GAMES = {
   'k-cut-bars': 'equal-cuts',
   'k-cut-squares': 'equal-cuts',
   'g1-cut-circles': 'equal-cuts',
+  'g2-forms-two-digit': 'many-ways',
+  'g2-shift-a-ten-to-100': 'make-ten-mover',
+  'g2-three-addends': 'make-ten-mover',
+  'g2-add-tens': 'bond-builder',
+  'g2-subtract-tens': 'bond-builder',
+  'g2-add-two-digit': 'make-ten-mover',
+  'g2-add-two-digit-regroup': 'make-ten-mover',
+  'g2-add-three-two-digit': 'make-ten-mover',
+  'g2-subtract-two-digit': 'make-ten-mover',
 };
 
 /**
@@ -286,6 +315,9 @@ export const DEFAULT_SKILLS = [
   'k-forms-teens',
   'g1-story-change',
   'g1-cut-circles',
+  'g2-three-addends',
+  'g2-add-three-two-digit',
+  'g2-subtract-two-digit',
 ];
 
 /** The four iPad sizes, in CSS px. */
@@ -332,6 +364,8 @@ export const WORLDS = ['rex', 'sparkle'];
  * Interpretation that records it (docs/agents/measuring.md).
  */
 const FRAMES_TO_100 = ['k-see-21-to-50', 'k-see-51-to-100'];
+const GRADE_2_IN_ROWS = ['g2-add-two-digit', 'g2-add-two-digit-regroup', 'g2-add-three-two-digit'];
+const GRADE_2_SHIFTING = ['g2-shift-a-ten-to-100', 'g2-subtract-two-digit'];
 export const KNOWN_SMALL = [
   // Ten frames to 100, a phone upright in Safari: limited by the height above the tens and ones pad.
   { skills: FRAMES_TO_100, stages: ['numerals'], size: '393x659', insets: [0, 34], what: 'counter', least: 9.3, record: 'Interpretation 61' },
@@ -349,5 +383,21 @@ export const KNOWN_SMALL = [
   // Small tens upright at the numerals stage with the bottom inset.
   { skills: ['g1-shift-a-ten'], stages: ['numerals'], size: '393x659', insets: [34], what: 'small ten', least: 5.9, record: 'Interpretation 63' },
   { skills: ['g1-shift-a-ten'], stages: ['numerals'], size: '393x852', insets: [34], what: 'small ten', least: 5.3, record: 'Interpretation 63' },
+  // Grade 2: the same pictures to 100, and numbers in rows, which are fullest with three (docs/app/79).
+  { skills: GRADE_2_IN_ROWS, stages: ['counters', 'numerals'], size: '852x283', insets: [0, 21], what: 'counter', least: 2.6, record: 'Interpretation 79' },
+  { skills: ['g2-forms-two-digit'], stages: ['counters'], size: '852x283', insets: [0, 21], what: 'counter', least: 7.7, record: 'Interpretation 79' },
+  { skills: GRADE_2_SHIFTING, stages: ['counters', 'numerals'], size: '852x283', insets: [21], what: 'counter', least: 6.8, record: 'Interpretation 79' },
+  { skills: ['g2-three-addends'], stages: ['counters', 'numerals'], size: '852x283', insets: [21], what: 'counter', least: 8.7, record: 'Interpretation 79' },
+  { skills: ['g2-shift-a-ten-to-100'], stages: ['blank'], size: '852x283', insets: [21], what: 'counter', least: 6.8, record: 'Interpretation 79' },
+  { skills: [...GRADE_2_IN_ROWS, ...GRADE_2_SHIFTING], stages: ['counters', 'numerals'], size: '852x283', insets: [0, 21], what: 'small ten', least: 1.1, record: 'Interpretation 79' },
+  { skills: ['g2-shift-a-ten-to-100'], stages: ['blank'], size: '852x283', insets: [0, 21], what: 'small ten', least: 1.1, record: 'Interpretation 79' },
+  { skills: ['g2-forms-two-digit'], stages: ['counters'], size: '852x283', insets: [0, 21], what: 'small ten', least: 1.1, record: 'Interpretation 79' },
+  { skills: ['g2-add-three-two-digit'], stages: ['counters', 'numerals'], size: '393x659', insets: [34], what: 'counter', least: 9.6, record: 'Interpretation 79' },
+  { skills: ['g2-add-three-two-digit'], stages: ['counters', 'numerals'], size: '393x659', insets: [0, 34], what: 'small ten', least: 4.1, record: 'Interpretation 79' },
+  { skills: ['g2-add-two-digit', 'g2-add-two-digit-regroup'], stages: ['counters', 'numerals'], size: '393x659', insets: [0, 34], what: 'small ten', least: 5.1, record: 'Interpretation 79' },
+  { skills: ['g2-forms-two-digit'], stages: ['counters'], size: '393x659', insets: [34], what: 'small ten', least: 5.8, record: 'Interpretation 79' },
+  { skills: ['g2-shift-a-ten-to-100'], stages: ['numerals'], size: '393x659', insets: [34], what: 'small ten', least: 5.8, record: 'Interpretation 79' },
+  { skills: GRADE_2_SHIFTING, stages: ['numerals'], size: '393x852', insets: [34], what: 'small ten', least: 5.3, record: 'Interpretation 79' },
+  { skills: ['g2-subtract-two-digit'], stages: ['counters'], size: '393x852', insets: [34], what: 'small ten', least: 5.5, record: 'Interpretation 79' },
   { skills: ['g1-add-across-next-ten', 'g1-subtract-within-100'], stages: ['numerals'], size: '393x852', insets: [34], what: 'small ten', least: 5.9, record: 'Interpretation 63' },
 ];

@@ -5,7 +5,7 @@
  */
 import { DEFAULTS } from './config';
 import { factKey, factsForSkill } from './items';
-import { GAMES, GRADES, STAGES, getSkill, isSkillId, skillsForGrade, type GameId, type Grade, type SkillId, type Stage } from './skills';
+import { GAMES, GRADES, STAGES, getSkill, isEarlierGrade, isSkillId, skillsForGrade, type GameId, type Grade, type SkillId, type Stage } from './skills';
 import { settlePlacement } from './record';
 import {
   CURRENT_VERSION,
@@ -206,7 +206,7 @@ function normaliseLastPlayed(raw: unknown): Partial<Record<GameId, number>> {
 /** Marks on skills of an earlier grade than the profile's. Anything else is dropped: that skill is then asked again. */
 function normaliseMarks(raw: unknown, grade: Grade): SkillMarks {
   if (!isObject(raw)) return {};
-  const earlier = skillsForGrade(grade).filter((d) => GRADES.indexOf(d.grade) < GRADES.indexOf(grade));
+  const earlier = skillsForGrade(grade).filter((d) => isEarlierGrade(d.grade, grade));
   return Object.fromEntries(earlier.filter((d) => raw[d.id] === 'grade').map((d) => [d.id, 'grade']));
 }
 
@@ -214,7 +214,8 @@ function normaliseMarks(raw: unknown, grade: Grade): SkillMarks {
 export function migrate(raw: unknown): ChildState {
   const save = runMigrations(raw);
   if (!isProfileId(save.profileId)) throw new SaveLoadError('corrupt', 'save has an unknown profile');
-  if (save.grade !== 'K' && save.grade !== '1') throw new SaveLoadError('corrupt', 'save has an unknown grade');
+  const grade = GRADES.find((g) => g === save.grade);
+  if (grade === undefined) throw new SaveLoadError('corrupt', 'save has an unknown grade');
   if (!isObject(save.skills)) throw new SaveLoadError('corrupt', 'save has no skills');
   const skills: Partial<Record<SkillId, SkillRecord>> = {};
   for (const [id, rec] of Object.entries(save.skills)) {
@@ -225,13 +226,13 @@ export function migrate(raw: unknown): ChildState {
   let state: ChildState = withMarks({
     version: CURRENT_VERSION,
     profileId: save.profileId,
-    grade: save.grade,
+    grade,
     skills,
     itemDrops: normaliseDrops(save.itemDrops),
     sessionsFinished: intOr(save.sessionsFinished, 0),
     lastSessionDay: dayOrNull(save.lastSessionDay),
     lastPlayedDay: normaliseLastPlayed(save.lastPlayedDay),
-  }, normaliseMarks(save.marks, save.grade));
+  }, normaliseMarks(save.marks, grade));
   // A pending placement already holding a full set is decided now, so it cannot get stuck.
   for (const [id, rec] of Object.entries(state.skills) as [SkillId, SkillRecord][]) {
     const p = rec.placement;

@@ -171,6 +171,8 @@ export class ActRun implements FlightRun {
   pause() {
     if (this.stopped || this.paused) return;
     this.paused = true;
+    // A finger lifted while the page is hidden may never be heard of.
+    this.letGo();
     this.stage.win.cancelAnimationFrame(this.raf);
     this.stage.sound.pause();
   }
@@ -191,6 +193,8 @@ export class ActRun implements FlightRun {
     canvas.remove();
     world.scene.remove(this.group);
     this.group.traverse((o) => {
+      // The glow's picture is shared by every act, and stays.
+      if (o instanceof THREE.Sprite) o.material.dispose();
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
       m.geometry.dispose();
@@ -268,7 +272,12 @@ export class ActRun implements FlightRun {
     kit.dpr.value = renderer.getPixelRatio();
     return true;
   }
-  /** One finger on the view; a second is left alone. */
+  private letGo() {
+    if (this.pointer === -1) return;
+    this.pointer = -1;
+    this.act.up?.();
+  }
+  /** One finger on the view: the newest, as in the flight, so a thumb resting on the edge stops nothing. */
   private listen() {
     const { canvas } = this.stage;
     const on = (type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel', f: (e: PointerEvent) => void) => {
@@ -280,17 +289,22 @@ export class ActRun implements FlightRun {
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
     on('pointerdown', (e) => {
-      if (this.pointer !== -1 || this.paused || this.failed) return;
+      if (this.paused || this.failed) return;
+      this.letGo();
       this.pointer = e.pointerId;
+      // Heard of again if it lifts off the view; a pointer already gone cannot be held.
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // nothing to hold
+      }
       this.act.down?.(at(e));
     });
     on('pointermove', (e) => {
       if (e.pointerId === this.pointer) this.act.move?.(at(e));
     });
     const up = (e: PointerEvent) => {
-      if (e.pointerId !== this.pointer) return;
-      this.pointer = -1;
-      this.act.up?.();
+      if (e.pointerId === this.pointer) this.letGo();
     };
     on('pointerup', up);
     on('pointercancel', up);

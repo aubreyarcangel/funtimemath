@@ -29,7 +29,7 @@ export function stepsOf(strokes: readonly (readonly Dot[])[]): readonly TrackSte
   return strokes.flatMap((s) => s.map((to, i): TrackStep => ({ to, from: i > 0 ? s[i - 1]! : null })));
 }
 
-/** The child draws this many steps of a big picture; the tiger gallops through the rest by itself. */
+/** The child leads the way through this many stars of a big picture, the first of them the tiger's own leap in; the tiger gallops through the rest by itself. */
 export const TRACK_STEPS = 14;
 /** The child's part ends after this long whatever is drawn, and the tiger finishes the picture. */
 export const TRACK_LIMIT_S = 40;

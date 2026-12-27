@@ -129,11 +129,14 @@ export const starTracks: MakeAct = (run) => {
   }
   /** The finger is here: has it come to the star that glows? One move can pass several. */
   function touch(p: Px) {
-    const near = Math.max(44, Math.min(run.w, run.h) * 0.075);
+    const most = Math.max(44, Math.min(run.w, run.h) * 0.075);
     for (let guard = 0; guard < 3; guard++) {
       const goal = tracks.goal;
       if (!goal) return;
       const q = run.px(pos(goal.to));
+      // Never more than half way from the star before, so on a small screen one touch does not draw it all.
+      const before = run.px(pos(tracks.steps[tracks.asked]!.to));
+      const near = Math.min(most, Math.max(24, Math.hypot(q.x - before.x, q.y - before.y) / 2));
       if (Math.hypot(q.x - p.x, q.y - p.y) > near) return;
       tracks.reach();
       run.hand.hide();
@@ -160,6 +163,11 @@ export const starTracks: MakeAct = (run) => {
   const lean = new THREE.Quaternion();
   return {
     resized: lay,
+    // By the end no star may wear one or the other, so taking down the stars would miss it.
+    dispose() {
+      lit.dispose();
+      unlit.dispose();
+    },
     down(p) {
       wasAt = null;
       drag(p);
@@ -216,9 +224,10 @@ export const starTracks: MakeAct = (run) => {
         if (!snapped && e > SNAP_S) {
           // The app's own picture, over the rainbow one.
           snapped = true;
-          const a = run.px(pos([0, 0]));
-          const b = run.px(pos([100, 100]));
-          const picture = run.picture({ x: a.x, y: a.y, size: b.x - a.x });
+          const picture = run.picture(() => {
+            const a = run.px(pos([0, 0]));
+            return { x: a.x, y: a.y, size: run.px(pos([100, 100])).x - a.x };
+          });
           picture.send({ x: 0.5, y: 0.5 }, picture.stars);
           picture.snap();
           sound.land();

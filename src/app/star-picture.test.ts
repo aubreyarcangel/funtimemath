@@ -47,10 +47,25 @@ describe("an act's picture of the session's constellation", () => {
     expect(host.querySelector('.sky-lines')?.getAttribute('opacity')).toBe('1');
   });
 
+  it('moves with the view when the iPad is turned, so it is never left off the screen', () => {
+    const host = document.createElement('div');
+    let size = [1180, 820];
+    Object.defineProperty(host, 'clientWidth', { get: () => size[0] });
+    Object.defineProperty(host, 'clientHeight', { get: () => size[1] });
+    const picture = createStarPicture(document, host, CONSTELLATIONS[0]!, 'right', () => undefined);
+    const el = host.querySelector<HTMLElement>('.act-picture')!;
+    const right = () => parseFloat(el.style.left) + parseFloat(el.style.width);
+    expect(right()).toBeGreaterThan(820);
+    size = [820, 1180];
+    picture.step(0.05);
+    expect(right()).toBeLessThanOrEqual(820);
+    expect(parseFloat(el.style.width)).toBeCloseTo(pictureBox('right', 820, 1180).size, 1);
+  });
+
   it('the right is the left turned round, and a box of its own is kept', () => {
     const l = pictureBox('left', 1000, 700);
     const r = pictureBox('right', 1000, 700);
     expect(r).toEqual({ ...l, x: 1000 - l.x - l.size });
-    expect(pictureBox({ x: 5, y: 6, size: 70 }, 1000, 700)).toEqual({ x: 5, y: 6, size: 70 });
+    expect(pictureBox(() => ({ x: 5, y: 6, size: 70 }), 1000, 700)).toEqual({ x: 5, y: 6, size: 70 });
   });
 });

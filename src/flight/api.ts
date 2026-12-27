@@ -32,8 +32,8 @@ export interface ViewPoint {
   readonly y: number;
 }
 
-/** Where an act wants the session's picture: in the open sky at the top left or right, or in a box of its own (px of the view). */
-export type PicturePlace = 'left' | 'right' | { readonly x: number; readonly y: number; readonly size: number };
+/** Where an act wants the session's picture: in the open sky at the top left or right, or in a box of its own (px of the view), asked for again when the view changes size. */
+export type PicturePlace = 'left' | 'right' | (() => { readonly x: number; readonly y: number; readonly size: number });
 
 /** The session's constellation as the app draws it over an act (src/app/star-picture.ts), built up star by star. */
 export interface StarPicture {

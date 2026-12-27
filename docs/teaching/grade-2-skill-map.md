@@ -7,7 +7,7 @@ Status: **The six decisions (section 6) and the order of building (section 3) we
 - A child who starts in grade 2 has the earlier skills marked known, with no placement questions (section 5, point 1).
 - Grade 2 is offered once the nine skills of slices 1 to 4 and 6 to 8 are built, not at slice 1 (section 5, point 4).
 - Recall of facts to 20, untimed, comes after those nine skills (decision 4 said not for now).
-- Story problems to 100 follow. Story boxes, built since this page was written, already has story problems to 20 in grade 1, and is the suggested game for them.
+- Story problems to 100 follow. Story boxes, built since this page was written, already has story problems to 20 in grade 1. We suggest it for them in place of the new bar-model game of slices 9 to 11; their tickets settle that.
 - Numbers to 1,000 and the "later" row wait until the owner chooses them.
 
 This page changes no code. Where it says what else must change (section 5), each change is made by the ticket that needs it.

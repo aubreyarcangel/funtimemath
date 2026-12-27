@@ -64,7 +64,7 @@ _Avoid_: Grade (that is the school year), score, shaky
 A skill that has passed all three delayed checks. Only then does the mastery creature arrive.
 
 **Grade complete**:
-Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote; the grown-up progress screen shows it as a banner. The engine never promotes: a grown-up moves the child up from the grown-up menu.
+Every skill of a profile's grade is mastered at every stage. For grade 1 that includes the kindergarten skills it places. The engine's adult summary reports it so the adult can know when to promote; the grown-up progress screen shows it as a banner. The engine never promotes: a grown-up moves the child up from the grown-up menu. Decided 2026-12-27, not built yet: a skill **marked known** does not hold the grade back, and the banner says how many were marked.
 _Avoid_: Level up, finished, graduated
 
 **Slip**:

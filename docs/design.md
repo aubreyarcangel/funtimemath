@@ -4,7 +4,7 @@ Status: settled. Nothing is built. Words in **bold** are defined in [CONTEXT.md]
 
 ## 1. Players and product
 
-- Two **profiles** share one iPad: Rex 🦖 (age 5, kindergarten, red) and Sparkle 🦄 (age 7, grade 1, blue). These are nicknames.
+- Two **profiles** share one iPad: Rex 🦖 (age 5, kindergarten, red) and Sparkle 🦄 (age 7, grade 1, blue). These are nicknames. Decided 2026-12-27, not built yet ([ADR 0013](adr/0013-a-grown-up-sets-the-start-and-the-pace.md)): a grown-up creates profiles, each with a nickname, a starting grade and either world; the grade's earlier skills are marked known instead of placed. Where this page speaks of two fixed profiles, a world tied to one of them, or placement, that is the app today.
 - The games are laid out for the shared iPad. The owner also opens them on a phone (an iPhone 16 in Safari) for quick sessions, held upright, sometimes sideways; every screen fits it, and the iPad stays exactly as it is ([app/61](app/61-every-screen-fits-a-phone.md), issue #102).
 - A "Who's playing?" picker shows one big avatar card each, as in the earlier project.
 - The games are designed for a child playing alone. An adult view exists (section 5).
@@ -158,7 +158,7 @@ Games are views onto shared skills, so a game asks the model what to present rat
 ## 5. Adult side
 
 - The **adult view** sits behind a hold-to-open gate (about 3 seconds).
-- It shows skills as solid, shaky or untouched, which is the true mastery state.
+- It shows skills as solid, shaky or untouched, which is the true mastery state. Decided 2026-12-27, not built yet: a plain summary first, then not started, learning, checking it sticks, knows it, and marked known (CONTEXT.md, **Standing**).
 - It holds three quick weekly **transfer probes** with tap-to-record (pass or not yet).
 - Written routine: sit alongside the first time a new skill appears; spend two minutes a week on the transfer probes.
 - Setting the grade and promoting to the next grade happen here: the grown-up menu's Grade button ([app.md](app/49-the-grown-up-menu-progress-screen-and-grade.md), Interpretation 49). The transfer probes are not built yet.

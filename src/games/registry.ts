@@ -11,6 +11,7 @@ import type { GameId, QuestionSpec } from '../engine';
 import type { PartSteps, PresentSteps, RunnerState } from '../session';
 import type { Utterance } from '../voice';
 import { bondBuilder } from './bond-builder';
+import { bridgeBuilder } from './bridge-builder';
 import { equalCuts } from './equal-cuts';
 import { flashFrame } from './flash-frame';
 import { makeTenMover } from './make-ten-mover';
@@ -74,7 +75,7 @@ export interface GameModule {
 }
 
 /** Every game with a module, built or still being built. */
-export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover, matchMaker, steadyScale, manyWays, storyBoxes, equalCuts];
+export const GAME_MODULES: readonly GameModule[] = [flashFrame, bondBuilder, makeTenMover, matchMaker, steadyScale, manyWays, storyBoxes, equalCuts, bridgeBuilder];
 
 /**
  * Games still being built: they can present only some of their skills. A new

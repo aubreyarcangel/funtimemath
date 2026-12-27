@@ -66,6 +66,8 @@ export const PARENT_SKILLS: Readonly<Record<SkillId, { readonly name: string; re
   'k-cut-bars': { name: 'Equal parts of a bar', example: 'Cut the fruit bar into 3 equal parts. Each part is 1 third.' },
   'k-cut-squares': { name: 'Equal parts of a square', example: 'Cut the cake into 4 equal parts. Each part is 1 fourth.' },
   'g1-cut-circles': { name: 'Equal parts of a circle', example: 'Cut the pizza into 2 equal parts. Each part is 1 half.' },
+  'k-bridge-to-10': { name: 'Two ways to make each number from 5 to 10', example: '5 + 3 makes 8. So does 6 + 2.' },
+  'g1-bridge-to-20': { name: 'Two ways to make each number from 11 to 20', example: '10 + 4 makes 14. So does 7 + 5 + 2.' },
 };
 
 const GRADE_WORDS: Readonly<Record<Grade, string>> = { K: 'kindergarten', '1': 'grade 1' };

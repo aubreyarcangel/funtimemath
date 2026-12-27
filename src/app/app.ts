@@ -767,7 +767,7 @@ export function createApp(deps: AppDeps): void {
         breakKind = null;
         delete stage.dataset.flight;
         drawnIn = arrangementsNow();
-        main.replaceChildren(mod.render(doc, play.runner, { cheer: (d) => renderCreature(d, theme.world, undefined, 'happy') }));
+        main.replaceChildren(mod.render(doc, play.runner, { cheer: (d) => renderCreature(d, theme.world, undefined, 'happy'), wait: (d) => renderCreature(d, theme.world, undefined, 'calm') }));
       }
       const tensOnesPad = main.querySelector<HTMLElement>('.tens-ones-pad:not(.off)');
       const start = tensOnes?.key === key ? tensOnes.control.pick : NO_PICK;

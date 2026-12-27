@@ -154,10 +154,12 @@ The skill maps in [skills.ts](../src/engine/skills.ts):
 | `k-cut-bars` | K | equal-cuts | k-split-to-5 | no |
 | `k-cut-squares` | K | equal-cuts | k-cut-bars | no |
 | `g1-cut-circles` | 1 | equal-cuts | k-cut-squares | no |
+| `k-bridge-to-10` | K | bridge-builder | k-split-to-10 | no |
+| `g1-bridge-to-20` | 1 | bridge-builder | k-bridge-to-10, g1-add-across-10 | no |
 
 A kindergarten profile has the K skills. A grade 1 profile has all of them; the K skills are placed first.
 
-Every skill has the **stages** counters → blank → numerals → missing. A skill where the **speed stage** applies adds `fast` after `missing`. The comparing skills (Match maker) have the counters stage only (Interpretation 41), and so do Many ways' three (Interpretation 46). Steady scale's three have counters, numerals and missing (Interpretation 47). Story boxes' five have counters and numerals (Interpretation 48). Equal cuts' three have the counters stage only (Interpretation 49).
+Every skill has the **stages** counters → blank → numerals → missing. A skill where the **speed stage** applies adds `fast` after `missing`. The comparing skills (Match maker) have the counters stage only (Interpretation 41), and so do Many ways' three (Interpretation 46). Steady scale's three have counters, numerals and missing (Interpretation 47). Story boxes' five have counters and numerals (Interpretation 48). Equal cuts' three have the counters stage only (Interpretation 49). Bridge builder's two have counters and numerals (Interpretation 50).
 
 How each stage shows a fact:
 
@@ -476,7 +478,7 @@ The normal suite runs `suggestedGame` beside the rule before #25 and the rule of
 - lateness is not compared with the rule before #25. Each game adds checks and a session asks one, so lateness grows with the number of games under any rule: with a fourth game, #25 is itself 5 days past the rule before #25 for the always-right child (18 against 13). And the rule before #25 leaves the 85% children unfinished, so they never meet the later checks;
 - a new kindergarten profile (always right, and 85% for three seeds) is suggested Bond builder within 3 days of it opening;
 - a grade 1 child who fails every placement, then answers everything right, gets Bond builder at least 20 sessions in its first 90 days;
-- while anything is in practice, no two suggested sessions in a row lack it, and a game with new work is suggested within 8 sessions (the number of games), for both profiles.
+- while anything is in practice, no two suggested sessions in a row lack it, and a game with new work is suggested within twice as many sessions as there are games, for both profiles (every other session is new work's turn). The bound was the number of games until 2026-12-27; with eight games other seeds than the tested one already waited up to 12.
 
 The full tables take about a minute and are opt-in:
 
@@ -599,6 +601,11 @@ Where docs/design.md was silent or ambiguous, these choices were made.
     - **Place in the list.** The kindergarten two after the story skills and before Many ways', which stay last in kindergarten; the grade 1 one after the story skills and before the other ways of adding across 10.
     - **The always-right child finishes two days later** than under the rules of #25 (263 days against 261), a day later than with seven games, so `suggestion.sim.test.ts` now allows two (`FINISH_SLACK`).
     - **Tested** in [cut.test.ts](../src/engine/cut.test.ts) and through the game in [src/games/equal-cuts/](../src/games/equal-cuts/).
+
+50. **Two ways to a total (Bridge builder).** Two skills, `k-bridge-to-10` and `g1-bridge-to-20`, with the counters and numerals stages and no speed stage. The fact is `{ kind: 'bridge', gap, most }`: a gap of 5 to 10 with exactly 2 planks, or of 11 to 20 with 2 or 3.
+    - **Answer parts**: two, a bridge and then a different one. The game adds the child's planks and sends a `BRIDGE_RESULT` (1 fits, 2 short, 3 long, 4 the same planks as before, in any order); the engine only names `fits` as right both times.
+    - **Place in the list.** The kindergarten one after Equal cuts' and before Many ways'; the grade 1 one after Equal cuts' and before the other ways of adding across 10.
+    - **Tested** in [bridge.test.ts](../src/engine/bridge.test.ts) and through the game in [src/games/bridge-builder/](../src/games/bridge-builder/).
 
 ## Known limits
 

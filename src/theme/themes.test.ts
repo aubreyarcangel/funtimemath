@@ -105,7 +105,7 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, theme) =>
   it('has a roster of 12 mastery creatures, fewer than the skills: repeats are accepted (owner decision, 2026-11-11); the restyle left this roster as it was, and filling it is a separate owner decision', () => {
     expect(theme.masteryCreatures.length).toBeGreaterThanOrEqual(12);
     // Pinned, and the docs read below ("the documented skill count") must say the same number.
-    expect(SKILLS.length).toBe(39);
+    expect(SKILLS.length).toBe(41);
     expect(SKILLS.length).toBeGreaterThan(theme.masteryCreatures.length);
   });
 

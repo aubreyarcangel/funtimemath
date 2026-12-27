@@ -12,7 +12,7 @@ function questions(game: GameId) {
 
 describe('game registry', () => {
   it('a built game can present every question of every one of its skills, so a child only reaches games that are whole', () => {
-    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts']);
+    expect(BUILT_GAMES).toEqual(['flash-frame', 'bond-builder', 'make-ten-mover', 'match-maker', 'steady-scale', 'many-ways', 'story-boxes', 'equal-cuts', 'bridge-builder']);
     for (const id of BUILT_GAMES) {
       const mod = gameModule(id)!;
       const all = questions(id);
@@ -106,6 +106,11 @@ describe('each game’s own colour', () => {
     const [L, C] = lightnessAndChroma(hex);
     return L > 25 && L <= 35 && C >= 45;
   };
+  /** A soft tile: a light tint of a colour, L* at least 75 and under 85, C* at most 35. */
+  const isSoft = (hex: string) => {
+    const [L, C] = lightnessAndChroma(hex);
+    return L >= 75 && L < 85 && C <= 35;
+  };
   /** WCAG relative luminance and contrast ratio. */
   const luminance = (hex: string) => {
     const [r, g, b] = channels(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
@@ -124,10 +129,10 @@ describe('each game’s own colour', () => {
     const skies = GAME_MODULES.map((g) => g.colour.sky);
     expect(new Set(skies).size).toBe(skies.length);
     // Hues well apart (orange, pink, blue, green, lime), so colour alone already tells them apart; a pale tile,
-    // a dark tile and a deep one (below) are the three exceptions.
+    // a dark tile, a deep one and a soft one (below) are the four exceptions.
     for (const [i, a] of GAME_MODULES.entries()) {
       for (const b of GAME_MODULES.slice(i + 1)) {
-        if ([a, b].some((g) => isPale(g.colour.sky) || isDark(g.colour.sky) || isDeep(g.colour.sky))) continue;
+        if ([a, b].some((g) => isPale(g.colour.sky) || isDark(g.colour.sky) || isDeep(g.colour.sky) || isSoft(g.colour.sky))) continue;
         expect(hueGap(a.colour.sky, b.colour.sky), `${a.id} / ${b.id}`).toBeGreaterThanOrEqual(45);
       }
     }
@@ -162,6 +167,14 @@ describe('each game’s own colour', () => {
    */
   it('one tile at most is deep, and only a deep tile shares the exception: Equal cuts’ cherry red', () => {
     expect(GAME_MODULES.filter((g) => isDeep(g.colour.sky)).map((g) => g.id)).toEqual(['equal-cuts']);
+  });
+
+  /**
+   * The fourth exception, for a ninth game: one tile may be soft, a light tint, told from the full blue by being much
+   * lighter. Every other rule still holds it, the three visions' too (src/app/hub-tiles.test.ts).
+   */
+  it('one tile at most is soft, and only a soft tile shares the exception: Bridge builder’s pale blue', () => {
+    expect(GAME_MODULES.filter((g) => isSoft(g.colour.sky)).map((g) => g.id)).toEqual(['bridge-builder']);
   });
 
   it('the paleness measure: a pale tint is pale, and no full colour is, however light (Steady scale’s lime)', () => {

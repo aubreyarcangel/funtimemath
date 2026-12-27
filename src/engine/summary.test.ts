@@ -32,6 +32,7 @@ describe('adult summary', () => {
       'k-story-to-10',
       'k-cut-bars',
       'k-cut-squares',
+      'k-bridge-to-10',
       'k-forms-to-5',
       'k-forms-to-10',
       'k-forms-teens',

@@ -123,9 +123,28 @@ function cut(board: HTMLElement, value: number): void {
   root.querySelector<HTMLButtonElement>(`${inMain} .ec-check`)!.click();
 }
 
+/** Bridge builder's gap while the child is building: its answer is the planks laid, then Check. */
+const bridging = () => root.querySelector<HTMLElement>(`${inMain} .br-board[data-mode="build"], ${inMain} .br-board[data-mode="help"]`);
+const BRIDGE = { fits: 1, short: 2 };
+
+/** Lays two planks: a first way, then another, for BRIDGE.fits; else 1 and 1, too short for every gap. */
+function layBridge(board: HTMLElement, value: number): void {
+  const undo = root.querySelector<HTMLButtonElement>(`${inMain} [data-tool="undo"]`)!;
+  while (!undo.disabled) undo.click();
+  const gap = Number(board.dataset.gap);
+  const first = Math.ceil(gap / 2);
+  // 20 has one way with 2 planks, so its second has 3.
+  const again = first === 10 ? [10, 9, 1] : [first + 1, gap - first - 1];
+  const planks = value !== BRIDGE.fits ? [1, 1] : board.dataset.ways === '0' ? [first, gap - first] : again;
+  for (const p of planks) root.querySelector<HTMLButtonElement>(`${inMain} [data-lay="${p}"]`)!.click();
+  root.querySelector<HTMLButtonElement>(`${inMain} .br-check`)!.click();
+}
+
 function press(value: number): void {
   const board = cutting();
   if (board) return cut(board, value);
+  const gap = bridging();
+  if (gap) return layBridge(gap, value);
   const pad = tensOnesPad();
   if (pad) {
     const tens = Math.floor(value / 10) * 10;
@@ -142,6 +161,7 @@ function press(value: number): void {
 /** A wrong answer the screen offers: one more, else one fewer, else any other. */
 function wrongFor(right: number): number {
   if (cutting()) return CUT.unequal;
+  if (bridging()) return BRIDGE.short;
   if (tensOnesPad()) return right % 10 === 9 ? right - 1 : right + 1;
   const offered = answerKeys().map((b) => Number(b.dataset.value));
   const pick = [right + 1, right - 1, ...offered].find((v) => v !== right && offered.includes(v));
@@ -181,14 +201,14 @@ async function* walk(): AsyncGenerator<Reached> {
       yield reached({ kind: 'celebration' });
       return;
     }
-    if (answerKeys().length > 0 || cutting()) {
+    if (answerKeys().length > 0 || cutting() || bridging()) {
       yield reached({ kind: 'answer', part, helped });
       since = performance.now();
       const right = q.expected[part]!;
       const value = !helped && wrongFirst(part) ? wrongFor(right) : right;
       // Check, the name keys and a second Check share one place, and a second tap there within 400 ms is taken as a
       // repeat (src/app/pad-guard.ts): a child has moved a line by then, so the walk waits too.
-      if (root.querySelector(`${inMain} .ec-pad`)) await sleep(450);
+      if (root.querySelector(`${inMain} .ec-pad, ${inMain} .br-pad`)) await sleep(450);
       const before = changes;
       press(value);
       await until(`the answer ${value} to land`, () => changes > before);

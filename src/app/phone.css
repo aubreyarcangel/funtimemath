@@ -131,6 +131,11 @@
   .session .pad.ec-pad .ec-name { gap: 2px; }
   .ec-icon { width: 22px; height: 22px; }
   .cut-name { width: 58px; }
+
+  /* ---- Bridge builder, both phones ---- */
+  .session .picture.br-board { padding: 5px; }
+  .session .pad.br-pad { --rows: 2; }
+  .session .pad.br-pad .br-key, .session .pad.br-pad .br-check { height: var(--key-h); font-size: 30px; border-radius: 16px; box-shadow: 0 4px 0 var(--sticker-ink); }
 }
 
 /* ======================================================================================= phone upright */
@@ -157,6 +162,7 @@
   .screen.session:has(.pad[data-size="6"]) { --ph: calc(var(--pt) + var(--kh6)); }
   .screen.session:has(.pad[data-size="11"]) { --ph: calc(var(--pt) + 2 * var(--kh11) + var(--rg)); }
   .screen.session:has(.pad[data-size="9"]) { --ph: calc(var(--pt) + 2 * var(--kh9) + var(--rg)); }
+  .screen.session:has(.pad.br-pad) { --ph: calc(var(--pt) + 2 * var(--kh11) + var(--rg)); }
   .screen.session:has(.pad[data-size="21"]) { --ph: calc(var(--pt) + 4 * var(--kh21) + 3 * var(--rg)); }
   .screen.session:has(.tens-ones-pad) { --ph: calc(var(--pt) + 5 * var(--khto) + 4 * var(--rg)); }
   .screen.session, .screen.session:has(.pad), .screen.session:has(.pad[data-size]), .screen.session:has(.tens-ones-pad) {
@@ -366,6 +372,7 @@
   .screen.session:has(.pad[data-size="6"]) { --ph: calc(var(--pt) + var(--kh6)); }
   .screen.session:has(.pad[data-size="11"]) { --ph: calc(var(--pt) + var(--kh11)); }
   .screen.session:has(.pad[data-size="9"]) { --ph: calc(var(--pt) + var(--kh9)); }
+  .screen.session:has(.pad.br-pad) { --ph: calc(var(--pt) + 2 * var(--kh21) + var(--rg)); }
   .screen.session:has(.pad[data-size="21"]) { --ph: calc(var(--pt) + 2 * var(--kh21) + var(--rg)); }
   .screen.session:has(.tens-ones-pad) { --ph: calc(var(--pt) + 2 * var(--khto) + var(--rg)); }
   .screen.session, .screen.session:has(.pad), .screen.session:has(.pad[data-size]), .screen.session:has(.tens-ones-pad) {
@@ -379,6 +386,7 @@
   .session .main .pad-slot, .session .main :not(.pad-slot) > .pad { margin-left: var(--char-room); }
   .session .pad[data-size="6"] { --key-h: var(--kh6); }
   .session .pad[data-size="9"] { --key-h: var(--kh9); }
+  .session .pad.br-pad { --key-h: var(--kh21); }
   .session .pad[data-size="21"] { --key-h: var(--kh21); --rows: 2; }
   .session .pad.tens-ones-pad { --key-h: var(--khto); --rows: 2; --key-w: calc((100% - 10 * 6px) / 11); }
   .session .pad-row { gap: 6px; }
@@ -638,6 +646,8 @@
   /* Eight fill the top four of five rows: the last is the character's. */
   .hub .tiles:has(> .tile:nth-child(8)) { --rows: 5; }
   .hub .tiles .tile:nth-child(7):nth-last-child(2) { grid-column: 1; }
+  /* Nine: the last stands beside the character in the fifth row. */
+  .hub .tiles .tile:nth-child(9):last-child { grid-column: 2; }
   .hub .tiles:has(> .tile:nth-child(8)) .tile-name { font-size: min(17px, (100cqw - 20px) / 10.2); }
   .hub .character { height: min(20vh, 150px); }
   .hub:has(.tile:nth-child(8)) .character { height: min(16vh, 150px); }
@@ -687,6 +697,9 @@
   /* Eight in one row would be too small to read: two rows of four, to the right of the character. */
   .hub .tiles:has(> .tile:nth-child(8)) { --cols: 4; --rows: 2; --row-gap: 20px; display: grid; align-content: start; padding-left: calc(min(26vh, 92px) + var(--reach)); }
   .hub .tiles .tile:nth-child(6):nth-last-child(3), .hub .tiles .tile:nth-child(5):nth-last-child(4) { grid-column: auto; }
+  /* Nine: five over four. */
+  .hub .tiles:has(> .tile:nth-child(9)) { --cols: 5; }
+  .hub .tiles .tile:nth-child(6):nth-last-child(4) { grid-column: auto; }
   /* A narrow tile writes its game's name smaller, so the name stays whole in its pill (Interpretation 70). */
   .hub .tile-name { font-size: min(16px, (100cqw - 20px) / 10.2); }
   .hub .character { height: min(26vh, 92px); bottom: calc(6px + var(--pad-b)); left: calc(4px + var(--pad-l)); }

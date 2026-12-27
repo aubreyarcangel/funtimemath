@@ -20,4 +20,6 @@ export { PARTS_GEOMETRY, PARTS_RING, PART_TINT, PART_TINT_RIM, layoutParts, part
 export { STORY_COUNTERS_GEOMETRY, renderStoryCounters } from './story-counters';
 export { BALANCE_GEOMETRY, STAND_FILL, TILT_DEGREES, balanceKeyBalanced, balanceKeyTipped, beamFor, fitBalance, layoutBalance, renderBalance, setBeam, type BalanceGeometry, type BalanceLayout, type BalanceOptions, type BeamState, type PanFrames, type PanInput, type PanLayout, type Side } from './balance';
 export { CUT_BOX, EQUAL_WITHIN, MOST_CUTS, SAME_CUT, angleAt, cutAt, cutLine, cutParts, farFrom, guideCuts, guideDots, judgeCuts, onWhole, settleCut, standardCuts, tidyCuts, wholeFrame, type Cut, type CutBoard, type CutPart, type CutVerdict, type CutWhole } from './cuts';
+export { BRIDGE_BOX, bridgePlaces, bridgeWays, judgeBridge, longestPlank, samePlanks, shownWay, type BridgeBoard, type BridgeVerdict, type Planks } from './bridge';
+export { drawBridge, renderBridge, type BridgePicture } from './bridge-render';
 export { CUT_BIGGER, CUT_SMALLER, drawCuts, renderCuts, renderNamePicture, type CutPicture } from './cuts-render';

@@ -95,7 +95,16 @@ export type Fact =
    * A shape to cut into `parts` equal parts, then name one of them (docs/teaching/equal-cuts.md). `size`, 1 to 3, is
    * how big the shape is drawn, so a third is a third of this shape and never one fixed length.
    */
-  | { readonly kind: 'cut'; readonly shape: CutShape; readonly parts: CutCount; readonly size: 1 | 2 | 3 };
+  | { readonly kind: 'cut'; readonly shape: CutShape; readonly parts: CutCount; readonly size: 1 | 2 | 3 }
+  /** A gap to cross with planks that add up to it, twice, in two different ways: exactly 2 planks, or 2 or 3 (`most`). */
+  | { readonly kind: 'bridge'; readonly gap: number; readonly most: 2 | 3 };
+
+/**
+ * What the child's planks make, both of a Bridge builder question's answer parts. The game adds them up and sends one
+ * of these; only `fits` is right. `same`: they fit, but they are the planks of the first bridge, in any order.
+ */
+export const BRIDGE_RESULT = { fits: 1, short: 2, long: 3, same: 4 } as const;
+export type BridgeResult = (typeof BRIDGE_RESULT)[keyof typeof BRIDGE_RESULT];
 
 export type CutShape = 'bar' | 'square' | 'circle';
 export type CutCount = 2 | 3 | 4;
@@ -497,6 +506,8 @@ function cutFacts(shape: CutShape): Fact[] {
   return ([2, 4, 3] as const).flatMap((parts) => ([1, 2, 3] as const).map((size) => ({ kind: 'cut', shape, parts, size }) as const));
 }
 
+const bridgeFacts = (from: number, to: number, most: 2 | 3): Fact[] => Array.from({ length: to - from + 1 }, (_, i) => ({ kind: 'bridge', gap: from + i, most }) as const);
+
 /** Two single-digit parts whose total crosses 10: 11 to 18. */
 const partsAcrossTen = (): [number, number][] => pairs(11, 18).filter(([a, b]) => a <= 9 && b <= 9);
 
@@ -619,6 +630,10 @@ function enumerateFacts(skill: SkillId): Fact[] {
       return cutFacts('square');
     case 'g1-cut-circles':
       return cutFacts('circle');
+    case 'k-bridge-to-10':
+      return bridgeFacts(5, 10, 2);
+    case 'g1-bridge-to-20':
+      return bridgeFacts(11, 20, 3);
   }
 }
 
@@ -675,6 +690,8 @@ export function factKey(f: Fact): string {
       return `story:${f.story}:${f.a}+${f.b}:${f.unknown}`;
     case 'cut':
       return `cut:${f.shape}/${f.parts}:${f.size}`;
+    case 'bridge':
+      return `bridge:${f.gap}:${f.most}`;
   }
 }
 
@@ -747,6 +764,8 @@ function expectedFor(f: Fact, stage: Stage): number[] {
     case 'cut':
       // Equal parts, then what one is called: 1 half, 1 third or 1 fourth, sent as how many make the shape.
       return [CUT_RESULT.equal, f.parts];
+    case 'bridge':
+      return [BRIDGE_RESULT.fits, BRIDGE_RESULT.fits];
   }
 }
 

@@ -52,6 +52,7 @@ const GAME_NAMES = {
   'many-ways': 'Many ways',
   'story-boxes': 'Story boxes',
   'equal-cuts': 'Equal cuts',
+  'bridge-builder': 'Bridge builder',
 } as const;
 export type NamedGame = keyof typeof GAME_NAMES;
 
@@ -450,6 +451,16 @@ export const LINES = {
   countTheParts: () => line('.', w('count-the-equal-parts', 'Count the equal parts')),
   eachPartIs: (parts: CutCount) => line('.', w('each-part-is', 'Each part is'), ...onePart(parts)),
   // ---- Equal cuts' lines: end ----
+  // ---- Bridge builder's lines (docs/teaching/bridge-builder.md): start ----
+  crossTheGap: (gap: number, most: 2 | 3) => line('?', w('can-you-use', 'Can you use'), n(2), ...(most === 3 ? [w('or', 'or'), n(3)] : []), w('planks-to-cross-a-gap-of', 'planks to cross a gap of'), n(gap)),
+  /** The help after a miss. The picture shows which: the gap still open, or the planks past its end. */
+  planksJustAsLong: () => line('.', w('the-planks-must-be-just-as-long-as-the-gap', 'The planks must be just as long as the gap')),
+  itFits: () => line('!', w('it-fits', 'It fits')),
+  crossAnotherWay: (gap: number) => line('?', w('can-you-find-another-way-to-cross-a-gap-of', 'Can you find another way to cross a gap of'), n(gap)),
+  useDifferentPlanks: () => line('.', w('use-different-planks', 'Use different planks, just as long as the gap')),
+  hereIsAnotherWay: () => line('.', w('here-is-another-way', 'Here is another way')),
+  twoWaysToMake: (gap: number) => line('.', n(2), w('ways-to-make', 'ways to make'), n(gap)),
+  // ---- Bridge builder's lines: end ----
 } as const;
 
 /** A sample of every line shape, for checks over the whole catalogue. */
@@ -647,6 +658,12 @@ export function allSampleUtterances(): Utterance[] {
       });
       out.push([question], [LINES.letsLookTogether(), question]);
     }
+  }
+  // ---- Bridge builder's samples ----
+  out.push([LINES.gameName('bridge-builder')], [LINES.itFits()], [LINES.hereIsAnotherWay()]);
+  for (const [gap, most] of [[8, 2], [14, 3]] as const) {
+    out.push([LINES.crossTheGap(gap, most)], [LINES.letsLookTogether(), LINES.planksJustAsLong(), LINES.crossTheGap(gap, most)]);
+    out.push([LINES.crossAnotherWay(gap)], [LINES.letsLookTogether(), LINES.useDifferentPlanks(), LINES.crossAnotherWay(gap)], [LINES.twoWaysToMake(gap)]);
   }
   // ---- Equal cuts' samples ----
   out.push([LINES.gameName('equal-cuts')], [LINES.whatIsEachPart()]);

@@ -331,7 +331,8 @@ describe('new work gets its turn (issue #147)', () => {
     unlockedGames(s).some((x) => (g === undefined || x === g) && skillsOf(s, x).some((d) => d.stages.some((st) => isStageOffered(s, d.id, st) && s.skills[d.id]!.stages[st]!.status === 'practice')));
 
   for (const profile of ['rex', 'sparkle'] as const) {
-    it(`${profile}: while anything is in practice, no two suggested sessions in a row lack it, and every new game is suggested within ${GAMES.length} sessions of opening`, () => {
+    it(`${profile}: while anything is in practice, no two suggested sessions in a row lack it, and every new game is suggested within ${2 * GAMES.length} sessions of opening`, () => {
+      // Every other session is new work's turn, so a game may wait for each of the others, twice over.
       for (const c of [{ p: 1, seed: 1 }, { p: 0.85, seed: 7919 }]) {
         let without = 0;
         let day = 0;
@@ -352,7 +353,7 @@ describe('new work gets its turn (issue #147)', () => {
             expect(without, `day ${day}`).toBeLessThanOrEqual(1);
           },
         });
-        for (const [g, from] of opened) expect(waited.get(g) ?? day - from, `${g} p ${c.p}`).toBeLessThanOrEqual(GAMES.length);
+        for (const [g, from] of opened) expect(waited.get(g) ?? day - from, `${g} p ${c.p}`).toBeLessThanOrEqual(2 * GAMES.length);
       }
     });
   }

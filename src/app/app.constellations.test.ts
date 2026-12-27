@@ -394,12 +394,14 @@ describe('My sky', () => {
     const { root } = await openWith(['cat']);
     layOut(root);
     const cat = shapeIn(root, 'cat');
+    const home = spot(cat);
     for (const e of [pointer('pointerdown', 1), pointer('pointermove', 1, 60), pointer('pointercancel', 2)]) cat.dispatchEvent(e);
     const held = spot(cat);
     cat.dispatchEvent(pointer('pointermove', 1, 90));
     expect(spot(cat)).not.toEqual(held);
     cat.dispatchEvent(pointer('pointercancel', 1));
     await vi.advanceTimersByTimeAsync(3000);
+    expect(spot(cat)).toEqual(home);
     // No layout here: widths make the tap send the tiger sideways.
     const track = root.querySelector('.sky-places')!;
     Object.defineProperty(track, 'clientWidth', { configurable: true, value: 1024 });

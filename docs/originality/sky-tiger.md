@@ -23,7 +23,7 @@ The owner owns a screen print of a tiger with gold wings, a gold unicorn horn an
 
 Added 2026-11-27, at the owner's request. The browser-tab icon, the iPad home-screen icon and the link-preview picture (`public/favicon-32.png`, `public/apple-touch-icon.png`, `public/og-image.png`) are screenshots of the app's own code-drawn Sky Tiger, taken from `tools/flight/tiger.html` by `tools/favicon/favicon.js`: its head and horn for the icons, the whole tiger rearing for the preview. They are not the print or a photo of it, and nothing was traced from it, as above. They replace the ten-frame tile icon (#100).
 
-The link preview was drawn again on 2026-12-27, at the owner's request, to show the game as well as the tiger (`public/og-image.jpg`, in place of `og-image.png`). It is a screenshot of the flight's own leap off the rainbow, with a ten frame drawn by the games' own renderer (`src/pictures/render.ts`) and the headline "Make ten, then fly!", written for it. The headline is set in Nunito (SIL Open Font License, kept with the tool in `tools/favicon/font/`); the font is not in the app.
+The link preview was drawn again on 2026-12-27, at the owner's request, to show the game as well as the tiger (`public/og-image.jpg`, in place of `og-image.png`). The owner chose it from four. It is the app's own Sky Tiger, flying toward the places of the nine games as their hub tiles draw them (`src/theme/dinosaurs-places.ts`, `src/theme/unicorns-places.ts`), with the headline "Nine games. One tiger.", written for it. No game's name is in it. The headline is set in Nunito (SIL Open Font License, kept with the tool in `tools/favicon/font/`); the font is not in the app.
 
 ## The five skies (issue #116)
 

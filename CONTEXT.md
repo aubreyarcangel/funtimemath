@@ -16,7 +16,7 @@ The hard limit on number range for a profile's grade, set by an adult. Kindergar
 _Avoid_: Level limit, difficulty setting
 
 **Adult view**:
-The grown-up screens behind a hold-to-open gate: holding the child's name tag on the hub for 3 seconds opens the grown-up menu (Progress, Grade, Try a game, Profile). The progress screen shows each skill's **standing**; the grade setting changes the child's grade after a 2-second held confirm. The transfer probes are not built yet.
+The grown-up screens behind a hold-to-open gate: holding the child's name tag on the hub for 3 seconds opens the grown-up menu (Progress, Grade, Pace, Try a game, Profile). The progress screen shows each skill's **standing**, and marks a skill known or brings it back; the grade setting changes the child's grade after a 2-second held confirm. The transfer probes are not built yet.
 _Avoid_: Parent mode, dashboard
 
 ### Skills and mastery
@@ -34,11 +34,11 @@ How much support a skill is shown with. In order: counters shown, blank frame (v
 _Avoid_: Level, rung, tier
 
 **Marked known**:
-A skill a grown-up says the child can do already, one at a time or by picking a starting grade. The child is not asked it, and the grown-up can bring it back. No check has passed, so it is not **mastered**. Picking a starting grade and moving up mark skills today; marking one skill at a time is not built yet.
+A skill a grown-up says the child can do already, one at a time or by picking a starting grade. The child is not asked it, and the grown-up can bring it back. No check has passed, so it is not **mastered**. The app may suggest bringing one back, and never does it by itself.
 _Avoid_: Proficient, skipped, mastered (for this)
 
 **Opening questions**:
-The 4 unhelped questions a skill can start with, to see whether the child can do it already; 3 or more right skips the practice stages, never the delayed checks. Today only a grade 1 child's unplayed kindergarten skills start this way (placement). Decided 2026-12-27, not built yet: **faster pace**, a grown-up's setting per profile, off by default, gives them to every new skill.
+The 4 unhelped questions a skill can start with, to see whether the child can do it already; 3 or more right skips the practice stages, never the delayed checks. **Faster pace**, a grown-up's setting per profile, off by default, gives them to every new skill. Without it only the kindergarten skills Sparkle has not played start this way (placement).
 _Avoid_: Test, quiz, speed-up (nothing is timed)
 
 **Speed stage**:

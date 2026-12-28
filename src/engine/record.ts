@@ -14,8 +14,10 @@ import { factKey, factsForSkill, type AnswerKind } from './items';
 import { getSkill, needsHearing, stageAbove, stageBelow, type GameId, type SkillId, type Stage } from './skills';
 import {
   clampFutureDays,
+  isMarked,
   isStageOffered,
   newStageRecord,
+  placementPending,
   placementTrackStage,
   refreshUnlocks,
   stageRecord,
@@ -90,7 +92,7 @@ export function recordAnswer(stateIn: ChildState, answer: Answer, now: number): 
       if (rec.status !== 'awaitingChecks' || !isCheckDue(rec, today)) return unscored(state);
       return recordCheck(state, answer, rec, today);
     case 'placement':
-      if (skillRec.placement?.status !== 'pending') return unscored(state);
+      if (isMarked(state, answer.skill) || !placementPending(state, answer.skill)) return unscored(state);
       return { state: recordPlacement(state, answer, today), events: [], scored: true };
     case 'warmup':
       // Padding while placement is pending; never scored.
@@ -215,7 +217,7 @@ function recordCheck(state: ChildState, answer: Answer, rec0: StageRecord, today
 function recordPlacement(state: ChildState, answer: Answer, today: number): ChildState {
   const { skill } = answer;
   const skillRec = state.skills[skill]!;
-  const results = [...skillRec.placement!.results, answer.firstTryCorrect];
+  const results = [...(skillRec.placement?.results ?? []), answer.firstTryCorrect];
   if (results.length < DEFAULTS.placementLength) {
     return withSkill(state, skill, { ...skillRec, placement: { status: 'pending', results, day: today, track: null } });
   }
@@ -252,7 +254,8 @@ export function settlePlacement(
       }
     }
   }
-  // A failed placement opens nothing here. The skill stays locked, its placement failed, and
+  // Failed opening questions leave the first stage open, so practice starts there.
+  // A failed grade 1 placement opens nothing here. The skill stays locked, its placement failed, and
   // refreshUnlocks below opens its first stage once its prerequisites are met: at once if they
   // already are, otherwise later, in teaching order (engine.md, Interpretation 39). It acts
   // only at the moment of failure; nothing re-locks on load.

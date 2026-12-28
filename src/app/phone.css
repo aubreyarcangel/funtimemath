@@ -620,6 +620,7 @@
   .gu-item .gu-t { font-size: 15px; }
   .gu-item .gu-chev { width: 24px; height: 24px; }
   .gu-menu-panel .gu-foot { font-size: 14px; }
+  .gu-menu-panel .gu-pace-note { font-size: 16px; }
   /* The menu's pieces keep their height; when they are taller than the screen the panel scrolls (as it does
      on the iPad), so no item is squeezed until its words leave it. */
   .gu-menu-panel > * { flex: none; }

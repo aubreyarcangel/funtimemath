@@ -3,7 +3,8 @@
  *
  * - Due delayed checks (at most DEFAULTS.maxChecksPerSession) alternate with
  *   the other questions from the start, so no two check questions sit side by side.
- * - Pending grade 1 placement sets come next.
+ * - Pending grade 1 placement sets come next, or opening questions at the faster pace
+ *   (at most DEFAULTS.maxOpeningsPerSession skills).
  * - Practice is mostly the current stage of the furthest-unlocked skill for
  *   the game, with every DEFAULTS.reviewEvery-th question drawn from the
  *   game's other open stages.
@@ -19,7 +20,7 @@ import { SHORTEST_FLASH_INDEX, flashDurationMs } from './flash';
 import { buildQuestion, factKey, factsForSkill, generateQuestion, isDouble, type AnswerKind, type Fact, type QuestionSpec } from './items';
 import { pick, randomInt, type Rng } from './rng';
 import { GAMES, getSkill, skillsForGrade, type GameId, type SkillDef, type SkillId, type Stage } from './skills';
-import { isMarked, isStageOffered, stageRecord, type ChildState } from './state';
+import { isMarked, isOpening, isStageOffered, placementPending, stageRecord, type ChildState } from './state';
 
 /**
  * Bookkeeping for one question. Never rendered, and never used to change how a
@@ -70,10 +71,6 @@ export function step(question: QuestionSpec, kind: AnswerKind, droppedFrom: Stag
 /** The game's skills the child can be asked or has still to reach: none marked known. */
 function gameSkills(state: ChildState, game: GameId): readonly SkillDef[] {
   return skillsForGrade(state.grade).filter((d) => d.game === game && !isMarked(state, d.id));
-}
-
-function placementPending(state: ChildState, skill: SkillId): boolean {
-  return state.skills[skill]?.placement?.status === 'pending';
 }
 
 /** The lowest open practice stage of the furthest-unlocked skill in the game. */
@@ -130,13 +127,13 @@ export function planSession(state: ChildState, game: GameId, now: number, rng: R
     }
   }
 
-  // 2. Grade 1 placement of kindergarten skills, at the counters stage.
+  // 2. Grade 1 placement of kindergarten skills, and opening questions, at the first stage.
   const others: QuestionStep[] = [];
-  for (const def of skills) {
-    const placement = state.skills[def.id]?.placement;
-    if (!placement || placement.status !== 'pending') continue;
+  const opening = skills.filter((d) => isOpening(state, d.id));
+  const placing = skills.filter((d) => placementPending(state, d.id) && opening.indexOf(d) < DEFAULTS.maxOpeningsPerSession);
+  for (const def of placing) {
     const first = def.stages[0] as Stage;
-    for (let i = placement.results.length; i < DEFAULTS.placementLength; i++) {
+    for (let i = state.skills[def.id]?.placement?.results.length ?? 0; i < DEFAULTS.placementLength; i++) {
       others.push(step(generateQuestion(def.id, first, rng, flashDurationMs(state, def.id, first)), 'placement'));
     }
   }
@@ -157,11 +154,11 @@ export function planSession(state: ChildState, game: GameId, now: number, rng: R
 
   // 4. Nothing open to practise yet (only placement): pad with unscored
   //    counters warm-ups on the skills being placed, so the session is full length.
-  const placing = skills.filter((d) => placementPending(state, d.id));
+  //    After opening questions they are ordinary practice: by then the stage is open for it, passed or not.
   for (let i = 0; placing.length > 0 && fixedCount + others.length < length; i++) {
     const def = placing[i % placing.length]!;
     const first = def.stages[0] as Stage;
-    others.push(step(generateQuestion(def.id, first, rng, flashDurationMs(state, def.id, first)), 'warmup'));
+    others.push(step(generateQuestion(def.id, first, rng, flashDurationMs(state, def.id, first)), opening.includes(def) ? 'practice' : 'warmup'));
   }
 
   // Alternate check and other questions from the start; the rng picks which
@@ -274,9 +271,10 @@ export function unlockedGames(state: ChildState): GameId[] {
 
 /**
  * Today's suggestion (issues #25, #31 and #147):
- * 1. the first unlocked game, in game order, with pending placement;
+ * 1. the first unlocked game, in game order, with a pending grade 1 placement (opening questions
+ *    are new work instead, so they cannot hold back the checks);
  * 2. on every other session (an odd count of finished sessions), new work's turn: of the
- *    unlocked games with a stage in practice, the one that has gone longest without a session;
+ *    unlocked games with a stage in practice or a skill at its opening questions, the one that has gone longest without a session;
  *    ties to game order. With no stage in practice anywhere, the steps below decide;
  * 3. otherwise the game of the most overdue askable check (earliest due day;
  *    ties to game order), so a game with an older check comes first whatever
@@ -297,7 +295,7 @@ export function unlockedGames(state: ChildState): GameId[] {
 export function suggestedGame(state: ChildState, now: number, playable: readonly GameId[] = GAMES): GameId | null {
   const games = unlockedGames(state).filter((g) => playable.includes(g));
   if (games.length === 0) return null;
-  const placing = games.find((g) => gameSkills(state, g).some((def) => placementPending(state, def.id)));
+  const placing = games.find((g) => gameSkills(state, g).some((def) => placementPending(state, def.id) && !isOpening(state, def.id)));
   if (placing) return placing;
   if (state.sessionsFinished % 2 === 1) {
     const newWork = games.filter((g) => hasPracticeStage(state, g));
@@ -319,10 +317,10 @@ function longestWithoutSession(state: ChildState, games: readonly GameId[]): Gam
   return games.find((g) => played(g) === longest) as GameId;
 }
 
-/** New work: a stage of the game the child can play now that is still in practice. */
+/** New work: a stage of the game the child can play now that is still in practice, or a skill at its opening questions. */
 function hasPracticeStage(state: ChildState, game: GameId): boolean {
   return gameSkills(state, game).some((def) =>
-    def.stages.some((st) => isStageOffered(state, def.id, st) && stageRecord(state, def.id, st)?.status === 'practice'),
+    isOpening(state, def.id) || def.stages.some((st) => isStageOffered(state, def.id, st) && stageRecord(state, def.id, st)?.status === 'practice'),
   );
 }
 

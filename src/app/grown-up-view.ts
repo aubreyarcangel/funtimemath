@@ -3,9 +3,9 @@
  * The words come from grown-up.ts; app.ts puts these on a screen with its top bar.
  * Plain text and buttons; nothing is said and nothing moves but the hold bar.
  */
-import type { Grade } from '../engine';
+import { DEFAULTS, type Grade } from '../engine';
 import { h } from '../ui/dom';
-import { gradeWord, type GradeChange } from './grown-up';
+import { PARENT_STAGE_NAMES, gradeWord, type GradeChange } from './grown-up';
 import { holdToConfirm, type HoldControl } from './hold-confirm';
 import { fromMarkup } from './scene';
 
@@ -17,6 +17,7 @@ const ICON = {
   progress: svg('0 0 40 40', '<path d="M8 32V20M16 32V12M24 32V17M32 32V8"/>', `${line} stroke-width="3.5"`),
   grade: svg('0 0 40 40', '<path d="M6 30l14-20 14 20"/><path d="M13 30h14"/>', `${line} stroke-width="3.5"`),
   tryout: svg('0 0 40 40', '<path d="M13 9l18 11-18 11z"/>', `${line} stroke-width="3.5"`),
+  pace: svg('0 0 40 40', '<path d="M9 10l10 10-10 10M21 10l10 10-10 10"/>', `${line} stroke-width="3.5"`),
   profile: svg('0 0 40 40', '<circle cx="20" cy="14" r="7"/><path d="M7 34c1-8 6-12 13-12s12 4 13 12"/>', `${line} stroke-width="3.5"`),
   chevron: svg('0 0 30 30', '<path d="M11 6l9 9-9 9"/>', `class="gu-chev" ${line} stroke-width="4"`),
   stays: svg('0 0 24 24', '<path d="M5 12.5l4.5 4.5L19 7.5"/>', `${line} stroke-width="3"`),
@@ -26,12 +27,13 @@ const ICON = {
 export interface MenuActions {
   readonly onProgress: () => void;
   readonly onGrade: () => void;
+  readonly onPace: () => void;
   readonly onTryOut: () => void;
   readonly onProfile: () => void;
 }
 
-/** The grown-up menu: Progress, Grade, Try a game, Profile. */
-export function renderGrownUpMenu(doc: Document, nick: string, grade: Grade, act: MenuActions): HTMLElement {
+/** The grown-up menu: Progress, Grade, Pace, Try a game, Profile. */
+export function renderGrownUpMenu(doc: Document, nick: string, grade: Grade, faster: boolean, act: MenuActions): HTMLElement {
   const item = (go: string, icon: string, title: string, sub: string, onTap: () => void) => {
     const b = h(
       doc,
@@ -52,6 +54,7 @@ export function renderGrownUpMenu(doc: Document, nick: string, grade: Grade, act
     h(doc, 'p', { class: 'gu-sub' }, `${nick} · ${gradeWord(grade, true)}`),
     item('progress', ICON.progress, 'Progress', `How ${nick} is doing in each skill`, act.onProgress),
     item('grade', ICON.grade, 'Grade', `${nick} is in ${gradeWord(grade)}. Change it here.`, act.onGrade),
+    item('pace', ICON.pace, 'Pace', `${faster ? 'Faster' : 'Usual'} pace. Change how fast new skills open.`, act.onPace),
     item('tryout', ICON.tryout, 'Try a game', 'Play any skill yourself. Nothing is saved.', act.onTryOut),
     item('profile', ICON.profile, 'Profile', `Change ${nick}’s nickname, or delete the profile`, act.onProfile),
     h(doc, 'p', { class: 'gu-foot' }, `Opened by holding the name tag. Nothing here is shown to ${nick}.`),
@@ -67,6 +70,37 @@ export interface HoldPanel {
 
 /** The one place the panel uses an id: the held button's description. */
 const HOLD_HELP_ID = 'gu-hold-help';
+
+/** The usual or the faster pace. Each can be undone, so a tap is enough; the one in use is marked. */
+export function renderPace(doc: Document, nick: string, faster: boolean, onPick: (faster: boolean) => void): HTMLElement {
+  const choice = (value: boolean, title: string, text: string) => {
+    const on = value === faster;
+    const b = h(
+      doc,
+      'button',
+      { class: 'gu-item gu-pace', type: 'button', 'data-pace': value ? 'faster' : 'usual', 'aria-pressed': String(on) },
+      h(doc, 'span', { class: 'gu-ico' }, on ? fromMarkup(doc, ICON.stays) : null),
+      h(doc, 'span', { class: 'gu-item-text' }, h(doc, 'b', {}, title), h(doc, 'span', { class: 'gu-t' }, text)),
+    );
+    b.addEventListener('click', () => onPick(value));
+    return b;
+  };
+  return h(
+    doc,
+    'div',
+    { class: 'gu-menu-panel gu-pace-panel' },
+    h(doc, 'h1', {}, 'How fast should new skills open?'),
+    choice(false, 'Usual pace', 'Every new skill starts with practice, one step at a time.'),
+    choice(true, 'Faster pace', `A new skill starts with ${DEFAULTS.placementLength} quick questions, with no help. With ${DEFAULTS.placementPassCount} or more right, ${nick} skips to the later checks, and the next skills can open.`),
+    h(
+      doc,
+      'p',
+      { class: 'gu-pace-note' },
+      `This changes how fast new skills open, not what counts as knowing them. ${nick} still has to pass ${DEFAULTS.checkOffsetsDays.length} later checks, and a missed check sends the skill back to practice. A “${PARENT_STAGE_NAMES.fast}” step is still practised.`,
+    ),
+    h(doc, 'p', { class: 'gu-pace-note' }, `Skills ${nick} has started carry on as they are.`),
+  );
+}
 
 /** Which grade to move to, asked before the grade panel says what the move does. */
 export function renderGradeChoice(doc: Document, nick: string, grade: Grade, to: readonly Grade[], onPick: (g: Grade) => void, onBack: () => void): HTMLElement {

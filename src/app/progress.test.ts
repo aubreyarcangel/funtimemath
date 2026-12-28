@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, SKILLS, adultSummary, createChildState, deserialize, recordAnswer, serialize, setGrade, skillsForGrade, type ChildState, type GameId, type SkillId } from '../engine';
+import { DEFAULTS, SKILLS, adultSummary, createChildState, deserialize, recordAnswer, serialize, markKnown, setFasterPace, setGrade, skillsForGrade, type ChildState, type GameId, type SkillId } from '../engine';
 import { SETTLED, placementPassed, stagesAt } from '../test-support';
 import { PROGRESS_GUIDE, STANDINGS, STANDING_WORDS, progressView, standingOf, type SkillLine } from './progress';
 import { passCounters, rexMidway } from './test-support';
@@ -108,7 +108,7 @@ describe('skills marked known by a starting grade', () => {
     expect(v.note).toBe(`Nothing played yet. ${skillsForGrade('K').length} earlier skills count as known, so Comet starts on grade 1 work.`);
     expect(v.next!.text).toMatch(/^Ready to start/);
     const row = v.groups[1]!.rows[0]!;
-    expect(row).toMatchObject({ standing: 'marked', steps: '', left: 'This counts as known because Comet is past kindergarten. To practise it, move Comet back to kindergarten from the grown-up menu.' });
+    expect(row).toMatchObject({ standing: 'marked', steps: '', left: 'This counts as known on your word, so Comet is not asked it.', action: 'back' });
     expect(new Set(row.stages.map((t) => t.state))).toEqual(new Set(['Not asked.']));
   });
 
@@ -127,6 +127,35 @@ describe('skills marked known by a starting grade', () => {
     const g1 = SKILLS.filter((d) => d.grade === '1');
     const done = g1.reduce((s, d) => stagesAt(s, d.id, SETTLED, NOW), start);
     expect(view(done, NOW, 'Comet').banner!.title).toBe(`Grade 1 complete: Comet knows ${g1.length} skills, and ${skillsForGrade('K').length} more count as known on your word.`);
+  });
+});
+
+describe('one skill marked known, and the faster pace', () => {
+  const missed = (s: ChildState, skill: SkillId) => answers(passCounters(s, skill, NOW - 5 * DAY), skill, 'check', Array.from({ length: DEFAULTS.checkLength }, () => false), NOW - DAY);
+
+  it('a skill marked after a missed check is not said to be back in practice', () => {
+    const s = missed(createChildState('rex'), 'k-see-to-5');
+    expect(view(s).look!.skill).toBe('k-see-to-5');
+    expect(view(markKnown(s, 'k-see-to-5')).look).toBeNull();
+  });
+
+  it('a miss that suggests bringing a mark back is told once', () => {
+    const v = view(missed(markKnown(createChildState('rex'), 'k-see-to-5'), 'k-join-to-5'));
+    expect(v.bringBack!.skill).toBe('k-see-to-5');
+    expect(v.look).toBeNull();
+  });
+
+  it('the first note counts a marked skill once, and calls it earlier only when it is', () => {
+    const k = skillsForGrade('K').length;
+    expect(view(markKnown(createChildState('sparkle'), 'k-see-to-5')).note).toBe(`Nothing played yet. Grade 1 starts with 4 quick questions on ${k - 1} kindergarten skills, to see what is known already. 1 earlier skill counts as known.`);
+    expect(view(markKnown(createChildState('rex'), 'k-see-to-5')).note).toBe('Nothing played yet. 1 skill counts as known.');
+  });
+
+  it('a skill at its opening questions says so, on its page and its first step', () => {
+    const l = line(setFasterPace(createChildState('rex'), true), 'k-see-to-5');
+    expect(l).toMatchObject({ standing: 'not-started', action: 'mark' });
+    expect(l.left).toMatch(/^Starts with 4 quick questions in /);
+    expect(l.stages[0]).toMatchObject({ mark: 'locked', state: 'Opens after the quick questions.' });
   });
 });
 

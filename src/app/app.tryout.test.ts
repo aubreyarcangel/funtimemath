@@ -89,7 +89,7 @@ describe('the grown-up’s way in: hold the name tag on the hub', () => {
   });
   afterEach(() => void vi.useRealTimers());
 
-  it('is held for the whole hold time, then opens the grown-up menu, whose third button is the try-out list', async () => {
+  it('is held for the whole hold time, then opens the grown-up menu, whose fourth button is the try-out list', async () => {
     const { root } = open(null);
     pointer(tag(root), 'pointerdown');
     await vi.advanceTimersByTimeAsync(GROWN_UP_HOLD_MS - 1);
@@ -97,7 +97,7 @@ describe('the grown-up’s way in: hold the name tag on the hub', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(root.querySelector('.hub')).toBeNull();
     expect(root.querySelector('.gu-menu')).not.toBeNull();
-    expect([...root.querySelectorAll('.gu-menu [data-go]')].map((b) => b.getAttribute('data-go'))).toEqual(['progress', 'grade', 'tryout', 'profile']);
+    expect([...root.querySelectorAll('.gu-menu [data-go]')].map((b) => b.getAttribute('data-go'))).toEqual(['progress', 'grade', 'pace', 'tryout', 'profile']);
     click(root.querySelector('.gu-menu [data-go="tryout"]'));
     expect(root.querySelector('.tryouts')).not.toBeNull();
     expect(GROWN_UP_HOLD_MS).toBe(3000);

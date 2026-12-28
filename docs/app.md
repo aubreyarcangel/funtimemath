@@ -151,6 +151,7 @@ Each is in its own file in [app/](app/), named by its number, which never change
 | 80 | [The sky places, and pictures that come alive](app/80-the-sky-places.md) | My sky, end of a session |
 | 81 | [Bridge builder](app/81-bridge-builder.md) | Bridge builder, hub tile |
 | 82 | [The tiger's other acts](app/82-the-tigers-acts.md) | End of a session |
+| 83 | [Marking a skill known, and the faster pace](app/83-marking-a-skill-known-and-the-faster-pace.md) | Grown-up |
 
 ## Known limits
 

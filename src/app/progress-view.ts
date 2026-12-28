@@ -83,6 +83,19 @@ export function renderProgress(doc: Document, view: ProgressView, act: SummaryAc
       look
         ? tap(doc, 'gu-card gu-look', { 'data-skill': look.skill }, () => act.onSkill(lineOf(look.skill)), h(doc, 'span', { class: 'gu-kicker' }, 'Worth a look'), ' ', h(doc, 'b', {}, look.name), ' ', h(doc, 'span', {}, look.text))
         : null,
+      view.bringBack
+        ? tap(
+            doc,
+            'gu-card gu-look gu-suggest',
+            { 'data-skill': view.bringBack.skill },
+            () => act.onSkill(lineOf(view.bringBack!.skill)),
+            h(doc, 'span', { class: 'gu-kicker' }, 'Bring this back?'),
+            ' ',
+            h(doc, 'b', {}, view.bringBack.name),
+            ' ',
+            h(doc, 'span', {}, view.bringBack.text),
+          )
+        : null,
       next
         ? tap(
             doc,
@@ -129,8 +142,34 @@ export function renderSkillList(doc: Document, view: ProgressView, filter: Skill
   );
 }
 
-/** One skill: what is left, then every step with what is done in it. */
-export function renderSkill(doc: Document, r: SkillLine): HTMLElement {
+export interface SkillActions {
+  readonly onMark: () => void;
+  readonly onBringBack: () => void;
+}
+
+/** The grown-up's say on a skill, with what it does. It can be undone, so a tap is enough. */
+function skillAction(doc: Document, r: SkillLine, nick: string, act: SkillActions): Element[] {
+  const about = (text: string) => h(doc, 'p', { class: 'gu-muted' }, text);
+  switch (r.action) {
+    case 'mark':
+      return [
+        tap(doc, 'gu-wide gu-how gu-mark-known', {}, act.onMark, `${nick} already knows this`),
+        about('The app stops asking it, and the skills that build on it can open. You can bring it back at any time.'),
+      ];
+    case 'back':
+      return [
+        tap(doc, 'gu-wide gu-all gu-bring-back', {}, act.onBringBack, 'Bring this back'),
+        about(`${nick} practises it from where it was left. Skills that are open already stay open.`),
+      ];
+    case 'only':
+      return [about(`This is the only skill ${nick} has left to play, so it cannot be marked as known.`)];
+    case null:
+      return [];
+  }
+}
+
+/** One skill: what is left and the grown-up's say on it, then every step with what is done in it. */
+export function renderSkill(doc: Document, r: SkillLine, nick: string, act: SkillActions): HTMLElement {
   return panel(
     doc,
     'gu-skill',
@@ -143,6 +182,7 @@ export function renderSkill(doc: Document, r: SkillLine): HTMLElement {
       h(doc, 'p', {}, chip(doc, r.standing)),
       h(doc, 'p', { class: 'gu-left' }, r.left),
       h(doc, 'p', { class: 'gu-muted' }, `Played in ${r.game}`),
+      ...skillAction(doc, r, nick, act),
     ),
     h(
       doc,

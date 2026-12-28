@@ -1,0 +1,9 @@
+# Interpretation 83: Marking a skill known, and the faster pace
+
+83. **Marking a skill known, and the faster pace** (issues #151 and #152; [ADR 0013](../adr/0013-a-grown-up-sets-the-start-and-the-pace.md), points 3, 4 and 6). A grown-up can move a child past work they can do already. The rules are in [engine.md](../engine.md), "Skills marked known" and "The faster pace".
+    - **On a skill's page** in the progress screen: "Rex already knows this", or "Bring this back" on a marked skill, each with a line saying what it does. A tap is enough, because either can be undone. It is saved at once and the page shows the new standing. A skill the child knows has neither. The last skill left to play says it cannot be marked, so the hub is never left empty by a mark.
+    - **"Bring this back?"** on the summary names the marked skill, the skill that builds on it, and what went wrong. Tapping it opens the marked skill's page; nothing changes until the grown-up brings it back. When it is about the same missed check as **Worth a look**, only this one shows.
+    - **Pace** in the menu has two choices, usual and faster, the one in use marked with a tick and `aria-pressed`. It says the setting changes how fast new skills open, not what counts as knowing them.
+    - **The child's screens** show neither. Opening questions look like any other question, with no help before or after a miss, as quick questions always have.
+    - **Rex and Sparkle** have no mark and the usual pace until a grown-up changes it. Tested on both children's saves from before these controls, records and rewards ([app.parent-controls.test.ts](../../src/app/app.parent-controls.test.ts)).
+    - **Judgement, to tune with the children**: at most 2 skills' opening questions in a session, because they are unhelped; and 7 of the last 10 as the line below which a mark is questioned.

@@ -2,7 +2,8 @@
  * The Sky Tiger alone, for looking at it while it is drawn (not part of the build, never deployed).
  * URL parameters: pose (stand | gallop | rear | fly | glide), ph (the stride or wing beat, 0 to 1),
  * yaw (degrees: 0 from behind, 90 from its right side, 180 from the front), pitch (degrees, camera
- * looking down), dist (camera distance), set (JSON: pose values to change, for trying a pose). `window.__tiger.ready` is true once drawn.
+ * looking down), dist (camera distance), set (JSON: pose values to change, for trying a pose),
+ * bg (none: nothing behind the tiger, for a picture that stands it on something else). `window.__tiger.ready` is true once drawn.
  */
 import * as THREE from 'three';
 import { createKit } from '../../src/flight/materials';
@@ -16,12 +17,15 @@ const yaw = (Number(q.get('yaw') ?? 90) * Math.PI) / 180;
 const tilt = (Number(q.get('pitch') ?? 8) * Math.PI) / 180;
 const dist = Number(q.get('dist') ?? 7);
 
+const bare = q.get('bg') === 'none';
+if (bare) document.documentElement.style.background = document.body.style.background = 'transparent';
+
 const canvas = document.createElement('canvas');
 document.body.append(canvas);
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: bare });
 renderer.setPixelRatio(window.devicePixelRatio || 1);
 renderer.setSize(innerWidth, innerHeight, false);
-renderer.setClearColor(0x1a171e, 1);
+renderer.setClearColor(0x1a171e, bare ? 0 : 1);
 const kit = createKit(renderer);
 const tiger = buildTiger(kit, painter(document));
 const scene = new THREE.Scene();

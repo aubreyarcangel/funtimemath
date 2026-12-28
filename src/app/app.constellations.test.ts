@@ -452,6 +452,24 @@ describe('My sky', () => {
     expect(spot(cat)).toEqual(turned);
   });
 
+  it('laid out again at the same width, the sky stays where the child has flown it; at a new width it goes to its place', async () => {
+    const { root } = await openWith(['rocket']);
+    const track = root.querySelector<HTMLElement>('.sky-places')!;
+    const wide = (px: number) => Object.defineProperty(track, 'clientWidth', { configurable: true, value: px });
+    wide(1024);
+    window.dispatchEvent(new Event('resize'));
+    const opened = track.scrollLeft;
+    expect(opened).toBeGreaterThan(0);
+    // On its way to the first place: it has not settled there yet.
+    track.scrollLeft = 0;
+    window.dispatchEvent(new Event('resize'));
+    expect(track.scrollLeft).toBe(0);
+    wide(500);
+    window.dispatchEvent(new Event('resize'));
+    expect(track.scrollLeft % 500).toBe(0);
+    expect(track.scrollLeft).toBeGreaterThan(0);
+  });
+
   it.each([
     ['crown', 'cat', 'The cat is the king!'],
     ['cat', 'crown', 'The cat is the king!'],

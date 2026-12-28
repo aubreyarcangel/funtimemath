@@ -5,6 +5,7 @@ import './app/acts.css';
 // The phone layouts, after the app's own stylesheets so they win a tie; they match no iPad size (phone.test.ts).
 import './app/phone.css';
 import { createApp } from './app/app';
+import { preventZoom } from './app/no-zoom';
 import { createDeviceSpeaker } from './voice';
 
 const root = document.querySelector<HTMLDivElement>('#app');
@@ -21,6 +22,4 @@ if (root) {
   });
 }
 
-// No double-tap or pinch zoom on the iPad.
-document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
-document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+preventZoom(document);

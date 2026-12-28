@@ -5,7 +5,7 @@
  */
 import { DEFAULTS } from './config';
 import { factKey, factsForSkill } from './items';
-import { GAMES, GRADES, STAGES, getSkill, isEarlierGrade, isSkillId, skillsForGrade, type GameId, type Grade, type SkillId, type Stage } from './skills';
+import { GAMES, GRADES, SKILLS, STAGES, getSkill, isEarlierGrade, isSkillId, type GameId, type Grade, type SkillDef, type SkillId, type Stage } from './skills';
 import { settlePlacement } from './record';
 import {
   CURRENT_VERSION,
@@ -18,6 +18,7 @@ import {
   type ItemDrop,
   type PlacementRecord,
   type ProfileId,
+  type SkillMark,
   type SkillMarks,
   type SkillRecord,
   type StageRecord,
@@ -203,11 +204,14 @@ function normaliseLastPlayed(raw: unknown): Partial<Record<GameId, number>> {
   return out;
 }
 
-/** Marks on skills of an earlier grade than the profile's. Anything else is dropped: that skill is then asked again. */
+/**
+ * A `grade` mark counts only on a skill of an earlier grade than the profile's; the others on any skill. Anything else
+ * is dropped: that skill is then asked again.
+ */
 function normaliseMarks(raw: unknown, grade: Grade): SkillMarks {
   if (!isObject(raw)) return {};
-  const earlier = skillsForGrade(grade).filter((d) => isEarlierGrade(d.grade, grade));
-  return Object.fromEntries(earlier.filter((d) => raw[d.id] === 'grade').map((d) => [d.id, 'grade']));
+  const keep = (d: SkillDef) => raw[d.id] === 'skill' || raw[d.id] === 'back' || (raw[d.id] === 'grade' && isEarlierGrade(d.grade, grade));
+  return Object.fromEntries(SKILLS.filter(keep).map((d) => [d.id, raw[d.id] as SkillMark]));
 }
 
 /** Turn any stored save into a current, well-formed ChildState, or throw SaveLoadError. */
@@ -232,6 +236,7 @@ export function migrate(raw: unknown): ChildState {
     sessionsFinished: intOr(save.sessionsFinished, 0),
     lastSessionDay: dayOrNull(save.lastSessionDay),
     lastPlayedDay: normaliseLastPlayed(save.lastPlayedDay),
+    ...(save.pace === 'faster' ? { pace: 'faster' as const } : {}),
   }, normaliseMarks(save.marks, grade));
   // A pending placement already holding a full set is decided now, so it cannot get stuck.
   for (const [id, rec] of Object.entries(state.skills) as [SkillId, SkillRecord][]) {

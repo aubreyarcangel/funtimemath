@@ -1,6 +1,6 @@
 # A grown-up sets the starting point and the pace; the checks still decide mastery
 
-Status: accepted (owner, 2026-12-27). Built: points 1 (created profiles, issue #149), 2 (the grown-up's word, issue #150), 7 (new work gets its turn, issue #147), and from point 3 moving up a grade. The rest is decided, not built yet.
+Status: accepted (owner, 2026-12-27). Built: points 1 (created profiles, issue #149), 2 (the grown-up's word, issue #150), 3 (moving ahead, issues #150 and #151), 4 (the faster pace, issue #152), 5 (grade 2, issue #160), 6 (a mark that proves wrong, issue #151) and 7 (new work gets its turn, issue #147).
 
 ## Context
 

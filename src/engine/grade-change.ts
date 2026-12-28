@@ -62,7 +62,7 @@ export function gradeChangeSummary(state: ChildState, to: Grade, playable: reado
   const kept = skillsForGrade(to).map((d) => d.id);
   const before = unlockedGames(state).filter((g) => playable.includes(g));
   const open = unlockedGames(after).filter((g) => playable.includes(g));
-  const placementsWaiting = kept.filter((id) => after.skills[id]?.placement?.status === 'pending');
+  const placementsWaiting = kept.filter((id) => !isMarked(after, id) && after.skills[id]?.placement?.status === 'pending');
   const both: GradeChangeBoth = {
     from,
     to,

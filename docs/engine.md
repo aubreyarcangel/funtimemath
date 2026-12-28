@@ -97,13 +97,15 @@ All tunable numbers live in [config.ts](../src/engine/config.ts).
 | `checkOffsetsDays` | [1, 3, 7] | Calendar days after the gate day when checks fall due |
 | `checkLength` | 6 | Questions per delayed check |
 | `checkPassCount` | 5 | First-try correct needed to pass a check |
-| `placementLength` | 4 | Questions per grade 1 placement set |
+| `placementLength` | 4 | Questions per grade 1 placement set, and in a skill's opening questions |
 | `placementPassCount` | 3 | First-try correct needed to pass a placement set |
 | `sessionLength` | 12–15 | Questions per session |
 | `flashDurationsMs` | [3000, 2000, 1500, 1000, 500] | Flash display durations, longest first |
 | `flashStepDown` | 5 of 5 | Correct at the current duration to step shorter |
 | `flashStepUp` | 2 of 3 | Misses at the current duration to step longer |
 | `maxChecksPerSession` | 1 | Delayed checks woven into one session |
+| `maxOpeningsPerSession` | 2 | Most skills whose opening questions one session asks |
+| `struggleBelow` | 7 | Below this many right of the last `windowSize`, a skill that builds on a marked one is going badly |
 | `reviewEvery` | 3 | Every 3rd practice question is review |
 | `prerequisiteStage` | `counters` | A prerequisite skill counts as met once this stage passes its accuracy gate |
 
@@ -206,7 +208,7 @@ Make-ten items split the second addend first: 8 + 6 shows `toTen: 2, rest: 4`. A
 - Which answers count:
   - practice: only for a stage that `isStageOffered`;
   - check: only when that stage's check is due today and the stage `isStageOffered`;
-  - placement: only while placement is pending;
+  - placement: only while placement is pending, or the skill is at its opening questions;
   - warm-up: never.
   Anything else returns `scored: false` and leaves progress unchanged.
 - **Second miss**: if the first try was wrong and `secondTryCorrect` is `false`, that item (skill and item key) is shown one stage lower. The skill stage does not move. When that stage's practice is next planned, the dropped item comes first, with `meta.droppedFrom` set. A correct first try at the lower stage returns it to its own stage. Another second miss lowers it again. Nothing drops below counters.
@@ -255,14 +257,28 @@ Stored calendar days later than today can only come from a device clock that was
 
 ### Skills marked known
 
-`state.marks` holds the skills **marked known** on the grown-up's word (issue #150, ADR 0013). It is absent when there are none, so a save without marks is the same text as before marks existed.
+`state.marks` holds the skills **marked known** on the grown-up's word (issues #150 and #151, ADR 0013). It is absent when there are none, so a save without marks is the same text as before marks existed. A mark is `grade` (it came with a starting grade or a move up) or `skill` (the skill was marked by itself). `back` is a mark brought back: the skill is not marked now.
 
 - A made profile that starts in a later grade has every skill of the earlier grades marked, with no placement.
-- `setGrade` upwards marks every skill of an earlier grade that is not started (no scored answer, no gate passed, no placement). Downwards, it lifts the marks on the skills of the grade the child goes back to. It changes no record.
+- `setGrade` upwards marks every skill of an earlier grade that is not started (no scored answer, no gate passed, no placement). Downwards, it lifts the marks on the skills of the grade the child goes back to. A later grade's skill marked by itself keeps its mark for the way up. If a move would leave every skill marked, the marks on the grade's own skills are lifted, so there is always something to play. It changes no record.
+- `markKnown(state, skill)` marks one skill, and the skills that build on it can open. `canMarkKnown` refuses a mastered skill, one marked already, one outside the profile's grades, and one without which nothing would be left to play ([marks.ts](../src/engine/marks.ts)).
+- `bringBackSkill(state, skill)` lifts either kind of mark. The skill carries on from the record it had. One never started begins with practice, not opening questions; Sparkle's grade 1 placement, if it was waiting, waits again. What the mark opened stays open.
 - A marked skill meets the prerequisites that name it (`prerequisiteMet`), is never offered (`isStageOffered`), and is left out of every plan, unlocked game and suggestion. Its own record stays as it was.
 - `adultSummary` gives `marked` for each skill. `gradeComplete` is true when every skill is solid or marked, and at least one is solid.
-- Rex and Sparkle get no marks unless their grade is changed. Without marks, a kindergarten skill they have never answered is placed, as below. For a profile with marks, a skill added to an earlier grade later on is marked too.
-- On load, a mark is kept only on a skill of an earlier grade than the profile's.
+- `adultSummary` gives `canMark` for each skill, and `bringBack`: the marked skill that may be worth bringing back, the skill struggling, and why. It is there when a skill that names a marked one as a prerequisite is back in practice after a missed check, or has a stage not mastered with fewer than 7 of its last 10 first tries right. It changes nothing.
+- Rex and Sparkle get no marks unless a grown-up gives one. Without a `grade` mark, a kindergarten skill they have never answered is placed, as below. For a profile with one, a skill added to an earlier grade later on is marked too.
+- On load, a `grade` mark is kept only on a skill of an earlier grade than the profile's.
+
+### The faster pace
+
+`state.pace` is `'faster'` when a grown-up has turned it on (issue #152, ADR 0013), and absent otherwise. `setFasterPace(state, on)` is the only way it changes.
+
+- With it on, a skill that is open and never practised is at its **opening questions** (`isOpening`): 4 unhelped questions at its first stage, before any practice. Nothing is stored until the first is answered; then the skill's placement is pending while its first stage is open, which a grade 1 placement never is.
+- The outcome is a placement's, below: 3 or more right passes the practice stages and starts the one track of three checks, the speed stage opens for practice, and a missed check sends the skill back to its first stage. With fewer right, practice starts at the first stage.
+- A skill at its opening questions is not practised (`isStageOffered` is false). A session asks them for at most 2 skills, and any questions left over are ordinary practice on those skills.
+- For `suggestedGame` they are new work (step 2), not placement (step 1), so they cannot hold back the checks.
+- Skills already started never change. Turned off part-way, a skill's opening answers are dropped and it is practised as usual.
+- **Simulated** ([pace.test.ts](../src/engine/pace.test.ts)): a made grade 1 profile, always right, one session a day of the highlighted game. Every grade 1 skill is open after 29 sessions with it on and 142 with it off; grade 1 is complete after 70 and 194.
 
 ### Grade 1 placement
 
@@ -297,7 +313,7 @@ Pictures flash at the counters stage of Flash frame skills, and at the `fast` st
 1. Length: a uniform draw from 12 to 15 questions.
 2. Due delayed checks for this game's skills: at most 1 check, the most overdue first, with its remaining questions. Only checks on stages that are offered now are asked, so the numerals-after-counters order holds for checks too. A fast-stage check flashes at 500 ms; other checks use the stage's current duration.
    - Because an offered stage is always in the review pool, a session with a check always has practice to fill it. A check-only session cannot occur (tested).
-3. Pending placement sets for this game's skills.
+3. Pending placement sets for this game's skills, or their opening questions at the faster pace (at most 2 skills).
 4. Practice. The focus is the lowest open practice stage of the furthest-unlocked skill (in teaching order) for this game. Every 3rd practice question is review, drawn uniformly from the game's other open stages: earlier passed stages, slipped stages, and other stages still in practice. If no focus exists, every practice question is review. The same item is not shown twice in a row (best effort).
 5. If nothing is open to practise (the game has only placement), the session is filled to full length with **warm-ups**. These are counters-stage questions on the skills being placed, round-robin, helped and unscored (`meta.kind: 'warmup'`, `meta.scored: false`).
 6. The check questions are woven in. They alternate with the other questions from the very start, and the rng decides whether a check or another question comes first. No two check questions sit side by side as long as there are other questions left, which there always are: a session has at least 12 questions and a check at most 6. A check may run past the play break.
@@ -309,7 +325,7 @@ Every plan for every unlocked game has 12 to 15 questions. This is tested for bo
 
 - `unlockedGames`: a game is open when any of its skills, in the profile's grade, has an offered stage or a pending placement. Make-ten mover has no kindergarten skills, so it never opens for kindergarten. Match maker opens with Bond builder (`k-compare-to-5` needs `k-see-to-5` at counters), and for a new grade 1 profile at once (its two kindergarten skills are placed).
 - `suggestedGame`, in four steps (issues [#25](https://github.com/aubreyarcangel/funtimemath/issues/25), [#31](https://github.com/aubreyarcangel/funtimemath/issues/31) and [#147](https://github.com/aubreyarcangel/funtimemath/issues/147); measured under [Simulated children: the suggested game](#simulated-children-the-suggested-game)):
-  1. the first open game, in game order, with a pending placement;
+  1. the first open game, in game order, with a pending grade 1 placement;
   2. on every other session, new work's turn: when the count of finished sessions is odd, of the open games with **new work**, the one that has gone longest without a session. Ties go to game order. New work is a stage in practice that can be played now (a stage back in practice after a slip included); a game with only checks waiting has none. When no game has any, the next steps decide;
   3. otherwise the game with the most overdue due check (the earliest due day), counting only checks on offered stages. Ties go to game order, so a check in Make-ten mover that has waited longer comes before a newer one in Flash frame;
   4. otherwise, of the open games that still have a stage not mastered, the one that has gone longest without a session (`lastPlayedDay`; a game never played has waited longest). Ties go to game order. When every open game is finished, all of them take turns the same way, so there is always a suggestion while a game is open. So every game with work left gets a turn, and a finished game takes none from it.
@@ -334,7 +350,7 @@ Each skill also shows its placement status, its placement track, whether its mas
 - slips, and date of the last slip;
 - current flash duration and number of scored answers.
 
-The summary is `{ gradeComplete, skills }`, with the skills above in `skills`. `gradeComplete` is true when every skill of the profile's grade is solid (every stage mastered) or marked known, and at least one is solid. ADR 0001 asks for it: promotion is an adult action, and this reports when the grade is done. The grown-up progress screen shows it as a banner ([app.md](app/49-the-grown-up-menu-progress-screen-and-grade.md), Interpretation 49).
+The summary is `{ gradeComplete, skills, bringBack }`, with the skills above in `skills`. `gradeComplete` is true when every skill of the profile's grade is solid (every stage mastered) or marked known, and at least one is solid. ADR 0001 asks for it: promotion is an adult action, and this reports when the grade is done. The grown-up progress screen shows it as a banner ([app.md](app/49-the-grown-up-menu-progress-screen-and-grade.md), Interpretation 49).
 
 - It uses the same skills as the ratings: the kindergarten skills for a kindergarten profile, and every skill, placed kindergarten skills included, for a grade 1 profile. Grade 1 records kept on a profile set back to kindergarten are ignored (Interpretation 15). Each skill's stages are its own, so `fast` counts only where the speed stage applies.
 - It reuses the mastery rules: a stage counts once its three delayed checks have passed. One stage still in practice or awaiting checks makes it false. So does a **slip**, because a failed check sends the stage back to practice (on a placed skill's check track, all four support stages restart at counters). A stage mastered again after a slip counts; the slip count is history.

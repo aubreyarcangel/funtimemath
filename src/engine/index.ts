@@ -71,6 +71,7 @@ export {
   createChildState,
   isStageOffered,
   masteryAwardedSkills,
+  setFasterPace,
   setGrade,
   type ChildState,
   type ItemDrop,
@@ -94,8 +95,9 @@ export {
   type QuestionStep,
   type SessionPlan,
 } from './plan';
+export { bringBackSkill, canMarkKnown, markKnown } from './marks';
 export { tryOutState } from './tryout';
-export { adultSummary, type AdultSummary, type SkillRating, type SkillSummary, type StageSummary } from './summary';
+export { adultSummary, type AdultSummary, type BringBack, type SkillRating, type SkillSummary, type StageSummary } from './summary';
 export { gradeChangeSummary, type GradeChangeDown, type GradeChangeSummary, type GradeChangeUp } from './grade-change';
 export {
   MIGRATIONS,

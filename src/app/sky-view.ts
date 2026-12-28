@@ -253,6 +253,8 @@ export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps)
     });
   }
 
+  /** The width the sky was last laid out for. */
+  let laidOut = -1;
   const fit = () => {
     tigerTo(0, 0);
     const w = track.clientWidth || 1024;
@@ -272,7 +274,10 @@ export function createSkyView({ doc, top, sky, still, sound, say }: SkyViewDeps)
         if (!busy.has(shape)) goHome(shape);
       }
     }
-    track.scrollLeft = last = at * track.clientWidth;
+    // Only a new width moves the sky: a child may be flying it already, to a place not yet arrived at.
+    if (track.clientWidth === laidOut) return;
+    laidOut = track.clientWidth;
+    track.scrollLeft = last = at * laidOut;
   };
   showArrows();
   return { el, fit };
